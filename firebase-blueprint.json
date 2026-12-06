@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Delegated administrator account with full platform access",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "addedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "addedBy", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "PII-isolated authenticated account registry visible strictly to owner and admins",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "authProvider": { "type": "string", "enum": ["google", "password"] },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "authProvider", "photoUrl", "createdAt", "lastLoginAt"]
+    },
+    "UserWallet": {
+      "title": "UserWallet",
+      "description": "Client wallet tracking current balance, total deposited budget, and total spend",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "balance": { "type": "number" },
+        "totalDeposited": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "balance", "totalDeposited", "totalSpent", "updatedAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Recharge request or service purchase ledger record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "type": { "type": "string", "enum": ["deposit", "purchase", "admin-credit"] },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "referenceId": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "approved", "completed", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "userEmail", "userName", "type", "amount", "paymentMethod",
+        "referenceId", "note", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "ServiceOrder": {
+      "title": "ServiceOrder",
+      "description": "Purchased service, tool, or digital product order",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceTitle": { "type": "string", "maxLength": 120 },
+        "itemType": { "type": "string", "enum": ["service", "tool", "digital-product"] },
+        "amountPaid": { "type": "number" },
+        "requirements": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "processing", "delivered", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "userEmail", "userName", "serviceId", "serviceTitle",
+        "itemType", "amountPaid", "requirements", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "HeroSlide": {
+      "title": "HeroSlide",
+      "description": "Admin-managed futuristic hero slider slide",
+      "type": "object",
+      "properties": {
+        "order": { "type": "number" },
+        "kicker": { "type": "string", "maxLength": 80 },
+        "headline": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 500 },
+        "ctaLabel": { "type": "string", "maxLength": 40 },
+        "ctaHref": { "type": "string", "maxLength": 200 },
+        "primaryImageUrl": { "type": "string", "maxLength": 1000 },
+        "secondaryImageUrl": { "type": "string", "maxLength": 1000 },
+        "layoutStyle": { "type": "string", "enum": ["team-pyramid", "hex-split", "full-feature"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "order", "kicker", "headline", "description", "ctaLabel", "ctaHref",
+        "primaryImageUrl", "secondaryImageUrl", "layoutStyle", "isActive",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Agency service, KLORIX tool, or digital product",
+      "type": "object",
+      "properties": {
+        "order": { "type": "number" },
+        "itemType": { "type": "string", "enum": ["service", "tool", "digital-product"] },
+        "title": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 420 },
+        "deliverables": { "type": "array" },
+        "price": { "type": "number" },
+        "billingUnit": { "type": "string", "maxLength": 40 },
+        "actionUrl": { "type": "string", "maxLength": 300 },
+        "featured": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "order", "itemType", "title", "category", "description", "deliverables",
+        "price", "billingUnit", "actionUrl", "featured", "isActive", "createdAt", "updatedAt"
+      ]
+    },
+    "CourseCertificate": {
+      "title": "CourseCertificate",
+      "description": "Verifiable KLORIX course completion certificate",
+      "type": "object",
+      "properties": {
+        "certificateCode": { "type": "string", "maxLength": 40 },
+        "studentName": { "type": "string", "maxLength": 80 },
+        "courseTitle": { "type": "string", "maxLength": 120 },
+        "instructorName": { "type": "string", "maxLength": 80 },
+        "issueDate": { "type": "string", "maxLength": 40 },
+        "grade": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "certificateCode", "studentName", "courseTitle", "instructorName",
+        "issueDate", "grade", "isActive", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicMember": {
+      "title": "PublicMember",
+      "description": "Public team member card and full dynamic portfolio schema",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "portfolioSlug": { "type": "string", "maxLength": 80 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "roleTitle": { "type": "string", "maxLength": 100 },
+        "department": { "type": "string", "maxLength": 60 },
+        "bio": { "type": "string", "maxLength": 800 },
+        "avatarUrl": { "type": "string", "maxLength": 1000 },
+        "coverAccent": { "type": "string", "enum": ["cyan", "orange", "blue"] },
+        "skills": { "type": "array" },
+        "publicEmail": { "type": "string", "maxLength": 160 },
+        "publicPhone": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 100 },
+        "birthDate": { "type": "string", "maxLength": 40 },
+        "bloodGroup": { "type": "string", "maxLength": 16 },
+        "languages": { "type": "array" },
+        "portfolioUrl": { "type": "string", "maxLength": 300 },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "behanceUrl": { "type": "string", "maxLength": 300 },
+        "fiverrUrl": { "type": "string", "maxLength": 300 },
+        "upworkUrl": { "type": "string", "maxLength": 300 },
+        "portfolioStats": { "type": "array" },
+        "portfolioProjects": { "type": "array" },
+        "portfolioTimeline": { "type": "array" },
+        "portfolioCerts": { "type": "array" },
+        "isAdminMember": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "approved", "suspended"] },
+        "canCustomize": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "portfolioSlug", "displayName", "roleTitle", "department", "bio",
+        "avatarUrl", "coverAccent", "skills", "publicEmail", "publicPhone",
+        "location", "birthDate", "bloodGroup", "languages", "portfolioUrl",
+        "githubUrl", "linkedinUrl", "facebookUrl", "instagramUrl", "behanceUrl",
+        "fiverrUrl", "upworkUrl", "portfolioStats", "portfolioProjects",
+        "portfolioTimeline", "portfolioCerts", "isAdminMember", "status",
+        "canCustomize", "featured", "sortOrder", "createdAt", "updatedAt"
+      ]
+    },
+    "MemberPrivate": {
+      "title": "MemberPrivate",
+      "description": "Private member account metadata",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 100 },
+        "joinNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "location", "joinNote", "createdAt", "updatedAt"]
+    },
+    "InsightPost": {
+      "title": "InsightPost",
+      "description": "Published insights and tutorials",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 50 },
+        "summary": { "type": "string", "maxLength": 360 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "readTime": { "type": "string", "maxLength": 30 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "category", "summary", "content", "imageUrl",
+        "authorName", "readTime", "published", "createdAt", "updatedAt"
+      ]
+    },
+    "ClientInquiry": {
+      "title": "ClientInquiry",
+      "description": "Authenticated client inquiry",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "serviceType": { "type": "string", "maxLength": 100 },
+        "message": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderUid", "name", "email", "serviceType", "message",
+        "status", "createdAt", "updatedAt"
+      ]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global platform configuration including logo, favicon, cover photo, and onboarding rules",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 60 },
+        "domain": { "type": "string", "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "mission": { "type": "string", "maxLength": 600 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "faviconUrl": { "type": "string", "maxLength": 1000 },
+        "coverImageUrl": { "type": "string", "maxLength": 1000 },
+        "contactEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "contactLocation": { "type": "string", "maxLength": 120 },
+        "heroAutoPlay": { "type": "boolean" },
+        "autoApproveMembers": { "type": "boolean" },
+        "showDefaultRoster": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName", "domain", "tagline", "mission", "logoUrl", "faviconUrl",
+        "coverImageUrl", "contactEmail", "contactLocation", "heroAutoPlay",
+        "autoApproveMembers", "showDefaultRoster", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminUser" }, "description": "Delegated admins." },
+    "/userAccounts/{uid}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "Registered user accounts." },
+    "/wallets/{uid}": { "schema": { "$ref": "#/entities/UserWallet" }, "description": "Client wallet balance & budget ledger." },
+    "/walletTransactions/{txId}": { "schema": { "$ref": "#/entities/WalletTransaction" }, "description": "Deposit & purchase transactions." },
+    "/serviceOrders/{orderId}": { "schema": { "$ref": "#/entities/ServiceOrder" }, "description": "Orders for services, tools, and digital products." },
+    "/heroSlides/{slideId}": { "schema": { "$ref": "#/entities/HeroSlide" }, "description": "Hero slides." },
+    "/services/{serviceId}": { "schema": { "$ref": "#/entities/ServiceItem" }, "description": "Services, tools, and digital products." },
+    "/certificates/{certId}": { "schema": { "$ref": "#/entities/CourseCertificate" }, "description": "Issued course certificates." },
+    "/publicMembers/{memberId}": { "schema": { "$ref": "#/entities/PublicMember" }, "description": "Public team cards and full dynamic portfolios." },
+    "/memberPrivate/{uid}": { "schema": { "$ref": "#/entities/MemberPrivate" }, "description": "Private member account info." },
+    "/posts/{postId}": { "schema": { "$ref": "#/entities/InsightPost" }, "description": "Insights & posts." },
+    "/inquiries/{inquiryId}": { "schema": { "$ref": "#/entities/ClientInquiry" }, "description": "Client inquiries." },
+    "/siteConfig/{configId}": { "schema": { "$ref": "#/entities/SiteConfig" }, "description": "Site branding & config." }
+  }
+}

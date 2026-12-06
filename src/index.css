@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-space-950: #080B11;
+  --color-space-900: #0D131F;
+  --color-space-850: #111929;
+  --color-cyber-blue: #00D2FF;
+  --color-neon-cyan: #00F2FE;
+  --color-electric-orange: #FF5500;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #080B11;
+    color: #F1F5F9;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  body {
+    background-color: #080B11;
+    color: #E2E8F0;
+    overflow-x: hidden;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #00D2FF;
+    outline-offset: 2px;
+  }
+}
+
+/* Full-screen fluid responsive shell across mobile, tablet, desktop, and 2K/4K monitors */
+.klorix-shell {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.6vw, 4.5rem);
+}
+
+/* Futuristic geometric cyber grid backdrop */
+.klorix-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(0, 210, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 210, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Sharp HUD hexagonal geometry */
+.hex-clip {
+  clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%);
+}
+
+.hex-clip-vertical {
+  clip-path: polygon(50% 0%, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+}
+
+.chamfer-btn {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+
+.glass-panel {
+  background: rgba(13, 19, 31, 0.8);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 210, 255, 0.14);
+}
+
+.headline-balance {
+  text-wrap: balance;
+}
+
+@keyframes klorix-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-klorix-marquee {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: klorix-marquee 26s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
