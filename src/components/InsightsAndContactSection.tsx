@@ -1,102 +1,70 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { ArrowRight, CheckCircle2, Globe, Mail, MapPin, Send, X } from 'lucide-react';
+import { useState } from 'react';
 import type { User } from 'firebase/auth';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Mail,
+  MapPin,
+  Send,
+  X,
+} from 'lucide-react';
+import type { InsightPost, SiteConfig } from '../types';
 import { ASSETS } from '../data/defaults';
 import { submitClientInquiry } from '../lib/firestoreService';
-import type { InsightPost, ServiceItem, SiteConfig } from '../types';
 
 interface InsightsAndContactSectionProps {
   posts: InsightPost[];
-  services: ServiceItem[];
   siteConfig: SiteConfig;
   user: User | null;
   preselectedService: string;
-  onOpenAuth: () => void;
+  onRequireAuth: () => void;
 }
 
-export const InsightsAndContactSection: React.FC<InsightsAndContactSectionProps> = ({
+export function InsightsAndContactSection({
   posts,
-  services,
   siteConfig,
   user,
   preselectedService,
-  onOpenAuth,
-}) => {
-  const [selectedPost, setSelectedPost] = useState<InsightPost | null>(null);
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
-  const [footerLogoFailed, setFooterLogoFailed] = useState(false);
-
-  const serviceTitles = services.map((s) => s.title);
+  onRequireAuth,
+}: InsightsAndContactSectionProps) {
+  const [activePost, setActivePost] = useState<InsightPost | null>(null);
   const [name, setName] = useState(user?.displayName || '');
   const [email, setEmail] = useState(user?.email || '');
   const [serviceType, setServiceType] = useState(
-    preselectedService || serviceTitles[0] || 'Digital Marketing & Performance Growth',
+    preselectedService || 'Digital Marketing & Performance Growth',
   );
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [submittedOk, setSubmittedOk] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  useEffect(() => {
-    if (user) {
-      setName((prev) => prev || user.displayName || '');
-      setEmail((prev) => prev || user.email || '');
-    }
-  }, [user]);
+  const effectiveService = preselectedService || serviceType;
 
-  useEffect(() => {
-    if (preselectedService) {
-      setServiceType(preselectedService);
-    }
-  }, [preselectedService]);
-
-  const handleInquirySubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormError('');
-    setSubmittedOk(false);
-
+    setErrorMsg('');
     if (!user) {
-      onOpenAuth();
+      onRequireAuth();
       return;
     }
-
-    if (!user.emailVerified) {
-      setFormError(
-        'Please verify your email address (check your inbox) before submitting a service request.',
-      );
+    if (message.trim().length < 5) {
+      setErrorMsg('Please share a brief project description (at least 5 characters).');
       return;
     }
-
-    if (name.trim().length < 2) {
-      setFormError('Please enter your name.');
-      return;
-    }
-    if (!email.includes('@') || email.trim().length < 5) {
-      setFormError('Please provide a valid email address.');
-      return;
-    }
-    if (message.trim().length < 10) {
-      setFormError('Please share a brief project description (at least 10 characters).');
-      return;
-    }
-
     setSubmitting(true);
     try {
       await submitClientInquiry({
         senderUid: user.uid,
-        name: name.trim(),
-        email: email.trim(),
-        serviceType,
+        name: name.trim() || user.displayName || 'KLORIX Client',
+        email: email.trim() || user.email || 'client@klorixtech.site.bd',
+        serviceType: effectiveService,
         message: message.trim(),
       });
-
-      setSubmittedOk(true);
+      setSubmitted(true);
       setMessage('');
-    } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : 'Unable to send your request right now. Please retry.',
-      );
+    } catch {
+      setErrorMsg('Could not submit inquiry right now. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -104,337 +72,240 @@ export const InsightsAndContactSection: React.FC<InsightsAndContactSectionProps>
 
   return (
     <>
-      {/* Insights & Technical Publications */}
-      <section id="insights" className="bg-[#080B11] py-16 sm:py-20 lg:py-24 border-b border-slate-800/70">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
-            <div className="space-y-3 max-w-2xl">
-              <p className="font-mono text-xs text-[#00D2FF]">Insights & Technical Notes</p>
-              <h2 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight headline-balance">
-                Marketing playbooks, design systems, and tech briefs
-              </h2>
-            </div>
-            <p className="text-sm text-slate-400 max-w-md leading-relaxed">
-              Practical guides authored by KLORIX specialists covering digital marketing, branding, web coding, and applied AI.
+      {/* Insights & Agency Notes */}
+      <section id="insights" className="w-full border-b border-white/[0.08] bg-[#060f20] py-20 lg:py-24">
+        <div className="klorix-shell space-y-10">
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-cyan-400">
+              Engineering &amp; Growth Notes
             </p>
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Latest Insights from {siteConfig.brandName}
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {posts.map((post, idx) => {
-              const imgOk = Boolean(post.imageUrl) && !failedImages[post.id];
-              return (
-                <motion.article
-                  key={post.id}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.34, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
-                  onClick={() => setSelectedPost(post)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedPost(post);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  className="rounded-xl bg-[#0D131F] border border-slate-800/90 hover:border-[#00D2FF]/45 overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer group"
-                >
-                  <div>
-                    <div className="aspect-[4/3] bg-[#080B11] overflow-hidden relative">
-                      {imgOk ? (
-                        <img
-                          src={post.imageUrl}
-                          alt={post.title}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setFailedImages((prev) => ({ ...prev, [post.id]: true }))
-                          }
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#0D131F] via-[#132238] to-[#080B11] flex items-center justify-center p-6">
-                          <span className="font-display font-semibold text-sm text-[#00D2FF]">
-                            {post.category}
-                          </span>
-                        </div>
-                      )}
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D131F] via-transparent to-transparent opacity-60" />
-                    </div>
-
-                    <div className="p-6 space-y-3">
-                      <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
-                        <span className="text-[#00D2FF]">{post.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{post.readTime}</span>
-                      </div>
-
-                      <h3 className="font-display font-semibold text-lg text-white group-hover:text-[#00F2FE] transition-colors leading-snug">
-                        {post.title}
-                      </h3>
-
-                      <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">
-                        {post.summary}
-                      </p>
-                    </div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post) => (
+              <article
+                key={post.id}
+                onClick={() => setActivePost(post)}
+                className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.09] bg-[#081326] transition-all hover:-translate-y-1 hover:border-cyan-400/45"
+              >
+                <div>
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-[#040a16]">
+                    <img
+                      src={post.imageUrl || ASSETS.showcaseDigitalStudio}
+                      alt={post.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
                   </div>
-
-                  <div className="px-6 pb-6 pt-3 border-t border-slate-800/70 flex items-center justify-between text-xs text-slate-400">
-                    <span>By {post.authorName}</span>
-                    <span className="inline-flex items-center gap-1 text-[#00D2FF] font-medium">
-                      Read brief
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+                  <div className="p-6">
+                    <div className="flex items-center justify-between text-xs text-slate-400">
+                      <span className="font-mono font-semibold text-cyan-400">{post.category}</span>
+                      <span>{post.readTime}</span>
+                    </div>
+                    <h3 className="mt-2.5 font-display text-lg font-bold text-white transition-colors group-hover:text-cyan-300">
+                      {post.title}
+                    </h3>
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-300">
+                      {post.summary}
+                    </p>
                   </div>
-                </motion.article>
-              );
-            })}
+                </div>
+                <div className="flex items-center justify-between border-t border-white/[0.08] px-6 py-3.5 text-xs">
+                  <span className="text-slate-400">By {post.authorName}</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-cyan-300">
+                    Read Note <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Service Request & Contact Us */}
-      <section id="contact" className="bg-[#0B101A] py-16 sm:py-20 lg:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            <div className="lg:col-span-5 space-y-6">
-              <div className="space-y-3">
-                <p className="font-mono text-xs text-[#00D2FF]">Request a Service</p>
-                <h2 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-white tracking-tight headline-balance">
-                  Start your marketing, design, or software project
-                </h2>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  Choose any KLORIX service and share your project goals. Every request routes straight to our Admin Panel for fast response.
-                </p>
-              </div>
+      {/* Contact & Project Briefing */}
+      <section id="contact" className="w-full border-b border-white/[0.08] bg-[#040a16] py-20 lg:py-24">
+        <div className="klorix-shell grid gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-5">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-cyan-400">
+              Start a Project
+            </p>
+            <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Build with {siteConfig.brandName}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+              Need a custom digital marketing campaign, brand graphic system, responsive web
+              platform, or AI automation workflow? Send your brief directly to our team.
+            </p>
 
-              <div className="space-y-4 pt-4 border-t border-slate-800/80 text-sm">
-                <div className="flex items-start gap-3 text-slate-300">
-                  <Globe className="w-4 h-4 text-[#00D2FF] mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-xs text-slate-400">Official Platform</p>
-                    <p className="font-medium text-white">{siteConfig.domain}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 text-slate-300">
-                  <Mail className="w-4 h-4 text-[#00D2FF] mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-xs text-slate-400">Direct Inquiries</p>
-                    <p className="font-medium text-white">{siteConfig.contactEmail}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 text-slate-300">
-                  <MapPin className="w-4 h-4 text-[#FF5500] mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-xs text-slate-400">Operations</p>
-                    <p className="font-medium text-white">{siteConfig.contactLocation}</p>
-                  </div>
-                </div>
+            <div className="space-y-3 pt-2 text-sm text-slate-300">
+              <div className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-cyan-400" />
+                <span>{siteConfig.contactEmail}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <MapPin className="h-4 w-4 text-orange-400" />
+                <span>{siteConfig.contactLocation}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <BookOpen className="h-4 w-4 text-cyan-400" />
+                <span className="font-mono text-cyan-300">{siteConfig.domain}</span>
               </div>
             </div>
+          </div>
 
-            <div className="lg:col-span-7">
-              <form
-                onSubmit={handleInquirySubmit}
-                className="rounded-xl bg-[#0D131F] border border-slate-800/90 p-5 sm:p-8 space-y-5"
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <label htmlFor="contact-name" className="block text-xs font-medium text-slate-300">
-                      Full Name
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl border border-white/[0.09] bg-[#081326] p-6 sm:p-8">
+              {submitted ? (
+                <div className="space-y-3 py-8 text-center">
+                  <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
+                  <h3 className="font-display text-xl font-bold text-white">
+                    Project Inquiry Received
+                  </h3>
+                  <p className="text-sm text-slate-300">
+                    Our lead team will respond within 24 hours with a tailored scope and timeline.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="mt-2 rounded-lg border border-cyan-400/35 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/15"
+                  >
+                    Send Another Brief
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-200">
+                        Your Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Full name"
+                        className="w-full rounded-xl border border-white/15 bg-[#040c1b] px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-200">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@domain.com"
+                        className="w-full rounded-xl border border-white/15 bg-[#040c1b] px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-200">
+                      Service / Tool Focus
                     </label>
                     <input
-                      id="contact-name"
                       type="text"
                       required
-                      maxLength={100}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Your name"
-                      className="w-full rounded-lg bg-[#080B11] border border-slate-700/80 focus:border-[#00D2FF] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
+                      value={effectiveService}
+                      onChange={(e) => setServiceType(e.target.value)}
+                      className="w-full rounded-xl border border-white/15 bg-[#040c1b] px-4 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label htmlFor="contact-email" className="block text-xs font-medium text-slate-300">
-                      Email Address
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-200">
+                      Project Brief
                     </label>
-                    <input
-                      id="contact-email"
-                      type="email"
+                    <textarea
+                      rows={4}
                       required
-                      maxLength={160}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@company.com"
-                      className="w-full rounded-lg bg-[#080B11] border border-slate-700/80 focus:border-[#00D2FF] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      placeholder="Describe your goals, timeline, and deliverables..."
+                      className="w-full rounded-xl border border-white/15 bg-[#040c1b] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
                     />
                   </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="contact-service" className="block text-xs font-medium text-slate-300">
-                    Select Service
-                  </label>
-                  <select
-                    id="contact-service"
-                    value={serviceType}
-                    onChange={(e) => setServiceType(e.target.value)}
-                    className="w-full rounded-lg bg-[#080B11] border border-slate-700/80 focus:border-[#00D2FF] px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
-                  >
-                    {serviceTitles.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="contact-message" className="block text-xs font-medium text-slate-300">
-                    Project Scope & Requirements
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    rows={4}
-                    required
-                    maxLength={1500}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Share your campaign goals, graphic design needs, or software requirements..."
-                    className="w-full rounded-lg bg-[#080B11] border border-slate-700/80 focus:border-[#00D2FF] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none transition-colors resize-y"
-                  />
-                </div>
-
-                {formError && (
-                  <p className="text-xs text-[#FF7A33]" role="alert">
-                    {formError}
-                  </p>
-                )}
-
-                {submittedOk && (
-                  <div className="flex items-center gap-2 text-sm text-[#00F2FE]">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Service request received. Our team will reach out shortly.</span>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                  <p className="text-xs text-slate-400">
-                    {user
-                      ? `Submitting as ${user.email}`
-                      : 'Sign in with Google or Email to submit a verified service request.'}
-                  </p>
+                  {errorMsg && <p className="text-xs text-rose-300">{errorMsg}</p>}
 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#00D2FF] hover:bg-[#00F2FE] text-[#080B11] font-semibold text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                    className="chamfer-btn inline-flex items-center gap-2 bg-cyan-400 px-6 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-cyan-300 disabled:opacity-60"
                   >
-                    <Send className="w-4 h-4" />
-                    <span>
-                      {submitting
+                    <Send className="h-4 w-4" />
+                    {!user
+                      ? 'Sign In to Send Brief'
+                      : submitting
                         ? 'Sending...'
-                        : user
-                        ? 'Submit Service Request'
-                        : 'Sign In to Request Service'}
-                    </span>
+                        : 'Send Project Inquiry'}
                   </button>
-                </div>
-              </form>
+                </form>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Quiet Editorial Footer with Official KLORIX Logo */}
-      <footer className="bg-[#080B11] border-t border-slate-800/80 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      {/* Full-Width Footer with Dynamic Brand Logo */}
+      <footer className="w-full bg-[#030711] py-10">
+        <div className="klorix-shell flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div className="space-y-2">
-            {!footerLogoFailed ? (
-              <img
-                src={ASSETS.brandLogo}
-                alt={siteConfig.brandName}
-                referrerPolicy="no-referrer"
-                onError={() => setFooterLogoFailed(true)}
-                className="h-7 w-auto object-contain"
-              />
-            ) : (
-              <p className="font-display font-bold text-base text-white">{siteConfig.brandName}</p>
-            )}
+            <img
+              src={siteConfig.logoUrl || ASSETS.brandLogo}
+              alt={siteConfig.brandName}
+              className="h-8 w-auto object-contain"
+            />
             <p className="text-xs text-slate-400">{siteConfig.tagline}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400">
-            <a href="#hero" className="hover:text-white transition-colors">
-              Home
-            </a>
-            <a href="#capabilities" className="hover:text-white transition-colors">
-              Services
-            </a>
-            <a href="#team" className="hover:text-white transition-colors">
-              Team
-            </a>
-            <a href="#insights" className="hover:text-white transition-colors">
-              Insights
-            </a>
-            <span className="text-slate-600">·</span>
-            <span>
-              © {new Date().getFullYear()} {siteConfig.brandName} ({siteConfig.domain})
-            </span>
+          <div className="text-left sm:text-right">
+            <p className="font-mono text-xs text-cyan-300">
+              Official Platform · {siteConfig.domain}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              &copy; {new Date().getFullYear()} {siteConfig.brandName}. All rights reserved.
+            </p>
           </div>
         </div>
       </footer>
 
-      {/* Article Reader Modal */}
-      {selectedPost && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedPost.title}
-          onClick={() => setSelectedPost(null)}
-        >
-          <article
-            className="max-w-2xl w-full max-h-[85vh] overflow-y-auto rounded-2xl bg-[#0D131F] border border-[#00D2FF]/25 p-6 sm:p-8 space-y-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-2">
-                <p className="font-mono text-xs text-[#00D2FF]">
-                  {selectedPost.category} · {selectedPost.readTime} · By {selectedPost.authorName}
-                </p>
-                <h3 className="font-display font-bold text-2xl text-white leading-snug">
-                  {selectedPost.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedPost(null)}
-                className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
-                aria-label="Close article"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {selectedPost.imageUrl && !failedImages[selectedPost.id] && (
-              <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#080B11]">
-                <img
-                  src={selectedPost.imageUrl}
-                  alt={selectedPost.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+      {/* Insight Reader Modal */}
+      {activePost && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <div className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/15 bg-[#081326] p-6 sm:p-8">
+            <button
+              type="button"
+              onClick={() => setActivePost(null)}
+              className="absolute right-4 top-4 rounded-lg border border-white/15 bg-white/[0.06] p-2 text-slate-300 hover:text-white"
+              aria-label="Close article"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-cyan-400">
+              {activePost.category} · {activePost.readTime}
+            </span>
+            <h3 className="mt-2 font-display text-2xl font-bold text-white">{activePost.title}</h3>
+            <p className="mt-1 text-xs text-slate-400">By {activePost.authorName}</p>
+            {activePost.imageUrl && (
+              <img
+                src={activePost.imageUrl}
+                alt={activePost.title}
+                className="mt-5 aspect-[16/9] w-full rounded-xl object-cover"
+              />
             )}
-
-            <div className="space-y-4 text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
-              {selectedPost.content}
+            <div className="mt-5 space-y-4 whitespace-pre-line text-sm leading-relaxed text-slate-200">
+              {activePost.content}
             </div>
-          </article>
+          </div>
         </div>
       )}
     </>
   );
-};
+}

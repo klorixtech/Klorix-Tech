@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { auth, isBootstrappedAdminEmail } from './lib/firebase';
+import { auth } from './lib/firebase';
 import {
   checkAdminDocExists,
+  fetchActiveCertificates,
   fetchActiveHeroSlides,
   fetchActiveServices,
   fetchApprovedMembers,
+  fetchOrInitOwnWallet,
+  fetchOwnMemberRecords,
   fetchPublishedPosts,
   fetchSiteConfig,
   syncUserAccountRecord,
 } from './lib/firestoreService';
 import {
+  DEFAULT_CERTIFICATES,
   DEFAULT_HERO_SLIDES,
   DEFAULT_POSTS,
   DEFAULT_SERVICES,
@@ -19,280 +23,385 @@ import {
 } from './data/defaults';
 import type {
   AppView,
-  AuthProviderType,
+  CourseCertificate,
   HeroSlide,
   InsightPost,
+  MemberPrivate,
   PublicMember,
   ServiceItem,
   SiteConfig,
+  UserWallet,
 } from './types';
 import { Navbar } from './components/Navbar';
 import { HeroSlider } from './components/HeroSlider';
 import { PhilosophyAndCapabilities } from './components/PhilosophyAndCapabilities';
 import { TeamDirectorySection } from './components/TeamDirectorySection';
+import { CertificatesSection } from './components/CertificatesSection';
 import { InsightsAndContactSection } from './components/InsightsAndContactSection';
+import { ClientDashboard } from './components/ClientDashboard';
+import { MemberPortfolioPage } from './components/MemberPortfolioPage';
 import { MemberStudio } from './components/MemberStudio';
 import { AdminPanel, type AdminTab } from './components/AdminPanel';
 import { AuthModal } from './components/AuthModal';
 
+const BOOTSTRAPPED_ADMIN_EMAIL = 'klorixtech@gmail.com';
+
+function extractPortfolioSlugFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.pathname.match(/^\/portfolio\/([^/]+)\/?$/i);
+  return match ? decodeURIComponent(match[1]).toLowerCase() : null;
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [postAuthTarget, setPostAuthTarget] = useState<AppView | null>(null);
-
-  const [activeView, setActiveView] = useState<AppView>('home');
-  const [adminInitialTab, setAdminInitialTab] = useState<AdminTab>('slides');
-  const [preselectedService, setPreselectedService] = useState('');
 
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(DEFAULT_HERO_SLIDES);
   const [services, setServices] = useState<ServiceItem[]>(DEFAULT_SERVICES);
-  const [teamMembers, setTeamMembers] = useState<PublicMember[]>(DEFAULT_TEAM_MEMBERS);
+  const [members, setMembers] = useState<PublicMember[]>(DEFAULT_TEAM_MEMBERS);
+  const [certificates, setCertificates] = useState<CourseCertificate[]>(DEFAULT_CERTIFICATES);
   const [posts, setPosts] = useState<InsightPost[]>(DEFAULT_POSTS);
 
-  const syncedUidRef = useRef<string | null>(null);
+  const [ownPublicProfile, setOwnPublicProfile] = useState<PublicMember | null>(null);
+  const [ownPrivateInfo, setOwnPrivateInfo] = useState<MemberPrivate | null>(null);
+  const [wallet, setWallet] = useState<UserWallet | null>(null);
 
-  const loadPublicContent = useCallback(async () => {
+  const [activeView, setActiveView] = useState<AppView>(() =>
+    extractPortfolioSlugFromUrl() ? 'portfolio' : 'home',
+  );
+  const [activePortfolioSlug, setActivePortfolioSlug] = useState<string | null>(() =>
+    extractPortfolioSlugFromUrl(),
+  );
+  const [adminInitialTab, setAdminInitialTab] = useState<AdminTab>('payments');
+  const [selectedServiceForCheckout, setSelectedServiceForCheckout] =
+    useState<ServiceItem | null>(null);
+  const [preselectedInquiryService, setPreselectedInquiryService] = useState('');
+
+  const didAutoRedirectOnLogin = useRef(false);
+
+  // Dynamic Tab Title & Favicon Sync from Admin SiteConfig
+  useEffect(() => {
+    document.title = `${siteConfig.brandName} · ${siteConfig.domain}`;
+    if (siteConfig.faviconUrl) {
+      let iconLink = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+      if (!iconLink) {
+        iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        document.head.appendChild(iconLink);
+      }
+      iconLink.href = siteConfig.faviconUrl;
+    }
+  }, [siteConfig.brandName, siteConfig.domain, siteConfig.faviconUrl]);
+
+  // Browser Back/Forward Sync for /portfolio/{slug}
+  useEffect(() => {
+    const handlePopState = () => {
+      const slug = extractPortfolioSlugFromUrl();
+      if (slug) {
+        setActivePortfolioSlug(slug);
+        setActiveView('portfolio');
+      } else {
+        setActivePortfolioSlug(null);
+        setActiveView((prev) => (prev === 'portfolio' ? 'home' : prev));
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const loadPublicData = useCallback(async () => {
     try {
-      const [cfg, slides, liveServices, members, publishedPosts] = await Promise.all([
-        fetchSiteConfig().catch(() => null),
-        fetchActiveHeroSlides().catch(() => []),
-        fetchActiveServices().catch(() => []),
-        fetchApprovedMembers().catch(() => []),
-        fetchPublishedPosts().catch(() => []),
+      const [cfg, slideList, serviceList, memberList, certList, postList] = await Promise.all([
+        fetchSiteConfig(),
+        fetchActiveHeroSlides(),
+        fetchActiveServices(),
+        fetchApprovedMembers(),
+        fetchActiveCertificates(),
+        fetchPublishedPosts(),
       ]);
 
-      const activeCfg = cfg ?? DEFAULT_SITE_CONFIG;
-      setSiteConfig(activeCfg);
+      const resolvedConfig = cfg || DEFAULT_SITE_CONFIG;
+      setSiteConfig(resolvedConfig);
+      if (slideList.length > 0) setHeroSlides(slideList);
+      if (serviceList.length > 0) setServices(serviceList);
+      if (certList.length > 0) setCertificates(certList);
+      if (postList.length > 0) setPosts(postList);
 
-      setHeroSlides(slides.length > 0 ? slides : DEFAULT_HERO_SLIDES);
-      setServices(liveServices.length > 0 ? liveServices : DEFAULT_SERVICES);
-
-      if (members.length > 0) {
-        if (activeCfg.showDefaultRoster) {
-          const liveNames = new Set(members.map((m) => m.displayName.toLowerCase()));
-          const fallbackFill = DEFAULT_TEAM_MEMBERS.filter(
-            (d) => !liveNames.has(d.displayName.toLowerCase()),
-          );
-          const merged = [...members, ...fallbackFill].sort((a, b) => a.sortOrder - b.sortOrder);
-          setTeamMembers(merged);
-        } else {
-          setTeamMembers(members);
-        }
+      if (memberList.length > 0) {
+        setMembers(memberList);
+      } else if (resolvedConfig.showDefaultRoster) {
+        setMembers(DEFAULT_TEAM_MEMBERS);
       } else {
-        setTeamMembers(activeCfg.showDefaultRoster ? DEFAULT_TEAM_MEMBERS : []);
+        setMembers([]);
       }
-
-      setPosts(publishedPosts.length > 0 ? publishedPosts : DEFAULT_POSTS);
     } catch {
-      // Defaults remain active for public view
+      // Fallback defaults stay visible seamlessly
     }
   }, []);
 
-  useEffect(() => {
-    void loadPublicContent();
-  }, [loadPublicContent]);
-
-  const syncVerifiedUser = useCallback(async (nextUser: User) => {
-    if (!nextUser.emailVerified) return;
-    if (syncedUidRef.current === nextUser.uid) return;
-    syncedUidRef.current = nextUser.uid;
-
-    const providerId = nextUser.providerData[0]?.providerId || 'password';
-    const authProvider: AuthProviderType = providerId.includes('google') ? 'google' : 'password';
+  const loadUserRecords = useCallback(async (firebaseUser: User) => {
+    const emailLower = (firebaseUser.email || '').toLowerCase();
+    const isBootstrapped = emailLower === BOOTSTRAPPED_ADMIN_EMAIL;
+    const providerId = firebaseUser.providerData[0]?.providerId || 'password';
 
     try {
       await syncUserAccountRecord({
-        uid: nextUser.uid,
-        email: nextUser.email || '',
-        displayName: nextUser.displayName || nextUser.email?.split('@')[0] || 'KLORIX Member',
-        authProvider,
-        photoUrl: nextUser.photoURL || '',
+        uid: firebaseUser.uid,
+        email: firebaseUser.email || 'user@klorixtech.site.bd',
+        displayName:
+          firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'KLORIX User',
+        authProvider: providerId.includes('google') ? 'google' : 'password',
+        photoUrl: firebaseUser.photoURL || '',
       });
     } catch {
-      // Non-blocking login telemetry sync
+      // Non-blocking sync
     }
-  }, []);
 
-  const evaluateAdminStatus = useCallback(async (nextUser: User | null) => {
-    if (!nextUser) {
-      setIsAdmin(false);
-      return;
+    try {
+      const [delegatedAdmin, memberRecs, userWallet] = await Promise.all([
+        isBootstrapped ? Promise.resolve(true) : checkAdminDocExists(firebaseUser.uid),
+        fetchOwnMemberRecords(firebaseUser.uid),
+        fetchOrInitOwnWallet({
+          uid: firebaseUser.uid,
+          email: firebaseUser.email || 'user@klorixtech.site.bd',
+          displayName:
+            firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'KLORIX Client',
+        }),
+      ]);
+      setIsAdmin(isBootstrapped || delegatedAdmin);
+      setOwnPublicProfile(memberRecs.publicProfile);
+      setOwnPrivateInfo(memberRecs.privateInfo);
+      setWallet(userWallet);
+    } catch {
+      setIsAdmin(isBootstrapped);
     }
-    let adminFlag = Boolean(
-      nextUser.emailVerified && isBootstrappedAdminEmail(nextUser.email),
-    );
-    if (!adminFlag && nextUser.emailVerified) {
-      try {
-        adminFlag = await checkAdminDocExists(nextUser.uid);
-      } catch {
-        adminFlag = false;
-      }
-    }
-    setIsAdmin(adminFlag);
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
-      setUser(nextUser);
-      if (!nextUser) {
-        syncedUidRef.current = null;
+    void loadPublicData();
+  }, [loadPublicData]);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      if (firebaseUser) {
+        void loadUserRecords(firebaseUser);
+        // After login, land directly on Client Dashboard unless viewing a deep-linked portfolio
+        if (!didAutoRedirectOnLogin.current && !extractPortfolioSlugFromUrl()) {
+          didAutoRedirectOnLogin.current = true;
+          setActiveView('dashboard');
+        }
+      } else {
+        didAutoRedirectOnLogin.current = false;
         setIsAdmin(false);
-        setAuthReady(true);
-        return;
+        setOwnPublicProfile(null);
+        setOwnPrivateInfo(null);
+        setWallet(null);
+        setActiveView((prev) =>
+          prev === 'dashboard' || prev === 'member-studio' || prev === 'admin' ? 'home' : prev,
+        );
       }
-
-      await evaluateAdminStatus(nextUser);
-      await syncVerifiedUser(nextUser);
-      setAuthReady(true);
     });
-    return unsubscribe;
-  }, [evaluateAdminStatus, syncVerifiedUser]);
+    return () => unsub();
+  }, [loadUserRecords]);
 
-  const handleRefreshVerification = async () => {
-    if (!auth.currentUser) return;
-    await auth.currentUser.reload();
-    const refreshed = auth.currentUser;
-    setUser(refreshed);
-    await evaluateAdminStatus(refreshed);
-    await syncVerifiedUser(refreshed);
+  const navigateTo = useCallback((view: AppView, hash?: string) => {
+    if (view !== 'portfolio' && window.location.pathname.startsWith('/portfolio/')) {
+      window.history.pushState({}, '', '/');
+      setActivePortfolioSlug(null);
+    }
+    setActiveView(view);
+    if (hash) {
+      window.setTimeout(() => {
+        const el = document.querySelector(hash);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const openMemberPortfolio = useCallback((member: PublicMember) => {
+    const slug = member.portfolioSlug;
+    setActivePortfolioSlug(slug);
+    setActiveView('portfolio');
+    window.history.pushState({}, '', `/portfolio/${encodeURIComponent(slug)}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const activePortfolioMember = useMemo(() => {
+    if (!activePortfolioSlug) return null;
+    const pool = [...members, ...(ownPublicProfile ? [ownPublicProfile] : []), ...DEFAULT_TEAM_MEMBERS];
+    return (
+      pool.find((m) => m.portfolioSlug.toLowerCase() === activePortfolioSlug.toLowerCase()) ||
+      pool[0] ||
+      null
+    );
+  }, [activePortfolioSlug, members, ownPublicProfile]);
+
+  const handleOrderServiceItem = (item: ServiceItem) => {
+    setSelectedServiceForCheckout(item);
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    navigateTo('dashboard');
+  };
+
+  const handleInquireItem = (title: string) => {
+    setPreselectedInquiryService(title);
+    navigateTo('home', '#contact');
   };
 
   const handleSignOut = async () => {
     await signOut(auth);
-    setActiveView('home');
+    navigateTo('home');
   };
 
-  const scrollToSection = (sectionId: string) => {
-    const target = document.getElementById(sectionId);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleHeroNavigate = (href: string) => {
-    if (href.startsWith('#')) {
-      scrollToSection(href.slice(1));
-    } else if (href.startsWith('http://') || href.startsWith('https://')) {
-      window.location.href = href;
-    }
-  };
-
-  const handleOpenMemberPortal = () => {
+  const handleRefreshAll = async () => {
+    await loadPublicData();
     if (user) {
-      setActiveView('member-studio');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+      await loadUserRecords(user);
     }
-    setPostAuthTarget('member-studio');
-    setAuthModalOpen(true);
-  };
-
-  const handleOpenAuthForContact = () => {
-    setPostAuthTarget(null);
-    setAuthModalOpen(true);
-  };
-
-  const handleAuthSuccess = (signedInUser: User, isNewRegistration: boolean) => {
-    setUser(signedInUser);
-    void evaluateAdminStatus(signedInUser);
-    void syncVerifiedUser(signedInUser);
-    if (postAuthTarget === 'member-studio' || isNewRegistration) {
-      setActiveView('member-studio');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    setPostAuthTarget(null);
-  };
-
-  const handleSelectServiceForContact = (serviceTitle: string) => {
-    setPreselectedService(serviceTitle);
-    scrollToSection('contact');
   };
 
   return (
-    <div className="min-h-screen bg-[#080B11] text-slate-100 flex flex-col">
+    <div className="min-h-screen w-full bg-[#040a16] text-slate-100 selection:bg-cyan-400/30 selection:text-cyan-100">
       <Navbar
-        brandName={siteConfig.brandName}
         user={user}
         isAdmin={isAdmin}
+        memberProfile={ownPublicProfile}
+        wallet={wallet}
+        siteConfig={siteConfig}
         activeView={activeView}
-        onNavigateView={(view) => {
-          setActiveView(view);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onScrollToSection={scrollToSection}
-        onOpenAuth={() => {
-          setPostAuthTarget('member-studio');
-          setAuthModalOpen(true);
-        }}
-        onSignOut={handleSignOut}
+        onNavigate={navigateTo}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onSignOut={() => void handleSignOut()}
       />
 
-      {activeView === 'admin' && authReady && user && isAdmin ? (
-        <AdminPanel
-          initialTab={adminInitialTab}
-          siteConfig={siteConfig}
-          onBackHome={() => setActiveView('home')}
-          onDataMutated={() => void loadPublicContent()}
-        />
-      ) : activeView === 'member-studio' && authReady && user ? (
-        <MemberStudio
-          user={user}
-          isAdmin={isAdmin}
-          autoApproveMembers={siteConfig.autoApproveMembers}
-          onBackHome={() => setActiveView('home')}
-          onProfileChanged={() => void loadPublicContent()}
-          onEmailVerifiedRefresh={handleRefreshVerification}
-        />
-      ) : (
-        <main className="flex-1">
-          <HeroSlider
-            slides={heroSlides}
-            autoPlay={siteConfig.heroAutoPlay}
+      <main className="w-full">
+        {activeView === 'dashboard' && user ? (
+          <ClientDashboard
+            user={user}
             isAdmin={isAdmin}
-            onOpenAdminSlides={() => {
-              setAdminInitialTab('slides');
-              setActiveView('admin');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenMemberPortal={handleOpenMemberPortal}
-            onNavigateHref={handleHeroNavigate}
-          />
-
-          <PhilosophyAndCapabilities
-            mission={siteConfig.mission}
-            tagline={siteConfig.tagline}
-            services={services}
-            onSelectServiceForContact={handleSelectServiceForContact}
-          />
-
-          <TeamDirectorySection
-            members={teamMembers}
-            isSignedIn={Boolean(user)}
-            onOpenMemberStudio={handleOpenMemberPortal}
-          />
-
-          <InsightsAndContactSection
-            posts={posts}
+            memberProfile={ownPublicProfile}
+            wallet={wallet}
             services={services}
             siteConfig={siteConfig}
-            user={user}
-            preselectedService={preselectedService}
-            onOpenAuth={handleOpenAuthForContact}
+            selectedServiceForCheckout={selectedServiceForCheckout}
+            onClearSelectedService={() => setSelectedServiceForCheckout(null)}
+            onSelectServiceForCheckout={(item) => setSelectedServiceForCheckout(item)}
+            onWalletUpdated={async () => {
+              if (user) await loadUserRecords(user);
+            }}
+            onGoHome={() => navigateTo('home', '#top')}
+            onOpenMemberStudio={() => navigateTo('member-studio')}
+            onOpenAdmin={() => {
+              setAdminInitialTab('payments');
+              navigateTo('admin');
+            }}
           />
-        </main>
-      )}
+        ) : activeView === 'portfolio' && activePortfolioMember ? (
+          <MemberPortfolioPage
+            member={activePortfolioMember}
+            siteConfig={siteConfig}
+            canEdit={Boolean(user && (user.uid === activePortfolioMember.uid || isAdmin))}
+            onBack={() => navigateTo('home', '#team')}
+            onEditOwnPortfolio={() => navigateTo('member-studio')}
+          />
+        ) : activeView === 'member-studio' && user ? (
+          <MemberStudio
+            user={user}
+            isAdmin={isAdmin}
+            publicProfile={ownPublicProfile}
+            privateInfo={ownPrivateInfo}
+            siteConfig={siteConfig}
+            onRefreshData={handleRefreshAll}
+            onOpenOwnPortfolio={openMemberPortfolio}
+            onBack={() => navigateTo('dashboard')}
+          />
+        ) : activeView === 'admin' && user && isAdmin ? (
+          <AdminPanel
+            user={user}
+            siteConfig={siteConfig}
+            initialTab={adminInitialTab}
+            onRefreshPublicData={handleRefreshAll}
+            onBack={() => navigateTo('dashboard')}
+          />
+        ) : (
+          <>
+            <HeroSlider
+              slides={heroSlides}
+              members={members}
+              siteConfig={siteConfig}
+              autoPlay={siteConfig.heroAutoPlay}
+              isAdmin={isAdmin}
+              isLoggedIn={Boolean(user)}
+              onNavigateCta={(href) => {
+                if (href.startsWith('#')) {
+                  navigateTo('home', href);
+                } else {
+                  window.location.assign(href);
+                }
+              }}
+              onOpenDashboardOrAuth={() => {
+                if (user) {
+                  navigateTo('dashboard');
+                } else {
+                  setAuthModalOpen(true);
+                }
+              }}
+              onOpenMemberPortfolio={openMemberPortfolio}
+              onOpenAdminSlides={() => {
+                setAdminInitialTab('slides');
+                navigateTo('admin');
+              }}
+            />
+
+            <PhilosophyAndCapabilities
+              services={services}
+              onOrderItem={handleOrderServiceItem}
+              onInquireItem={handleInquireItem}
+            />
+
+            <TeamDirectorySection
+              members={members}
+              onOpenMemberPortfolio={openMemberPortfolio}
+              onOpenMemberStudio={() => {
+                if (user) {
+                  navigateTo('member-studio');
+                } else {
+                  setAuthModalOpen(true);
+                }
+              }}
+            />
+
+            <CertificatesSection certificates={certificates} siteConfig={siteConfig} />
+
+            <InsightsAndContactSection
+              posts={posts}
+              siteConfig={siteConfig}
+              user={user}
+              preselectedService={preselectedInquiryService}
+              onRequireAuth={() => setAuthModalOpen(true)}
+            />
+          </>
+        )}
+      </main>
 
       <AuthModal
         open={authModalOpen}
-        onClose={() => {
-          setAuthModalOpen(false);
-          setPostAuthTarget(null);
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={(signedInUser) => {
+          void loadUserRecords(signedInUser);
+          setActiveView('dashboard');
         }}
-        onSuccess={handleAuthSuccess}
       />
     </div>
   );
