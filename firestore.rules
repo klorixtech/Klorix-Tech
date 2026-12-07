@@ -372,7 +372,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().lastLoginAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'authProvider', 'lastLoginAt']);
-      allow delete: if isSignedIn() && isValidId(uid) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
     }
 
     // --- Collection: /wallets/{uid} ---
@@ -406,7 +406,7 @@ service cloud.firestore {
             incoming().totalSpent == existing().totalSpent + (existing().balance - incoming().balance)
           )
         );
-      allow delete: if isSignedIn() && isValidId(uid) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
     }
 
     // --- Collection: /walletTransactions/{txId} ---
@@ -574,7 +574,7 @@ service cloud.firestore {
             ])
           )
         );
-      allow delete: if isSignedIn() && isValidId(memberId) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(memberId) && (isOwner(memberId) || isAdmin());
     }
 
     // --- Collection: /memberPrivate/{uid} ---
@@ -596,7 +596,7 @@ service cloud.firestore {
         ]) && (
           (isVerified() && isOwner(uid)) || isAdmin()
         );
-      allow delete: if isSignedIn() && isValidId(uid) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
     }
 
     // --- Collection: /posts/{postId} ---

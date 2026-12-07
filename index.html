@@ -6,31 +6,27 @@
     <title>KLORIX TECH — Knowledge. Logic. Optimization. Research. Innovation. eXperience.</title>
     <meta
       name="description"
-      content="KLORIX TECH (klorixtech.sites.bd) — Digital Marketing, Graphic Design, Web Programming, AI Agents, Robotics, Cybersecurity, and Smart Digital Tools."
+      content="KLORIX TECH (klorixtech.sites.bd) — Digital Marketing, Graphic Design, Video Editing, Premium Tools, Canva Pro, AI Pro, Software, and Dynamic Member Portfolios."
     />
     <meta property="og:title" content="KLORIX TECH — Digital & Innovation Technology Agency" />
     <meta
       property="og:description"
-      content="Knowledge. Logic. Optimization. Research. Innovation. eXperience. Explore KLORIX tools, platforms, and our 14-member multidisciplinary engineering squad."
+      content="Knowledge. Logic. Optimization. Research. Innovation. eXperience. Explore KLORIX Services, Tools, Digital Products, and Verified Members."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- Self-contained SVG Favicon (zero broken paths on GitHub Pages) -->
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300D2FF'/%3E%3Cstop offset='100%25' stop-color='%230369A1'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F8FAFC'/%3E%3Cstop offset='100%25' stop-color='%2394A3B8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='32,2 60,18 60,46 32,62 4,46 4,18' fill='%23080B11' stroke='%2300D2FF' stroke-width='2.5'/%3E%3Cpath d='M18 16h9v32h-9z' fill='url(%23g2)'/%3E%3Cpath d='M45 16h-9L27 31l9 17h9l-9-17z' fill='url(%23g1)'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" type="image/png" href="./assets/aistudio/KLogo_8b62477f.png" />
+    <link rel="apple-touch-icon" href="./assets/aistudio/KLogo_8b62477f.png" />
 
-    <!-- Google Fonts: Outfit (Display), Plus Jakarta Sans (Body), JetBrains Mono (Data) -->
+    <!-- Fonts: Outfit + Syne (Display & Portfolio), Plus Jakarta Sans (Body), JetBrains Mono (Data) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
 
-    <!-- Tailwind CSS Play CDN -->
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -42,15 +38,6 @@
               sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
               mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
             },
-            colors: {
-              cyber: {
-                bg: '#080B11',
-                surface: '#0D131F',
-                elevated: '#111929',
-                cyan: '#00D2FF',
-                orange: '#FF5500',
-              },
-            },
           },
         },
       };
@@ -61,10 +48,6 @@
 
     <style>
       :root {
-        --bg-canvas: #080b11;
-        --bg-surface: #0d131f;
-        --accent-cyan: #00d2ff;
-        --accent-orange: #ff5500;
         color-scheme: dark;
       }
 
@@ -84,17 +67,25 @@
         text-wrap: balance;
       }
 
-      /* Subtle Cyber Blueprint Grid Background */
-      .cyber-grid-bg {
-        background-image:
-          linear-gradient(to right, rgba(0, 210, 255, 0.045) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(0, 210, 255, 0.045) 1px, transparent 1px);
-        background-size: 56px 56px;
+      /* Full-screen fluid responsive container with clean left/right breathing margins on all displays */
+      .klorix-container {
+        width: 100%;
+        margin-inline: auto;
+        padding-inline: clamp(18px, 4.5vw, 88px);
       }
 
-      /* Hexagonal Clip Shapes */
-      .hex-clip {
-        clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+      /* Subtle Cyber Grid */
+      .cyber-grid-layer {
+        background-image:
+          linear-gradient(to right, rgba(0, 210, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0, 210, 255, 0.04) 1px, transparent 1px);
+        background-size: 60px 60px;
+      }
+
+      /* Cutout PNG Seamless Bottom Dissolve (like index__2__ab1fc172.html) */
+      .png-cutout-fade {
+        -webkit-mask-image: linear-gradient(to bottom, #000000 66%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000000 66%, transparent 100%);
       }
 
       /* Chamfered Cyber Buttons & HUD Frames */
@@ -104,8 +95,9 @@
 
       .hud-frame {
         position: relative;
-        background: linear-gradient(180deg, rgba(13, 19, 31, 0.94) 0%, rgba(8, 11, 17, 0.96) 100%);
+        background: linear-gradient(180deg, rgba(13, 19, 31, 0.88) 0%, rgba(8, 11, 17, 0.94) 100%);
         border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(12px);
       }
 
       .hud-frame::before,
@@ -121,15 +113,15 @@
       .hud-frame::before {
         top: -1px;
         left: -1px;
-        border-top: 2px solid rgba(0, 210, 255, 0.7);
-        border-left: 2px solid rgba(0, 210, 255, 0.7);
+        border-top: 2px solid rgba(0, 210, 255, 0.65);
+        border-left: 2px solid rgba(0, 210, 255, 0.65);
       }
 
       .hud-frame::after {
         bottom: -1px;
         right: -1px;
-        border-bottom: 2px solid rgba(255, 85, 0, 0.7);
-        border-right: 2px solid rgba(255, 85, 0, 0.7);
+        border-bottom: 2px solid rgba(255, 85, 0, 0.65);
+        border-right: 2px solid rgba(255, 85, 0, 0.65);
       }
 
       .hud-frame:hover::before {
@@ -140,68 +132,49 @@
         border-color: #ff5500;
       }
 
-      /* Flying-V 3D Squad Formation */
-      .squad-stage {
-        perspective: 1100px;
-      }
-
-      .squad-card {
-        transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms ease, box-shadow 220ms ease;
-        will-change: transform;
-      }
-
-      .squad-card:hover {
-        z-index: 40 !important;
-        box-shadow: 0 20px 50px -12px rgba(0, 210, 255, 0.28);
-      }
-
-      .squad-hover-card {
-        opacity: 0;
-        transform: translateY(8px);
-        pointer-events: none;
-        transition: opacity 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      .squad-card:hover .squad-hover-card,
-      .squad-card:focus-visible .squad-hover-card {
-        opacity: 1;
-        transform: translateY(0);
-      }
-
-      /* Marquee Announcement Ticker */
-      @keyframes klorix-marquee {
+      /* Subtle Circuit Pulse & Floating Polygon Animations */
+      @keyframes circuit-dash {
         0% {
-          transform: translateX(0%);
+          stroke-dashoffset: 260;
         }
         100% {
-          transform: translateX(-50%);
+          stroke-dashoffset: 0;
         }
       }
 
-      .marquee-track {
-        display: flex;
-        width: max-content;
-        animation: klorix-marquee 34s linear infinite;
+      @keyframes poly-float {
+        0%,
+        100% {
+          transform: translateY(0px) rotate(0deg);
+        }
+        50% {
+          transform: translateY(-10px) rotate(8deg);
+        }
       }
 
-      .marquee-wrap:hover .marquee-track {
-        animation-play-state: paused;
+      .circuit-animated {
+        stroke-dasharray: 12 18;
+        animation: circuit-dash 18s linear infinite;
+      }
+
+      .poly-float-slow {
+        animation: poly-float 9s ease-in-out infinite;
+      }
+
+      .poly-float-alt {
+        animation: poly-float 12s ease-in-out infinite reverse;
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .marquee-track {
+        .circuit-animated,
+        .poly-float-slow,
+        .poly-float-alt {
           animation: none;
-        }
-        * {
-          scroll-behavior: auto !important;
-          transition-duration: 0.01ms !important;
         }
       }
 
-      /* Custom Dark Scrollbar */
       ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
+        width: 7px;
       }
       ::-webkit-scrollbar-track {
         background: #080b11;
@@ -214,7 +187,6 @@
         background: #00d2ff;
       }
 
-      /* Printable Certificate */
       @media print {
         body * {
           visibility: hidden;
@@ -228,137 +200,136 @@
           inset: 0;
           background: #080b11 !important;
           color: #ffffff !important;
-          padding: 32px;
+          padding: 36px;
         }
       }
     </style>
   </head>
 
-  <body class="min-h-screen bg-[#080B11] text-slate-100 antialiased selection:bg-[#00D2FF]/30 selection:text-white">
-    <!-- Top Announcement Marquee Ticker -->
-    <div class="marquee-wrap relative z-50 overflow-hidden border-b border-white/[0.08] bg-[#0B101A] py-2 text-xs text-slate-300">
-      <div class="marquee-track items-center gap-10 whitespace-nowrap font-medium tracking-wide">
-        <span class="flex items-center gap-3">
-          <span class="text-[#00D2FF] font-semibold">KLORIX TECH</span>
-          <span class="text-slate-600">·</span>
-          <span>Official Portal live at klorixtech.sites.bd</span>
-        </span>
-        <span class="flex items-center gap-3">
-          <span class="text-[#FF5500] font-semibold">KLORIX Pass</span>
-          <span class="text-slate-600">·</span>
-          <span>Unlock In-House CV Maker, QR Studio, SEO Toolkit &amp; Canva Pro Team Access</span>
-        </span>
-        <span class="flex items-center gap-3">
-          <span class="text-[#00D2FF] font-semibold">Agency Services</span>
-          <span class="text-slate-600">·</span>
-          <span>Digital Marketing · Graphic Design · Web Software · Python AI Agents · Robotics · Cybersecurity</span>
-        </span>
-        <span class="flex items-center gap-3">
-          <span class="text-[#FF5500] font-semibold">Certificate Verification</span>
-          <span class="text-slate-600">·</span>
-          <span>Verify KLORIX Academy credentials instantly online</span>
-        </span>
-        <!-- Seamless Duplicate Set for Infinite Scroll -->
-        <span class="flex items-center gap-3" aria-hidden="true">
-          <span class="text-[#00D2FF] font-semibold">KLORIX TECH</span>
-          <span class="text-slate-600">·</span>
-          <span>Official Portal live at klorixtech.sites.bd</span>
-        </span>
-        <span class="flex items-center gap-3" aria-hidden="true">
-          <span class="text-[#FF5500] font-semibold">KLORIX Pass</span>
-          <span class="text-slate-600">·</span>
-          <span>Unlock In-House CV Maker, QR Studio, SEO Toolkit &amp; Canva Pro Team Access</span>
-        </span>
-        <span class="flex items-center gap-3" aria-hidden="true">
-          <span class="text-[#00D2FF] font-semibold">Agency Services</span>
-          <span class="text-slate-600">·</span>
-          <span>Digital Marketing · Graphic Design · Web Software · Python AI Agents · Robotics · Cybersecurity</span>
-        </span>
-        <span class="flex items-center gap-3" aria-hidden="true">
-          <span class="text-[#FF5500] font-semibold">Certificate Verification</span>
-          <span class="text-slate-600">·</span>
-          <span>Verify KLORIX Academy credentials instantly online</span>
-        </span>
-      </div>
+  <body class="relative min-h-screen bg-[#080B11] text-slate-100 antialiased selection:bg-[#00D2FF]/30 selection:text-white">
+    <!-- HIGH-TECH CIRCUIT BOARD + HEXAGON & PENTAGON AMBIENT BACKGROUND LAYER -->
+    <div class="cyber-grid-layer pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+      <!-- Radial ambient light -->
+      <div
+        class="absolute -top-44 left-[18%] h-[520px] w-[520px] rounded-full opacity-[0.16] blur-[130px]"
+        style="background: radial-gradient(circle, #00D2FF 0%, transparent 70%);"
+      ></div>
+      <div
+        class="absolute bottom-[-120px] right-[10%] h-[420px] w-[420px] rounded-full opacity-[0.12] blur-[130px]"
+        style="background: radial-gradient(circle, #FF5500 0%, transparent 70%);"
+      ></div>
+
+      <!-- Circuit Board PCB Traces & Small Hexagons / Pentagons -->
+      <svg class="h-full w-full opacity-45" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+        <!-- Left Circuit Traces -->
+        <path d="M0 160 H120 L168 208 H270" stroke="#00D2FF" stroke-opacity="0.24" stroke-width="1.2" />
+        <path d="M0 160 H120 L168 208 H270" stroke="#00D2FF" stroke-opacity="0.55" stroke-width="1.2" class="circuit-animated" />
+        <circle cx="270" cy="208" r="3" fill="#00D2FF" fill-opacity="0.65" />
+        <path d="M40 540 H140 L185 495 H260 V440" stroke="#00D2FF" stroke-opacity="0.18" stroke-width="1" />
+        <circle cx="260" cy="440" r="2.5" fill="#FF5500" fill-opacity="0.7" />
+
+        <!-- Right Circuit Traces -->
+        <path d="M1440 220 H1300 L1248 272 H1120" stroke="#00D2FF" stroke-opacity="0.22" stroke-width="1.2" />
+        <path d="M1440 220 H1300 L1248 272 H1120" stroke="#FF5500" stroke-opacity="0.5" stroke-width="1.2" class="circuit-animated" />
+        <circle cx="1120" cy="272" r="3" fill="#FF5500" fill-opacity="0.7" />
+        <path d="M1440 690 H1310 L1260 640 H1160" stroke="#00D2FF" stroke-opacity="0.18" stroke-width="1" />
+        <circle cx="1160" cy="640" r="2.5" fill="#00D2FF" fill-opacity="0.6" />
+
+        <!-- Subtle Small Hexagons (6-sided) & Pentagons (5-sided) -->
+        <g class="poly-float-slow" style="transform-origin: 120px 330px;">
+          <polygon points="120,304 143,317 143,343 120,356 97,343 97,317" stroke="#00D2FF" stroke-opacity="0.32" stroke-width="1.2" />
+        </g>
+        <g class="poly-float-alt" style="transform-origin: 1320px 410px;">
+          <polygon points="1320,384 1344,401 1335,429 1305,429 1296,401" stroke="#FF5500" stroke-opacity="0.32" stroke-width="1.2" />
+        </g>
+        <g class="poly-float-slow" style="transform-origin: 86px 760px;">
+          <polygon points="86,738 106,753 98,776 74,776 66,753" stroke="#FF5500" stroke-opacity="0.28" stroke-width="1.1" />
+        </g>
+        <g class="poly-float-alt" style="transform-origin: 1360px 120px;">
+          <polygon points="1360,98 1379,109 1379,131 1360,142 1341,131 1341,109" stroke="#00D2FF" stroke-opacity="0.28" stroke-width="1.1" />
+        </g>
+        <polygon points="720,82 736,91 736,109 720,118 704,109 704,91" stroke="#00D2FF" stroke-opacity="0.18" stroke-width="1" />
+      </svg>
     </div>
 
-    <!-- Sticky 3-Zone Top Bar -->
-    <header class="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-[#080B11]/90 backdrop-blur-xl">
-      <div class="mx-auto flex h-[74px] w-full max-w-[1440px] items-center justify-between gap-8 px-5 sm:px-8 lg:px-12">
-        <!-- Zone 1: Single-line Brand Wordmark -->
-        <a
-          href="#top"
-          class="flex shrink-0 items-center gap-3 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2FF] rounded-lg"
-          aria-label="KLORIX TECH Home"
-        >
-          <svg class="h-9 w-9 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="navKBlue" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#00D2FF" />
-                <stop offset="100%" stop-color="#0284C7" />
-              </linearGradient>
-              <linearGradient id="navKSilver" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#F8FAFC" />
-                <stop offset="100%" stop-color="#94A3B8" />
-              </linearGradient>
-            </defs>
-            <polygon points="32,2 60,18 60,46 32,62 4,46 4,18" fill="#0D131F" stroke="#00D2FF" stroke-opacity="0.7" stroke-width="2" />
-            <path d="M19 17h8.5v30H19z" fill="url(#navKSilver)" />
-            <path d="M46 17h-9.5L27.5 32l9 15H46l-9-15z" fill="url(#navKBlue)" />
-          </svg>
-          <span class="font-display text-lg font-extrabold tracking-wider text-white">
-            KLORIX <span class="text-[#00D2FF]">TECH</span>
-          </span>
+    <!-- FIXED GLASSMORPHIC TOPBAR (Stays pinned on scroll with frosted background blur, NO marquee bar above) -->
+    <header class="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.08] bg-[#080B11]/65 backdrop-blur-2xl">
+      <div class="klorix-container flex h-[74px] items-center justify-between gap-6">
+        <!-- Zone 1: Uploaded KLORIX Logo + TECH Beside It -->
+        <a href="#/home" class="flex shrink-0 items-center gap-2 whitespace-nowrap focus:outline-none" aria-label="KLORIX TECH Home">
+          <img
+            src="./assets/aistudio/Logo_3bc2080d.png"
+            alt="KLORIX"
+            onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='./public/assets/aistudio/Logo_3bc2080d.png';}else{this.style.display='none';document.getElementById('logo-text-fb').classList.remove('hidden');}"
+            class="h-8 w-auto object-contain sm:h-9"
+          />
+          <span id="logo-text-fb" class="hidden font-display text-lg font-extrabold tracking-wider text-white">KLORIX</span>
+          <span class="font-display text-sm font-extrabold tracking-[0.22em] text-[#00D2FF] sm:text-base">TECH</span>
         </a>
 
-        <!-- Zone 2: Clean Single-line Navigation Links -->
-        <nav class="hidden items-center gap-7 lg:flex" aria-label="Primary Navigation">
-          <a href="#top" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Home</a>
-          <a href="#tools" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Tools</a>
-          <a href="#team" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Team</a>
-          <a href="#certificates" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Certificates</a>
-          <a href="#contact" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Contact</a>
+        <!-- Zone 2: Clean Single-Line Navigation (Separate Dedicated Pages) -->
+        <nav class="hidden items-center gap-6 xl:flex" aria-label="Primary Navigation">
+          <a href="#/home" data-nav-view="home" class="whitespace-nowrap shrink-0 text-sm font-medium text-[#00D2FF] transition-colors hover:text-[#00D2FF]">Home</a>
+          <a href="#/dashboard" id="nav-link-dashboard" data-nav-view="dashboard" class="hidden whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Dashboard</a>
+          <a href="#/services" data-nav-view="services" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Services</a>
+          <a href="#/tools" data-nav-view="tools" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Tools</a>
+          <a href="#/products" data-nav-view="products" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Products</a>
+          <a href="#/members" data-nav-view="members" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Members</a>
+          <a href="#/certificates" data-nav-view="certificates" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-300 transition-colors hover:text-[#00D2FF]">Certificates</a>
         </nav>
 
-        <!-- Zone 3: Single Primary Action / Auth Control -->
-        <div class="flex shrink-0 items-center gap-3">
+        <!-- Zone 3: Sign In / Account Controls -->
+        <div class="flex shrink-0 items-center gap-2.5">
           <button
-            id="btn-google-signin"
+            id="nav-signin-btn"
             type="button"
-            class="chamfer-btn inline-flex items-center gap-2 whitespace-nowrap bg-[#00D2FF] px-5 py-2.5 text-sm font-semibold text-[#080B11] transition-colors hover:bg-[#38DDFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2FF]"
+            class="chamfer-btn inline-flex items-center gap-2 whitespace-nowrap bg-[#00D2FF] px-5 py-2.5 text-sm font-bold text-[#080B11] transition-colors hover:bg-[#38DDFF]"
           >
-            <i data-lucide="log-in" class="h-4 w-4"></i>
             <span>Sign In</span>
           </button>
 
-          <!-- Signed-In Account Menu (Hidden until authenticated) -->
-          <div id="auth-user-controls" class="hidden items-center gap-2.5">
-            <button
-              id="btn-open-dashboard"
-              type="button"
-              class="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#00D2FF]/35 bg-[#00D2FF]/10 px-3.5 py-2 text-xs font-semibold text-[#00D2FF] transition-colors hover:bg-[#00D2FF]/20"
+          <div id="nav-user-box" class="relative hidden items-center gap-2.5">
+            <a
+              href="#/dashboard"
+              class="hidden items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#00D2FF]/35 bg-[#00D2FF]/10 px-3 py-1.5 font-mono text-xs font-semibold text-[#00D2FF] hover:bg-[#00D2FF]/20 sm:inline-flex"
+              title="Open Wallet & Dashboard"
             >
               <i data-lucide="wallet" class="h-3.5 w-3.5"></i>
-              <span id="nav-wallet-balance" class="font-mono tabular-nums">৳0</span>
-              <span class="hidden sm:inline text-slate-400">·</span>
-              <span class="hidden sm:inline text-white">Dashboard</span>
-            </button>
+              <span id="nav-wallet-val" class="tabular-nums">৳0</span>
+            </a>
+
             <button
-              id="btn-signout"
+              id="nav-account-trigger"
               type="button"
-              class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-[#0D131F] px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-[#FF5500]/60 hover:text-white"
-              title="Sign Out"
+              class="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#0D131F]/80 px-3.5 py-2 text-xs font-semibold text-white hover:border-[#00D2FF]/50"
             >
-              <span id="nav-user-name" class="max-w-[96px] truncate">Member</span>
-              <i data-lucide="log-out" class="h-3.5 w-3.5 text-slate-400"></i>
+              <span id="nav-user-first" class="max-w-[100px] truncate">Account</span>
+              <i data-lucide="chevron-down" class="h-3.5 w-3.5 text-slate-400"></i>
             </button>
+
+            <!-- Dropdown Menu -->
+            <div id="nav-account-dropdown" class="absolute right-0 top-12 hidden w-56 overflow-hidden rounded-xl border border-white/15 bg-[#0D131F]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+              <a href="#/dashboard" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">
+                <i data-lucide="layout-dashboard" class="h-4 w-4 text-[#00D2FF]"></i> Client Dashboard &amp; Orders
+              </a>
+              <a id="menu-studio-link" href="#/studio" class="hidden flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">
+                <i data-lucide="user-check" class="h-4 w-4 text-[#00D2FF]"></i> Portfolio Studio
+              </a>
+              <a id="menu-admin-link" href="#/admin" class="hidden flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#FF5500] hover:bg-[#FF5500]/10">
+                <i data-lucide="shield" class="h-4 w-4 text-[#FF5500]"></i> Admin Control Panel
+              </a>
+              <div class="my-1 border-t border-white/10"></div>
+              <button id="btn-signout-action" type="button" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-300 hover:bg-rose-500/15 hover:text-rose-300">
+                <i data-lucide="log-out" class="h-4 w-4"></i> Sign Out
+              </button>
+            </div>
           </div>
 
           <button
-            id="btn-mobile-menu"
+            id="nav-mobile-btn"
             type="button"
             aria-label="Toggle Menu"
-            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#0D131F] text-slate-200 lg:hidden"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#0D131F]/80 text-slate-200 xl:hidden"
           >
             <i data-lucide="menu" class="h-5 w-5"></i>
           </button>
@@ -366,978 +337,73 @@
       </div>
 
       <!-- Mobile Navigation Drawer -->
-      <div id="mobile-drawer" class="hidden border-t border-white/10 bg-[#0D131F] lg:hidden">
-        <div class="mx-auto flex max-w-[1440px] flex-col gap-1 px-5 py-4">
-          <a href="#top" class="mobile-nav-link rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Home</a>
-          <a href="#tools" class="mobile-nav-link rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Tools &amp; Platforms</a>
-          <a href="#team" class="mobile-nav-link rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Team (14)</a>
-          <a href="#certificates" class="mobile-nav-link rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Certificates</a>
-          <a href="#contact" class="mobile-nav-link rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Contact</a>
+      <div id="nav-mobile-drawer" class="hidden border-t border-white/10 bg-[#080B11]/95 backdrop-blur-xl xl:hidden">
+        <div class="klorix-container flex flex-col gap-1 py-4 text-sm font-medium">
+          <a href="#/home" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Home</a>
+          <a href="#/dashboard" id="mobile-link-dashboard" class="hidden rounded-lg px-3 py-2.5 text-[#00D2FF] hover:bg-white/5">Dashboard &amp; Orders</a>
+          <a href="#/services" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Services</a>
+          <a href="#/tools" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Tools</a>
+          <a href="#/products" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Digital Products</a>
+          <a href="#/members" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Members</a>
+          <a href="#/certificates" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/5 hover:text-[#00D2FF]">Certificates</a>
         </div>
       </div>
     </header>
 
-    <!-- Main Content (Immediately visible before JS hydration — Zero Blank Screen) -->
-    <main id="top" class="relative w-full">
-      <!-- HERO SECTION: Asymmetric Split + Flying-V 3D Squad Formation -->
-      <section class="cyber-grid-bg relative overflow-hidden border-b border-white/[0.08]">
-        <!-- Subtle Radial Atmosphere -->
-        <div
-          class="pointer-events-none absolute -top-40 left-1/4 h-[460px] w-[460px] rounded-full opacity-20 blur-[120px]"
-          style="background: radial-gradient(circle, #00D2FF 0%, transparent 70%);"
-        ></div>
-        <div
-          class="pointer-events-none absolute -bottom-32 right-12 h-[380px] w-[380px] rounded-full opacity-15 blur-[120px]"
-          style="background: radial-gradient(circle, #FF5500 0%, transparent 70%);"
-        ></div>
-
-        <div class="mx-auto w-full max-w-[1440px] px-5 pb-16 pt-12 sm:px-8 sm:pt-16 lg:px-12 lg:pb-24 lg:pt-20">
-          <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
-            <!-- Left Hero Copy -->
-            <div class="lg:col-span-6">
-              <p class="mb-4 text-xs font-semibold tracking-[0.2em] text-[#00D2FF]">
-                KLORIX TECH · DIGITAL AGENCY &amp; INNOVATION LAB
-              </p>
-
-              <h1
-                class="font-display font-extrabold leading-[1.06] tracking-tight text-white"
-                style="font-size: clamp(2.35rem, 4.3vw, 3.85rem);"
-              >
-                Digital &amp; Innovation Technology for
-                <span class="bg-gradient-to-r from-[#00D2FF] via-[#38BDF8] to-[#FF5500] bg-clip-text text-transparent">
-                  the Future
-                </span>
-              </h1>
-
-              <p class="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                We engineer production AI agents, custom web software, high-converting digital marketing campaigns,
-                distinctive graphic brand systems, robotics prototypes, and smart in-house utilities from Bangladesh to
-                clients worldwide.
-              </p>
-
-              <!-- Dual CTAs -->
-              <div class="mt-8 flex flex-wrap items-center gap-4">
-                <a
-                  href="#tools"
-                  class="chamfer-btn inline-flex items-center gap-2.5 whitespace-nowrap bg-[#00D2FF] px-7 py-3.5 text-sm font-bold text-[#080B11] transition-all hover:bg-[#38DDFF] hover:shadow-[0_0_28px_rgba(0,210,255,0.35)]"
-                >
-                  <span>Explore Tools</span>
-                  <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                </a>
-                <a
-                  href="#contact"
-                  class="chamfer-btn inline-flex items-center gap-2.5 whitespace-nowrap border border-white/20 bg-[#0D131F]/90 px-7 py-3.5 text-sm font-semibold text-white transition-all hover:border-[#FF5500] hover:text-[#FF5500]"
-                >
-                  <i data-lucide="users" class="h-4 w-4"></i>
-                  <span>Join Community</span>
-                </a>
-              </div>
-
-              <!-- Quiet Unboxed Metadata Strip -->
-              <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
-                <span>klorixtech.sites.bd</span>
-                <span aria-hidden="true">·</span>
-                <span>Comilla &amp; Dhaka, Bangladesh</span>
-                <span aria-hidden="true">·</span>
-                <span>Global Remote Delivery</span>
-              </div>
-            </div>
-
-            <!-- Right Hero Visual: Flying-V 3D Squad Formation with Hexagonal HUD Frames -->
-            <div class="lg:col-span-6">
-              <div class="hud-frame rounded-2xl p-5 sm:p-7">
-                <div class="mb-5 flex items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5">
-                  <div>
-                    <p class="text-xs font-semibold tracking-wider text-[#00D2FF]">CORE COMMAND SQUAD</p>
-                    <p class="mt-0.5 text-xs text-slate-400">Hover or select a specialist to open their full portfolio</p>
-                  </div>
-                  <a
-                    href="#team"
-                    class="whitespace-nowrap text-xs font-semibold text-[#FF5500] transition-colors hover:text-orange-300"
-                  >
-                    All 14 Members →
-                  </a>
-                </div>
-
-                <!-- Flying-V 3D Formation Container (Static fallback immediately rendered, enhanced by JS) -->
-                <div
-                  id="flying-v-squad"
-                  class="squad-stage relative flex min-h-[340px] flex-col items-center justify-center sm:min-h-[380px]"
-                >
-                  <!-- Subtle Decorative Hex Grid Lines behind V formation -->
-                  <svg
-                    class="pointer-events-none absolute inset-0 h-full w-full opacity-20"
-                    viewBox="0 0 560 360"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <polygon points="280,18 395,84 395,216 280,282 165,216 165,84" stroke="#00D2FF" stroke-width="1" stroke-dasharray="5 5" />
-                    <polygon points="280,58 360,104 360,196 280,242 200,196 200,104" stroke="#FF5500" stroke-width="1" stroke-opacity="0.7" />
-                    <line x1="70" y1="240" x2="280" y2="110" stroke="#00D2FF" stroke-width="1" stroke-opacity="0.45" />
-                    <line x1="490" y1="240" x2="280" y2="110" stroke="#FF5500" stroke-width="1" stroke-opacity="0.45" />
-                  </svg>
-
-                  <!-- 5-Member Flying-V Grid (Desktop 3D V-Stagger / Mobile Clean Grid) -->
-                  <div class="relative z-10 grid w-full grid-cols-2 gap-3 sm:grid-cols-5 sm:items-end sm:gap-2">
-                    <!-- Wing Left Outer: #4 Shahnaj Parvin -->
-                    <button
-                      type="button"
-                      data-member-slug="shahnaj-parvin"
-                      class="squad-card group relative flex flex-col items-center rounded-xl border border-white/10 bg-[#080B11]/90 p-3 text-center hover:border-[#00D2FF]/60 sm:mb-12 sm:-rotate-2"
-                    >
-                      <div class="hex-clip flex h-14 w-14 items-center justify-center bg-gradient-to-br from-[#00D2FF]/30 to-[#0D131F] p-[2px]">
-                        <div class="hex-clip flex h-full w-full items-center justify-center bg-[#0D131F] font-display text-sm font-bold text-[#00D2FF]">
-                          SP
-                        </div>
-                      </div>
-                      <p class="mt-2.5 truncate w-full font-display text-xs font-bold text-white">Shahnaj</p>
-                      <p class="truncate w-full text-[11px] text-slate-400">Content Strategy</p>
-                      <!-- Hover Card -->
-                      <div class="squad-hover-card absolute -top-24 left-1/2 z-50 hidden w-48 -translate-x-1/2 rounded-xl border border-[#00D2FF]/45 bg-[#080B11]/95 p-3 text-left shadow-2xl sm:block">
-                        <p class="font-display text-xs font-bold text-white">Shahnaj Parvin</p>
-                        <p class="text-[11px] text-[#00D2FF]">Creative Research &amp; Content</p>
-                        <p class="mt-1.5 text-[10px] text-slate-400">Click to open full portfolio →</p>
-                      </div>
-                    </button>
-
-                    <!-- Wing Left Inner: #2 MD. Rakib Hasan Onto -->
-                    <button
-                      type="button"
-                      data-member-slug="rakib-hasan-onto"
-                      class="squad-card group relative flex flex-col items-center rounded-xl border border-white/15 bg-[#0D131F]/95 p-3.5 text-center hover:border-[#FF5500]/70 sm:mb-6 sm:-rotate-1"
-                    >
-                      <div class="hex-clip flex h-16 w-16 items-center justify-center bg-gradient-to-br from-[#FF5500]/70 to-[#00D2FF]/30 p-[2px]">
-                        <div class="hex-clip flex h-full w-full items-center justify-center bg-[#080B11] font-display text-base font-bold text-[#FF5500]">
-                          RH
-                        </div>
-                      </div>
-                      <p class="mt-2.5 truncate w-full font-display text-xs font-bold text-white">Rakib Onto</p>
-                      <p class="truncate w-full text-[11px] text-slate-400">Lead Architect</p>
-                      <div class="squad-hover-card absolute -top-24 left-1/2 z-50 hidden w-48 -translate-x-1/2 rounded-xl border border-[#FF5500]/55 bg-[#080B11]/95 p-3 text-left shadow-2xl sm:block">
-                        <p class="font-display text-xs font-bold text-white">MD. Rakib Hasan Onto</p>
-                        <p class="text-[11px] text-[#FF5500]">Lead Architect &amp; Director</p>
-                        <p class="mt-1.5 text-[10px] text-slate-400">Click to open full portfolio →</p>
-                      </div>
-                    </button>
-
-                    <!-- Apex Center-Front: #1 Tahasin Ahammed -->
-                    <button
-                      type="button"
-                      data-member-slug="tahasin-ahammed"
-                      class="squad-card group relative col-span-2 flex flex-col items-center rounded-2xl border border-[#00D2FF]/55 bg-gradient-to-b from-[#111D30] to-[#080B11] p-4 text-center shadow-[0_0_36px_rgba(0,210,255,0.18)] hover:border-[#00D2FF] sm:col-span-1 sm:z-20 sm:scale-110"
-                    >
-                      <span class="mb-2 font-mono text-[10px] font-semibold tracking-wider text-[#00D2FF]">LEAD ADMIN · #01</span>
-                      <div class="hex-clip flex h-20 w-20 items-center justify-center bg-gradient-to-tr from-[#00D2FF] via-[#38BDF8] to-[#FF5500] p-[2.5px]">
-                        <div class="hex-clip flex h-full w-full items-center justify-center bg-[#080B11] font-display text-xl font-extrabold text-white">
-                          TA
-                        </div>
-                      </div>
-                      <p class="mt-3 font-display text-sm font-extrabold text-white">Tahasin Ahammed</p>
-                      <p class="mt-0.5 text-[11px] text-[#00D2FF]">Python &amp; AI Engineer</p>
-                      <div class="squad-hover-card absolute -top-28 left-1/2 z-50 hidden w-56 -translate-x-1/2 rounded-xl border border-[#00D2FF] bg-[#080B11]/95 p-3.5 text-left shadow-2xl sm:block">
-                        <p class="font-display text-xs font-bold text-white">Tahasin Ahammed</p>
-                        <p class="text-[11px] text-[#00D2FF]">Founder &amp; Admin · Python &amp; AI</p>
-                        <p class="mt-1 text-[10px] text-slate-300">Web · Graphics · Marketing · Robotics</p>
-                        <p class="mt-1.5 text-[10px] font-semibold text-[#FF5500]">Open Portfolio →</p>
-                      </div>
-                    </button>
-
-                    <!-- Wing Right Inner: #3 Nowrin Akter -->
-                    <button
-                      type="button"
-                      data-member-slug="nowrin-akter"
-                      class="squad-card group relative flex flex-col items-center rounded-xl border border-white/15 bg-[#0D131F]/95 p-3.5 text-center hover:border-[#FF5500]/70 sm:mb-6 sm:rotate-1"
-                    >
-                      <div class="hex-clip flex h-16 w-16 items-center justify-center bg-gradient-to-br from-[#FF5500]/70 to-[#00D2FF]/30 p-[2px]">
-                        <div class="hex-clip flex h-full w-full items-center justify-center bg-[#080B11] font-display text-base font-bold text-[#FF5500]">
-                          NA
-                        </div>
-                      </div>
-                      <p class="mt-2.5 truncate w-full font-display text-xs font-bold text-white">Nowrin Akter</p>
-                      <p class="truncate w-full text-[11px] text-slate-400">Marketing &amp; SEO</p>
-                      <div class="squad-hover-card absolute -top-24 left-1/2 z-50 hidden w-48 -translate-x-1/2 rounded-xl border border-[#FF5500]/55 bg-[#080B11]/95 p-3 text-left shadow-2xl sm:block">
-                        <p class="font-display text-xs font-bold text-white">Nowrin Akter</p>
-                        <p class="text-[11px] text-[#FF5500]">Digital Marketing &amp; SEO Lead</p>
-                        <p class="mt-1.5 text-[10px] text-slate-400">Click to open full portfolio →</p>
-                      </div>
-                    </button>
-
-                    <!-- Wing Right Outer: #5 Ammar Ibn Easir -->
-                    <button
-                      type="button"
-                      data-member-slug="ammar-ibn-easir"
-                      class="squad-card group relative flex flex-col items-center rounded-xl border border-white/10 bg-[#080B11]/90 p-3 text-center hover:border-[#00D2FF]/60 sm:mb-12 sm:rotate-2"
-                    >
-                      <div class="hex-clip flex h-14 w-14 items-center justify-center bg-gradient-to-br from-[#00D2FF]/40 to-[#0D131F] p-[2px]">
-                        <div class="hex-clip flex h-full w-full items-center justify-center bg-[#0D131F] font-display text-sm font-bold text-[#00D2FF]">
-                          AE
-                        </div>
-                      </div>
-                      <p class="mt-2.5 truncate w-full font-display text-xs font-bold text-white">Ammar Easir</p>
-                      <p class="truncate w-full text-[11px] text-slate-400">Full-Stack Dev</p>
-                      <div class="squad-hover-card absolute -top-24 left-1/2 z-50 hidden w-48 -translate-x-1/2 rounded-xl border border-[#00D2FF]/45 bg-[#080B11]/95 p-3 text-left shadow-2xl sm:block">
-                        <p class="font-display text-xs font-bold text-white">Ammar Ibn Easir</p>
-                        <p class="text-[11px] text-[#00D2FF]">Full-Stack Web Developer</p>
-                        <p class="mt-1.5 text-[10px] text-slate-400">Click to open full portfolio →</p>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Quantified Proof Strip (Directly Adjacent to Hero Value Proposition) -->
-          <div class="mt-14 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-10 lg:grid-cols-4 lg:gap-8">
-            <div>
-              <p class="font-display font-mono text-3xl font-bold tabular-nums text-white sm:text-4xl">48+</p>
-              <p class="mt-1 text-sm font-medium text-slate-200">Campaigns &amp; platforms shipped</p>
-              <p class="mt-0.5 text-xs text-slate-400">Across marketing, design &amp; software</p>
-            </div>
-            <div>
-              <p class="font-display font-mono text-3xl font-bold tabular-nums text-[#00D2FF] sm:text-4xl">14</p>
-              <p class="mt-1 text-sm font-medium text-slate-200">Multidisciplinary specialists</p>
-              <p class="mt-0.5 text-xs text-slate-400">AI, Web, Design, Marketing &amp; Security</p>
-            </div>
-            <div>
-              <p class="font-display font-mono text-3xl font-bold tabular-nums text-white sm:text-4xl">99.4%</p>
-              <p class="mt-1 text-sm font-medium text-slate-200">Deployment reliability</p>
-              <p class="mt-0.5 text-xs text-slate-400">Measured across managed client portals</p>
-            </div>
-            <div>
-              <p class="font-display font-mono text-3xl font-bold tabular-nums text-[#FF5500] sm:text-4xl">&lt;24h</p>
-              <p class="mt-1 text-sm font-medium text-slate-200">Project scoping turnaround</p>
-              <p class="mt-0.5 text-xs text-slate-400">Direct reply from our lead engineering team</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- KLORIX ACRONYM ARCHITECTURE -->
-      <section class="border-b border-white/[0.08] bg-[#0B101A]/70 py-16 sm:py-20">
-        <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">BRAND ARCHITECTURE</p>
-              <h2 class="mt-2 font-display text-2xl font-bold text-white sm:text-4xl">
-                What KLORIX Stands For
-              </h2>
-            </div>
-            <p class="max-w-lg text-sm leading-relaxed text-slate-400">
-              Every campaign, tool, and software deployment is governed by six measurable principles.
-            </p>
-          </div>
-
-          <div class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-            <article class="rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-colors hover:border-[#00D2FF]/45">
-              <span class="font-display text-3xl font-extrabold text-[#00D2FF]">K</span>
-              <h3 class="mt-2 font-display text-base font-bold text-white">Knowledge</h3>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">Structured mastery across marketing, visual craft, software, and AI.</p>
-            </article>
-            <article class="rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-colors hover:border-[#00D2FF]/45">
-              <span class="font-display text-3xl font-extrabold text-[#00D2FF]">L</span>
-              <h3 class="mt-2 font-display text-base font-bold text-white">Logic</h3>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">Clean engineering discipline and dependable production architectures.</p>
-            </article>
-            <article class="rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-colors hover:border-[#00D2FF]/45">
-              <span class="font-display text-3xl font-extrabold text-[#00D2FF]">O</span>
-              <h3 class="mt-2 font-display text-base font-bold text-white">Optimization</h3>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">High-conversion funnels, fast interfaces, and measurable ad ROI.</p>
-            </article>
-            <article class="rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-colors hover:border-[#FF5500]/45">
-              <span class="font-display text-3xl font-extrabold text-[#FF5500]">R</span>
-              <h3 class="mt-2 font-display text-base font-bold text-white">Research</h3>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">Continuous exploration in audience analytics, AI agents, and robotics.</p>
-            </article>
-            <article class="rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-colors hover:border-[#FF5500]/45">
-              <span class="font-display text-3xl font-extrabold text-[#FF5500]">I</span>
-              <h3 class="mt-2 font-display text-base font-bold text-white">Innovation</h3>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">Turning creative strategy and emerging tech into durable products.</p>
-            </article>
-            <article class="rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-colors hover:border-[#FF5500]/45">
-              <span class="font-display text-3xl font-extrabold text-[#FF5500]">X</span>
-              <h3 class="mt-2 font-display text-base font-bold text-white">eXperience</h3>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">Human-centered visual design that makes every touchpoint clear.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- TOOLS & SERVICES HUB: External Standalone Platforms on Top + In-House Tools Below -->
-      <section id="tools" class="border-b border-white/[0.08] py-20 sm:py-24">
-        <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">KLORIX ECOSYSTEM &amp; UTILITIES</p>
-              <h2 class="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-                Standalone Platforms, In-House Tools &amp; Agency Services
-              </h2>
-              <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-                Launch our dedicated external platforms or unlock in-house KLORIX productivity tools using your account
-                wallet and KLORIX Pass.
-              </p>
-            </div>
-
-            <!-- Interactive Filter Tabs -->
-            <div class="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#0D131F] p-1">
-              <button
-                type="button"
-                data-tool-filter="all"
-                class="tool-filter-btn whitespace-nowrap rounded-lg bg-[#00D2FF] px-3.5 py-2 text-xs font-semibold text-[#080B11] transition-colors"
-              >
-                All
-              </button>
-              <button
-                type="button"
-                data-tool-filter="external"
-                class="tool-filter-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white"
-              >
-                External Platforms
-              </button>
-              <button
-                type="button"
-                data-tool-filter="inhouse"
-                class="tool-filter-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white"
-              >
-                In-House Tools
-              </button>
-              <button
-                type="button"
-                data-tool-filter="agency"
-                class="tool-filter-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white"
-              >
-                Agency Services
-              </button>
-            </div>
-          </div>
-
-          <!-- TIER 1: External Standalone Services (Top) -->
-          <div id="section-external-platforms" class="mt-12">
-            <div class="mb-5 flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 class="font-display text-lg font-bold text-white">01. External Standalone Platforms</h3>
-              <span class="text-xs text-slate-400">Dedicated KLORIX Cloud Services</span>
-            </div>
-
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-              <!-- Klorix Panel -->
-              <article class="hud-frame group flex flex-col justify-between rounded-xl p-6 transition-transform duration-200 hover:-translate-y-1">
-                <div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-[#00D2FF]">Client &amp; Growth Portal</span>
-                    <i data-lucide="layout-dashboard" class="h-5 w-5 text-[#00D2FF]"></i>
-                  </div>
-                  <h4 class="mt-4 font-display text-xl font-bold text-white">Klorix Panel</h4>
-                  <p class="mt-2.5 text-sm leading-relaxed text-slate-400">
-                    Centralized campaign management, social growth order tracking, automated service fulfillment, and
-                    real-time client reporting dashboard.
-                  </p>
-                  <p class="mt-4 text-xs text-slate-500">Order Tracking · Campaign Analytics · Priority Support</p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <span class="font-mono text-xs text-slate-300">Standalone Web App</span>
-                  <button
-                    type="button"
-                    data-open-pass="Klorix Panel Access"
-                    data-pass-price="0"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D2FF] transition-colors hover:text-white"
-                  >
-                    <span>Launch Panel</span>
-                    <i data-lucide="external-link" class="h-4 w-4"></i>
-                  </button>
-                </div>
-              </article>
-
-              <!-- Klorix Stock -->
-              <article class="hud-frame group flex flex-col justify-between rounded-xl p-6 transition-transform duration-200 hover:-translate-y-1">
-                <div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-[#FF5500]">Digital Asset Library</span>
-                    <i data-lucide="layers" class="h-5 w-5 text-[#FF5500]"></i>
-                  </div>
-                  <h4 class="mt-4 font-display text-xl font-bold text-white">Klorix Stock</h4>
-                  <p class="mt-2.5 text-sm leading-relaxed text-slate-400">
-                    Curated repository of commercial brand templates, social media creative bundles, vector kits, and
-                    ready-to-publish marketing assets.
-                  </p>
-                  <p class="mt-4 text-xs text-slate-500">120+ Templates · Editable Source Files · Commercial Use</p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <span class="font-mono text-xs text-slate-300">Instant Downloads</span>
-                  <button
-                    type="button"
-                    data-open-pass="Klorix Stock Library"
-                    data-pass-price="600"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF5500] transition-colors hover:text-orange-300"
-                  >
-                    <span>Explore Stock</span>
-                    <i data-lucide="arrow-up-right" class="h-4 w-4"></i>
-                  </button>
-                </div>
-              </article>
-
-              <!-- Klorix Portfolio Builder -->
-              <article class="hud-frame group flex flex-col justify-between rounded-xl p-6 transition-transform duration-200 hover:-translate-y-1">
-                <div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-[#00D2FF]">Identity Studio</span>
-                    <i data-lucide="sparkles" class="h-5 w-5 text-[#00D2FF]"></i>
-                  </div>
-                  <h4 class="mt-4 font-display text-xl font-bold text-white">Klorix Portfolio Builder</h4>
-                  <p class="mt-2.5 text-sm leading-relaxed text-slate-400">
-                    Launch a clean, responsive personal portfolio under KLORIX with custom projects, skills, career
-                    timeline, and verified shareable links.
-                  </p>
-                  <p class="mt-4 text-xs text-slate-500">Custom URL · Dark Cyber Layout · Live Project Cards</p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <span class="font-mono text-xs text-slate-300">Member Enabled</span>
-                  <button
-                    type="button"
-                    data-member-slug="tahasin-ahammed"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D2FF] transition-colors hover:text-white"
-                  >
-                    <span>Preview Live Demo</span>
-                    <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                  </button>
-                </div>
-              </article>
-            </div>
-          </div>
-
-          <!-- TIER 2: In-House KLORIX Tools (Below) with Recharge / KLORIX Pass Notice -->
-          <div id="section-inhouse-tools" class="mt-16">
-            <div class="mb-5 flex flex-col justify-between gap-3 border-b border-white/[0.08] pb-3 sm:flex-row sm:items-center">
-              <h3 class="font-display text-lg font-bold text-white">02. In-House KLORIX Tools &amp; Subscriptions</h3>
-              <span class="text-xs text-slate-400">Built &amp; hosted directly inside KLORIX</span>
-            </div>
-
-            <!-- Recharge / KLORIX Pass Notice Banner -->
-            <div class="mb-8 flex flex-col justify-between gap-4 rounded-xl border border-[#FF5500]/35 bg-[#FF5500]/[0.07] p-5 sm:flex-row sm:items-center">
-              <div class="flex items-start gap-3.5">
-                <i data-lucide="shield-check" class="mt-0.5 h-5 w-5 shrink-0 text-[#FF5500]"></i>
-                <div>
-                  <p class="font-display text-sm font-bold text-white">
-                    KLORIX Pass &amp; Wallet Recharge Notice
-                  </p>
-                  <p class="mt-1 text-xs leading-relaxed text-slate-300">
-                    Free previews work immediately in your browser. Premium exports, team licenses (such as Canva Pro
-                    Team Access), and pro marketing utilities require an active <strong class="text-white">KLORIX Pass</strong>
-                    or wallet balance via bKash, Nagad, or Rocket.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                id="btn-banner-recharge"
-                class="chamfer-btn shrink-0 whitespace-nowrap bg-[#FF5500] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-orange-500"
-              >
-                Recharge Wallet / Pass
-              </button>
-            </div>
-
-            <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              <!-- Tool 1: Live Interactive CV Maker -->
-              <article class="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D131F] p-6 transition-colors hover:border-[#00D2FF]/45">
-                <div>
-                  <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="text-[#00D2FF] font-medium">Career Utility · Interactive</span>
-                    <span class="font-mono font-semibold text-white">৳150 / pass</span>
-                  </div>
-                  <h4 class="mt-3 font-display text-lg font-bold text-white">KLORIX CV &amp; Resume Maker</h4>
-                  <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                    Generate a clean, ATS-friendly developer or marketing resume with instant formatted preview and
-                    one-click PDF print export.
-                  </p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <button
-                    type="button"
-                    id="btn-open-cv-tool"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D2FF] hover:text-white"
-                  >
-                    <i data-lucide="file-text" class="h-4 w-4"></i>
-                    <span>Open CV Maker</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-open-pass="KLORIX CV Maker Pro Pass"
-                    data-pass-price="150"
-                    class="text-xs font-medium text-slate-400 hover:text-[#FF5500]"
-                  >
-                    Unlock Pro
-                  </button>
-                </div>
-              </article>
-
-              <!-- Tool 2: Live Interactive QR Code Studio -->
-              <article class="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D131F] p-6 transition-colors hover:border-[#00D2FF]/45">
-                <div>
-                  <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="text-[#00D2FF] font-medium">Branding Utility · Interactive</span>
-                    <span class="font-mono font-semibold text-white">Free / ৳100 HD</span>
-                  </div>
-                  <h4 class="mt-3 font-display text-lg font-bold text-white">KLORIX QR Code Maker</h4>
-                  <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                    Create crisp QR codes for your website, WhatsApp business card, menu, or payment links with custom
-                    sizing and instant download.
-                  </p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <button
-                    type="button"
-                    id="btn-open-qr-tool"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D2FF] hover:text-white"
-                  >
-                    <i data-lucide="qr-code" class="h-4 w-4"></i>
-                    <span>Open QR Maker</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-open-pass="KLORIX QR Studio HD Pass"
-                    data-pass-price="100"
-                    class="text-xs font-medium text-slate-400 hover:text-[#FF5500]"
-                  >
-                    HD Pass
-                  </button>
-                </div>
-              </article>
-
-              <!-- Tool 3: Canva Pro Team Access -->
-              <article class="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D131F] p-6 transition-colors hover:border-[#FF5500]/50">
-                <div>
-                  <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="text-[#FF5500] font-medium">Digital Subscription</span>
-                    <span class="font-mono font-semibold text-white">৳250 / month</span>
-                  </div>
-                  <h4 class="mt-3 font-display text-lg font-bold text-white">Canva Pro Team Access</h4>
-                  <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                    Verified Canva Pro workspace invite on your own email with background remover, brand kits, premium
-                    fonts, and magic resize.
-                  </p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <button
-                    type="button"
-                    data-open-pass="Canva Pro Team Access"
-                    data-pass-price="250"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF5500] hover:text-orange-300"
-                  >
-                    <span>Order with Wallet</span>
-                    <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                  </button>
-                  <span class="text-xs text-slate-500">Own Email Invite</span>
-                </div>
-              </article>
-
-              <!-- Tool 4: SEO & Social Growth Toolkit -->
-              <article class="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D131F] p-6 transition-colors hover:border-[#00D2FF]/45">
-                <div>
-                  <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="text-[#00D2FF] font-medium">Marketing Tool</span>
-                    <span class="font-mono font-semibold text-white">৳500 / month</span>
-                  </div>
-                  <h4 class="mt-3 font-display text-lg font-bold text-white">KLORIX SEO &amp; Growth Toolkit</h4>
-                  <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                    Site-speed diagnostics, Google Search Console checklist templates, keyword trackers, and Meta Ads
-                    ROAS calculators.
-                  </p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <button
-                    type="button"
-                    data-open-pass="KLORIX SEO & Growth Toolkit"
-                    data-pass-price="500"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D2FF] hover:text-white"
-                  >
-                    <span>Activate Pass</span>
-                    <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                  </button>
-                  <span class="text-xs text-slate-500">Agency Ready</span>
-                </div>
-              </article>
-
-              <!-- Tool 5: Campaign Content & Funnel Planner -->
-              <article class="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D131F] p-6 transition-colors hover:border-[#00D2FF]/45">
-                <div>
-                  <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="text-[#00D2FF] font-medium">Productivity Tool</span>
-                    <span class="font-mono font-semibold text-white">৳350 / month</span>
-                  </div>
-                  <h4 class="mt-3 font-display text-lg font-bold text-white">Campaign &amp; Funnel Planner</h4>
-                  <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                    30-day social campaign calendar, proven ad copy vault, and client reporting workspace curated by our
-                    marketing leads.
-                  </p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <button
-                    type="button"
-                    data-open-pass="Campaign & Funnel Planner"
-                    data-pass-price="350"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D2FF] hover:text-white"
-                  >
-                    <span>Activate Pass</span>
-                    <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                  </button>
-                  <span class="text-xs text-slate-500">30-Day Kit</span>
-                </div>
-              </article>
-
-              <!-- Tool 6: Digital Marketing & SEO Playbook -->
-              <article class="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D131F] p-6 transition-colors hover:border-[#FF5500]/50">
-                <div>
-                  <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span class="text-[#FF5500] font-medium">Digital Playbook</span>
-                    <span class="font-mono font-semibold text-white">৳450 one-time</span>
-                  </div>
-                  <h4 class="mt-3 font-display text-lg font-bold text-white">Digital Marketing &amp; SEO Playbook</h4>
-                  <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                    Step-by-step field manual covering Meta Ads targeting, GA4 analytics setup, technical SEO audits,
-                    and client proposal scripts.
-                  </p>
-                </div>
-                <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-                  <button
-                    type="button"
-                    data-open-pass="Digital Marketing & SEO Playbook"
-                    data-pass-price="450"
-                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF5500] hover:text-orange-300"
-                  >
-                    <span>Order Playbook</span>
-                    <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                  </button>
-                  <span class="text-xs text-slate-500">PDF + Templates</span>
-                </div>
-              </article>
-            </div>
-          </div>
-
-          <!-- TIER 3: Core Agency Engineering & Creative Services -->
-          <div id="section-agency-services" class="mt-16">
-            <div class="mb-5 flex flex-col justify-between gap-3 border-b border-white/[0.08] pb-3 sm:flex-row sm:items-center">
-              <h3 class="font-display text-lg font-bold text-white">03. Full-Service Agency Capabilities</h3>
-              <span class="text-xs text-slate-400">Custom scopes delivered by our 14-member squad</span>
-            </div>
-
-            <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              <article class="rounded-xl border border-white/[0.08] bg-[#0D131F]/80 p-6">
-                <p class="text-xs font-medium text-[#00D2FF]">01 · Flagship Growth · From ৳4,500</p>
-                <h4 class="mt-2 font-display text-lg font-bold text-white">Digital Marketing &amp; Performance SEO</h4>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                  Full-funnel Meta &amp; Google Ads, technical SEO, Search Console &amp; GA4 telemetry, and sustained lead
-                  generation systems.
-                </p>
-              </article>
-              <article class="rounded-xl border border-white/[0.08] bg-[#0D131F]/80 p-6">
-                <p class="text-xs font-medium text-[#FF5500]">02 · Flagship Design · From ৳2,500</p>
-                <h4 class="mt-2 font-display text-lg font-bold text-white">Graphic Design &amp; Brand Identity</h4>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                  Distinctive logos, commercial campaign visuals, UI/UX design systems, packaging, and social creative
-                  kits.
-                </p>
-              </article>
-              <article class="rounded-xl border border-white/[0.08] bg-[#0D131F]/80 p-6">
-                <p class="text-xs font-medium text-[#00D2FF]">03 · Web Software · From ৳12,000</p>
-                <h4 class="mt-2 font-display text-lg font-bold text-white">Web Programming &amp; Custom Portals</h4>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                  Fast responsive business sites, e-commerce platforms, SaaS dashboards, and cloud-backed admin systems.
-                </p>
-              </article>
-              <article class="rounded-xl border border-white/[0.08] bg-[#0D131F]/80 p-6">
-                <p class="text-xs font-medium text-[#00D2FF]">04 · Applied AI · From ৳8,500</p>
-                <h4 class="mt-2 font-display text-lg font-bold text-white">Python AI Agents &amp; Automation</h4>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                  Autonomous AI assistants, machine learning models, Python workflow automation, and smart customer bots.
-                </p>
-              </article>
-              <article class="rounded-xl border border-white/[0.08] bg-[#0D131F]/80 p-6">
-                <p class="text-xs font-medium text-[#FF5500]">05 · Hardware R&amp;D · From ৳7,500</p>
-                <h4 class="mt-2 font-display text-lg font-bold text-white">Robotics, IoT &amp; Embedded Systems</h4>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                  Arduino &amp; ESP32 prototypes, sensor automation, biometric locks, and connected telemetry dashboards.
-                </p>
-              </article>
-              <article class="rounded-xl border border-white/[0.08] bg-[#0D131F]/80 p-6">
-                <p class="text-xs font-medium text-[#00D2FF]">06 · Infrastructure · From ৳6,000</p>
-                <h4 class="mt-2 font-display text-lg font-bold text-white">Cybersecurity &amp; Networking</h4>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                  Web security audits, cloud access hardening, server deployments, and enterprise network reliability.
-                </p>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TEAM DIRECTORY: All 14 Members (Lead Admin Spotlight + 3-per-row Grid + Click-to-View Portfolio Modal) -->
-      <section id="team" class="border-b border-white/[0.08] bg-[#0B101A]/50 py-20 sm:py-24">
-        <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">THE KLORIX SQUAD</p>
-              <h2 class="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-                Meet Our 14 Multidisciplinary Specialists
-              </h2>
-              <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
-                Click any member card to inspect their complete portfolio, project history, skills, and direct links.
-              </p>
-            </div>
-
-            <!-- Department Filter Buttons -->
-            <div class="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#0D131F] p-1">
-              <button type="button" data-dept-filter="All" class="dept-filter-btn whitespace-nowrap rounded-lg bg-[#00D2FF] px-3 py-1.5 text-xs font-semibold text-[#080B11]">All (14)</button>
-              <button type="button" data-dept-filter="Leadership & Digital" class="dept-filter-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white">Leadership</button>
-              <button type="button" data-dept-filter="Digital Marketing" class="dept-filter-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white">Marketing</button>
-              <button type="button" data-dept-filter="Graphic Design" class="dept-filter-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white">Design</button>
-              <button type="button" data-dept-filter="Web Programming" class="dept-filter-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white">Web Dev</button>
-              <button type="button" data-dept-filter="AI, Robotics & Security" class="dept-filter-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white">AI &amp; Security</button>
-            </div>
-          </div>
-
-          <!-- #1 Lead Admin Spotlight Card (Always rendered directly in HTML as fallback) -->
-          <div id="team-spotlight-container" class="mt-10">
-            <article class="hud-frame rounded-2xl p-6 sm:p-8">
-              <div class="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
-                <div class="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-                  <div class="hex-clip flex h-24 w-24 shrink-0 items-center justify-center bg-gradient-to-tr from-[#00D2FF] via-[#38BDF8] to-[#FF5500] p-[3px]">
-                    <div class="hex-clip flex h-full w-full items-center justify-center bg-[#080B11] font-display text-2xl font-extrabold text-white">
-                      TA
-                    </div>
-                  </div>
-                  <div>
-                    <p class="text-xs font-semibold tracking-wider text-[#00D2FF]">
-                      #01 · FOUNDER &amp; LEAD ADMIN · LEADERSHIP &amp; DIGITAL
-                    </p>
-                    <h3 class="mt-1 font-display text-2xl font-extrabold text-white sm:text-3xl">Tahasin Ahammed</h3>
-                    <p class="mt-1 text-sm font-medium text-slate-200">
-                      Python &amp; AI Engineer · Web Programmer · Graphic Designer · Digital Marketer
-                    </p>
-                    <p class="mt-2.5 max-w-3xl text-sm leading-relaxed text-slate-400">
-                      Founder &amp; Lead Administrator at KLORIX (klorixtech.sites.bd). Builds custom web software, applied
-                      Python AI &amp; ML systems, graphic brand identities, digital marketing funnels, and robotics/IoT
-                      prototypes. Founder of Tiger Tronix &amp; Tree Pen.
-                    </p>
-                    <p class="mt-3 text-xs text-slate-400">
-                      Python &amp; AI/ML · Web Programming · Graphic Design · Digital Marketing · Robotics &amp; IoT
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  data-member-slug="tahasin-ahammed"
-                  class="chamfer-btn shrink-0 whitespace-nowrap bg-[#00D2FF] px-6 py-3 text-sm font-bold text-[#080B11] transition-colors hover:bg-[#38DDFF]"
-                >
-                  Open Full Portfolio →
-                </button>
-              </div>
-            </article>
-          </div>
-
-          <!-- Remaining 13 Team Members (3-per-row Grid — rendered statically & enhanced dynamically by JS) -->
-          <div id="team-grid" class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            <!-- Static SEO/Fallback Cards (Hydrated and interactive via script below) -->
-            <noscript>
-              <p class="col-span-full text-sm text-slate-300">
-                Core Team: MD. Rakib Hasan Onto, Nowrin Akter, Shahnaj Parvin, Ammar Ibn Easir, Jannat Fardous,
-                Mahi Uddin, Md Shariful Islam, Umme Mehezarin, MD Delwar Hossan Shabuj, Rifat Hossain Rabby,
-                Shajibur Rahman, Maymuna Akter, SK. Emam Uddin.
-              </p>
-            </noscript>
-          </div>
-        </div>
-      </section>
-
-      <!-- COURSE CERTIFICATE VERIFICATION -->
-      <section id="certificates" class="border-b border-white/[0.08] py-20 sm:py-24">
-        <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-            <div class="lg:col-span-5">
-              <p class="text-xs font-semibold tracking-[0.18em] text-[#FF5500]">KLORIX ACADEMY CREDENTIALS</p>
-              <h2 class="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-                Verify Course Certificates
-              </h2>
-              <p class="mt-3 text-sm leading-relaxed text-slate-400">
-                Enter an official Certificate ID (e.g., <span class="font-mono text-slate-200">KLX-2026-DM01</span>)
-                or student name to verify authenticity and print the official KLORIX credential.
-              </p>
-
-              <div class="mt-6 flex gap-2.5">
-                <input
-                  id="cert-search-input"
-                  type="text"
-                  placeholder="Search ID (KLX-2026-DM01) or Student Name..."
-                  class="w-full rounded-xl border border-white/15 bg-[#0D131F] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none"
-                />
-                <button
-                  id="cert-search-btn"
-                  type="button"
-                  class="chamfer-btn shrink-0 bg-[#00D2FF] px-5 py-3 text-sm font-bold text-[#080B11] hover:bg-[#38DDFF]"
-                >
-                  Verify
-                </button>
-              </div>
-            </div>
-
-            <div class="lg:col-span-7">
-              <div id="cert-results-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- CONTACT & JOIN COMMUNITY SECTION -->
-      <section id="contact" class="py-20 sm:py-24">
-        <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
-            <div class="lg:col-span-5">
-              <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">START A PROJECT OR JOIN SQUAD</p>
-              <h2 class="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-                Build with KLORIX TECH
-              </h2>
-              <p class="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-                Need a custom website, AI automation workflow, brand kit, marketing campaign, or want to join our
-                developer &amp; creative community? Send your brief directly to our lead desk.
-              </p>
-
-              <div class="mt-8 space-y-4 border-t border-white/[0.08] pt-6 text-sm text-slate-300">
-                <div class="flex items-center gap-3">
-                  <i data-lucide="globe" class="h-4 w-4 text-[#00D2FF]"></i>
-                  <span>https://klorixtech.sites.bd</span>
-                </div>
-                <div class="flex items-center gap-3">
-                  <i data-lucide="mail" class="h-4 w-4 text-[#00D2FF]"></i>
-                  <a href="mailto:klorixtech@gmail.com" class="hover:text-[#00D2FF]">klorixtech@gmail.com</a>
-                </div>
-                <div class="flex items-center gap-3">
-                  <i data-lucide="phone" class="h-4 w-4 text-[#FF5500]"></i>
-                  <a href="https://wa.me/8801838403958" target="_blank" rel="noopener noreferrer" class="hover:text-[#FF5500]">
-                    +880 1838 403958 (WhatsApp Direct)
-                  </a>
-                </div>
-                <div class="flex items-center gap-3">
-                  <i data-lucide="map-pin" class="h-4 w-4 text-slate-400"></i>
-                  <span>Comilla &amp; Dhaka, Bangladesh · Global Remote</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="lg:col-span-7">
-              <form id="contact-form" class="hud-frame rounded-2xl p-6 sm:p-8" novalidate>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label for="inq-name" class="block text-xs font-medium text-slate-300">Full Name</label>
-                    <input
-                      id="inq-name"
-                      type="text"
-                      required
-                      maxlength="100"
-                      placeholder="Your name"
-                      class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label for="inq-email" class="block text-xs font-medium text-slate-300">Email Address</label>
-                    <input
-                      id="inq-email"
-                      type="email"
-                      required
-                      maxlength="160"
-                      placeholder="you@domain.com"
-                      class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div class="mt-4">
-                  <label for="inq-service" class="block text-xs font-medium text-slate-300">Topic / Service</label>
-                  <select
-                    id="inq-service"
-                    class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white focus:border-[#00D2FF] focus:outline-none"
-                  >
-                    <option value="Digital Marketing & SEO">Digital Marketing &amp; Performance SEO</option>
-                    <option value="Graphic Design & Brand Identity">Graphic Design &amp; Brand Identity</option>
-                    <option value="Web Programming & Custom Software">Web Programming &amp; Custom Software</option>
-                    <option value="Python AI Agents & Automation">Python AI Agents &amp; Automation</option>
-                    <option value="Robotics, IoT & Cybersecurity">Robotics, IoT &amp; Cybersecurity</option>
-                    <option value="Join KLORIX Community">Join KLORIX Community / Squad</option>
-                  </select>
-                </div>
-
-                <div class="mt-4">
-                  <label for="inq-message" class="block text-xs font-medium text-slate-300">Project Brief or Message</label>
-                  <textarea
-                    id="inq-message"
-                    rows="4"
-                    required
-                    minlength="5"
-                    maxlength="1500"
-                    placeholder="Tell us about your project timeline, goals, or community background..."
-                    class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none"
-                  ></textarea>
-                </div>
-
-                <div id="inq-feedback" class="mt-4 hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
-
-                <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
-                  <p class="text-xs text-slate-500">Sign in with Google to save directly to cloud dashboard, or send directly.</p>
-                  <button
-                    id="inq-submit-btn"
-                    type="submit"
-                    class="chamfer-btn inline-flex items-center gap-2 bg-[#00D2FF] px-6 py-3 text-sm font-bold text-[#080B11] transition-colors hover:bg-[#38DDFF]"
-                  >
-                    <span>Send Message</span>
-                    <i data-lucide="send" class="h-4 w-4"></i>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+    <!-- DYNAMIC PAGE VIEW ROOT (Includes immediate static hero fallback so ZERO blank screen ever occurs) -->
+    <main id="app-view-root" class="relative z-10 min-h-[82vh] w-full">
+      <section class="pt-32 pb-20">
+        <div class="klorix-container">
+          <p class="text-xs font-semibold tracking-[0.22em] text-[#00D2FF]">KLORIX TECH · DIGITAL AGENCY &amp; INNOVATION LAB</p>
+          <h1 class="mt-4 font-display text-4xl font-extrabold leading-tight text-white sm:text-6xl">
+            Digital &amp; Innovation Technology for <span class="text-[#00D2FF]">the Future</span>
+          </h1>
+          <p class="mt-5 max-w-2xl text-base text-slate-300">
+            Knowledge. Logic. Optimization. Research. Innovation. eXperience. Explore Services, Tools, Digital Products, and Verified Members.
+          </p>
         </div>
       </section>
     </main>
 
-    <!-- Dynamic Footer -->
-    <footer class="border-t border-white/[0.08] bg-[#06090F] py-12">
-      <div class="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-8 px-5 sm:px-8 lg:flex-row lg:items-center lg:px-12">
+    <!-- CLEAN FOOTER -->
+    <footer class="relative z-10 border-t border-white/[0.08] bg-[#06090F]/95 py-12">
+      <div class="klorix-container flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
         <div>
-          <div class="flex items-center gap-2.5">
-            <svg class="h-7 w-7" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <polygon points="32,2 60,18 60,46 32,62 4,46 4,18" fill="#0D131F" stroke="#00D2FF" stroke-width="2" />
-              <path d="M19 17h8.5v30H19z" fill="#E2E8F0" />
-              <path d="M46 17h-9.5L27.5 32l9 15H46l-9-15z" fill="#00D2FF" />
-            </svg>
-            <span class="font-display text-base font-extrabold tracking-wider text-white">
-              KLORIX <span class="text-[#00D2FF]">TECH</span>
-            </span>
+          <div class="flex items-center gap-2">
+            <img
+              src="./assets/aistudio/Logo_3bc2080d.png"
+              alt="KLORIX"
+              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='./public/assets/aistudio/Logo_3bc2080d.png';}else{this.style.display='none';}"
+              class="h-7 w-auto object-contain"
+            />
+            <span class="font-display text-sm font-extrabold tracking-[0.22em] text-[#00D2FF]">TECH</span>
           </div>
-          <p class="mt-2 text-xs text-slate-400">
-            Knowledge. Logic. Optimization. Research. Innovation. eXperience.
-          </p>
+          <p class="mt-2 text-xs text-slate-400">Knowledge. Logic. Optimization. Research. Innovation. eXperience.</p>
           <p class="mt-1 text-xs text-slate-500">
-            Official Platform: <span class="text-slate-300">klorixtech.sites.bd</span> · © <span id="footer-year">2026</span> KLORIX TECH. All rights reserved.
+            Official Platform: <span id="footer-domain" class="text-slate-300">klorixtech.sites.bd</span> · © <span id="footer-year">2026</span> KLORIX TECH
           </p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-6 text-xs text-slate-400">
-          <a href="#top" class="hover:text-[#00D2FF]">Home</a>
-          <a href="#tools" class="hover:text-[#00D2FF]">Tools</a>
-          <a href="#team" class="hover:text-[#00D2FF]">Team</a>
-          <a href="#certificates" class="hover:text-[#00D2FF]">Certificates</a>
-          <a href="#contact" class="hover:text-[#00D2FF]">Contact</a>
+        <div class="flex flex-wrap items-center gap-5 text-xs text-slate-400">
+          <a href="#/home" class="hover:text-[#00D2FF]">Home</a>
+          <a href="#/services" class="hover:text-[#00D2FF]">Services</a>
+          <a href="#/tools" class="hover:text-[#00D2FF]">Tools</a>
+          <a href="#/products" class="hover:text-[#00D2FF]">Digital Products</a>
+          <a href="#/members" class="hover:text-[#00D2FF]">Members</a>
+          <a href="#/certificates" class="hover:text-[#00D2FF]">Certificates</a>
           <a href="mailto:klorixtech@gmail.com" class="hover:text-[#FF5500]">klorixtech@gmail.com</a>
         </div>
       </div>
     </footer>
 
-    <!-- Floating WhatsApp Widget -->
+    <!-- FLOATING WHATSAPP WIDGET -->
     <a
-      href="https://wa.me/8801838403958?text=Hello%20KLORIX%20TECH%2C%20I%20would%20like%20to%20discuss%20a%20project%20or%20KLORIX%20Pass."
+      href="https://wa.me/8801838403958?text=Hello%20KLORIX%20TECH%2C%20I%20would%20like%20to%20inquire%20about%20your%20services%20or%20tools."
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat on WhatsApp with KLORIX TECH"
-      class="group fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-full border border-emerald-400/40 bg-[#0D131F]/95 px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md transition-transform duration-200 hover:-translate-y-0.5 hover:border-emerald-400"
+      aria-label="Chat on WhatsApp"
+      class="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full border border-emerald-400/40 bg-[#0D131F]/90 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl backdrop-blur-md transition-transform hover:-translate-y-0.5 hover:border-emerald-400"
     >
-      <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white">
+      <span class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
         <i data-lucide="message-circle" class="h-4 w-4"></i>
       </span>
       <span class="hidden sm:inline">WhatsApp</span>
@@ -1345,1294 +411,117 @@
 
     <!-- ==================== INTERACTIVE MODALS ==================== -->
 
-    <!-- 1. Member Portfolio Modal -->
-    <div id="modal-portfolio" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div class="hud-frame relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-6 sm:p-8">
-        <button
-          type="button"
-          data-close-modal="modal-portfolio"
-          aria-label="Close Portfolio Modal"
-          class="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300 hover:border-[#FF5500] hover:text-white"
-        >
+    <!-- 1. Wallet Order Checkout Modal -->
+    <div id="modal-checkout" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div class="hud-frame relative w-full max-w-lg rounded-2xl p-6 sm:p-7">
+        <button type="button" data-close-modal="modal-checkout" class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300 hover:text-white">
           <i data-lucide="x" class="h-4 w-4"></i>
         </button>
-        <div id="modal-portfolio-body"></div>
-      </div>
-    </div>
+        <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">KLORIX WALLET CHECKOUT</p>
+        <h3 id="co-title" class="mt-1 font-display text-2xl font-bold text-white">Order Item</h3>
+        <p id="co-meta" class="mt-1 text-xs text-slate-400"></p>
 
-    <!-- 2. Client Dashboard & Wallet Recharge Modal -->
-    <div id="modal-dashboard" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div class="hud-frame relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-6 sm:p-8">
-        <button
-          type="button"
-          data-close-modal="modal-dashboard"
-          aria-label="Close Dashboard Modal"
-          class="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300 hover:border-[#FF5500] hover:text-white"
-        >
-          <i data-lucide="x" class="h-4 w-4"></i>
-        </button>
-
-        <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">KLORIX CLIENT WALLET &amp; PASS</p>
-        <h3 id="dash-heading" class="mt-1 font-display text-2xl font-bold text-white">Account Dashboard</h3>
-        <p id="dash-subtitle" class="mt-1 text-xs text-slate-400">Manage your BDT wallet balance, submit recharge TrxID, and activate KLORIX Pass tools.</p>
-
-        <!-- Selected Pass / Tool Notice -->
-        <div id="dash-selected-item" class="mt-4 hidden rounded-xl border border-[#00D2FF]/35 bg-[#00D2FF]/10 p-4 text-xs text-slate-200"></div>
-
-        <!-- Wallet Metrics -->
-        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div class="rounded-xl border border-white/10 bg-[#080B11] p-4">
-            <p class="text-xs text-slate-400">Wallet Balance</p>
-            <p id="dash-balance" class="mt-1 font-mono text-2xl font-bold tabular-nums text-[#00D2FF]">৳0</p>
+        <div class="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-white/10 bg-[#080B11] p-4 text-xs">
+          <div>
+            <span class="text-slate-400">Item Price</span>
+            <p id="co-price" class="mt-1 font-mono text-xl font-bold text-[#FF5500]">৳0</p>
           </div>
-          <div class="rounded-xl border border-white/10 bg-[#080B11] p-4">
-            <p class="text-xs text-slate-400">Total Deposited</p>
-            <p id="dash-deposited" class="mt-1 font-mono text-2xl font-bold tabular-nums text-white">৳0</p>
-          </div>
-          <div class="rounded-xl border border-white/10 bg-[#080B11] p-4">
-            <p class="text-xs text-slate-400">Total Spent</p>
-            <p id="dash-spent" class="mt-1 font-mono text-2xl font-bold tabular-nums text-[#FF5500]">৳0</p>
+          <div>
+            <span class="text-slate-400">Your Wallet Balance</span>
+            <p id="co-balance" class="mt-1 font-mono text-xl font-bold text-[#00D2FF]">৳0</p>
           </div>
         </div>
 
-        <!-- Recharge Form -->
-        <form id="recharge-form" class="mt-6 rounded-xl border border-white/10 bg-[#080B11] p-5">
-          <h4 class="font-display text-base font-bold text-white">Submit Wallet Recharge (bKash / Nagad / Rocket)</h4>
-          <p class="mt-1 text-xs text-slate-400">
-            Send Money to <span class="font-mono text-white">+880 1838 403958</span> and enter your Transaction ID below for admin verification.
-          </p>
-
-          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label for="rc-method" class="block text-xs text-slate-300">Payment Method</label>
-              <select id="rc-method" class="mt-1 w-full rounded-lg border border-white/15 bg-[#0D131F] px-3 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none">
-                <option value="bKash Personal">bKash Personal</option>
-                <option value="Nagad Personal">Nagad Personal</option>
-                <option value="Rocket Personal">Rocket Personal</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-              </select>
-            </div>
-            <div>
-              <label for="rc-amount" class="block text-xs text-slate-300">Amount (৳ BDT)</label>
-              <input id="rc-amount" type="number" min="50" max="500000" required value="500" class="mt-1 w-full rounded-lg border border-white/15 bg-[#0D131F] px-3 py-2.5 font-mono text-sm text-white focus:border-[#00D2FF] focus:outline-none" />
-            </div>
-            <div>
-              <label for="rc-trx" class="block text-xs text-slate-300">Transaction ID (TrxID)</label>
-              <input id="rc-trx" type="text" required maxlength="80" placeholder="e.g. BKS8X92KLA" class="mt-1 w-full rounded-lg border border-white/15 bg-[#0D131F] px-3 py-2.5 font-mono text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="mt-3">
-            <label for="rc-note" class="block text-xs text-slate-300">Note / Tool Request (Optional)</label>
-            <input id="rc-note" type="text" maxlength="250" placeholder="e.g. Activate Canva Pro Team Access or KLORIX Pass" class="mt-1 w-full rounded-lg border border-white/15 bg-[#0D131F] px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none" />
-          </div>
-
-          <div id="rc-feedback" class="mt-3 hidden rounded-lg border px-3.5 py-2.5 text-xs font-medium"></div>
-
-          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <button
-              id="btn-dash-signin-prompt"
-              type="button"
-              class="hidden rounded-lg border border-[#00D2FF]/40 bg-[#00D2FF]/10 px-4 py-2 text-xs font-semibold text-[#00D2FF] hover:bg-[#00D2FF]/20"
-            >
-              Sign In with Google to Save in Cloud
+        <form id="checkout-form" class="mt-4">
+          <label for="co-req" class="block text-xs text-slate-300">Order Notes / Delivery Email / Requirements</label>
+          <textarea id="co-req" rows="3" maxlength="900" placeholder="Enter your email (for Canva Pro/AI Pro) or project requirements..." class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-3.5 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none"></textarea>
+          <div id="co-feedback" class="mt-3 hidden"></div>
+          <div class="mt-5 flex justify-end gap-3">
+            <button id="btn-co-recharge" type="button" class="hidden chamfer-btn bg-[#FF5500] px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">
+              Insufficient Balance · Recharge Wallet →
             </button>
-            <button
-              type="submit"
-              class="chamfer-btn ml-auto bg-[#FF5500] px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500"
-            >
-              Submit Recharge Request
+            <button id="btn-co-confirm" type="submit" class="chamfer-btn bg-[#00D2FF] px-6 py-2.5 text-xs font-bold text-[#080B11] hover:bg-[#38DDFF]">
+              Confirm &amp; Pay with Wallet
             </button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- 3. Interactive QR Code Maker Modal -->
+    <!-- 2. Live QR Code Studio Modal -->
     <div id="modal-qr" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div class="hud-frame relative w-full max-w-lg rounded-2xl p-6 sm:p-7">
-        <button
-          type="button"
-          data-close-modal="modal-qr"
-          aria-label="Close QR Studio"
-          class="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300 hover:border-[#FF5500] hover:text-white"
-        >
+      <div class="hud-frame relative w-full max-w-md rounded-2xl p-6">
+        <button type="button" data-close-modal="modal-qr" class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300">
           <i data-lucide="x" class="h-4 w-4"></i>
         </button>
-        <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">IN-HOUSE UTILITY</p>
-        <h3 class="mt-1 font-display text-2xl font-bold text-white">KLORIX QR Code Maker</h3>
-        <p class="mt-1 text-xs text-slate-400">Enter any URL, phone number, or text to generate a scannable QR code instantly.</p>
-
-        <div class="mt-5">
-          <label for="qr-input" class="block text-xs text-slate-300">Target URL or Text</label>
-          <input
-            id="qr-input"
-            type="text"
-            value="https://klorixtech.sites.bd"
-            class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white focus:border-[#00D2FF] focus:outline-none"
-          />
+        <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">IN-HOUSE TOOL</p>
+        <h3 class="mt-1 font-display text-xl font-bold text-white">KLORIX QR Code Studio</h3>
+        <input id="qr-input" type="text" value="https://klorixtech.sites.bd" class="mt-4 w-full rounded-xl border border-white/15 bg-[#080B11] px-3.5 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none" />
+        <div class="mt-5 flex flex-col items-center rounded-xl border border-white/10 bg-[#080B11] p-5">
+          <img id="qr-preview-img" alt="QR Code" referrerpolicy="no-referrer" class="h-44 w-44 rounded-lg bg-white p-2" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=https%3A%2F%2Fklorixtech.sites.bd" />
         </div>
-
-        <div class="mt-6 flex flex-col items-center rounded-xl border border-white/10 bg-[#080B11] p-6">
-          <img
-            id="qr-preview-img"
-            alt="Generated QR Code"
-            referrerpolicy="no-referrer"
-            class="h-48 w-48 rounded-lg bg-white p-2"
-            src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=https%3A%2F%2Fklorixtech.sites.bd"
-          />
-          <p id="qr-caption" class="mt-3 max-w-full truncate font-mono text-xs text-slate-400">https://klorixtech.sites.bd</p>
-        </div>
-
-        <div class="mt-5 flex justify-end gap-3">
-          <button
-            id="btn-qr-generate"
-            type="button"
-            class="chamfer-btn bg-[#00D2FF] px-5 py-2.5 text-xs font-bold text-[#080B11] hover:bg-[#38DDFF]"
-          >
-            Update QR
-          </button>
-          <a
-            id="btn-qr-download"
-            href="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=https%3A%2F%2Fklorixtech.sites.bd"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="rounded-lg border border-white/15 bg-[#0D131F] px-4 py-2.5 text-xs font-semibold text-white hover:border-[#FF5500]"
-          >
-            Open High-Res PNG
-          </a>
+        <div class="mt-4 flex justify-end gap-2.5">
+          <button id="btn-qr-generate" type="button" class="chamfer-btn bg-[#00D2FF] px-4 py-2 text-xs font-bold text-[#080B11]">Update QR</button>
+          <a id="btn-qr-download" href="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=https%3A%2F%2Fklorixtech.sites.bd" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-white/15 px-4 py-2 text-xs font-semibold text-white">Download PNG</a>
         </div>
       </div>
     </div>
 
-    <!-- 4. Interactive CV Maker Preview Modal -->
+    <!-- 3. Live CV Maker Modal -->
     <div id="modal-cv" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div class="hud-frame relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-6 sm:p-8">
-        <button
-          type="button"
-          data-close-modal="modal-cv"
-          aria-label="Close CV Maker"
-          class="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300 hover:border-[#FF5500] hover:text-white"
-        >
+      <div class="hud-frame relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-6">
+        <button type="button" data-close-modal="modal-cv" class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300">
           <i data-lucide="x" class="h-4 w-4"></i>
         </button>
-        <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">IN-HOUSE UTILITY</p>
-        <h3 class="mt-1 font-display text-2xl font-bold text-white">KLORIX Instant CV Builder</h3>
-        <p class="mt-1 text-xs text-slate-400">Edit your details on the left and preview your formatted ATS resume live on the right.</p>
-
-        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <p class="text-xs font-semibold tracking-[0.18em] text-[#00D2FF]">IN-HOUSE TOOL</p>
+        <h3 class="mt-1 font-display text-xl font-bold text-white">KLORIX CV &amp; Resume Maker</h3>
+        <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div class="space-y-3">
-            <input id="cv-name" type="text" value="Tahasin Ahammed" placeholder="Full Name" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3.5 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none" />
-            <input id="cv-role" type="text" value="Python & AI Engineer · Full-Stack Web Developer" placeholder="Role Title" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3.5 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none" />
-            <input id="cv-contact" type="text" value="klorixtech@gmail.com · +880 1838 403958 · Comilla, Bangladesh" placeholder="Email · Phone · Location" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3.5 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none" />
-            <textarea id="cv-summary" rows="3" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3.5 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none">Multidisciplinary software developer and AI engineer building scalable web platforms, automation workflows, and high-converting digital brand systems.</textarea>
-            <input id="cv-skills" type="text" value="Python, Machine Learning, React, TypeScript, Graphic Design, Technical SEO" placeholder="Comma-separated skills" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3.5 py-2.5 text-sm text-white focus:border-[#00D2FF] focus:outline-none" />
+            <input id="cv-name" type="text" value="Your Full Name" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3 py-2 text-sm text-white" />
+            <input id="cv-role" type="text" value="Digital Marketer &amp; Graphic Designer" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3 py-2 text-sm text-white" />
+            <input id="cv-contact" type="text" value="email@domain.com · +880 1838 403958 · Bangladesh" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3 py-2 text-sm text-white" />
+            <textarea id="cv-summary" rows="3" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3 py-2 text-sm text-white">Results-driven specialist building high-impact brand visuals, performance marketing campaigns, and modern web applications.</textarea>
+            <input id="cv-skills" type="text" value="Digital Marketing · Graphic Design · Video Editing · Web Dev" class="w-full rounded-lg border border-white/15 bg-[#080B11] px-3 py-2 text-sm text-white" />
           </div>
-
-          <div id="cv-preview" class="rounded-xl border border-slate-200 bg-white p-6 text-slate-900">
-            <h4 id="cv-out-name" class="font-display text-2xl font-extrabold text-slate-950">Tahasin Ahammed</h4>
-            <p id="cv-out-role" class="text-sm font-semibold text-sky-700">Python &amp; AI Engineer · Full-Stack Web Developer</p>
-            <p id="cv-out-contact" class="mt-1 text-xs text-slate-600">klorixtech@gmail.com · +880 1838 403958 · Comilla, Bangladesh</p>
+          <div class="rounded-xl bg-white p-6 text-slate-900">
+            <h4 id="cv-out-name" class="font-display text-2xl font-extrabold text-slate-950">Your Full Name</h4>
+            <p id="cv-out-role" class="text-sm font-semibold text-sky-700">Digital Marketer &amp; Graphic Designer</p>
+            <p id="cv-out-contact" class="mt-1 text-xs text-slate-600">email@domain.com · +880 1838 403958 · Bangladesh</p>
             <hr class="my-4 border-slate-200" />
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Professional Summary</p>
-            <p id="cv-out-summary" class="mt-1.5 text-xs leading-relaxed text-slate-700">
-              Multidisciplinary software developer and AI engineer building scalable web platforms, automation workflows, and high-converting digital brand systems.
-            </p>
-            <p class="mt-4 text-[11px] font-bold uppercase tracking-wider text-slate-500">Core Skills</p>
-            <p id="cv-out-skills" class="mt-1.5 text-xs font-medium text-slate-800">
-              Python · Machine Learning · React · TypeScript · Graphic Design · Technical SEO
-            </p>
+            <p id="cv-out-summary" class="text-xs leading-relaxed text-slate-700">Results-driven specialist building high-impact brand visuals, performance marketing campaigns, and modern web applications.</p>
+            <p id="cv-out-skills" class="mt-4 text-xs font-semibold text-slate-800">Digital Marketing · Graphic Design · Video Editing · Web Dev</p>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 5. Official Printable Certificate Modal -->
+    <!-- 4. Printable Certificate Preview Modal -->
     <div id="modal-certificate" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
       <div class="hud-frame relative w-full max-w-2xl rounded-2xl p-6 sm:p-8">
-        <button
-          type="button"
-          data-close-modal="modal-certificate"
-          aria-label="Close Certificate Preview"
-          class="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300 hover:border-[#FF5500] hover:text-white"
-        >
+        <button type="button" data-close-modal="modal-certificate" class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#080B11] text-slate-300">
           <i data-lucide="x" class="h-4 w-4"></i>
         </button>
-
-        <div id="cert-print-area" class="rounded-xl border border-[#00D2FF]/40 bg-gradient-to-br from-[#0D131F] via-[#080B11] to-[#0D131F] p-6 text-center sm:p-10">
-          <p class="text-xs font-semibold tracking-[0.25em] text-[#00D2FF]">KLORIX TECH · VERIFIED CREDENTIAL</p>
+        <div id="cert-print-area" class="rounded-xl border border-[#00D2FF]/40 bg-gradient-to-br from-[#0D131F] via-[#080B11] to-[#0D131F] p-8 text-center">
+          <p class="text-xs font-semibold tracking-[0.24em] text-[#00D2FF]">KLORIX TECH · VERIFIED CREDENTIAL</p>
           <h3 class="mt-3 font-display text-2xl font-extrabold text-white sm:text-3xl">Certificate of Completion</h3>
-          <p class="mt-5 text-xs text-slate-400">This certifies that</p>
+          <p class="mt-5 text-xs text-slate-400">Presented to</p>
           <p id="cert-modal-student" class="mt-1 font-display text-2xl font-bold text-[#00D2FF] sm:text-3xl"></p>
-          <p class="mt-4 text-xs text-slate-400">has successfully completed</p>
+          <p class="mt-4 text-xs text-slate-400">for successfully completing</p>
           <p id="cert-modal-course" class="mt-1.5 font-display text-lg font-bold text-white"></p>
-
           <div class="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-5 text-xs">
-            <div>
-              <p class="text-slate-500">Certificate ID</p>
-              <p id="cert-modal-code" class="mt-1 font-mono font-semibold text-white"></p>
-            </div>
-            <div>
-              <p class="text-slate-500">Grade</p>
-              <p id="cert-modal-grade" class="mt-1 font-semibold text-[#FF5500]"></p>
-            </div>
-            <div>
-              <p class="text-slate-500">Issued On</p>
-              <p id="cert-modal-date" class="mt-1 text-white"></p>
-            </div>
+            <div><span class="text-slate-500">Certificate ID</span><p id="cert-modal-code" class="mt-1 font-mono font-bold text-white"></p></div>
+            <div><span class="text-slate-500">Grade</span><p id="cert-modal-grade" class="mt-1 font-bold text-[#FF5500]"></p></div>
+            <div><span class="text-slate-500">Issued On</span><p id="cert-modal-date" class="mt-1 text-white"></p></div>
           </div>
-          <p class="mt-6 text-[11px] text-slate-500">
-            Authorized by <span id="cert-modal-instructor" class="text-slate-300">Tahasin Ahammed</span> · klorixtech.sites.bd
-          </p>
+          <p class="mt-6 text-[11px] text-slate-500">Authorized by <span id="cert-modal-instructor" class="text-slate-300">Tahasin Ahammed</span> · klorixtech.sites.bd</p>
         </div>
-
-        <div class="mt-5 flex justify-end gap-3">
-          <button
-            id="btn-print-cert"
-            type="button"
-            class="chamfer-btn inline-flex items-center gap-2 bg-[#00D2FF] px-5 py-2.5 text-xs font-bold text-[#080B11] hover:bg-[#38DDFF]"
-          >
-            <i data-lucide="printer" class="h-4 w-4"></i>
-            <span>Print / Save PDF</span>
-          </button>
+        <div class="mt-5 flex justify-end">
+          <button id="btn-print-cert" type="button" class="chamfer-btn bg-[#00D2FF] px-5 py-2.5 text-xs font-bold text-[#080B11] hover:bg-[#38DDFF]">Print / Save PDF</button>
         </div>
       </div>
     </div>
 
-    <!-- ==================== MODULAR SCRIPT (BULLETPROOF FALLBACK + FIREBASE v10 CDN) ==================== -->
-    <script type="module">
-      import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
-      import {
-        getAuth,
-        GoogleAuthProvider,
-        signInWithPopup,
-        onAuthStateChanged,
-        signOut,
-      } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
-      import {
-        getFirestore,
-        collection,
-        doc,
-        getDoc,
-        getDocFromServer,
-        getDocs,
-        setDoc,
-        addDoc,
-        query,
-        where,
-        limit,
-        serverTimestamp,
-      } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-
-      // ---------- SAFE UTILITIES ----------
-      function escapeHtml(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function refreshIcons() {
-        try {
-          if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
-          }
-        } catch {
-          // Graceful no-op if CDN blocked
-        }
-      }
-
-      function getInitials(name) {
-        const parts = String(name || 'KT').trim().split(/\s+/).filter(Boolean);
-        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-      }
-
-      // ---------- EMBEDDED 14-MEMBER ROSTER (ALWAYS RENDERS EVEN OFFLINE) ----------
-      const DEFAULT_TEAM = [
-        {
-          sortOrder: 1,
-          portfolioSlug: 'tahasin-ahammed',
-          displayName: 'Tahasin Ahammed',
-          roleTitle: 'Founder & Admin · Python & AI Engineer',
-          department: 'Leadership & Digital',
-          coverAccent: 'cyan',
-          isAdminMember: true,
-          location: 'Comilla, Bangladesh',
-          publicEmail: 'tahasinahammed58@gmail.com',
-          publicPhone: '+880 1838 403958',
-          bio: 'Founder & Lead Administrator at KLORIX (klorixtech.sites.bd). Python & AI Engineer, Web Programmer developing custom sites & software, Graphic Designer, Digital Marketer, Robotics & IoT Specialist, and Founder of Tiger Tronix & Tree Pen.',
-          skills: ['Python & AI/ML', 'Web Programming', 'Graphic Design', 'Digital Marketing', 'Robotics & IoT', 'Software Architecture'],
-          links: {
-            github: 'https://github.com/Tahasin2005',
-            linkedin: 'https://linkedin.com/in/tahasin-ahammed',
-            behance: 'https://www.behance.net/tahasinahammed',
-            facebook: 'https://facebook.com/tahasinahammed8',
-          },
-          projects: [
-            { title: 'Student Enrollment Predictor (ML)', category: 'AI & ML', description: 'Predictive Python & Scikit-learn model forecasting enrollment trends with high accuracy.' },
-            { title: 'CNN Image Classifier', category: 'Deep Learning', description: 'TensorFlow/Keras Convolutional Neural Network for multi-class visual classification.' },
-            { title: 'Smart Traffic Barrier & IoT Security', category: 'Robotics & IoT', description: 'Arduino ultrasonic traffic barrier and biometric fingerprint lock prototypes.' },
-            { title: 'KLORIX Agency Platform', category: 'Web & Brand', description: 'Full-stack digital agency hub, brand identity, and smart digital tools ecosystem.' },
-          ],
-          timeline: [
-            { year: '2024 – Present', title: 'Founder & Lead Admin — KLORIX TECH', org: 'klorixtech.sites.bd' },
-            { year: '2026', title: 'Machine Learning Intern', org: 'IT Bangladesh Institute' },
-            { year: '2022 – 2026', title: 'Diploma in Computer Science & Technology', org: 'Abul Kalam Polytechnic Institute, Comilla' },
-          ],
-        },
-        {
-          sortOrder: 2,
-          portfolioSlug: 'rakib-hasan-onto',
-          displayName: 'MD. Rakib Hasan Onto',
-          roleTitle: 'Lead Architect & Project Director',
-          department: 'Leadership & Digital',
-          coverAccent: 'orange',
-          location: 'Dhaka, Bangladesh',
-          publicEmail: 'rakib@klorixtech.sites.bd',
-          bio: 'Directs strategic client delivery, platform architecture, and technical operations across KLORIX digital projects.',
-          skills: ['Project Direction', 'Full-Stack Web', 'Brand Strategy', 'Client Systems'],
-          projects: [{ title: 'Enterprise Delivery Pipeline', category: 'Architecture', description: 'Standardized client scoping, sprint milestones, and production handoff workflows.' }],
-          timeline: [{ year: '2024 – Present', title: 'Lead Architect & Project Director', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 3,
-          portfolioSlug: 'nowrin-akter',
-          displayName: 'Nowrin Akter',
-          roleTitle: 'Digital Marketing & SEO Lead',
-          department: 'Digital Marketing',
-          coverAccent: 'orange',
-          location: 'Dhaka, Bangladesh',
-          publicEmail: 'nowrin@klorixtech.sites.bd',
-          bio: 'Leads performance marketing campaigns, social media growth strategy, technical SEO, and Google Analytics measurement.',
-          skills: ['Digital Marketing', 'Technical SEO', 'Google Analytics', 'Growth Strategy'],
-          projects: [{ title: 'Full-Funnel ROAS Growth System', category: 'Marketing', description: 'Combined Meta Ads retargeting with technical SEO audits for e-commerce brands.' }],
-          timeline: [{ year: '2024 – Present', title: 'Digital Marketing & SEO Lead', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 4,
-          portfolioSlug: 'shahnaj-parvin',
-          displayName: 'Shahnaj Parvin',
-          roleTitle: 'Creative Research & Content Strategist',
-          department: 'Digital Marketing',
-          coverAccent: 'cyan',
-          location: 'Comilla, Bangladesh',
-          publicEmail: 'shahnaj@klorixtech.sites.bd',
-          bio: 'Leads brand content strategy, campaign messaging, structured tutorials, and digital growth documentation.',
-          skills: ['Content Strategy', 'Brand Research', 'Digital Copywriting', 'Social Campaigns'],
-          projects: [{ title: 'KLORIX Editorial & Campaign Playbook', category: 'Content', description: 'Structured multi-channel brand messaging and campaign calendars for client launches.' }],
-          timeline: [{ year: '2024 – Present', title: 'Creative Research & Content Strategist', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 5,
-          portfolioSlug: 'ammar-ibn-easir',
-          displayName: 'Ammar Ibn Easir',
-          roleTitle: 'Full-Stack Web Developer',
-          department: 'Web Programming',
-          coverAccent: 'cyan',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'easir@klorixtech.sites.bd',
-          bio: 'Specializes in responsive React applications, modern frontend interfaces, and scalable backend integrations.',
-          skills: ['React', 'TypeScript', 'Node.js', 'Web Architecture'],
-          projects: [{ title: 'Modular SaaS Client Portal', category: 'Web Dev', description: 'Fast responsive web interface paired with secure API workflows.' }],
-          timeline: [{ year: '2025 – Present', title: 'Full-Stack Web Developer', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 6,
-          portfolioSlug: 'jannat-fardous',
-          displayName: 'Jannat Fardous',
-          roleTitle: 'Senior Graphic & UI/UX Designer',
-          department: 'Graphic Design',
-          coverAccent: 'cyan',
-          location: 'Dhaka, Bangladesh',
-          publicEmail: 'jannat@klorixtech.sites.bd',
-          bio: 'Crafts modern brand identities, commercial campaign graphics, and intuitive user interface design systems.',
-          skills: ['Graphic Design', 'UI/UX Design', 'Figma', 'Brand Systems'],
-          projects: [{ title: 'Commercial Brand Kit System', category: 'Design', description: 'Cohesive logos, social campaign frames, and interactive web UI prototypes.' }],
-          timeline: [{ year: '2025 – Present', title: 'Senior Graphic & UI/UX Designer', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 7,
-          portfolioSlug: 'mahi-uddin',
-          displayName: 'Mahi Uddin',
-          roleTitle: 'Cybersecurity Specialist',
-          department: 'AI, Robotics & Security',
-          coverAccent: 'cyan',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'mahi@klorixtech.sites.bd',
-          bio: 'Focuses on application security audits, cloud access hardening, and resilient network infrastructure.',
-          skills: ['Cybersecurity', 'Network Defense', 'Cloud Security', 'Linux'],
-          projects: [{ title: 'Zero-Trust Web Security Audit', category: 'Security', description: 'Vulnerability assessment, HTTPS/CSP hardening, and role-based access controls.' }],
-          timeline: [{ year: '2025 – Present', title: 'Cybersecurity Specialist', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 8,
-          portfolioSlug: 'shariful-islam',
-          displayName: 'Md Shariful Islam',
-          roleTitle: 'Robotics & IoT Engineer',
-          department: 'AI, Robotics & Security',
-          coverAccent: 'cyan',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'shariful@klorixtech.sites.bd',
-          bio: 'Develops embedded robotics prototypes, sensor control loops, and smart hardware interfaces.',
-          skills: ['Robotics', 'Arduino / ESP32', 'Embedded C++', 'IoT Systems'],
-          projects: [{ title: 'Connected Sensor Telemetry Rig', category: 'Robotics', description: 'Autonomous microcontroller prototype streaming live environmental metrics.' }],
-          timeline: [{ year: '2025 – Present', title: 'Robotics & IoT Engineer', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 9,
-          portfolioSlug: 'umme-mehezarin',
-          displayName: 'Umme Mehezarin',
-          roleTitle: 'Frontend Developer',
-          department: 'Web Programming',
-          coverAccent: 'cyan',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'mehezarin@klorixtech.sites.bd',
-          bio: 'Delivers accessible, responsive web interfaces and modular component architectures.',
-          skills: ['JavaScript', 'React', 'Responsive CSS', 'UI Polish'],
-          projects: [{ title: 'Responsive Agency Storefront', category: 'Frontend', description: 'Cross-device interface optimized for speed and clean accessibility.' }],
-          timeline: [{ year: '2025 – Present', title: 'Frontend Developer', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 10,
-          portfolioSlug: 'delwar-hossan-shabuj',
-          displayName: 'MD Delwar Hossan Shabuj',
-          roleTitle: 'Network Infrastructure Engineer',
-          department: 'AI, Robotics & Security',
-          coverAccent: 'orange',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'delwar@klorixtech.sites.bd',
-          bio: 'Architects high-availability routing, server deployments, and cloud reliability workflows.',
-          skills: ['Networking', 'DevOps', 'Server Admin', 'Monitoring'],
-          projects: [{ title: 'High-Availability DNS & Routing Setup', category: 'Networking', description: 'Zero-downtime deployment pipelines and SSL/TLS edge configuration.' }],
-          timeline: [{ year: '2025 – Present', title: 'Network Infrastructure Engineer', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 11,
-          portfolioSlug: 'rifat-hossain-rabby',
-          displayName: 'Rifat Hossain Rabby',
-          roleTitle: 'Software Developer',
-          department: 'Web Programming',
-          coverAccent: 'cyan',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'rifat@klorixtech.sites.bd',
-          bio: 'Builds scalable web utilities, client portals, and dependable database integrations.',
-          skills: ['TypeScript', 'Firestore', 'APIs', 'Testing'],
-          projects: [{ title: 'KLORIX Utility Suite Backend', category: 'Software', description: 'Structured cloud database workflows and fast utility endpoints.' }],
-          timeline: [{ year: '2025 – Present', title: 'Software Developer', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 12,
-          portfolioSlug: 'shajibur-rahman',
-          displayName: 'Shajibur Rahman',
-          roleTitle: 'Graphic & Motion Designer',
-          department: 'Graphic Design',
-          coverAccent: 'orange',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'shajibur@klorixtech.sites.bd',
-          bio: 'Creates commercial campaign visuals, brand graphics, and motion design assets.',
-          skills: ['Graphic Design', 'Branding', 'Motion Graphics', 'Illustration'],
-          projects: [{ title: 'Dynamic Brand Launch Motion Pack', category: 'Motion Design', description: 'High-impact social reels, banner graphics, and animated brand stingers.' }],
-          timeline: [{ year: '2025 – Present', title: 'Graphic & Motion Designer', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 13,
-          portfolioSlug: 'maymuna-akter',
-          displayName: 'Maymuna Akter',
-          roleTitle: 'Digital Marketing Specialist',
-          department: 'Digital Marketing',
-          coverAccent: 'cyan',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'maymuna@klorixtech.sites.bd',
-          bio: 'Manages audience growth funnels, paid social campaigns, and brand positioning.',
-          skills: ['Digital Marketing', 'Social Media', 'Analytics', 'Copywriting'],
-          projects: [{ title: 'Audience Growth Funnel', category: 'Marketing', description: 'Targeted paid social campaign driving qualified inbound inquiries.' }],
-          timeline: [{ year: '2025 – Present', title: 'Digital Marketing Specialist', org: 'KLORIX TECH' }],
-        },
-        {
-          sortOrder: 14,
-          portfolioSlug: 'emam-uddin',
-          displayName: 'SK. Emam Uddin',
-          roleTitle: 'AI & Automation Developer',
-          department: 'AI, Robotics & Security',
-          coverAccent: 'cyan',
-          location: 'Bangladesh · Remote',
-          publicEmail: 'emam@klorixtech.sites.bd',
-          bio: 'Automates enterprise deployments, data synchronization pipelines, and software quality assurance.',
-          skills: ['AI Automation', 'Cloud Ops', 'Databases', 'Scripting'],
-          projects: [{ title: 'Automated Data Sync Pipeline', category: 'Automation', description: 'Python workflow automating lead ingestion and client reporting.' }],
-          timeline: [{ year: '2025 – Present', title: 'AI & Automation Developer', org: 'KLORIX TECH' }],
-        },
-      ];
-
-      const DEFAULT_CERTIFICATES = [
-        {
-          certificateCode: 'KLX-2026-DM01',
-          studentName: 'Nusrat Jahan Mim',
-          courseTitle: 'Digital Marketing, Meta Ads & Technical SEO Mastery',
-          instructorName: 'Tahasin Ahammed',
-          issueDate: '15 March 2026',
-          grade: 'A+ Distinction',
-        },
-        {
-          certificateCode: 'KLX-2026-GD02',
-          studentName: 'Tanvir Ahmed Chowdhury',
-          courseTitle: 'Brand Identity & Commercial Graphic Design Bootcamp',
-          instructorName: 'Tahasin Ahammed',
-          issueDate: '28 March 2026',
-          grade: 'A+ Excellence',
-        },
-        {
-          certificateCode: 'KLX-2026-WD03',
-          studentName: 'Mehedi Hasan Rony',
-          courseTitle: 'Full-Stack Web Programming & Cloud Deployment',
-          instructorName: 'Tahasin Ahammed',
-          issueDate: '10 April 2026',
-          grade: 'A+ Distinction',
-        },
-        {
-          certificateCode: 'KLX-2026-AI04',
-          studentName: 'Farhana Yasmin',
-          courseTitle: 'Python AI Engineering & Automation Foundations',
-          instructorName: 'Tahasin Ahammed',
-          issueDate: '22 April 2026',
-          grade: 'A+ Honors',
-        },
-      ];
-
-      // ---------- APP STATE ----------
-      let teamRoster = [...DEFAULT_TEAM];
-      let certificatesList = [...DEFAULT_CERTIFICATES];
-      let activeDepartment = 'All';
-      let currentUser = null;
-      let currentWallet = { balance: 0, totalDeposited: 0, totalSpent: 0 };
-
-      // ---------- SAFE FIREBASE INITIALIZATION (TRY/CATCH PROTECTED) ----------
-      const firebaseConfig = {
-        apiKey: 'AIzaSyBozDZ4F5r3mcWpapvZx4uW2kwF4b5rwt0',
-        authDomain: 'klorix-tech.firebaseapp.com',
-        projectId: 'klorix-tech',
-        storageBucket: 'klorix-tech.firebasestorage.app',
-        messagingSenderId: '597768796135',
-        appId: '1:597768796135:web:2453cd6893ca0226622f42',
-        measurementId: 'G-WYFSTNV9W4',
-      };
-      const FIRESTORE_DB_ID = 'ai-studio-5d16b6b5-c9c7-4063-9e97-75fec0416d6b';
-
-      let auth = null;
-      let db = null;
-      let googleProvider = null;
-
-      try {
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        googleProvider = new GoogleAuthProvider();
-        db = getFirestore(app, FIRESTORE_DB_ID);
-      } catch (err) {
-        console.warn('Firebase initialization skipped (running in offline fallback mode):', err);
-      }
-
-      async function testFirestoreConnection() {
-        if (!db) return;
-        try {
-          await getDocFromServer(doc(db, 'test', 'connection'));
-        } catch (err) {
-          if (err instanceof Error && err.message.includes('the client is offline')) {
-            console.warn('Firestore client is offline — serving embedded static data.');
-          }
-        }
-      }
-
-      // ---------- DYNAMIC FOOTER YEAR ----------
-      const yearEl = document.getElementById('footer-year');
-      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
-
-      // ---------- RENDER TEAM GRID (3-PER-ROW) ----------
-      function renderTeamGrid() {
-        const grid = document.getElementById('team-grid');
-        if (!grid) return;
-
-        const filtered = teamRoster
-          .filter((m) => m.sortOrder !== 1)
-          .filter((m) => activeDepartment === 'All' || m.department === activeDepartment);
-
-        if (filtered.length === 0) {
-          grid.innerHTML =
-            '<p class="col-span-full rounded-xl border border-white/10 bg-[#0D131F] p-6 text-center text-sm text-slate-400">No additional team members in this department.</p>';
-          return;
-        }
-
-        grid.innerHTML = filtered
-          .map((m) => {
-            const accentHex = m.coverAccent === 'orange' ? '#FF5500' : '#00D2FF';
-            const initials = getInitials(m.displayName);
-            const skillsText = (m.skills || []).slice(0, 3).map(escapeHtml).join(' · ');
-            return `
-              <article
-                role="button"
-                tabindex="0"
-                data-member-slug="${escapeHtml(m.portfolioSlug)}"
-                class="group cursor-pointer rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[#00D2FF]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00D2FF]"
-              >
-                <div class="flex items-center gap-4">
-                  <div class="hex-clip flex h-14 w-14 shrink-0 items-center justify-center p-[2px]" style="background: linear-gradient(135deg, ${accentHex}, rgba(255,255,255,0.12));">
-                    <div class="hex-clip flex h-full w-full items-center justify-center bg-[#080B11] font-display text-sm font-bold text-white">
-                      ${
-                        m.avatarUrl
-                          ? `<img src="${escapeHtml(m.avatarUrl)}" alt="${escapeHtml(m.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
-                          : escapeHtml(initials)
-                      }
-                    </div>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <p class="font-mono text-[11px] text-slate-500">#${String(m.sortOrder).padStart(2, '0')} · ${escapeHtml(m.department)}</p>
-                    <h4 class="mt-0.5 truncate font-display text-base font-bold text-white group-hover:text-[#00D2FF]">${escapeHtml(m.displayName)}</h4>
-                    <p class="truncate text-xs text-slate-400">${escapeHtml(m.roleTitle)}</p>
-                  </div>
-                </div>
-                <p class="mt-4 line-clamp-2 text-xs leading-relaxed text-slate-400">${escapeHtml(m.bio)}</p>
-                <div class="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-xs">
-                  <span class="truncate text-slate-500">${skillsText}</span>
-                  <span class="ml-3 shrink-0 font-semibold text-[#00D2FF] group-hover:text-[#FF5500]">Portfolio →</span>
-                </div>
-              </article>
-            `;
-          })
-          .join('');
-      }
-
-      // ---------- RENDER CERTIFICATES ----------
-      function renderCertificates(filterText = '') {
-        const grid = document.getElementById('cert-results-grid');
-        if (!grid) return;
-        const q = filterText.trim().toLowerCase();
-        const matches = certificatesList.filter((c) => {
-          if (!q) return true;
-          return (
-            c.certificateCode.toLowerCase().includes(q) ||
-            c.studentName.toLowerCase().includes(q) ||
-            c.courseTitle.toLowerCase().includes(q)
-          );
-        });
-
-        if (matches.length === 0) {
-          grid.innerHTML =
-            '<div class="col-span-full rounded-xl border border-white/10 bg-[#0D131F] p-6 text-center text-sm text-slate-400">No matching certificate found. Check the Certificate ID (e.g. KLX-2026-DM01) and try again.</div>';
-          return;
-        }
-
-        grid.innerHTML = matches
-          .map(
-            (c) => `
-            <article class="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D131F] p-5 transition-colors hover:border-[#00D2FF]/50">
-              <div>
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-mono font-semibold text-[#00D2FF]">${escapeHtml(c.certificateCode)}</span>
-                  <span class="text-[#FF5500] font-medium">${escapeHtml(c.grade)}</span>
-                </div>
-                <h4 class="mt-2 font-display text-base font-bold text-white">${escapeHtml(c.studentName)}</h4>
-                <p class="mt-1 text-xs leading-relaxed text-slate-400">${escapeHtml(c.courseTitle)}</p>
-              </div>
-              <div class="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-xs">
-                <span class="text-slate-500">${escapeHtml(c.issueDate)}</span>
-                <button
-                  type="button"
-                  data-cert-code="${escapeHtml(c.certificateCode)}"
-                  class="font-semibold text-[#00D2FF] hover:text-white"
-                >
-                  View Credential →
-                </button>
-              </div>
-            </article>
-          `,
-          )
-          .join('');
-      }
-
-      // ---------- MODAL HELPERS ----------
-      function openModal(id) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.remove('hidden');
-        el.classList.add('flex');
-        document.body.style.overflow = 'hidden';
-        refreshIcons();
-      }
-
-      function closeModal(id) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-        document.body.style.overflow = '';
-      }
-
-      function openMemberPortfolio(slug) {
-        const member =
-          teamRoster.find((m) => m.portfolioSlug === slug) || teamRoster[0];
-        if (!member) return;
-
-        const body = document.getElementById('modal-portfolio-body');
-        if (!body) return;
-
-        const initials = getInitials(member.displayName);
-        const accentHex = member.coverAccent === 'orange' ? '#FF5500' : '#00D2FF';
-        const skillsHtml = (member.skills || [])
-          .map((s) => `<span class="text-xs font-medium text-slate-200">${escapeHtml(s)}</span>`)
-          .join('<span class="text-slate-600">·</span>');
-
-        const projectsHtml = (member.projects || [])
-          .map(
-            (p) => `
-            <div class="rounded-xl border border-white/10 bg-[#080B11] p-4">
-              <p class="text-[11px] font-semibold text-[#00D2FF]">${escapeHtml(p.category || member.department)}</p>
-              <h5 class="mt-1 font-display text-sm font-bold text-white">${escapeHtml(p.title)}</h5>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">${escapeHtml(p.description)}</p>
-            </div>
-          `,
-          )
-          .join('');
-
-        const timelineHtml = (member.timeline || [])
-          .map(
-            (t) => `
-            <div class="flex flex-col gap-0.5 border-b border-white/[0.06] pb-3 last:border-0">
-              <span class="font-mono text-[11px] text-[#FF5500]">${escapeHtml(t.year)}</span>
-              <span class="text-sm font-semibold text-white">${escapeHtml(t.title)}</span>
-              <span class="text-xs text-slate-400">${escapeHtml(t.org)}</span>
-            </div>
-          `,
-          )
-          .join('');
-
-        const links = member.links || {};
-        const socialEntries = [
-          links.github ? { label: 'GitHub', url: links.github } : null,
-          links.linkedin ? { label: 'LinkedIn', url: links.linkedin } : null,
-          links.behance ? { label: 'Behance', url: links.behance } : null,
-          links.facebook ? { label: 'Facebook', url: links.facebook } : null,
-        ].filter(Boolean);
-
-        body.innerHTML = `
-          <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div class="hex-clip flex h-24 w-24 shrink-0 items-center justify-center p-[3px]" style="background: linear-gradient(135deg, ${accentHex}, #FF5500);">
-              <div class="hex-clip flex h-full w-full items-center justify-center bg-[#080B11] font-display text-2xl font-extrabold text-white">
-                ${
-                  member.avatarUrl
-                    ? `<img src="${escapeHtml(member.avatarUrl)}" alt="${escapeHtml(member.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
-                    : escapeHtml(initials)
-                }
-              </div>
-            </div>
-            <div>
-              <p class="font-mono text-xs text-[#00D2FF]">KLORIX SPECIALIST #${String(member.sortOrder).padStart(2, '0')} · ${escapeHtml(member.department)}</p>
-              <h3 class="mt-1 font-display text-2xl font-extrabold text-white sm:text-3xl">${escapeHtml(member.displayName)}</h3>
-              <p class="mt-1 text-sm font-medium text-slate-300">${escapeHtml(member.roleTitle)}</p>
-              <p class="mt-2 text-xs text-slate-400">${escapeHtml(member.location || 'Bangladesh · Remote')} · ${escapeHtml(member.publicEmail || 'klorixtech@gmail.com')}</p>
-            </div>
-          </div>
-
-          <p class="mt-6 text-sm leading-relaxed text-slate-300">${escapeHtml(member.bio)}</p>
-
-          <div class="mt-5 flex flex-wrap items-center gap-2 border-y border-white/10 py-3.5">
-            ${skillsHtml}
-          </div>
-
-          <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div class="lg:col-span-7">
-              <h4 class="font-display text-sm font-bold tracking-wide text-white">Featured Work</h4>
-              <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">${projectsHtml}</div>
-            </div>
-            <div class="lg:col-span-5">
-              <h4 class="font-display text-sm font-bold tracking-wide text-white">Experience &amp; Background</h4>
-              <div class="mt-3 space-y-3 rounded-xl border border-white/10 bg-[#080B11] p-4">${timelineHtml}</div>
-            </div>
-          </div>
-
-          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-            <div class="flex flex-wrap items-center gap-4 text-xs">
-              ${socialEntries
-                .map(
-                  (s) =>
-                    `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#00D2FF] hover:text-white">${escapeHtml(s.label)} ↗</a>`,
-                )
-                .join('')}
-            </div>
-            <a
-              href="mailto:${escapeHtml(member.publicEmail || 'klorixtech@gmail.com')}"
-              class="chamfer-btn bg-[#00D2FF] px-5 py-2.5 text-xs font-bold text-[#080B11] hover:bg-[#38DDFF]"
-            >
-              Contact ${escapeHtml(member.displayName.split(' ')[0])}
-            </a>
-          </div>
-        `;
-
-        openModal('modal-portfolio');
-      }
-
-      function openCertificateModal(code) {
-        const cert = certificatesList.find((c) => c.certificateCode === code);
-        if (!cert) return;
-        document.getElementById('cert-modal-student').textContent = cert.studentName;
-        document.getElementById('cert-modal-course').textContent = cert.courseTitle;
-        document.getElementById('cert-modal-code').textContent = cert.certificateCode;
-        document.getElementById('cert-modal-grade').textContent = cert.grade;
-        document.getElementById('cert-modal-date').textContent = cert.issueDate;
-        document.getElementById('cert-modal-instructor').textContent = cert.instructorName || 'Tahasin Ahammed';
-        openModal('modal-certificate');
-      }
-
-      function openDashboardModal(selectedTitle = '', selectedPrice = 0) {
-        const banner = document.getElementById('dash-selected-item');
-        const noteInput = document.getElementById('rc-note');
-        const amountInput = document.getElementById('rc-amount');
-        const signInPrompt = document.getElementById('btn-dash-signin-prompt');
-
-        if (selectedTitle) {
-          banner.classList.remove('hidden');
-          banner.innerHTML = `Selected Item: <strong class="text-white">${escapeHtml(selectedTitle)}</strong>${
-            Number(selectedPrice) > 0
-              ? ` (<span class="font-mono text-[#00D2FF]">৳${Number(selectedPrice).toLocaleString()}</span>) — Recharge or confirm via wallet below.`
-              : ' — Ready for account activation.'
-          }`;
-          if (noteInput) noteInput.value = `Activate ${selectedTitle}`;
-          if (amountInput && Number(selectedPrice) >= 50) amountInput.value = String(selectedPrice);
-        } else {
-          banner.classList.add('hidden');
-        }
-
-        if (signInPrompt) {
-          signInPrompt.classList.toggle('hidden', Boolean(currentUser));
-        }
-
-        updateWalletDisplay();
-        openModal('modal-dashboard');
-      }
-
-      function updateWalletDisplay() {
-        const bal = Number(currentWallet.balance || 0);
-        const dep = Number(currentWallet.totalDeposited || 0);
-        const spent = Number(currentWallet.totalSpent || 0);
-        const navBal = document.getElementById('nav-wallet-balance');
-        const dBal = document.getElementById('dash-balance');
-        const dDep = document.getElementById('dash-deposited');
-        const dSpent = document.getElementById('dash-spent');
-        if (navBal) navBal.textContent = `৳${bal.toLocaleString()}`;
-        if (dBal) dBal.textContent = `৳${bal.toLocaleString()}`;
-        if (dDep) dDep.textContent = `৳${dep.toLocaleString()}`;
-        if (dSpent) dSpent.textContent = `৳${spent.toLocaleString()}`;
-      }
-
-      // ---------- FIRESTORE SYNC (ALL WRAPPED IN TRY/CATCH — NEVER CRASHES UI) ----------
-      async function loadFirestorePublicData() {
-        if (!db) return;
-        try {
-          const [memberSnap, certSnap] = await Promise.all([
-            getDocs(query(collection(db, 'publicMembers'), where('status', '==', 'approved'), limit(30))),
-            getDocs(query(collection(db, 'certificates'), where('isActive', '==', true), limit(30))),
-          ]);
-
-          if (!memberSnap.empty) {
-            const loaded = memberSnap.docs
-              .map((d) => {
-                const raw = d.data();
-                return {
-                  sortOrder: typeof raw.sortOrder === 'number' ? raw.sortOrder : 20,
-                  portfolioSlug: raw.portfolioSlug || d.id,
-                  displayName: raw.displayName || 'KLORIX Member',
-                  roleTitle: raw.roleTitle || 'Team Specialist',
-                  department: raw.department || 'Digital Marketing',
-                  coverAccent: raw.coverAccent || 'cyan',
-                  avatarUrl: raw.avatarUrl || '',
-                  location: raw.location || 'Bangladesh · Remote',
-                  publicEmail: raw.publicEmail || 'klorixtech@gmail.com',
-                  bio: raw.bio || '',
-                  skills: Array.isArray(raw.skills) ? raw.skills : [],
-                  links: {
-                    github: raw.githubUrl || '',
-                    linkedin: raw.linkedinUrl || '',
-                    behance: raw.behanceUrl || '',
-                    facebook: raw.facebookUrl || '',
-                  },
-                  projects: Array.isArray(raw.portfolioProjects) ? raw.portfolioProjects : [],
-                  timeline: Array.isArray(raw.portfolioTimeline) ? raw.portfolioTimeline : [],
-                };
-              })
-              .sort((a, b) => a.sortOrder - b.sortOrder);
-
-            if (loaded.length >= 5) {
-              teamRoster = loaded;
-              renderTeamGrid();
-            }
-          }
-
-          if (!certSnap.empty) {
-            certificatesList = certSnap.docs.map((d) => {
-              const r = d.data();
-              return {
-                certificateCode: r.certificateCode || d.id,
-                studentName: r.studentName || 'Student',
-                courseTitle: r.courseTitle || 'KLORIX Course',
-                instructorName: r.instructorName || 'Tahasin Ahammed',
-                issueDate: r.issueDate || '2026',
-                grade: r.grade || 'Verified',
-              };
-            });
-            renderCertificates();
-          }
-        } catch (err) {
-          console.warn('Using embedded KLORIX dataset (Firestore read fallback):', err);
-        }
-      }
-
-      async function syncAuthenticatedUser(user) {
-        if (!db || !user) return;
-        try {
-          const accRef = doc(db, 'userAccounts', user.uid);
-          const accSnap = await getDoc(accRef);
-          const baseName = (user.displayName || user.email?.split('@')[0] || 'KLORIX User').slice(0, 80);
-          if (!accSnap.exists()) {
-            await setDoc(accRef, {
-              uid: user.uid,
-              email: (user.email || 'user@klorixtech.sites.bd').slice(0, 160),
-              displayName: baseName,
-              authProvider: 'google',
-              photoUrl: (user.photoURL || '').slice(0, 1000),
-              createdAt: serverTimestamp(),
-              lastLoginAt: serverTimestamp(),
-            });
-          } else {
-            await setDoc(
-              accRef,
-              {
-                displayName: baseName,
-                email: (user.email || 'user@klorixtech.sites.bd').slice(0, 160),
-                photoUrl: (user.photoURL || '').slice(0, 1000),
-                authProvider: 'google',
-                lastLoginAt: serverTimestamp(),
-              },
-              { merge: true },
-            );
-          }
-
-          const walletRef = doc(db, 'wallets', user.uid);
-          const walletSnap = await getDoc(walletRef);
-          if (!walletSnap.exists()) {
-            await setDoc(walletRef, {
-              uid: user.uid,
-              email: (user.email || 'user@klorixtech.sites.bd').slice(0, 160),
-              displayName: baseName,
-              balance: 0,
-              totalDeposited: 0,
-              totalSpent: 0,
-              updatedAt: serverTimestamp(),
-            });
-            currentWallet = { balance: 0, totalDeposited: 0, totalSpent: 0 };
-          } else {
-            const w = walletSnap.data();
-            currentWallet = {
-              balance: Number(w.balance || 0),
-              totalDeposited: Number(w.totalDeposited || 0),
-              totalSpent: Number(w.totalSpent || 0),
-            };
-          }
-          updateWalletDisplay();
-        } catch (err) {
-          console.warn('User profile/wallet sync notice:', err);
-        }
-      }
-
-      // ---------- AUTH FLOW ----------
-      async function handleGoogleSignIn() {
-        if (!auth || !googleProvider) {
-          openDashboardModal();
-          return;
-        }
-        try {
-          await signInWithPopup(auth, googleProvider);
-        } catch (err) {
-          console.warn('Google Sign-In popup notice:', err);
-        }
-      }
-
-      if (auth) {
-        try {
-          onAuthStateChanged(auth, (user) => {
-            currentUser = user;
-            const signInBtn = document.getElementById('btn-google-signin');
-            const userControls = document.getElementById('auth-user-controls');
-            const navName = document.getElementById('nav-user-name');
-            const dashHeading = document.getElementById('dash-heading');
-            const signInPrompt = document.getElementById('btn-dash-signin-prompt');
-
-            if (user) {
-              signInBtn?.classList.add('hidden');
-              userControls?.classList.remove('hidden');
-              userControls?.classList.add('flex');
-              const firstName = (user.displayName || user.email?.split('@')[0] || 'Member').split(' ')[0];
-              if (navName) navName.textContent = firstName;
-              if (dashHeading) dashHeading.textContent = `${firstName}'s KLORIX Dashboard`;
-              signInPrompt?.classList.add('hidden');
-              void syncAuthenticatedUser(user);
-            } else {
-              signInBtn?.classList.remove('hidden');
-              userControls?.classList.add('hidden');
-              userControls?.classList.remove('flex');
-              currentWallet = { balance: 0, totalDeposited: 0, totalSpent: 0 };
-              updateWalletDisplay();
-            }
-          });
-        } catch (err) {
-          console.warn('Auth observer skipped:', err);
-        }
-      }
-
-      // ---------- EVENT LISTENERS ----------
-      document.getElementById('btn-google-signin')?.addEventListener('click', () => void handleGoogleSignIn());
-      document.getElementById('btn-dash-signin-prompt')?.addEventListener('click', () => void handleGoogleSignIn());
-      document.getElementById('btn-open-dashboard')?.addEventListener('click', () => openDashboardModal());
-      document.getElementById('btn-banner-recharge')?.addEventListener('click', () => openDashboardModal('KLORIX Pass Wallet Recharge', 500));
-      document.getElementById('btn-signout')?.addEventListener('click', async () => {
-        try {
-          if (auth) await signOut(auth);
-        } catch {
-          // Ignore
-        }
-      });
-
-      // Mobile drawer toggle
-      const mobileDrawer = document.getElementById('mobile-drawer');
-      document.getElementById('btn-mobile-menu')?.addEventListener('click', () => {
-        mobileDrawer?.classList.toggle('hidden');
-      });
-      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
-        link.addEventListener('click', () => mobileDrawer?.classList.add('hidden'));
-      });
-
-      // Tools Filter Tabs
-      document.querySelectorAll('.tool-filter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = btn.getAttribute('data-tool-filter');
-          document.querySelectorAll('.tool-filter-btn').forEach((b) => {
-            b.className = 'tool-filter-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white';
-          });
-          btn.className = 'tool-filter-btn whitespace-nowrap rounded-lg bg-[#00D2FF] px-3.5 py-2 text-xs font-semibold text-[#080B11] transition-colors';
-
-          const secExt = document.getElementById('section-external-platforms');
-          const secIn = document.getElementById('section-inhouse-tools');
-          const secAg = document.getElementById('section-agency-services');
-          secExt?.classList.toggle('hidden', target !== 'all' && target !== 'external');
-          secIn?.classList.toggle('hidden', target !== 'all' && target !== 'inhouse');
-          secAg?.classList.toggle('hidden', target !== 'all' && target !== 'agency');
-        });
-      });
-
-      // Team Department Filter Tabs
-      document.querySelectorAll('.dept-filter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          activeDepartment = btn.getAttribute('data-dept-filter') || 'All';
-          document.querySelectorAll('.dept-filter-btn').forEach((b) => {
-            b.className = 'dept-filter-btn whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white';
-          });
-          btn.className = 'dept-filter-btn whitespace-nowrap rounded-lg bg-[#00D2FF] px-3 py-1.5 text-xs font-semibold text-[#080B11]';
-          renderTeamGrid();
-        });
-      });
-
-      // Delegated Clicks (Member Portfolios, Certificates, Pass Triggers, Modal Closes)
-      document.addEventListener('click', (e) => {
-        const target = e.target;
-        if (!(target instanceof Element)) return;
-
-        const closeBtn = target.closest('[data-close-modal]');
-        if (closeBtn) {
-          closeModal(closeBtn.getAttribute('data-close-modal'));
-          return;
-        }
-
-        const memberTrigger = target.closest('[data-member-slug]');
-        if (memberTrigger) {
-          openMemberPortfolio(memberTrigger.getAttribute('data-member-slug'));
-          return;
-        }
-
-        const certTrigger = target.closest('[data-cert-code]');
-        if (certTrigger) {
-          openCertificateModal(certTrigger.getAttribute('data-cert-code'));
-          return;
-        }
-
-        const passTrigger = target.closest('[data-open-pass]');
-        if (passTrigger) {
-          openDashboardModal(
-            passTrigger.getAttribute('data-open-pass') || '',
-            Number(passTrigger.getAttribute('data-pass-price') || 0),
-          );
-          return;
-        }
-
-        // Backdrop click closes open modal
-        ['modal-portfolio', 'modal-dashboard', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach((id) => {
-          const modal = document.getElementById(id);
-          if (modal && target === modal) closeModal(id);
-        });
-      });
-
-      // Escape key closes modals
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          ['modal-portfolio', 'modal-dashboard', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach(closeModal);
-        }
-      });
-
-      // Keyboard enter on team cards
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && e.target instanceof Element && e.target.hasAttribute('data-member-slug')) {
-          openMemberPortfolio(e.target.getAttribute('data-member-slug'));
-        }
-      });
-
-      // Certificate Search
-      const certInput = document.getElementById('cert-search-input');
-      document.getElementById('cert-search-btn')?.addEventListener('click', () => {
-        renderCertificates(certInput?.value || '');
-      });
-      certInput?.addEventListener('input', () => renderCertificates(certInput.value));
-      document.getElementById('btn-print-cert')?.addEventListener('click', () => window.print());
-
-      // Interactive QR Code Studio
-      document.getElementById('btn-open-qr-tool')?.addEventListener('click', () => openModal('modal-qr'));
-      const updateQr = () => {
-        const val = (document.getElementById('qr-input')?.value || 'https://klorixtech.sites.bd').trim();
-        const encoded = encodeURIComponent(val || 'https://klorixtech.sites.bd');
-        const img = document.getElementById('qr-preview-img');
-        const cap = document.getElementById('qr-caption');
-        const dl = document.getElementById('btn-qr-download');
-        if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encoded}`;
-        if (cap) cap.textContent = val || 'https://klorixtech.sites.bd';
-        if (dl) dl.href = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encoded}`;
-      };
-      document.getElementById('btn-qr-generate')?.addEventListener('click', updateQr);
-      document.getElementById('qr-input')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          updateQr();
-        }
-      });
-
-      // Interactive CV Maker Live Binding
-      document.getElementById('btn-open-cv-tool')?.addEventListener('click', () => openModal('modal-cv'));
-      const bindCv = (inputId, outId, transform) => {
-        const inp = document.getElementById(inputId);
-        const out = document.getElementById(outId);
-        if (!inp || !out) return;
-        inp.addEventListener('input', () => {
-          out.textContent = transform ? transform(inp.value) : inp.value;
-        });
-      };
-      bindCv('cv-name', 'cv-out-name');
-      bindCv('cv-role', 'cv-out-role');
-      bindCv('cv-contact', 'cv-out-contact');
-      bindCv('cv-summary', 'cv-out-summary');
-      bindCv('cv-skills', 'cv-out-skills', (v) =>
-        v
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .join(' · '),
-      );
-
-      // Wallet Recharge Submission (Firestore + Graceful Feedback)
-      document.getElementById('recharge-form')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const fb = document.getElementById('rc-feedback');
-        const method = document.getElementById('rc-method')?.value || 'bKash Personal';
-        const amount = Number(document.getElementById('rc-amount')?.value || 0);
-        const trx = (document.getElementById('rc-trx')?.value || '').trim();
-        const note = (document.getElementById('rc-note')?.value || '').trim();
-
-        if (!trx || amount < 50) {
-          fb.className = 'mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200';
-          fb.textContent = 'Please enter a valid amount (minimum ৳50) and Transaction ID.';
-          return;
-        }
-
-        if (db && currentUser) {
-          try {
-            await addDoc(collection(db, 'walletTransactions'), {
-              uid: currentUser.uid,
-              userEmail: (currentUser.email || 'client@klorixtech.sites.bd').slice(0, 160),
-              userName: (currentUser.displayName || currentUser.email?.split('@')[0] || 'KLORIX Client').slice(0, 80),
-              type: 'deposit',
-              amount,
-              paymentMethod: method.slice(0, 60),
-              referenceId: trx.slice(0, 120),
-              note: note.slice(0, 300),
-              status: 'pending',
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-            fb.className = 'mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-200';
-            fb.textContent = `Recharge request for ৳${amount.toLocaleString()} (TrxID: ${trx}) submitted to KLORIX Admin for verification.`;
-            document.getElementById('rc-trx').value = '';
-            return;
-          } catch (err) {
-            console.warn('Firestore recharge fallback:', err);
-          }
-        }
-
-        fb.className = 'mt-3 rounded-lg border border-[#00D2FF]/40 bg-[#00D2FF]/10 px-3.5 py-2.5 text-xs font-medium text-cyan-100';
-        fb.textContent = `Recharge details recorded locally (৳${amount.toLocaleString()} · ${method} · TrxID: ${trx}). Sign in with Google to save in cloud or confirm on WhatsApp (+880 1838 403958).`;
-      });
-
-      // Contact & Community Form Submission
-      document.getElementById('contact-form')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const fb = document.getElementById('inq-feedback');
-        const name = (document.getElementById('inq-name')?.value || '').trim();
-        const email = (document.getElementById('inq-email')?.value || '').trim();
-        const serviceType = document.getElementById('inq-service')?.value || 'Digital Marketing & SEO';
-        const message = (document.getElementById('inq-message')?.value || '').trim();
-
-        if (!name || !email.includes('@') || message.length < 5) {
-          fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200';
-          fb.textContent = 'Please provide your name, a valid email address, and a brief message (min 5 characters).';
-          return;
-        }
-
-        if (db && currentUser) {
-          try {
-            await addDoc(collection(db, 'inquiries'), {
-              senderUid: currentUser.uid,
-              name: name.slice(0, 100),
-              email: email.slice(0, 160),
-              serviceType: serviceType.slice(0, 100),
-              message: message.slice(0, 1500),
-              status: 'new',
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-            fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-200';
-            fb.textContent = 'Thank you! Your brief has been saved to the KLORIX Desk. Our lead team responds within 24 hours.';
-            document.getElementById('contact-form')?.reset();
-            return;
-          } catch (err) {
-            console.warn('Firestore inquiry fallback:', err);
-          }
-        }
-
-        fb.className = 'mt-4 rounded-xl border border-[#00D2FF]/40 bg-[#00D2FF]/10 px-4 py-3 text-xs font-medium text-cyan-100';
-        fb.textContent = 'Message prepared! Sign in with Google to sync directly to our cloud inbox, or reach us directly on WhatsApp (+880 1838 403958) / klorixtech@gmail.com.';
-      });
-
-      // ---------- INITIAL HYDRATION ----------
-      renderTeamGrid();
-      renderCertificates();
-      refreshIcons();
-      void testFirestoreConnection();
-      void loadFirestorePublicData();
-    </script>
+    <!-- Modular Zero-Build Entry Script -->
+    <script type="module" src="./klorix-app.js"></script>
   </body>
 </html>
