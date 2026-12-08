@@ -16,116 +16,66 @@ export function initialsOf(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-// Per-Section Scrolled High-Tech PCB Circuit Diagrams (Perimeter-routed so traces NEVER collide with readable text!)
+// Per-Section Delicate Minimal PCB Circuit Traces (Airy thin lines matching the clean reference aesthetic)
 function renderSectionCircuit(variant = 'hero') {
   const templates = {
     hero: `
       <svg class="h-full w-full" style="opacity: var(--kx-circuit-opacity);" viewBox="0 0 1920 760" preserveAspectRatio="xMidYMid slice" fill="none">
-        <!-- Upper Perimeter Highway (Clear above hero headline) -->
-        <path d="M0 44 H320 L368 88 H740 L788 44 H1340 L1388 88 H1720 L1764 44 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.4" />
-        <path d="M0 44 H320 L368 88 H740 L788 44 H1340 L1388 88 H1720 L1764 44 H1920" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-long" />
-        <circle cx="740" cy="88" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <circle cx="1388" cy="88" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <!-- Subtle Upper Perimeter Trace -->
+        <path d="M0 36 H220 L256 72 H650 L688 36 H1430 L1466 72 H1860 L1920 36" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.15" />
+        <path d="M0 36 H220 L256 72 H650 L688 36 H1430 L1466 72 H1860 L1920 36" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.55" stroke-width="1.35" class="signal-flow-long" />
+        <circle cx="650" cy="72" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.35" />
+        <circle cx="1466" cy="72" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.35" />
 
-        <!-- Left Edge Micro-Intake (Stops cleanly before left text margin) -->
-        <path d="M0 245 H46 L68 267 V356" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
-        <path d="M0 245 H46 L68 267 V356" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" class="signal-flow-fast" />
-        <circle cx="68" cy="356" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
-
-        <!-- Right Perimeter Signal Feeders (Framing the squad stage) -->
-        <path d="M1920 170 H1770 L1722 218 H1620" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-        <path d="M1920 170 H1770 L1722 218 H1620" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" />
-        <circle cx="1620" cy="218" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" />
-        <circle cx="1620" cy="218" r="7.5" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
-
-        <!-- Bottom Horizon Data Bus (Clear below CTA & metadata) -->
-        <path d="M0 704 H420 L464 662 H860 L904 704 H1460 L1504 662 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.35" />
-        <path d="M0 704 H420 L464 662 H860 L904 704 H1460 L1504 662 H1920" stroke="var(--kx-circuit-secondary)" stroke-width="2" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -3.2s;" />
-        <circle cx="464" cy="662" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <circle cx="1504" cy="662" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <!-- Subtle Bottom Horizon Trace -->
+        <path d="M0 714 H310 L348 676 H840 L878 714 H1530 L1568 676 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.1" />
+        <path d="M0 714 H310 L348 676 H840 L878 714 H1530 L1568 676 H1920" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.5" stroke-width="1.35" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -3.2s;" />
+        <circle cx="348" cy="676" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.35" />
+        <circle cx="1568" cy="676" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.35" />
       </svg>
     `,
     philosophy: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.85);" viewBox="0 0 1920 460" preserveAspectRatio="xMidYMid slice" fill="none">
-        <!-- Top-Right Stepped PCB Bus (Above tagline & right corner) -->
-        <path d="M1920 42 H1520 L1476 86 H1180" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.3" />
-        <path d="M1920 42 H1520 L1476 86 H1180" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-rev" />
-        <circle cx="1180" cy="86" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <circle cx="1180" cy="86" r="7.5" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
-        <!-- Bottom-Left Stepped PCB Bus (Below cards) -->
-        <path d="M0 416 H390 L432 374 H710" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-        <path d="M0 416 H390 L432 374 H710" stroke="var(--kx-circuit-secondary)" stroke-width="1.85" class="signal-flow-med" style="animation-delay: -1.4s;" />
-        <circle cx="710" cy="374" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        <!-- Subtle Far-Right Vertical Micro Rail -->
-        <path d="M1886 140 V310 L1856 340 V420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.15" />
-        <circle cx="1886" cy="140" r="3" fill="var(--kx-circuit-stroke)" fill-opacity="0.65" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.65);" viewBox="0 0 1920 460" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M1920 42 H1550 L1510 82 H1220" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.1" />
+        <circle cx="1220" cy="82" r="3" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+        <path d="M0 420 H360 L398 382 H640" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.18" stroke-width="1.1" />
+        <circle cx="640" cy="382" r="3" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
       </svg>
     `,
     offerings: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none">
-        <!-- Far-Left Outer Margin Data Trunk (x=0..42 — never overlaps cards!) -->
-        <path d="M18 0 V380 L40 402 V860 L18 882 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.35" />
-        <path d="M18 0 V380 L40 402 V860 L18 882 V1400" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-long" />
-        <circle cx="40" cy="402" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <circle cx="40" cy="860" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-
-        <!-- Far-Right Outer Margin Data Trunk (x=1878..1920) -->
-        <path d="M1902 0 V460 L1880 482 V980 L1902 1002 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.35" />
-        <path d="M1902 0 V460 L1880 482 V980 L1902 1002 V1400" stroke="var(--kx-circuit-secondary)" stroke-width="2" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -2.6s;" />
-        <circle cx="1880" cy="482" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        <circle cx="1880" cy="980" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-
-        <!-- Top & Bottom Clean Horizontal Border Rails -->
-        <path d="M0 32 H480 L512 64 H790" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.2" />
-        <path d="M1920 1368 H1420 L1388 1336 H1120" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.2" stroke-width="1.2" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.52);" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none">
+        <path d="M18 0 V420 L36 438 V920 L18 938 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.1" />
+        <path d="M1902 0 V500 L1884 518 V1000 L1902 1018 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.1" />
       </svg>
     `,
     members: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.82);" viewBox="0 0 1920 620" preserveAspectRatio="xMidYMid slice" fill="none">
-        <!-- Top-Left Corner Signal Array -->
-        <path d="M0 44 H290 L330 84 H560" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-        <path d="M0 44 H290 L330 84 H560" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-med" />
-        <circle cx="560" cy="84" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <!-- Bottom-Right Corner Signal Array -->
-        <path d="M1920 572 H1580 L1536 528 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-        <path d="M1920 572 H1580 L1536 528 H1260" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -1.9s;" />
-        <circle cx="1260" cy="528" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        <circle cx="1260" cy="528" r="7.5" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.6);" viewBox="0 0 1920 620" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M0 44 H260 L296 80 H490" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.1" />
+        <circle cx="490" cy="80" r="3" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+        <path d="M1920 574 H1610 L1572 536 H1340" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.18" stroke-width="1.1" />
+        <circle cx="1340" cy="536" r="3" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
       </svg>
     `,
     announcements: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 520" preserveAspectRatio="xMidYMid slice" fill="none">
-        <path d="M1920 54 H1640 L1596 98 H1390" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
-        <path d="M1920 54 H1640 L1596 98 H1390" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" class="signal-flow-rev" />
-        <circle cx="1390" cy="98" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        <path d="M0 476 H340 L384 432 H610" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
-        <path d="M0 476 H340 L384 432 H610" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-fast" style="animation-delay: -2.1s;" />
-        <circle cx="610" cy="432" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.55);" viewBox="0 0 1920 520" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M1920 54 H1660 L1624 90 H1440" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.1" />
+        <circle cx="1440" cy="90" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
       </svg>
     `,
     contact: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.82);" viewBox="0 0 1920 620" preserveAspectRatio="xMidYMid slice" fill="none">
-        <!-- Upper-Right Bus Framing the Form -->
-        <path d="M1920 62 H1660 L1612 110 H1440" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-        <path d="M1920 62 H1660 L1612 110 H1440" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-rev" />
-        <circle cx="1440" cy="110" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <!-- Lower-Left Signal Feeder Under Contact Info -->
-        <path d="M0 548 H280 L330 498 H560" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-        <path d="M0 548 H280 L330 498 H560" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-med" style="animation-delay: -1.3s;" />
-        <circle cx="560" cy="498" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        <circle cx="560" cy="498" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.58);" viewBox="0 0 1920 620" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M1920 62 H1680 L1640 102 H1470" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.1" />
+        <circle cx="1470" cy="102" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+        <path d="M0 548 H260 L300 508 H500" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.18" stroke-width="1.1" />
+        <circle cx="500" cy="508" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
       </svg>
     `,
     banner: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.72);" viewBox="0 0 1200 280" preserveAspectRatio="xMaxYMid slice" fill="none">
-        <path d="M1200 44 H980 L936 88 H790" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.35" />
-        <path d="M1200 44 H980 L936 88 H790" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-rev" />
-        <circle cx="790" cy="88" r="3.5" fill="var(--kx-surface)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <path d="M1200 132 H1025 L985 172 H855" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
-        <path d="M1200 132 H1025 L985 172 H855" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-fast" style="animation-delay: -1.5s;" />
-        <circle cx="855" cy="172" r="3.5" fill="var(--kx-surface)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        <path d="M1200 226 H1050 L1012 188 H940" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.15" />
-        <circle cx="940" cy="188" r="3" fill="var(--kx-circuit-stroke)" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.55);" viewBox="0 0 1200 280" preserveAspectRatio="xMaxYMid slice" fill="none">
+        <path d="M1200 44 H1000 L962 82 H830" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.15" />
+        <circle cx="830" cy="82" r="3" fill="var(--kx-surface)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+        <path d="M1200 138 H1040 L1004 174 H890" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.2" stroke-width="1.1" />
+        <circle cx="890" cy="174" r="3" fill="var(--kx-surface)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
       </svg>
     `,
   };
@@ -318,55 +268,34 @@ function renderHeroSquadFormation(members) {
     .join('');
 
   return `
-    <div class="relative flex h-[390px] w-full items-end justify-center overflow-visible sm:h-[470px] lg:h-[520px] xl:h-[550px]">
-      <!-- Rich Multi-Layer Angled PCB Motherboard Circuit Network Behind Squad (Framed cleanly around portraits) -->
-      <div class="kx-section-circuit pointer-events-none absolute -inset-x-10 -top-6 bottom-0 flex items-center justify-center opacity-90 dark:opacity-95">
-        <svg class="h-full w-full" viewBox="0 0 820 540" fill="none">
-          <!-- Upper-Left Stepped Diagonal Signal Feeder -->
-          <path d="M88 92 H214 L268 146 H386" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.4" />
-          <path d="M88 92 H214 L268 146 H386" stroke="var(--kx-circuit-secondary)" stroke-width="2.1" class="signal-flow-fast" />
-          <circle cx="88" cy="92" r="4.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" />
-          <circle cx="88" cy="92" r="8.5" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+    <div class="relative flex h-[285px] w-full items-end justify-center overflow-visible sm:h-[400px] lg:h-[510px] xl:h-[540px]">
+      <!-- Clean Minimal Delicate Circuit Lines Behind Squad (Matching the airy reference screenshot) -->
+      <div class="kx-section-circuit pointer-events-none absolute -inset-x-6 -top-4 bottom-0 flex items-center justify-center opacity-75 dark:opacity-85">
+        <svg class="h-full w-full" viewBox="0 0 800 500" fill="none">
+          <!-- Upper Arch Light Trace Framing Center & Side Portraits -->
+          <path d="M108 124 H224 L276 72 H524 L576 124 H698" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.15" />
+          <path d="M108 124 H224 L276 72 H524 L576 124 H698" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.6" stroke-width="1.35" class="signal-flow-med" />
+          <circle cx="108" cy="124" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.35" />
+          <circle cx="698" cy="124" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.35" />
 
-          <!-- Left-Mid Angled Branch Framing Left Portraits -->
-          <path d="M18 192 H126 L186 132 H346" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.35" />
-          <path d="M18 192 H126 L186 132 H346" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-med" style="animation-delay: -1.1s;" />
-          <circle cx="18" cy="192" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
-          <circle cx="126" cy="132" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-          <path d="M126 132 V166 L96 196" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
+          <!-- Subtle Top-Center Vertical Nodes -->
+          <path d="M276 72 V44" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.1" />
+          <circle cx="276" cy="44" r="2.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.35" />
+          <path d="M524 72 V44" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.25" stroke-width="1.1" />
+          <circle cx="524" cy="44" r="2.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.35" />
 
-          <!-- Upper-Right Multi-Lane Parallel Diagonal Buses -->
-          <path d="M446 124 H594 L668 50 H806" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.45" />
-          <path d="M446 124 H594 L668 50 H806" stroke="var(--kx-circuit-secondary)" stroke-width="2.1" class="signal-flow-rev" />
-          <circle cx="446" cy="124" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" />
+          <!-- Mid Delicate Stepped Trace Behind Shoulders -->
+          <path d="M46 218 H196 L248 166 H552 L604 218 H754" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.1" />
+          <path d="M46 218 H196 L248 166 H552 L604 218 H754" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.52" stroke-width="1.3" class="signal-flow-rev" style="animation-delay: -1.6s;" />
+          <circle cx="46" cy="218" r="2.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+          <circle cx="754" cy="218" r="2.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
 
-          <path d="M482 162 H624 L692 94 H814" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M482 162 H624 L692 94 H814" stroke="var(--kx-circuit-stroke)" stroke-width="1.95" class="signal-flow-med" style="animation-delay: -2.4s;" />
-          <circle cx="482" cy="162" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-
-          <!-- Center Arch Signal Bridge Behind Core Pyramid -->
-          <path d="M56 264 H178 L234 208 H586 L642 264 H794" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.35" />
-          <path d="M56 264 H178 L234 208 H586 L642 264 H794" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-long" style="animation-delay: -0.8s;" />
-          <circle cx="56" cy="264" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-          <circle cx="794" cy="264" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-          <circle cx="794" cy="264" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
-
-          <!-- Mid-Right Parallel Feed -->
-          <path d="M524 334 H668 L722 280 H812" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
-          <path d="M524 334 H668 L722 280 H812" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-fast" style="animation-delay: -1.9s;" />
-
-          <!-- Lower Ground Signal Bus Framing Bottom Horizon -->
-          <path d="M160 502 H336 L382 456 H648 L692 412 H788" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M160 502 H336 L382 456 H648 L692 412 H788" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -2.9s;" />
-          <circle cx="160" cy="502" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-          <circle cx="788" cy="412" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-
-          <!-- Subtle Vertical Accent Terminal Drop -->
-          <path d="M68 416 V478 L42 504" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.24" stroke-width="1.2" />
-          <circle cx="68" cy="416" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+          <!-- Tiny Right Accent Short Segment -->
+          <path d="M684 56 H764" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.15" />
+          <circle cx="684" cy="56" r="2.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
         </svg>
       </div>
-      <div class="pointer-events-none absolute bottom-4 left-1/2 h-28 w-[88%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/15 via-sky-500/25 to-orange-500/15 blur-3xl"></div>
+      <div class="pointer-events-none absolute bottom-4 left-1/2 h-24 w-[84%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/10 via-sky-500/18 to-orange-500/10 blur-3xl"></div>
       ${figures}
     </div>
   `;
@@ -463,46 +392,44 @@ export function renderHomeView(state) {
   const secondaryLabel = primaryHref === '#/services' ? 'Explore Tools' : 'Explore Services';
 
   return `
-    <!-- MULTI-SLIDE HERO SECTION -->
-    <section id="hero-slider-section" class="relative overflow-hidden border-b kx-border pt-28 pb-14 sm:pt-32 lg:pt-36 lg:pb-20">
+    <!-- MULTI-SLIDE HERO SECTION (Mobile: Headline -> Squad Portraits -> Description & CTAs | Desktop: 2-Column Split) -->
+    <section id="hero-slider-section" class="relative overflow-hidden border-b kx-border pt-24 pb-12 sm:pt-28 lg:pt-36 lg:pb-20">
       ${renderSectionCircuit('hero')}
       <div class="klorix-container relative z-10">
-        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
-          <!-- Left Copy -->
-          <div class="lg:col-span-6">
-            <p class="mb-4 text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">
+        <div class="grid grid-cols-1 items-center gap-y-6 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-5">
+          <!-- Block 1: Eyebrow + Headline (Mobile Top, Desktop Left-Top) -->
+          <div class="lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end">
+            <p class="mb-3 text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">
               ${esc(activeSlide.kicker || 'KLORIX TECH · DIGITAL AGENCY & INNOVATION LAB')}
             </p>
-            <h1 class="font-display font-extrabold leading-[1.05] tracking-tight kx-text" style="font-size: clamp(2.4rem, 4.4vw, 4.4rem); text-wrap: balance;">
+            <h1 class="font-display font-extrabold leading-[1.06] tracking-tight kx-text" style="font-size: clamp(2.15rem, 4.4vw, 4.35rem); text-wrap: balance;">
               ${esc(headMain)}
               <span class="bg-gradient-to-r from-sky-600 via-sky-500 to-orange-500 bg-clip-text text-transparent dark:from-[#00D2FF] dark:via-[#38BDF8] dark:to-[#FF5500]">
                 ${esc(headAccent)}
               </span>
             </h1>
-            <p class="mt-6 max-w-2xl text-base leading-relaxed kx-muted sm:text-lg xl:text-[1.15rem]">
+          </div>
+
+          <!-- Block 2: Squad Portraits / Active Visual (Mobile Right Below Headline, Desktop Right Spanning Both Rows) -->
+          <div class="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-center">
+            ${renderHeroSlideVisual(activeSlide, members)}
+          </div>
+
+          <!-- Block 3: Description + Action Buttons (Mobile Below Portraits, Desktop Left-Bottom) -->
+          <div class="lg:col-span-6 lg:col-start-1 lg:row-start-2 lg:self-start">
+            <p class="max-w-2xl text-sm leading-relaxed kx-muted sm:text-base lg:text-lg">
               ${esc(activeSlide.description)}
             </p>
 
-            <div class="mt-9 flex flex-wrap items-center gap-4">
-              <a href="${esc(primaryHref)}" class="chamfer-btn inline-flex items-center gap-2.5 whitespace-nowrap bg-sky-600 px-7 py-3.5 text-sm font-bold text-white transition-all hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
+            <div class="mt-6 flex flex-wrap items-center gap-3.5 sm:mt-8">
+              <a href="${esc(primaryHref)}" class="chamfer-btn inline-flex items-center gap-2.5 whitespace-nowrap bg-sky-600 px-6 py-3 text-sm font-bold text-white transition-all hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF] sm:px-7 sm:py-3.5">
                 <span>${esc(activeSlide.ctaLabel || 'Explore Tools')}</span>
                 <i data-lucide="arrow-right" class="h-4 w-4"></i>
               </a>
-              <a href="${secondaryHref}" class="chamfer-btn kx-card inline-flex items-center gap-2.5 whitespace-nowrap px-7 py-3.5 text-sm font-semibold kx-text transition-all hover:border-orange-500 hover:text-orange-600 dark:hover:text-[#FF5500]">
+              <a href="${secondaryHref}" class="chamfer-btn kx-card inline-flex items-center gap-2.5 whitespace-nowrap px-6 py-3 text-sm font-semibold kx-text transition-all hover:border-orange-500 hover:text-orange-600 dark:hover:text-[#FF5500] sm:px-7 sm:py-3.5">
                 <span>${secondaryLabel}</span>
               </a>
             </div>
-
-            <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs kx-subtle">
-              <span class="font-medium kx-text">${esc(siteConfig.domain)}</span>
-              <span aria-hidden="true">·</span>
-              <span>${esc(siteConfig.contactLocation)}</span>
-            </div>
-          </div>
-
-          <!-- Right: Active Slide Visual -->
-          <div class="lg:col-span-6">
-            ${renderHeroSlideVisual(activeSlide, members)}
           </div>
         </div>
 
@@ -857,15 +784,36 @@ export function renderOfferingCard(item) {
   `;
 }
 
+// Brand-Matched Crisp Cover Visual Generator for Digital Products (Zero third-party watermarks)
+function getProductBrandVisual(item) {
+  const t = `${item.title || ''} ${item.category || ''}`.toLowerCase();
+  if (t.includes('canva')) return { bg: 'from-[#00C4CC] via-[#2D68FE] to-[#7D2AE8]', badge: 'Canva', label: 'Canva Pro' };
+  if (t.includes('chatgpt') || t.includes('codex')) return { bg: 'from-[#10A37F] via-[#0B7C60] to-[#064E3B]', badge: 'GPT', label: t.includes('codex') ? 'ChatGPT Codex' : 'ChatGPT Plus' };
+  if (t.includes('claude')) return { bg: 'from-[#D97757] via-[#B4533C] to-[#5C2A1E]', badge: 'AI', label: 'Claude API' };
+  if (t.includes('gemini')) return { bg: 'from-[#4285F4] via-[#6366F1] to-[#8B5CF6]', badge: '✦', label: 'Gemini Pro' };
+  if (t.includes('muse')) return { bg: 'from-[#7C3AED] via-[#5B21B6] to-[#2E1065]', badge: 'M', label: 'Muse AI' };
+  if (t.includes('elevenlabs')) return { bg: 'from-[#1E293B] via-[#334155] to-[#0F172A]', badge: 'II', label: 'ElevenLabs' };
+  if (t.includes('capcut')) return { bg: 'from-[#18181B] via-[#27272A] to-[#09090B]', badge: 'CC', label: 'CapCut Pro' };
+  if (t.includes('photoshop')) return { bg: 'from-[#001E36] via-[#0A3A63] to-[#001529]', badge: 'Ps', label: 'Photoshop CC' };
+  if (t.includes('adobe') || t.includes('creative cloud')) return { bg: 'from-[#DC2626] via-[#B91C1C] to-[#450A0A]', badge: 'Cc', label: 'Creative Cloud' };
+  if (t.includes('figma')) return { bg: 'from-[#27272A] via-[#3F3F46] to-[#18181B]', badge: 'Fg', label: 'Figma Pro' };
+  if (t.includes('notion')) return { bg: 'from-[#1F2937] via-[#374151] to-[#111827]', badge: 'N', label: 'Notion Business' };
+  if (t.includes('nordvpn') || t.includes('hma') || t.includes('vpn')) return { bg: 'from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A]', badge: 'VPN', label: t.includes('nord') ? 'NordVPN' : t.includes('hma') ? 'HMA VPN' : 'Premium VPN' };
+  if (t.includes('netflix')) return { bg: 'from-[#E50914] via-[#991B1B] to-[#18181B]', badge: 'N', label: 'Netflix 4K' };
+  if (t.includes('office') || t.includes('windows') || t.includes('bootbox')) return { bg: 'from-[#0284C7] via-[#0369A1] to-[#0C4A6E]', badge: 'Win', label: t.includes('office') ? 'Office 2021' : 'Windows Suite' };
+  if (t.includes('autocad') || t.includes('autodesk')) return { bg: 'from-[#0369A1] via-[#0284C7] to-[#0F172A]', badge: 'CAD', label: 'Autodesk Pro' };
+  if (t.includes('filmora')) return { bg: 'from-[#059669] via-[#047857] to-[#064E3B]', badge: 'F15', label: 'Filmora 15' };
+  if (t.includes('norton') || t.includes('iobit') || t.includes('download') || t.includes('activation')) return { bg: 'from-[#0EA5E9] via-[#0284C7] to-[#1E293B]', badge: 'PRO', label: 'Utility Suite' };
+  if (t.includes('react') || t.includes('wordpress') || t.includes('landing') || t.includes('website') || t.includes('portfolio')) return { bg: 'from-[#0284C7] via-[#0D9488] to-[#0F172A]', badge: '</>', label: 'Web & UI Kit' };
+  if (t.includes('course') || t.includes('ielts') || t.includes('python') || t.includes('ebook') || t.includes('lecture') || t.includes('tally') || t.includes('kids') || t.includes('graphic')) return { bg: 'from-[#D97706] via-[#B45309] to-[#451A03]', badge: 'EDU', label: 'Learning Pack' };
+  if (t.includes('earbuds') || t.includes('mouse') || t.includes('watch') || t.includes('usb') || t.includes('charging')) return { bg: 'from-[#EA580C] via-[#C2410C] to-[#431407]', badge: 'GEAR', label: 'Tech Gadget' };
+  return { bg: 'from-[#0284C7] via-[#1D4ED8] to-[#0F172A]', badge: 'KX', label: item.category || 'KLORIX Digital' };
+}
+
 // Compact Storefront Card for 4–5 per row Digital Products Grid (Clickable Detail + Add to Cart + Buy Now)
 export function renderProductCompactCard(item) {
-  const catLower = String(item.category || '').toLowerCase();
-  const accentGrad = catLower.includes('canva')
-    ? 'from-sky-500/15 via-indigo-500/10 to-cyan-500/15 text-sky-700 dark:text-[#00D2FF]'
-    : catLower.includes('ai')
-      ? 'from-orange-500/15 via-amber-500/10 to-rose-500/15 text-orange-700 dark:text-[#FF5500]'
-      : 'from-emerald-500/15 via-sky-500/10 to-blue-500/15 text-emerald-700 dark:text-emerald-300';
-  const iconName = catLower.includes('canva') ? 'palette' : catLower.includes('ai') ? 'sparkles' : 'cpu';
+  const brand = getProductBrandVisual(item);
+  const deliveryLabel = String(item.billingUnit || '').toLowerCase().includes('courier') ? 'Courier Delivery' : 'Instant Delivery';
 
   return `
     <article class="kx-card group flex flex-col justify-between overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-1 hover:border-sky-500/50">
@@ -874,16 +822,20 @@ export function renderProductCompactCard(item) {
           ${
             item.imageUrl
               ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />`
-              : `<div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br ${accentGrad} p-4 text-center">
-                  <i data-lucide="${iconName}" class="h-8 w-8"></i>
-                  <span class="mt-2 font-mono text-[10px] font-bold uppercase tracking-widest">${esc(item.category)}</span>
+              : `<div class="relative flex h-full w-full flex-col items-center justify-center bg-gradient-to-br ${brand.bg} p-4 text-center text-white">
+                  <div class="flex h-11 min-w-[44px] items-center justify-center rounded-xl bg-white/95 px-2.5 font-display text-sm font-extrabold text-slate-900 shadow-md transition-transform duration-300 group-hover:scale-105">
+                    ${esc(brand.badge)}
+                  </div>
+                  <p class="mt-2 font-display text-xs font-bold tracking-tight text-white drop-shadow-sm">${esc(brand.label)}</p>
+                  <span class="mt-1 rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-sm">${esc(deliveryLabel)}</span>
+                  <span class="absolute bottom-2 right-2.5 font-mono text-[9px] font-semibold tracking-wider text-white/55">KLORIX</span>
                 </div>`
           }
         </a>
         <div class="p-4">
           <div class="flex items-center justify-between gap-1 text-[11px]">
-            <span class="font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(item.category)}</span>
-            <span class="kx-subtle">${esc(item.billingUnit || 'Standard')}</span>
+            <span class="truncate font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(item.category)}</span>
+            <span class="shrink-0 kx-subtle">${esc(item.billingUnit || 'Standard')}</span>
           </div>
           <a href="#/product/${encodeURIComponent(item.id)}" class="mt-1.5 block line-clamp-2 font-display text-sm font-bold leading-snug kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">
             ${esc(item.title)}
@@ -895,7 +847,7 @@ export function renderProductCompactCard(item) {
       <div class="border-t kx-border p-4 pt-3">
         <div class="flex items-baseline justify-between">
           <span class="font-mono text-base font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">৳${Number(item.price || 0).toLocaleString()}</span>
-          <a href="#/product/${encodeURIComponent(item.id)}" class="text-[11px] font-semibold kx-subtle hover:text-sky-600 dark:hover:text-[#00D2FF]">View Details →</a>
+          <a href="#/product/${encodeURIComponent(item.id)}" class="text-[11px] font-semibold kx-subtle hover:text-sky-600 dark:hover:text-[#00D2FF]">Details →</a>
         </div>
         <div class="mt-3 grid grid-cols-2 gap-2">
           <button type="button" data-add-cart="${esc(item.id)}" class="rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
@@ -1159,14 +1111,23 @@ export function renderToolsPage(state) {
   `;
 }
 
-// ==================== 4. DEDICATED DIGITAL PRODUCTS STOREFRONT (4–5 per row + Filters + Pagination) ====================
+// ==================== 4. DEDICATED DIGITAL PRODUCTS STOREFRONT (5 per row + Live Search + Category Filters + Pagination) ====================
 export function renderProductsPage(state) {
   const allProducts = state.catalog.filter((i) => i.itemType === 'digital-product' && i.isActive !== false);
   const categories = ['All', ...Array.from(new Set(allProducts.map((p) => p.category).filter(Boolean)))];
   const activeCat = state.productsCategory && categories.includes(state.productsCategory) ? state.productsCategory : 'All';
-  const filtered = activeCat === 'All' ? allProducts : allProducts.filter((p) => p.category === activeCat);
+  const searchQuery = String(state.productsSearch || '').trim().toLowerCase();
 
-  const perPage = 10; // 2 clean rows of 5 on wide desktop!
+  let filtered = activeCat === 'All' ? allProducts : allProducts.filter((p) => p.category === activeCat);
+  if (searchQuery) {
+    filtered = filtered.filter((p) =>
+      `${p.title || ''} ${p.category || ''} ${p.description || ''} ${(p.deliverables || []).join(' ')}`
+        .toLowerCase()
+        .includes(searchQuery),
+    );
+  }
+
+  const perPage = 15; // 3 clean rows of 5 on wide desktop!
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const curPage = Math.min(totalPages, Math.max(1, state.productsPage || 1));
   const pageItems = filtered.slice((curPage - 1) * perPage, curPage * perPage);
@@ -1175,22 +1136,38 @@ export function renderProductsPage(state) {
     <section class="relative overflow-hidden pt-28 pb-24">
       ${renderSectionCircuit('offerings')}
       <div class="klorix-container relative z-10">
-        <div class="hud-frame relative overflow-hidden flex flex-col justify-between gap-5 rounded-2xl p-8 sm:p-10 lg:flex-row lg:items-end">
+        <div class="hud-frame relative overflow-hidden rounded-2xl p-7 sm:p-10">
           ${renderSectionCircuit('banner')}
-          <div class="relative z-10">
-            <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">KLORIX DIGITAL STORE</p>
-            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-              Canva Pro, AI Pro &amp; Licensed Software
-            </h1>
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
-              Click any product to view full details, add multiple items to your Cart, or checkout instantly using KLORIX Wallet or Direct bKash/Nagad TrxID.
-            </p>
+          <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">KLORIX DIGITAL STORE · ${allProducts.length} PRODUCTS</p>
+              <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
+                AI Pro, Canva, Software &amp; Courses
+              </h1>
+              <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
+                Browse verified digital subscriptions, AI API passes, software licenses, courses, and gadgets. Add to Cart or checkout instantly via KLORIX Wallet or bKash/Nagad.
+              </p>
+            </div>
+            <div class="w-full max-w-sm">
+              <label for="products-search-input" class="sr-only">Search digital products</label>
+              <div class="relative">
+                <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 kx-subtle"></i>
+                <input
+                  id="products-search-input"
+                  type="search"
+                  value="${esc(state.productsSearch || '')}"
+                  placeholder="Search ChatGPT, Claude, Canva, CapCut, VPN..."
+                  class="kx-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
+                />
+              </div>
+            </div>
           </div>
-          <div class="relative z-10 flex flex-wrap gap-2">
+
+          <div class="relative z-10 mt-6 flex flex-wrap gap-2">
             ${categories
               .map(
                 (cat) => `
-              <button type="button" data-products-cat="${esc(cat)}" class="rounded-lg border px-4 py-2 text-xs font-semibold transition-colors ${
+              <button type="button" data-products-cat="${esc(cat)}" class="rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
                 cat === activeCat
                   ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
                   : 'kx-card kx-text hover:border-sky-500'
@@ -1201,8 +1178,8 @@ export function renderProductsPage(state) {
           </div>
         </div>
 
-        <div class="mt-8 flex items-center justify-between text-xs kx-subtle">
-          <span>Showing ${pageItems.length} of ${filtered.length} products (${activeCat})</span>
+        <div class="mt-8 flex flex-wrap items-center justify-between gap-2 text-xs kx-subtle">
+          <span>Showing ${pageItems.length} of ${filtered.length} products (${esc(activeCat)}${searchQuery ? ` · "${esc(state.productsSearch)}"` : ''})</span>
           <span>Page ${curPage} of ${totalPages}</span>
         </div>
 
@@ -1210,7 +1187,7 @@ export function renderProductsPage(state) {
           ${
             pageItems.length
               ? pageItems.map((item) => renderProductCompactCard(item)).join('')
-              : '<p class="col-span-full text-sm kx-muted">No digital products in this category yet.</p>'
+              : '<p class="col-span-full py-10 text-center text-sm kx-muted">No products match your filter. Try clearing the search or choosing "All".</p>'
           }
         </div>
 
@@ -1245,6 +1222,7 @@ export function renderProductDetailPage(state, item) {
     item.itemType === 'tool' &&
     (String(item.category || '').toLowerCase().includes('external') ||
       (item.actionUrl && item.actionUrl.startsWith('http') && Number(item.price || 0) === 0));
+  const brand = getProductBrandVisual(item);
 
   return `
     <section class="pt-28 pb-24">
@@ -1256,14 +1234,17 @@ export function renderProductDetailPage(state, item) {
         <div class="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <!-- Visual Stage -->
           <div class="lg:col-span-5">
-            <div class="hud-frame flex min-h-[320px] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[400px]">
+            <div class="hud-frame flex min-h-[300px] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[380px]">
               ${
                 item.imageUrl
                   ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
-                  : `<div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-sky-500/12 via-transparent to-orange-500/12 p-10 text-center">
-                      <i data-lucide="package" class="h-16 w-16 text-sky-600 dark:text-[#00D2FF]"></i>
-                      <p class="mt-4 font-mono text-xs font-bold uppercase tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">${esc(item.category)}</p>
-                      <p class="mt-2 font-display text-xl font-extrabold kx-text">${esc(item.title)}</p>
+                  : `<div class="relative flex h-full min-h-[300px] w-full flex-col items-center justify-center bg-gradient-to-br ${brand.bg} p-10 text-center text-white sm:min-h-[380px]">
+                      <div class="flex h-20 min-w-[80px] items-center justify-center rounded-2xl bg-white/95 px-4 font-display text-2xl font-extrabold text-slate-900 shadow-xl">
+                        ${esc(brand.badge)}
+                      </div>
+                      <p class="mt-5 font-mono text-xs font-bold uppercase tracking-[0.22em] text-white/80">${esc(item.category)}</p>
+                      <p class="mt-2 font-display text-2xl font-extrabold text-white">${esc(item.title)}</p>
+                      <span class="mt-3 rounded-full bg-black/25 px-3.5 py-1 text-xs font-semibold text-white/90">${esc(item.billingUnit || 'Instant Delivery')}</span>
                     </div>`
               }
             </div>

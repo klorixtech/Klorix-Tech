@@ -21,9 +21,11 @@ import {
   adminSaveCatalogItem,
   adminSaveCertificate,
   adminSaveMember,
+  adminSaveOrderDelivery,
   adminSavePost,
   adminSaveSiteConfig,
   adminSaveSlide,
+  adminSyncDefaultCatalog,
   adminUpdateInquiryStatus,
   adminUpdateOrderStatus,
   checkIsAdmin,
@@ -47,7 +49,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261208c';
+} from './klorix-firebase.js?v=20261208d';
 import {
   esc,
   renderCertificatesPage,
@@ -60,13 +62,13 @@ import {
   renderServicesPage,
   renderTermsPage,
   renderToolsPage,
-} from './klorix-views-public.js?v=20261208c';
+} from './klorix-views-public.js?v=20261208d';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261208c';
+} from './klorix-views-workspace.js?v=20261208d';
 
 function getInitialTheme() {
   try {
@@ -123,6 +125,7 @@ const state = {
   productId: null,
   productsPage: 1,
   productsCategory: 'All',
+  productsSearch: '',
   servicesPage: 1,
   cart: loadSavedCart(),
   checkoutMode: 'wallet', // 'wallet' | 'direct'
@@ -305,19 +308,35 @@ function updateNavbarUI() {
 
   const signInBtn = document.getElementById('nav-signin-btn');
   const userBox = document.getElementById('nav-user-box');
+  const cartBtn = document.getElementById('nav-cart-btn');
   const dashLink = document.getElementById('nav-link-dashboard');
+  const settingsLink = document.getElementById('nav-link-settings');
   const mobileDashLink = document.getElementById('mobile-link-dashboard');
+  const mobileSettingsLink = document.getElementById('mobile-link-settings');
   const navWal = document.getElementById('nav-wallet-val');
   const navName = document.getElementById('nav-user-first');
   const menuStudio = document.getElementById('menu-studio-link');
   const menuAdmin = document.getElementById('menu-admin-link');
 
+  // Sync compact header theme toggle icon (sun in dark mode, moon in light mode)
+  const themeBtn = document.getElementById('nav-theme-toggle');
+  if (themeBtn) {
+    themeBtn.innerHTML =
+      state.theme === 'dark'
+        ? '<i data-lucide="sun" class="h-4 w-4 text-amber-300"></i>'
+        : '<i data-lucide="moon" class="h-4 w-4"></i>';
+  }
+
   if (state.user) {
     signInBtn?.classList.add('hidden');
     userBox?.classList.remove('hidden');
     userBox?.classList.add('flex');
+    cartBtn?.classList.remove('hidden');
+    cartBtn?.classList.add('inline-flex');
     dashLink?.classList.remove('hidden');
+    settingsLink?.classList.remove('hidden');
     mobileDashLink?.classList.remove('hidden');
+    mobileSettingsLink?.classList.remove('hidden');
     if (navWal) navWal.textContent = `৳${Number(state.wallet?.balance || 0).toLocaleString()}`;
     if (navName) {
       const display = state.userAccount?.displayName || state.user.displayName || state.user.email?.split('@')[0] || 'Account';
@@ -332,8 +351,12 @@ function updateNavbarUI() {
     signInBtn?.classList.remove('hidden');
     userBox?.classList.add('hidden');
     userBox?.classList.remove('flex');
+    cartBtn?.classList.add('hidden');
+    cartBtn?.classList.remove('inline-flex');
     dashLink?.classList.add('hidden');
+    settingsLink?.classList.add('hidden');
     mobileDashLink?.classList.add('hidden');
+    mobileSettingsLink?.classList.add('hidden');
   }
 
   // Highlight active nav link cleanly for both Light and Dark themes
@@ -401,6 +424,10 @@ function render() {
 
 // ---------- CART ENGINE ----------
 function addToCart(itemId) {
+  if (!state.user) {
+    void handleSignIn();
+    return;
+  }
   const item = state.catalog.find((c) => c.id === itemId);
   if (!item) return;
   const existing = state.cart.find((c) => c.id === item.id);
@@ -639,6 +666,67 @@ function openCertificateModal(code) {
   openModal('modal-certificate');
 }
 
+function openOrderDetailModal(orderId) {
+  const pool = [...(state.orders || []), ...(state.adminData?.orders || []), ...(state.teamOrders || [])];
+  const o = pool.find((x) => x.id === orderId);
+  if (!o) return;
+
+  const badge = document.getElementById('od-status-badge');
+  if (badge) {
+    const st = String(o.status || 'pending').toLowerCase();
+    badge.textContent = st.toUpperCase();
+    badge.className =
+      st === 'delivered'
+        ? 'rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300'
+        : st === 'processing'
+          ? 'rounded-md bg-sky-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-sky-700 dark:text-[#00D2FF]'
+          : st === 'cancelled'
+            ? 'rounded-md bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-rose-700 dark:text-rose-300'
+            : 'rounded-md bg-orange-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-orange-700 dark:text-[#FF5500]';
+  }
+
+  document.getElementById('od-title').textContent = o.serviceTitle || 'KLORIX Order';
+  document.getElementById('od-meta').textContent = `${String(o.itemType || 'order').toUpperCase()} · Order #${o.id.slice(0, 14)}${o.assignedMemberName ? ` · Specialist: ${o.assignedMemberName}` : ''}`;
+  document.getElementById('od-amount').textContent = `৳${Number(o.amountPaid || 0).toLocaleString()}`;
+  document.getElementById('od-payment').textContent = o.paymentMethod || 'KLORIX Wallet';
+  document.getElementById('od-trx').textContent = o.transactionId || o.id.slice(0, 14);
+  document.getElementById('od-requirements').textContent = o.requirements || 'Standard delivery';
+
+  const creds = String(o.deliveryCredentials || '').trim();
+  const note = String(o.deliveryNote || '').trim();
+  const img = String(o.deliveryImageUrl || '').trim();
+
+  const credsWrap = document.getElementById('od-credentials-wrap');
+  const credsEl = document.getElementById('od-credentials');
+  if (credsWrap && credsEl) {
+    credsWrap.classList.toggle('hidden', !creds);
+    credsEl.textContent = creds;
+  }
+
+  const noteWrap = document.getElementById('od-note-wrap');
+  const noteEl = document.getElementById('od-note');
+  if (noteWrap && noteEl) {
+    noteWrap.classList.toggle('hidden', !note);
+    noteEl.textContent = note;
+  }
+
+  const imgWrap = document.getElementById('od-image-wrap');
+  const imgPreview = document.getElementById('od-image-preview');
+  const imgDl = document.getElementById('od-image-download');
+  if (imgWrap && imgPreview && imgDl) {
+    imgWrap.classList.toggle('hidden', !img);
+    imgPreview.src = img || '';
+    imgDl.href = img || '#';
+  }
+
+  const emptyNotice = document.getElementById('od-empty-delivery');
+  if (emptyNotice) {
+    emptyNotice.classList.toggle('hidden', Boolean(creds || note || img));
+  }
+
+  openModal('modal-order-detail');
+}
+
 function showToast(id, msg, isError = false) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -701,6 +789,13 @@ document.addEventListener('click', async (e) => {
     dd?.classList.add('hidden');
     await signOutUser();
     navigate('#/home');
+    return;
+  }
+
+  // Quick Light/Dark Toggle Button (Header & Mobile Drawer)
+  if (target.closest('[data-toggle-theme]')) {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    render();
     return;
   }
 
@@ -866,13 +961,38 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  // Open Order Delivery & Credentials Modal
+  const openOrderEl = target.closest('[data-open-order]');
+  if (openOrderEl) {
+    openOrderDetailModal(openOrderEl.getAttribute('data-open-order'));
+    return;
+  }
+
+  // Copy Order Delivery Credentials
+  const copyCredsBtn = target.closest('#btn-copy-od-creds');
+  if (copyCredsBtn) {
+    const txt = document.getElementById('od-credentials')?.textContent || '';
+    if (txt) {
+      try {
+        await navigator.clipboard.writeText(txt);
+        copyCredsBtn.textContent = 'Copied ✓';
+        window.setTimeout(() => {
+          copyCredsBtn.textContent = 'Copy Credentials';
+        }, 1800);
+      } catch {
+        // Ignore
+      }
+    }
+    return;
+  }
+
   // Modal close buttons & backdrop clicks
   const closeBtn = target.closest('[data-close-modal]');
   if (closeBtn) {
     closeModal(closeBtn.getAttribute('data-close-modal'));
     return;
   }
-  ['modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach((id) => {
+  ['modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate', 'modal-order-detail'].forEach((id) => {
     const m = document.getElementById(id);
     if (m && target === m) closeModal(id);
   });
@@ -1123,6 +1243,24 @@ document.addEventListener('click', async (e) => {
     await adminDeleteCatalogItem(delCatId);
     await refreshAdmin();
     showAdminToast('Item deleted.');
+    return;
+  }
+
+  const syncCatBtn = target.closest('#btn-sync-default-catalog');
+  if (syncCatBtn && state.isAdmin) {
+    syncCatBtn.disabled = true;
+    const orig = syncCatBtn.textContent;
+    syncCatBtn.textContent = 'Syncing 64 products...';
+    try {
+      const existingIds = (state.adminData?.services || []).map((s) => s.id);
+      const count = await adminSyncDefaultCatalog(existingIds);
+      await refreshAdmin();
+      showAdminToast(count > 0 ? `Synced ${count} store items to Firestore Cloud!` : 'All store items are already synced.');
+    } catch (err) {
+      syncCatBtn.disabled = false;
+      syncCatBtn.textContent = orig;
+      showAdminToast(err?.message || 'Could not sync catalog.', true);
+    }
     return;
   }
 
@@ -1601,6 +1739,31 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
+  // 7b. Admin: Save & Send Order Delivery (Status, Credentials, Note, Screenshot)
+  if (form.classList.contains('admin-order-delivery-form')) {
+    e.preventDefault();
+    const orderId = form.getAttribute('data-order-id');
+    const fd = new FormData(form);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      await adminSaveOrderDelivery(orderId, {
+        status: String(fd.get('status') || 'delivered'),
+        deliveryCredentials: String(fd.get('deliveryCredentials') || ''),
+        deliveryNote: String(fd.get('deliveryNote') || ''),
+        deliveryImageUrl: String(fd.get('deliveryImageUrl') || ''),
+      });
+      await refreshAdmin();
+      if (state.user) await loadUserContext(state.user);
+      showAdminToast('Order delivery & status saved! Client can now view it in Dashboard → My Orders.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save order delivery.', true);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+    return;
+  }
+
   // 8. Admin: Tools Page Banner
   if (form.id === 'admin-tools-banner-form') {
     e.preventDefault();
@@ -1834,9 +1997,30 @@ document.getElementById('btn-qr-generate')?.addEventListener('click', () => {
   },
 );
 
+// Live Digital Store Search Input (preserves focus & cursor across re-render)
+document.addEventListener('input', (e) => {
+  const target = e.target;
+  if (!(target instanceof HTMLInputElement)) return;
+  if (target.id === 'products-search-input') {
+    const pos = target.selectionStart ?? target.value.length;
+    state.productsSearch = target.value;
+    state.productsPage = 1;
+    render();
+    const fresh = document.getElementById('products-search-input');
+    if (fresh) {
+      fresh.focus();
+      try {
+        fresh.setSelectionRange(pos, pos);
+      } catch {
+        // Ignore on search input types if unsupported
+      }
+    }
+  }
+});
+
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    ['modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach(closeModal);
+    ['modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate', 'modal-order-detail'].forEach(closeModal);
   }
 });
 

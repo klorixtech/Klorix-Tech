@@ -92,6 +92,9 @@
         "transactionId": { "type": "string", "maxLength": 120 },
         "assignedMemberUid": { "type": "string", "maxLength": 128 },
         "assignedMemberName": { "type": "string", "maxLength": 80 },
+        "deliveryCredentials": { "type": "string", "maxLength": 1200 },
+        "deliveryNote": { "type": "string", "maxLength": 1500 },
+        "deliveryImageUrl": { "type": "string", "maxLength": 350000 },
         "status": { "type": "string", "enum": ["pending", "processing", "delivered", "cancelled"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

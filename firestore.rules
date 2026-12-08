@@ -137,7 +137,9 @@ service cloud.firestore {
       data.keys().hasOnly([
         'uid', 'userEmail', 'userName', 'serviceId', 'serviceTitle',
         'itemType', 'amountPaid', 'requirements', 'paymentMethod', 'transactionId',
-        'assignedMemberUid', 'assignedMemberName', 'status', 'createdAt', 'updatedAt'
+        'assignedMemberUid', 'assignedMemberName',
+        'deliveryCredentials', 'deliveryNote', 'deliveryImageUrl',
+        'status', 'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.uid) &&
       data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
@@ -151,6 +153,9 @@ service cloud.firestore {
       (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 120)) &&
       (!('assignedMemberUid' in data) || (data.assignedMemberUid is string && data.assignedMemberUid.size() <= 128)) &&
       (!('assignedMemberName' in data) || (data.assignedMemberName is string && data.assignedMemberName.size() <= 80)) &&
+      (!('deliveryCredentials' in data) || (data.deliveryCredentials is string && data.deliveryCredentials.size() <= 1200)) &&
+      (!('deliveryNote' in data) || (data.deliveryNote is string && data.deliveryNote.size() <= 1500)) &&
+      (!('deliveryImageUrl' in data) || (data.deliveryImageUrl is string && data.deliveryImageUrl.size() <= 350000)) &&
       data.status in ['pending', 'processing', 'delivered', 'cancelled'] &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
@@ -489,13 +494,20 @@ service cloud.firestore {
         isVerified() &&
         incoming().uid == request.auth.uid &&
         incoming().status == 'pending' &&
+        !('deliveryCredentials' in incoming()) &&
+        !('deliveryNote' in incoming()) &&
+        !('deliveryImageUrl' in incoming()) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isSignedIn() && isValidId(orderId) && isValidServiceOrder(incoming()) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedMemberUid', 'assignedMemberName', 'updatedAt']) && (
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedMemberUid', 'assignedMemberName',
+          'deliveryCredentials', 'deliveryNote', 'deliveryImageUrl',
+          'updatedAt'
+        ]) && (
           isAdmin() || isApprovedMember()
         );
       allow delete: if isSignedIn() && isValidId(orderId) && isAdmin();

@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208c';
-import { esc, initialsOf } from './klorix-views-public.js?v=20261208c';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208d';
+import { esc, initialsOf } from './klorix-views-public.js?v=20261208d';
 
 function statusTone(st) {
   if (st === 'approved' || st === 'completed' || st === 'delivered' || st === 'resolved') {
@@ -95,7 +95,7 @@ function renderThemeSwitcherCards(theme) {
 // ==================== 0. COMPREHENSIVE 4-TAB SETTINGS HUB (#/settings) ====================
 export function renderSettingsPage(state) {
   const { user, userAccount, isAdmin, ownMember, theme, accentColor, circuitMode, settingsTab, deleteConfirmOpen, siteConfig } = state;
-  const activeTab = settingsTab || 'profile';
+  const activeTab = user ? settingsTab || 'profile' : 'customization';
   const isApprovedMember = Boolean(ownMember && ownMember.status === 'approved');
   const isCoreMember = isApprovedMember && ownMember.memberTier !== 'community';
   const isCommunityMember = isApprovedMember && ownMember.memberTier === 'community';
@@ -456,10 +456,21 @@ export function renderSettingsPage(state) {
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <aside class="space-y-2 lg:col-span-3">
-            ${navItem('profile', 'user', 'Profile', 'Name, photo, phone & bio')}
-            ${navItem('customization', 'sliders', 'Account Customization', 'Theme, accent, circuit & alerts')}
-            ${navItem('security', 'shield-check', 'Account & Security', 'Role, tier, UID & JSON export')}
-            ${navItem('danger', 'trash-2', 'Delete Account', 'Permanent account removal', true)}
+            ${
+              user
+                ? `${navItem('profile', 'user', 'Profile', 'Name, photo, phone & bio')}
+                   ${navItem('customization', 'sliders', 'Account Customization', 'Theme, accent, circuit & alerts')}
+                   ${navItem('security', 'shield-check', 'Account & Security', 'Role, tier, UID & JSON export')}
+                   ${navItem('danger', 'trash-2', 'Delete Account', 'Permanent account removal', true)}`
+                : `${navItem('customization', 'sliders', 'Appearance & Theme', 'Light/Dark mode, accent & circuit')}
+                   <div class="kx-card mt-3 rounded-xl p-4 text-xs">
+                     <p class="font-display font-bold kx-text">Account Settings Locked</p>
+                     <p class="mt-1 leading-relaxed kx-muted">Sign in or create an account to manage your Profile, Wallet, Orders, Security, and Portfolio.</p>
+                     <button type="button" data-action="signin" class="chamfer-btn mt-3 w-full bg-sky-600 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                       Sign In with Google
+                     </button>
+                   </div>`
+            }
           </aside>
 
           <div class="lg:col-span-9">
@@ -532,33 +543,39 @@ export function renderDashboardView(state) {
   let bodyHtml = '';
 
   if (activeTab === 'overview') {
+    const totalAdded = Number(wallet?.totalDeposited || 0);
+    const orderSpendSum = orders
+      .filter((o) => o.status !== 'cancelled')
+      .reduce((sum, o) => sum + Number(o.amountPaid || 0), 0);
+    const totalSpent = Math.max(Number(wallet?.totalSpent || 0), orderSpendSum);
+
     bodyHtml = `
-      <!-- 5-Metric Dashboard KPI Strip -->
+      <!-- 5-Metric Dashboard Financial & Order KPI Strip -->
       <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <div class="hud-frame col-span-2 rounded-xl p-5 lg:col-span-1">
           <p class="text-xs kx-subtle">Wallet Balance</p>
           <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-sky-600 dark:text-[#00D2FF]">৳${Number(wallet?.balance || 0).toLocaleString()}</p>
-          <button type="button" data-dash-tab="recharge" class="mt-2.5 text-xs font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">+ Recharge →</button>
+          <button type="button" data-dash-tab="recharge" class="mt-2.5 text-xs font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">+ Add Money →</button>
         </div>
         <div class="kx-card rounded-xl p-5">
-          <p class="text-xs kx-subtle">Active Tools</p>
-          <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums kx-text">${activeToolsOrders.length}</p>
-          <p class="mt-2.5 text-[11px] kx-subtle">Ready to launch</p>
+          <p class="text-xs kx-subtle">Total Added</p>
+          <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">৳${totalAdded.toLocaleString()}</p>
+          <p class="mt-2.5 text-[11px] kx-subtle">Deposited to wallet</p>
         </div>
         <div class="kx-card rounded-xl p-5">
-          <p class="text-xs kx-subtle">Active / Processing</p>
-          <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-sky-600 dark:text-[#00D2FF]">${activeOrders.length}</p>
-          <p class="mt-2.5 text-[11px] kx-subtle">In progress</p>
+          <p class="text-xs kx-subtle">Total Spent</p>
+          <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">৳${totalSpent.toLocaleString()}</p>
+          <p class="mt-2.5 text-[11px] kx-subtle">Across ${orders.length} order${orders.length === 1 ? '' : 's'}</p>
         </div>
         <div class="kx-card rounded-xl p-5">
-          <p class="text-xs kx-subtle">Pending Orders</p>
-          <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">${pendingOrders.length}</p>
-          <p class="mt-2.5 text-[11px] kx-subtle">Awaiting confirmation</p>
+          <p class="text-xs kx-subtle">Pending / Active</p>
+          <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-sky-600 dark:text-[#00D2FF]">${pendingOrders.length + activeOrders.length}</p>
+          <p class="mt-2.5 text-[11px] kx-subtle">${pendingOrders.length} pending · ${activeOrders.length} processing</p>
         </div>
         <div class="kx-card rounded-xl p-5">
-          <p class="text-xs kx-subtle">Completed Orders</p>
+          <p class="text-xs kx-subtle">Delivered Orders</p>
           <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">${completedOrders.length}</p>
-          <p class="mt-2.5 text-[11px] kx-subtle">Delivered</p>
+          <button type="button" data-dash-tab="orders" class="mt-2.5 text-[11px] font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Deliveries →</button>
         </div>
       </div>
 
@@ -658,39 +675,64 @@ export function renderDashboardView(state) {
       <div class="kx-card rounded-2xl p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
           <div>
-            <h2 class="font-display text-xl font-bold kx-text">My Orders (${orders.length})</h2>
-            <p class="text-xs kx-muted">Track Active (${activeOrders.length}), Pending (${pendingOrders.length}), and Completed (${completedOrders.length}) orders live.</p>
+            <h2 class="font-display text-xl font-bold kx-text">My Orders &amp; Deliveries (${orders.length})</h2>
+            <p class="text-xs kx-muted">Click any order to view delivered account credentials, license keys, Admin instructions, or delivery screenshots.</p>
           </div>
-          <a href="#/products" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">+ Place New Order</a>
+          <a href="#/products" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">+ Order New Product</a>
         </div>
         ${
           orders.length
             ? `<div class="mt-4 space-y-3">
                 ${orders
-                  .map(
-                    (o) => `
-                  <div class="kx-card-alt flex flex-col justify-between gap-3 rounded-xl p-4 sm:flex-row sm:items-center">
-                    <div>
-                      <p class="text-xs font-medium kx-subtle">
-                        ${esc(o.itemType.toUpperCase())} · Order #${esc(o.id.slice(0, 12))}
-                        ${o.paymentMethod ? ` · ${esc(o.paymentMethod)}` : ''}
-                        ${o.transactionId && o.paymentMethod !== 'KLORIX Wallet' ? ` (Trx: <span class="font-mono">${esc(o.transactionId)}</span>)` : ''}
-                      </p>
-                      <h3 class="mt-0.5 font-display text-base font-bold kx-text">${esc(o.serviceTitle)}</h3>
-                      <p class="mt-1 text-xs kx-muted">${esc(o.requirements || 'Standard delivery')}</p>
+                  .map((o) => {
+                    const hasDelivery = Boolean(
+                      (o.deliveryCredentials && o.deliveryCredentials.trim()) ||
+                        (o.deliveryNote && o.deliveryNote.trim()) ||
+                        (o.deliveryImageUrl && o.deliveryImageUrl.trim()) ||
+                        o.status === 'delivered',
+                    );
+                    return `
+                  <div
+                    role="button"
+                    tabindex="0"
+                    data-open-order="${esc(o.id)}"
+                    class="kx-card-alt group flex cursor-pointer flex-col justify-between gap-3 rounded-xl p-4 transition-all hover:border-sky-500/60 sm:flex-row sm:items-center"
+                  >
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2 text-xs font-medium kx-subtle">
+                        <span>${esc(o.itemType.toUpperCase())} · #${esc(o.id.slice(0, 12))}</span>
+                        ${o.paymentMethod ? `<span>· ${esc(o.paymentMethod)}</span>` : ''}
+                        ${o.transactionId && o.paymentMethod !== 'KLORIX Wallet' ? `<span>(Trx: <span class="font-mono">${esc(o.transactionId)}</span>)</span>` : ''}
+                        ${
+                          hasDelivery
+                            ? `<span class="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Delivery Ready</span>`
+                            : ''
+                        }
+                      </div>
+                      <h3 class="mt-1 font-display text-base font-bold kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">${esc(o.serviceTitle)}</h3>
+                      <p class="mt-1 line-clamp-1 text-xs kx-muted">${esc(o.requirements || 'Standard delivery')}</p>
                       ${
                         o.assignedMemberName
-                          ? `<p class="mt-1.5 text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">Assigned Specialist: ${esc(o.assignedMemberName)}</p>`
+                          ? `<p class="mt-1 text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">Assigned Specialist: ${esc(o.assignedMemberName)}</p>`
                           : ''
                       }
                     </div>
-                    <div class="text-left sm:text-right">
-                      <p class="font-mono text-base font-bold tabular-nums kx-text">৳${Number(o.amountPaid || 0).toLocaleString()}</p>
-                      <p class="mt-0.5 font-mono text-xs font-bold uppercase ${statusTone(o.status)}">${esc(o.status)}</p>
+                    <div class="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
+                      <div class="text-left sm:text-right">
+                        <p class="font-mono text-base font-bold tabular-nums kx-text">৳${Number(o.amountPaid || 0).toLocaleString()}</p>
+                        <p class="mt-0.5 font-mono text-xs font-bold uppercase ${statusTone(o.status)}">${esc(o.status)}</p>
+                      </div>
+                      <span class="rounded-lg px-3 py-1.5 text-[11px] font-bold ${
+                        hasDelivery
+                          ? 'bg-emerald-600 text-white group-hover:bg-emerald-500'
+                          : 'kx-card text-sky-600 dark:text-[#00D2FF]'
+                      }">
+                        ${hasDelivery ? 'Open Delivery & Credentials →' : 'View Details →'}
+                      </span>
                     </div>
                   </div>
-                `,
-                  )
+                `;
+                  })
                   .join('')}
               </div>`
             : `<p class="mt-6 text-sm kx-muted">You haven't placed any orders yet. Explore <a href="#/services" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Services</a>, <a href="#/tools" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Tools</a>, or <a href="#/products" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Digital Products</a>.</p>`
@@ -1457,37 +1499,70 @@ export function renderAdminView(state) {
           </div>
         </form>
 
-        <!-- Service, Tool & Product Orders -->
+        <!-- Service, Tool & Product Orders (With Full Credential, Note & Image Delivery) -->
         <div class="kx-card rounded-2xl p-6">
-          <h3 class="font-display text-lg font-bold kx-text">All Client Orders (${data.orders.length})</h3>
-          <div class="mt-4 space-y-3">
+          <h3 class="font-display text-lg font-bold kx-text">All Client Orders &amp; Delivery Desk (${data.orders.length})</h3>
+          <p class="mt-1 text-xs kx-muted">Send email/password credentials, license keys, delivery notes, or delivery screenshots directly to the client's Dashboard → My Orders.</p>
+          <div class="mt-4 space-y-4">
             ${
               data.orders.length
                 ? data.orders
-                    .map(
-                      (o) => `
-                  <div class="kx-card-alt flex flex-wrap items-center justify-between gap-4 rounded-xl p-4 text-xs">
-                    <div>
-                      <p class="font-bold kx-text">${esc(o.serviceTitle)} <span class="text-sky-600 dark:text-[#00D2FF]">(${esc(o.itemType)})</span></p>
-                      <p class="kx-muted">${esc(o.userName)} (${esc(o.userEmail)}) · Paid: <span class="font-mono font-semibold kx-text">৳${Number(o.amountPaid || 0).toLocaleString()}</span> · ${esc(o.paymentMethod || 'Wallet')}${o.transactionId ? ` (Trx: ${esc(o.transactionId)})` : ''}</p>
-                      <p class="mt-0.5 kx-subtle">${esc(o.requirements)}</p>
-                      ${o.assignedMemberName ? `<p class="mt-1 font-semibold text-emerald-600 dark:text-emerald-400">Assigned Specialist: ${esc(o.assignedMemberName)}</p>` : ''}
+                    .map((o) => {
+                      const imgFieldId = `odimg_${o.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`;
+                      const hasDel = Boolean(o.deliveryCredentials || o.deliveryNote || o.deliveryImageUrl);
+                      return `
+                  <div class="kx-card-alt rounded-xl p-4 text-xs">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="font-bold kx-text">
+                          ${esc(o.serviceTitle)}
+                          <span class="text-sky-600 dark:text-[#00D2FF]">(${esc(o.itemType)})</span>
+                          ${hasDel ? '<span class="ml-1.5 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">DELIVERY SENT</span>' : ''}
+                        </p>
+                        <p class="mt-0.5 kx-muted">${esc(o.userName)} (${esc(o.userEmail)}) · Paid: <span class="font-mono font-semibold kx-text">৳${Number(o.amountPaid || 0).toLocaleString()}</span> · ${esc(o.paymentMethod || 'Wallet')}${o.transactionId ? ` (Trx: <span class="font-mono">${esc(o.transactionId)}</span>)` : ''}</p>
+                        <p class="mt-1 kx-subtle">Brief: ${esc(o.requirements || 'Standard')}</p>
+                        ${o.assignedMemberName ? `<p class="mt-1 font-semibold text-emerald-600 dark:text-emerald-400">Assigned Specialist: ${esc(o.assignedMemberName)}</p>` : ''}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" data-open-order="${esc(o.id)}" class="kx-card rounded-lg px-3 py-1.5 text-[11px] font-semibold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Preview Delivery</button>
+                        ${
+                          o.status === 'pending'
+                            ? `<button type="button" data-quick-confirm-order="${esc(o.id)}" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-500">Quick Confirm</button>`
+                            : ''
+                        }
+                      </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                      ${
-                        o.status === 'pending'
-                          ? `<button type="button" data-quick-confirm-order="${esc(o.id)}" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500">Confirm Order</button>`
-                          : ''
-                      }
-                      <select data-order-status="${esc(o.id)}" class="kx-input rounded-lg px-3 py-2 text-xs font-semibold">
-                        ${['pending', 'processing', 'delivered', 'cancelled']
-                          .map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st.toUpperCase()}</option>`)
-                          .join('')}
-                      </select>
-                    </div>
+
+                    <form class="admin-order-delivery-form mt-3.5 grid grid-cols-1 gap-2.5 border-t kx-border pt-3.5 md:grid-cols-12" data-order-id="${esc(o.id)}">
+                      <div class="md:col-span-3">
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Order Status</label>
+                        <select name="status" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs font-semibold">
+                          ${['pending', 'processing', 'delivered', 'cancelled']
+                            .map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st.toUpperCase()}</option>`)
+                            .join('')}
+                        </select>
+                      </div>
+                      <div class="md:col-span-9">
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Delivery Message / Setup Note</label>
+                        <input name="deliveryNote" type="text" maxlength="1500" value="${esc(o.deliveryNote || '')}" placeholder="e.g. Login via browser, change recovery settings or invite sent to your Gmail..." class="kx-input w-full rounded-lg px-3 py-2 text-xs" />
+                      </div>
+                      <div class="md:col-span-7">
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Account Email / Password / License Key / Access Link</label>
+                        <textarea name="deliveryCredentials" rows="2" maxlength="1200" placeholder="Email: ...&#10;Password / Key / Invite Link: ..." class="kx-input w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(o.deliveryCredentials || '')}</textarea>
+                      </div>
+                      <div class="md:col-span-5 flex flex-col justify-between gap-2">
+                        <div>
+                          <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Delivery Image / Screenshot (Upload or URL)</label>
+                          ${renderImageField({ id: imgFieldId, name: 'deliveryImageUrl', value: o.deliveryImageUrl || '', placeholder: 'Paste screenshot URL or Upload', alpha: false, compact: true })}
+                        </div>
+                        <button type="submit" class="w-full rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                          Save &amp; Send Delivery
+                        </button>
+                      </div>
+                    </form>
                   </div>
-                `,
-                    )
+                `;
+                    })
                     .join('')
                 : '<p class="text-xs kx-muted">No client orders yet.</p>'
             }
@@ -1540,7 +1615,19 @@ export function renderAdminView(state) {
 
         <!-- Existing Firestore Catalog Items -->
         <div class="kx-card rounded-2xl p-6">
-          <h3 class="font-display text-lg font-bold kx-text">Published Firestore Items (${data.services.length})</h3>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-lg font-bold kx-text">Published Firestore Items (${data.services.length})</h3>
+              <p class="mt-0.5 text-xs kx-muted">All 64 built-in KLORIX Digital Store products are live automatically. Sync them to Firestore to edit or delete individually.</p>
+            </div>
+            ${
+              data.services.length < DEFAULT_CATALOG.length
+                ? `<button type="button" id="btn-sync-default-catalog" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                    Sync All 64 Store Products to Cloud
+                  </button>`
+                : ''
+            }
+          </div>
           <div class="mt-4 space-y-2.5">
             ${
               data.services.length
