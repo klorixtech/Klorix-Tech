@@ -1,4 +1,5 @@
-// KLORIX TECH — Public Pages & Member Portfolio Renderer (index__2__ab1fc172.html faithful theme)
+// KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
+// Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
 export function esc(val) {
   return String(val ?? '')
@@ -15,23 +16,24 @@ export function initialsOf(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function silhouetteSvg(accent = '#00D2FF') {
+function silhouetteSvg(accent = '#0284c7') {
+  const gid = `sil_${accent.replace(/[^a-z0-9]/gi, '')}_${Math.floor(Math.random() * 999)}`;
   return `
-    <svg viewBox="0 0 220 300" fill="none" class="h-full w-full drop-shadow-[0_18px_28px_rgba(0,0,0,0.75)]" aria-hidden="true">
+    <svg viewBox="0 0 220 300" fill="none" class="h-full w-full drop-shadow-[0_14px_24px_rgba(15,23,42,0.22)] dark:drop-shadow-[0_18px_28px_rgba(0,0,0,0.75)]" aria-hidden="true">
       <defs>
-        <linearGradient id="sil_${accent.replace('#', '')}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${accent}" stop-opacity="0.32" />
-          <stop offset="55%" stop-color="#1e293b" stop-opacity="0.88" />
-          <stop offset="100%" stop-color="#080B11" stop-opacity="0" />
+        <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${accent}" stop-opacity="0.34" />
+          <stop offset="55%" stop-color="#334155" stop-opacity="0.78" />
+          <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
         </linearGradient>
       </defs>
-      <circle cx="110" cy="72" r="38" fill="url(#sil_${accent.replace('#', '')})" stroke="${accent}" stroke-opacity="0.45" stroke-width="1.5" />
-      <path d="M32 290 C36 188, 66 134, 110 134 C154 134, 184 188, 188 290 Z" fill="url(#sil_${accent.replace('#', '')})" stroke="${accent}" stroke-opacity="0.35" stroke-width="1.5" />
+      <circle cx="110" cy="72" r="38" fill="url(#${gid})" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.5" />
+      <path d="M32 290 C36 188, 66 134, 110 134 C154 134, 184 188, 188 290 Z" fill="url(#${gid})" stroke="${accent}" stroke-opacity="0.4" stroke-width="1.5" />
     </svg>
   `;
 }
 
-// Layered Transparent PNG Cutout Squad Formation (NO boxes around portraits, smooth bottom shadow fade)
+// Dynamic Non-Overlapping Cutout PNG Squad Formation (Guaranteed clear faces for 1, 2, 3, 4, or 5 members!)
 function renderHeroSquadFormation(members) {
   const topFive = members
     .filter((m) => m.featured !== false)
@@ -39,45 +41,59 @@ function renderHeroSquadFormation(members) {
     .slice(0, 5);
 
   if (topFive.length === 0) {
-    // Sleek futuristic open holographic silhouette preview until Admin adds real members with PNGs
     return `
       <div class="relative flex h-[380px] w-full items-end justify-center overflow-visible sm:h-[460px]">
-        <div class="pointer-events-none absolute bottom-4 left-1/2 h-24 w-[88%] -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-[#00D2FF]/20 to-transparent blur-2xl"></div>
-        <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-35">
+        <div class="pointer-events-none absolute bottom-6 left-1/2 h-24 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-sky-500/20 to-transparent blur-2xl"></div>
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-40">
           <svg class="h-[340px] w-[340px]" viewBox="0 0 360 360" fill="none">
-            <polygon points="180,14 322,96 322,264 180,346 38,264 38,96" stroke="#00D2FF" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="5 6"/>
-            <polygon points="180,48 290,126 248,256 112,256 70,126" stroke="#FF5500" stroke-opacity="0.3" stroke-width="1"/>
+            <polygon points="180,14 322,96 322,264 180,346 38,264 38,96" stroke="var(--kx-accent)" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="5 6"/>
+            <polygon points="180,48 290,126 248,256 112,256 70,126" stroke="var(--kx-orange)" stroke-opacity="0.35" stroke-width="1.1"/>
           </svg>
         </div>
 
         <div class="relative z-10 flex h-full w-full items-end justify-center">
-          <div class="pointer-events-none absolute bottom-0 left-[6%] z-10 h-[62%] w-[28%] opacity-45">${silhouetteSvg('#00D2FF')}</div>
-          <div class="pointer-events-none absolute bottom-0 left-[18%] z-20 h-[76%] w-[34%] opacity-70">${silhouetteSvg('#FF5500')}</div>
-          <div class="relative z-30 flex h-[92%] w-[44%] flex-col items-center justify-end">
-            ${silhouetteSvg('#00D2FF')}
-          </div>
-          <div class="pointer-events-none absolute bottom-0 right-[18%] z-20 h-[76%] w-[34%] opacity-70">${silhouetteSvg('#FF5500')}</div>
-          <div class="pointer-events-none absolute bottom-0 right-[6%] z-10 h-[62%] w-[28%] opacity-45">${silhouetteSvg('#00D2FF')}</div>
+          <div class="pointer-events-none absolute bottom-6 left-[2%] z-10 h-[66%] w-[32%] opacity-45">${silhouetteSvg('#0284c7')}</div>
+          <div class="pointer-events-none absolute bottom-4 left-[15%] z-20 h-[78%] w-[34%] opacity-70">${silhouetteSvg('#ea580c')}</div>
+          <div class="relative z-30 flex h-[92%] w-[42%] flex-col items-center justify-end">${silhouetteSvg('#0284c7')}</div>
+          <div class="pointer-events-none absolute bottom-4 right-[15%] z-20 h-[78%] w-[34%] opacity-70">${silhouetteSvg('#ea580c')}</div>
+          <div class="pointer-events-none absolute bottom-6 right-[2%] z-10 h-[66%] w-[32%] opacity-45">${silhouetteSvg('#0284c7')}</div>
         </div>
 
-        <!-- Bottom horizon seamless fade -->
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-28 bg-gradient-to-t from-[#080B11] via-[#080B11]/75 to-transparent"></div>
+        <div class="kx-hero-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 z-30 h-28"></div>
         <div class="absolute bottom-3 left-1/2 z-40 -translate-x-1/2 text-center">
-          <p class="text-xs font-medium text-slate-300">Add member portraits &amp; serial order in Admin Panel → Hero &amp; Branding</p>
-          <a href="#/members" class="mt-1 inline-block text-xs font-semibold text-[#00D2FF] hover:text-white">Open Members Directory →</a>
+          <p class="text-xs font-medium kx-muted">Upload member portraits &amp; set serial order in Admin Panel → Hero &amp; Branding</p>
+          <a href="#/members" class="mt-1 inline-block text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Members Directory →</a>
         </div>
       </div>
     `;
   }
 
-  // Exact V-Pyramid Z-Depth Slots in Serial Order: [0]=#1 Center Front, [1]=#2 Left Mid, [2]=#3 Right Mid, [3]=#4 Far Left, [4]=#5 Far Right
-  const slotStyles = [
-    { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[94%] w-[48%] sm:w-[44%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#00D2FF' },
-    { pos: 'left-[13%] bottom-2 z-20 h-[78%] w-[38%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#FF5500' },
-    { pos: 'right-[13%] bottom-2 z-20 h-[78%] w-[38%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#FF5500' },
-    { pos: 'left-0 bottom-5 z-10 h-[66%] w-[32%] sm:w-[29%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-75 hover:brightness-105', accent: '#00D2FF' },
-    { pos: 'right-0 bottom-5 z-10 h-[66%] w-[32%] sm:w-[29%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-75 hover:brightness-105', accent: '#00D2FF' },
-  ];
+  // Spread slots dynamically based on count so NO member's shoulder ever blocks another member's face!
+  let slotStyles;
+  if (topFive.length === 1) {
+    slotStyles = [
+      { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[94%] w-[68%] sm:w-[60%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
+    ];
+  } else if (topFive.length === 2) {
+    slotStyles = [
+      { pos: 'right-[4%] bottom-0 z-30 h-[92%] w-[52%] sm:w-[50%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
+      { pos: 'left-[2%] bottom-4 z-20 h-[82%] w-[46%] sm:w-[44%]', scale: 'hover:scale-[1.04] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
+    ];
+  } else if (topFive.length === 3) {
+    slotStyles = [
+      { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[92%] w-[44%] sm:w-[42%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
+      { pos: 'left-[0%] bottom-6 z-20 h-[78%] w-[36%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
+      { pos: 'right-[0%] bottom-6 z-20 h-[78%] w-[36%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
+    ];
+  } else {
+    slotStyles = [
+      { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[92%] w-[40%] sm:w-[38%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
+      { pos: 'left-[10%] bottom-7 z-20 h-[76%] w-[32%] sm:w-[31%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
+      { pos: 'right-[10%] bottom-7 z-20 h-[76%] w-[32%] sm:w-[31%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
+      { pos: '-left-[4%] bottom-12 z-10 h-[64%] w-[26%] sm:w-[25%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#0284c7' },
+      { pos: '-right-[4%] bottom-12 z-10 h-[64%] w-[26%] sm:w-[25%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#0284c7' },
+    ];
+  }
 
   const figures = topFive
     .map((m, idx) => {
@@ -96,13 +112,13 @@ function renderHeroSquadFormation(members) {
                   src="${esc(m.avatarUrl)}"
                   alt="${esc(m.displayName)}"
                   referrerpolicy="no-referrer"
-                  class="png-cutout-fade h-full w-full object-contain object-bottom ${slot.dim} transition-all duration-300 drop-shadow-[0_18px_32px_rgba(0,0,0,0.85)]"
+                  class="png-cutout-fade h-full w-full object-contain object-bottom ${slot.dim} transition-all duration-300 drop-shadow-[0_14px_24px_rgba(15,23,42,0.22)] dark:drop-shadow-[0_18px_32px_rgba(0,0,0,0.85)]"
                 />`
               : `<div class="h-full w-full ${slot.dim} transition-all duration-300">${silhouetteSvg(slot.accent)}</div>`
           }
-          <span class="pointer-events-none absolute bottom-10 left-1/2 z-50 -translate-x-1/2 translate-y-2 whitespace-nowrap rounded-lg border border-white/15 bg-[#080B11]/95 px-3.5 py-2 text-center opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-            <span class="block font-display text-xs font-bold text-white">${esc(m.displayName)}</span>
-            <span class="block text-[11px] text-[#00D2FF]">${esc(m.roleTitle)}</span>
+          <span class="kx-card pointer-events-none absolute bottom-10 left-1/2 z-50 -translate-x-1/2 translate-y-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-center opacity-0 shadow-xl backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+            <span class="block font-display text-xs font-bold kx-text">${esc(m.displayName)}</span>
+            <span class="block text-[11px] font-medium text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</span>
           </span>
         </button>
       `;
@@ -110,16 +126,16 @@ function renderHeroSquadFormation(members) {
     .join('');
 
   return `
-    <div class="relative flex h-[390px] w-full items-end justify-center overflow-visible sm:h-[480px] lg:h-[520px]">
+    <div class="relative flex h-[390px] w-full items-end justify-center overflow-visible sm:h-[470px] lg:h-[510px]">
       <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-40">
-        <svg class="h-[360px] w-[360px] sm:h-[430px] sm:w-[430px]" viewBox="0 0 400 400" fill="none">
-          <polygon points="200,16 360,108 360,292 200,384 40,292 40,108" stroke="#00D2FF" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="6 6"/>
-          <polygon points="200,56 322,144 276,288 124,288 78,144" stroke="#FF5500" stroke-opacity="0.28" stroke-width="1"/>
+        <svg class="h-[360px] w-[360px] sm:h-[420px] sm:w-[420px]" viewBox="0 0 400 400" fill="none">
+          <polygon points="200,16 360,108 360,292 200,384 40,292 40,108" stroke="var(--kx-accent)" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="6 6"/>
+          <polygon points="200,56 322,144 276,288 124,288 78,144" stroke="var(--kx-orange)" stroke-opacity="0.3" stroke-width="1.1"/>
         </svg>
       </div>
-      <div class="pointer-events-none absolute bottom-2 left-1/2 h-24 w-[90%] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#00D2FF]/15 via-[#00D2FF]/25 to-[#FF5500]/15 blur-2xl"></div>
+      <div class="pointer-events-none absolute bottom-2 left-1/2 h-24 w-[90%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/15 via-sky-500/25 to-orange-500/15 blur-2xl"></div>
       ${figures}
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-28 bg-gradient-to-t from-[#080B11] via-[#080B11]/80 to-transparent"></div>
+      <div class="kx-hero-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 z-30 h-24"></div>
     </div>
   `;
 }
@@ -143,16 +159,16 @@ function renderHeroSlideVisual(slide, members) {
             referrerpolicy="no-referrer"
             class="h-full w-full object-cover"
           />
-          <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B11]/90 via-[#080B11]/20 to-transparent"></div>
+          <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
           ${
             hasSecondary
-              ? `<div class="absolute right-5 bottom-5 h-28 w-44 overflow-hidden rounded-xl border border-[#00D2FF]/40 bg-[#080B11]/90 shadow-2xl sm:h-36 sm:w-56">
+              ? `<div class="absolute right-5 bottom-5 h-28 w-44 overflow-hidden rounded-xl border border-sky-400/50 bg-slate-950/90 shadow-2xl sm:h-36 sm:w-56">
                   <img src="${esc(slide.secondaryImageUrl)}" alt="Showcase detail" referrerpolicy="no-referrer" class="h-full w-full object-cover" />
                 </div>`
               : ''
           }
           <div class="absolute bottom-5 left-5 max-w-xs">
-            <p class="font-mono text-[11px] font-semibold text-[#00D2FF]">${esc(slide.kicker)}</p>
+            <p class="font-mono text-[11px] font-semibold text-sky-300">${esc(slide.kicker)}</p>
             <p class="mt-1 font-display text-sm font-bold text-white">${esc(slide.headline)}</p>
           </div>
         </div>
@@ -160,32 +176,31 @@ function renderHeroSlideVisual(slide, members) {
     `;
   }
 
-  // Clean high-tech graphic showcase when Admin hasn't uploaded a custom slide image yet
   const isProductsSlide = slide.layoutStyle === 'full-feature' || String(slide.ctaHref || '').includes('products');
   const cards = isProductsSlide
     ? [
-        { num: '01', title: 'Canva Pro Team', meta: 'Own Email Invite · Brand Kits', accent: '#00D2FF', href: '#/products' },
-        { num: '02', title: 'AI Pro Workspaces', meta: 'Flagship AI Tools · Fast Delivery', accent: '#FF5500', href: '#/products' },
-        { num: '03', title: 'KLORIX In-House Utilities', meta: 'CV Maker · QR Studio · SEO Kit', accent: '#00D2FF', href: '#/tools' },
-        { num: '04', title: 'KLORIX Wallet Checkout', meta: 'One Balance · Tracked in My Orders', accent: '#FF5500', href: '#/dashboard' },
+        { num: '01', title: 'Canva Pro Team', meta: 'Own Email Invite · Brand Kits', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/products' },
+        { num: '02', title: 'AI Pro Workspaces', meta: 'Flagship AI Tools · Fast Delivery', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/products' },
+        { num: '03', title: 'KLORIX In-House Utilities', meta: 'CV Maker · QR Studio · SEO Kit', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/tools' },
+        { num: '04', title: 'Wallet & Direct TrxID', meta: 'bKash / Nagad / Wallet Checkout', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/dashboard' },
       ]
     : [
-        { num: '01', title: 'Digital Marketing & Ads', meta: 'Meta Ads · Google Ads · SEO & GA4', accent: '#00D2FF', href: '#/services' },
-        { num: '02', title: 'Graphic Design & Identity', meta: 'Logos · Brand Systems · Social Packs', accent: '#FF5500', href: '#/services' },
-        { num: '03', title: 'Video Editing & Motion', meta: 'Reels · Commercials · Color Grading', accent: '#00D2FF', href: '#/services' },
-        { num: '04', title: 'Web Software & AI Bots', meta: 'Custom Sites · Dashboards · Python AI', accent: '#FF5500', href: '#/services' },
+        { num: '01', title: 'Digital Marketing & Ads', meta: 'Meta Ads · Google Ads · SEO & GA4', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/services' },
+        { num: '02', title: 'Graphic Design & Identity', meta: 'Logos · Brand Systems · Social Packs', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/services' },
+        { num: '03', title: 'Video Editing & Motion', meta: 'Reels · Commercials · Color Grading', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/services' },
+        { num: '04', title: 'Web Software & AI Bots', meta: 'Custom Sites · Dashboards · Python AI', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/services' },
       ];
 
   return `
-    <div class="relative flex min-h-[380px] w-full flex-col justify-center sm:min-h-[460px] lg:min-h-[500px]">
+    <div class="relative flex min-h-[360px] w-full flex-col justify-center sm:min-h-[440px] lg:min-h-[480px]">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         ${cards
           .map(
             (c) => `
           <a href="${c.href}" class="hud-frame group rounded-2xl p-6 transition-transform duration-200 hover:-translate-y-1">
-            <span class="font-mono text-xs font-bold tabular-nums" style="color:${c.accent}">${c.num}.</span>
-            <h3 class="mt-3 font-display text-lg font-bold text-white group-hover:text-[#00D2FF]">${c.title}</h3>
-            <p class="mt-1.5 text-xs leading-relaxed text-slate-400">${c.meta}</p>
+            <span class="font-mono text-xs font-bold tabular-nums ${c.tone}">${c.num}.</span>
+            <h3 class="mt-3 font-display text-lg font-bold kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">${c.title}</h3>
+            <p class="mt-1.5 text-xs leading-relaxed kx-muted">${c.meta}</p>
           </a>
         `,
           )
@@ -204,7 +219,7 @@ export function renderHomeView(state) {
 
   const services = catalog.filter((i) => i.itemType === 'service' && i.isActive !== false).slice(0, 3);
   const tools = catalog.filter((i) => i.itemType === 'tool' && i.isActive !== false).slice(0, 3);
-  const products = catalog.filter((i) => i.itemType === 'digital-product' && i.isActive !== false).slice(0, 3);
+  const products = catalog.filter((i) => i.itemType === 'digital-product' && i.isActive !== false).slice(0, 5);
 
   const headline = activeSlide.headline || 'Digital & Innovation Technology for the Future';
   const words = headline.split(' ');
@@ -217,52 +232,52 @@ export function renderHomeView(state) {
 
   return `
     <!-- MULTI-SLIDE HERO SECTION -->
-    <section id="hero-slider-section" class="relative overflow-hidden border-b border-white/[0.07] pt-28 pb-14 sm:pt-32 lg:pt-36 lg:pb-20">
+    <section id="hero-slider-section" class="relative overflow-hidden border-b kx-border pt-28 pb-14 sm:pt-32 lg:pt-36 lg:pb-20">
       <div class="klorix-container relative z-10">
-        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
           <!-- Left Copy -->
           <div class="lg:col-span-6">
-            <p class="mb-4 text-xs font-semibold tracking-[0.22em] text-[#00D2FF]">
+            <p class="mb-4 text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">
               ${esc(activeSlide.kicker || 'KLORIX TECH · DIGITAL AGENCY & INNOVATION LAB')}
             </p>
-            <h1 class="font-display font-extrabold leading-[1.06] tracking-tight text-white" style="font-size: clamp(2.4rem, 4.4vw, 4.1rem); text-wrap: balance;">
+            <h1 class="font-display font-extrabold leading-[1.06] tracking-tight kx-text" style="font-size: clamp(2.35rem, 4.3vw, 4rem); text-wrap: balance;">
               ${esc(headMain)}
-              <span class="bg-gradient-to-r from-[#00D2FF] via-[#38BDF8] to-[#FF5500] bg-clip-text text-transparent">
+              <span class="bg-gradient-to-r from-sky-600 via-sky-500 to-orange-500 bg-clip-text text-transparent dark:from-[#00D2FF] dark:via-[#38BDF8] dark:to-[#FF5500]">
                 ${esc(headAccent)}
               </span>
             </h1>
-            <p class="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+            <p class="mt-6 max-w-xl text-base leading-relaxed kx-muted sm:text-lg">
               ${esc(activeSlide.description)}
             </p>
 
             <div class="mt-9 flex flex-wrap items-center gap-4">
-              <a href="${esc(primaryHref)}" class="chamfer-btn inline-flex items-center gap-2.5 whitespace-nowrap bg-[#00D2FF] px-7 py-3.5 text-sm font-bold text-[#080B11] transition-all hover:bg-[#38DDFF] hover:shadow-[0_0_28px_rgba(0,210,255,0.32)]">
+              <a href="${esc(primaryHref)}" class="chamfer-btn inline-flex items-center gap-2.5 whitespace-nowrap bg-sky-600 px-7 py-3.5 text-sm font-bold text-white transition-all hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
                 <span>${esc(activeSlide.ctaLabel || 'Explore Tools')}</span>
                 <i data-lucide="arrow-right" class="h-4 w-4"></i>
               </a>
-              <a href="${secondaryHref}" class="chamfer-btn inline-flex items-center gap-2.5 whitespace-nowrap border border-white/20 bg-[#0D131F]/80 px-7 py-3.5 text-sm font-semibold text-white transition-all hover:border-[#FF5500] hover:text-[#FF5500]">
+              <a href="${secondaryHref}" class="chamfer-btn kx-card inline-flex items-center gap-2.5 whitespace-nowrap px-7 py-3.5 text-sm font-semibold kx-text transition-all hover:border-orange-500 hover:text-orange-600 dark:hover:text-[#FF5500]">
                 <span>${secondaryLabel}</span>
               </a>
             </div>
 
-            <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
-              <span>${esc(siteConfig.domain)}</span>
+            <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs kx-subtle">
+              <span class="font-medium kx-text">${esc(siteConfig.domain)}</span>
               <span aria-hidden="true">·</span>
               <span>${esc(siteConfig.contactLocation)}</span>
             </div>
           </div>
 
-          <!-- Right: Active Slide Visual (Layered PNG Member Squad or Custom Admin Image Stage) -->
+          <!-- Right: Active Slide Visual -->
           <div class="lg:col-span-6">
             ${renderHeroSlideVisual(activeSlide, members)}
           </div>
         </div>
 
-        <!-- Multi-Slide Navigation Bar (Shown when 2+ slides exist) -->
+        <!-- Multi-Slide Navigation Bar -->
         ${
           slides.length > 1
             ? `
-          <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.07] pt-5">
+          <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t kx-border pt-5">
             <div class="flex flex-wrap items-center gap-2">
               ${slides
                 .map(
@@ -272,11 +287,11 @@ export function renderHomeView(state) {
                   data-hero-goto="${idx}"
                   class="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all ${
                     idx === safeIdx
-                      ? 'border-[#00D2FF]/60 bg-[#00D2FF]/15 text-white'
-                      : 'border-white/10 bg-[#0D131F]/60 text-slate-400 hover:border-white/25 hover:text-white'
+                      ? 'border-sky-500/60 bg-sky-500/12 text-sky-700 dark:border-[#00D2FF]/60 dark:bg-[#00D2FF]/15 dark:text-white'
+                      : 'kx-card kx-muted hover:border-sky-400 hover:text-sky-600 dark:hover:text-white'
                   }"
                 >
-                  <span class="font-mono tabular-nums ${idx === safeIdx ? 'text-[#00D2FF]' : 'text-slate-500'}">0${idx + 1}</span>
+                  <span class="font-mono tabular-nums ${idx === safeIdx ? 'text-sky-600 dark:text-[#00D2FF]' : 'kx-subtle'}">0${idx + 1}</span>
                   <span class="hidden max-w-[170px] truncate sm:inline">${esc(s.headline)}</span>
                 </button>
               `,
@@ -285,11 +300,11 @@ export function renderHomeView(state) {
             </div>
 
             <div class="flex items-center gap-2">
-              <button type="button" id="btn-hero-prev" aria-label="Previous slide" class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#0D131F]/80 text-slate-200 transition-colors hover:border-[#00D2FF] hover:text-[#00D2FF]">
+              <button type="button" id="btn-hero-prev" aria-label="Previous slide" class="kx-card flex h-9 w-9 items-center justify-center rounded-lg kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
                 <i data-lucide="chevron-left" class="h-4 w-4"></i>
               </button>
-              <span class="px-1 font-mono text-xs tabular-nums text-slate-400">0${safeIdx + 1} / 0${slides.length}</span>
-              <button type="button" id="btn-hero-next" aria-label="Next slide" class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#0D131F]/80 text-slate-200 transition-colors hover:border-[#00D2FF] hover:text-[#00D2FF]">
+              <span class="px-1 font-mono text-xs tabular-nums kx-subtle">0${safeIdx + 1} / 0${slides.length}</span>
+              <button type="button" id="btn-hero-next" aria-label="Next slide" class="kx-card flex h-9 w-9 items-center justify-center rounded-lg kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
                 <i data-lucide="chevron-right" class="h-4 w-4"></i>
               </button>
             </div>
@@ -301,33 +316,33 @@ export function renderHomeView(state) {
     </section>
 
     <!-- KLORIX MEANING / ACRONYM PILLARS -->
-    <section class="border-b border-white/[0.07] bg-[#0B101A]/60 py-16 sm:py-20">
+    <section class="kx-band border-b kx-border py-16 sm:py-20">
       <div class="klorix-container">
         <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p class="text-xs font-semibold tracking-[0.2em] text-[#00D2FF]">BRAND PHILOSOPHY</p>
-            <h2 class="mt-2 font-display text-2xl font-bold text-white sm:text-4xl">The Meaning of KLORIX</h2>
+            <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">BRAND PHILOSOPHY</p>
+            <h2 class="mt-2 font-display text-2xl font-bold kx-text sm:text-4xl">The Meaning of KLORIX</h2>
           </div>
-          <p class="max-w-lg text-sm text-slate-400">
+          <p class="max-w-lg text-sm kx-muted">
             ${esc(siteConfig.tagline)}
           </p>
         </div>
 
         <div class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
           ${[
-            ['K', 'Knowledge', 'Structured expertise in marketing, design, software, and AI.', '#00D2FF'],
-            ['L', 'Logic', 'Clean engineering discipline and dependable production systems.', '#00D2FF'],
-            ['O', 'Optimization', 'Conversion-focused campaigns, fast interfaces, and real ROI.', '#00D2FF'],
-            ['R', 'Research', 'Continuous R&D across audience analytics, AI, and hardware.', '#FF5500'],
-            ['I', 'Innovation', 'Turning bold creative ideas into scalable digital products.', '#FF5500'],
-            ['X', 'eXperience', 'Clear, human-centered interfaces on every device screen.', '#FF5500'],
+            ['K', 'Knowledge', 'Structured expertise in marketing, design, software, and AI.', 'text-sky-600 dark:text-[#00D2FF]'],
+            ['L', 'Logic', 'Clean engineering discipline and dependable production systems.', 'text-sky-600 dark:text-[#00D2FF]'],
+            ['O', 'Optimization', 'Conversion-focused campaigns, fast interfaces, and real ROI.', 'text-sky-600 dark:text-[#00D2FF]'],
+            ['R', 'Research', 'Continuous R&D across audience analytics, AI, and hardware.', 'text-orange-600 dark:text-[#FF5500]'],
+            ['I', 'Innovation', 'Turning bold creative ideas into scalable digital products.', 'text-orange-600 dark:text-[#FF5500]'],
+            ['X', 'eXperience', 'Clear, human-centered interfaces on every device screen.', 'text-orange-600 dark:text-[#FF5500]'],
           ]
             .map(
               ([ltr, word, desc, clr]) => `
-            <article class="rounded-xl border border-white/[0.07] bg-[#0D131F]/80 p-5 transition-colors hover:border-white/20">
-              <span class="font-display text-3xl font-extrabold" style="color:${clr}">${ltr}</span>
-              <h3 class="mt-2 font-display text-base font-bold text-white">${word}</h3>
-              <p class="mt-1.5 text-xs leading-relaxed text-slate-400">${desc}</p>
+            <article class="kx-card rounded-xl p-5 transition-transform duration-200 hover:-translate-y-0.5">
+              <span class="font-display text-3xl font-extrabold ${clr}">${ltr}</span>
+              <h3 class="mt-2 font-display text-base font-bold kx-text">${word}</h3>
+              <p class="mt-1.5 text-xs leading-relaxed kx-muted">${desc}</p>
             </article>
           `,
             )
@@ -337,16 +352,16 @@ export function renderHomeView(state) {
     </section>
 
     <!-- THREE SEPARATE OFFERING PILLARS OVERVIEW (Services | Tools | Digital Products) -->
-    <section class="border-b border-white/[0.07] py-20 sm:py-24">
+    <section class="border-b kx-border py-20 sm:py-24">
       <div class="klorix-container space-y-16">
         <!-- 1. Services Preview -->
         <div>
-          <div class="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-4">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-4">
             <div>
-              <p class="text-xs font-semibold tracking-[0.2em] text-[#00D2FF]">AGENCY SERVICES</p>
-              <h2 class="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">Digital Marketing, Graphic Design &amp; Video Editing</h2>
+              <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">AGENCY SERVICES</p>
+              <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Digital Marketing, Graphic Design &amp; Video Editing</h2>
             </div>
-            <a href="#/services" class="text-sm font-semibold text-[#00D2FF] hover:text-white">View All Services →</a>
+            <a href="#/services" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">View All Services →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
             ${services.map((item) => renderOfferingCard(item)).join('')}
@@ -355,43 +370,43 @@ export function renderHomeView(state) {
 
         <!-- 2. Tools Preview -->
         <div>
-          <div class="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-4">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-4">
             <div>
-              <p class="text-xs font-semibold tracking-[0.2em] text-[#FF5500]">KLORIX TOOLS</p>
-              <h2 class="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">External Premium Platforms &amp; In-House Tools</h2>
+              <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">KLORIX TOOLS</p>
+              <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">External Premium Platforms &amp; In-House Tools</h2>
             </div>
-            <a href="#/tools" class="text-sm font-semibold text-[#FF5500] hover:text-orange-300">Open Full Tools Hub →</a>
+            <a href="#/tools" class="text-sm font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Open Full Tools Hub →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
             ${tools.map((item) => renderOfferingCard(item)).join('')}
           </div>
         </div>
 
-        <!-- 3. Digital Products Preview -->
+        <!-- 3. Digital Products Storefront Preview (5 across on wide desktop!) -->
         <div>
-          <div class="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-4">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-4">
             <div>
-              <p class="text-xs font-semibold tracking-[0.2em] text-[#00D2FF]">DIGITAL PRODUCTS</p>
-              <h2 class="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">Canva Pro, AI Pro &amp; Software Licenses</h2>
+              <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">DIGITAL PRODUCTS STORE</p>
+              <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Canva Pro, AI Pro &amp; Software Licenses</h2>
             </div>
-            <a href="#/products" class="text-sm font-semibold text-[#00D2FF] hover:text-white">Browse All Products →</a>
+            <a href="#/products" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Browse Full Store →</a>
           </div>
-          <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
-            ${products.map((item) => renderOfferingCard(item)).join('')}
+          <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            ${products.map((item) => renderProductCompactCard(item)).join('')}
           </div>
         </div>
       </div>
     </section>
 
-    <!-- DYNAMIC ADMIN-APPROVED MEMBERS SHOWCASE (ONLY shows real approved members!) -->
-    <section class="border-b border-white/[0.07] bg-[#0B101A]/50 py-20">
+    <!-- DYNAMIC ADMIN-APPROVED MEMBERS SHOWCASE -->
+    <section class="kx-band border-b kx-border py-20">
       <div class="klorix-container">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p class="text-xs font-semibold tracking-[0.2em] text-[#00D2FF]">KLORIX MEMBERS</p>
-            <h2 class="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">Verified Agency Roster</h2>
+            <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">KLORIX MEMBERS</p>
+            <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Verified Agency Roster</h2>
           </div>
-          <a href="#/members" class="text-sm font-semibold text-[#00D2FF] hover:text-white">Open Members Page →</a>
+          <a href="#/members" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Members Page →</a>
         </div>
 
         ${
@@ -399,9 +414,9 @@ export function renderHomeView(state) {
             ? `<div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 ${members.slice(0, 8).map((m) => renderMemberCard(m)).join('')}
               </div>`
-            : `<div class="mt-8 rounded-2xl border border-white/[0.08] bg-[#0D131F]/70 p-8 text-center">
-                <p class="font-display text-lg font-bold text-white">Verified Members Appear Here Automatically</p>
-                <p class="mx-auto mt-2 max-w-xl text-sm text-slate-400">
+            : `<div class="kx-card mt-8 rounded-2xl p-8 text-center">
+                <p class="font-display text-lg font-bold kx-text">Verified Members Appear Here Automatically</p>
+                <p class="mx-auto mt-2 max-w-xl text-sm kx-muted">
                   When users create an account and are promoted to Member from the KLORIX Admin Panel with their official post and portrait, they appear here with their own dynamic portfolio page.
                 </p>
               </div>`
@@ -409,49 +424,80 @@ export function renderHomeView(state) {
       </div>
     </section>
 
-    <!-- ADMIN ANNOUNCEMENTS & POSTS (Only rendered when Admin has published posts) -->
-    ${
-      posts.length > 0
-        ? `
-      <section class="border-b border-white/[0.07] py-16">
-        <div class="klorix-container">
-          <p class="text-xs font-semibold tracking-[0.2em] text-[#FF5500]">LATEST ANNOUNCEMENTS &amp; UPDATES</p>
-          <h2 class="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">From the KLORIX Desk</h2>
-          <div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-            ${posts
-              .slice(0, 3)
-              .map(
-                (p) => `
-              <article class="rounded-xl border border-white/[0.08] bg-[#0D131F] p-6">
-                <p class="text-xs text-[#00D2FF]">${esc(p.category)} · ${esc(p.readTime || 'Update')}</p>
-                <h3 class="mt-2 font-display text-lg font-bold text-white">${esc(p.title)}</h3>
-                <p class="mt-2 text-sm leading-relaxed text-slate-400">${esc(p.summary || p.content)}</p>
-                <p class="mt-4 text-xs text-slate-500">By ${esc(p.authorName || 'KLORIX Admin')}</p>
-              </article>
-            `,
-              )
-              .join('')}
+    <!-- HOME ANNOUNCEMENTS & POSTS SECTION (Always Visible — Updates Live From Admin Panel) -->
+    <section id="announcements-section" class="border-b kx-border py-16 sm:py-20">
+      <div class="klorix-container">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">ANNOUNCEMENTS &amp; UPDATES</p>
+            <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">From the KLORIX Desk</h2>
           </div>
+          <span class="text-xs kx-subtle">${posts.length > 0 ? `${posts.length} live update${posts.length > 1 ? 's' : ''}` : 'Official KLORIX Noticeboard'}</span>
         </div>
-      </section>
-    `
-        : ''
-    }
 
-    <!-- BOTTOM CONTACT FORM (Submits directly to Admin Panel Inquiries Inbox) -->
+        ${
+          posts.length > 0
+            ? `<div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+                ${posts
+                  .slice(0, 6)
+                  .map(
+                    (p) => `
+                  <article class="kx-card flex flex-col overflow-hidden rounded-2xl transition-transform duration-200 hover:-translate-y-0.5">
+                    ${
+                      p.imageUrl
+                        ? `<div class="h-44 w-full overflow-hidden border-b kx-border">
+                            <img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />
+                          </div>`
+                        : ''
+                    }
+                    <div class="flex flex-1 flex-col justify-between p-6">
+                      <div>
+                        <p class="text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(p.category)} · ${esc(p.readTime || 'Update')}</p>
+                        <h3 class="mt-2 font-display text-lg font-bold kx-text">${esc(p.title)}</h3>
+                        <p class="mt-2 text-sm leading-relaxed kx-muted">${esc(p.summary || p.content)}</p>
+                      </div>
+                      <p class="mt-4 border-t kx-border pt-3 text-xs kx-subtle">Posted by ${esc(p.authorName || 'KLORIX Admin')}</p>
+                    </div>
+                  </article>
+                `,
+                  )
+                  .join('')}
+              </div>`
+            : `<div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+                <article class="kx-card rounded-2xl p-6">
+                  <p class="text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">Portal Update · Live</p>
+                  <h3 class="mt-2 font-display text-lg font-bold kx-text">KLORIX Wallet &amp; Direct bKash/Nagad Checkout</h3>
+                  <p class="mt-2 text-sm leading-relaxed kx-muted">Order any Service, In-House Tool, or Digital Product directly with your KLORIX Wallet or bKash/Nagad TrxID and track progress in your Dashboard.</p>
+                </article>
+                <article class="kx-card rounded-2xl p-6">
+                  <p class="text-xs font-semibold text-orange-600 dark:text-[#FF5500]">Academy · Verification</p>
+                  <h3 class="mt-2 font-display text-lg font-bold kx-text">Instant Student ID Verification</h3>
+                  <p class="mt-2 text-sm leading-relaxed kx-muted">Students and employers can confirm official KLORIX TECH credentials anytime on our Certificates verification page using a Student ID.</p>
+                </article>
+                <article class="kx-card rounded-2xl p-6">
+                  <p class="text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">KLORIX Admin</p>
+                  <h3 class="mt-2 font-display text-lg font-bold kx-text">Publish Announcements Anytime</h3>
+                  <p class="mt-2 text-sm leading-relaxed kx-muted">New notices, offers, and tech insights published from the Admin Panel Announcements tab appear right here automatically.</p>
+                </article>
+              </div>`
+        }
+      </div>
+    </section>
+
+    <!-- BOTTOM CONTACT FORM (Submits directly to Admin & Member Inbox) -->
     <section id="contact-section" class="py-20">
       <div class="klorix-container">
         <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div class="lg:col-span-5">
-            <p class="text-xs font-semibold tracking-[0.2em] text-[#00D2FF]">DIRECT DESK</p>
-            <h2 class="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">Send Us a Message</h2>
-            <p class="mt-3 text-sm leading-relaxed text-slate-400">
-              Every message submitted here goes straight into the KLORIX Admin Panel inbox so our team can respond promptly.
+            <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">DIRECT DESK</p>
+            <h2 class="mt-2 font-display text-3xl font-bold kx-text sm:text-4xl">Send Us a Message</h2>
+            <p class="mt-3 text-sm leading-relaxed kx-muted">
+              Every message submitted here goes straight into the KLORIX Inbox where Admins and Specialists reply directly to your Dashboard.
             </p>
-            <div class="mt-7 space-y-3 text-sm text-slate-300">
-              <p><span class="text-slate-500">Domain:</span> ${esc(siteConfig.domain)}</p>
-              <p><span class="text-slate-500">Email:</span> <a href="mailto:${esc(siteConfig.contactEmail)}" class="text-[#00D2FF] hover:underline">${esc(siteConfig.contactEmail)}</a></p>
-              <p><span class="text-slate-500">WhatsApp:</span> <a href="https://wa.me/8801838403958" target="_blank" rel="noopener noreferrer" class="text-[#FF5500] hover:underline">+880 1838 403958</a></p>
+            <div class="mt-7 space-y-3 text-sm kx-muted">
+              <p><span class="kx-subtle">Domain:</span> <span class="font-medium kx-text">${esc(siteConfig.domain)}</span></p>
+              <p><span class="kx-subtle">Email:</span> <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a></p>
+              <p><span class="kx-subtle">WhatsApp:</span> <a href="https://wa.me/8801838403958" target="_blank" rel="noopener noreferrer" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">+880 1838 403958</a></p>
             </div>
           </div>
 
@@ -459,17 +505,17 @@ export function renderHomeView(state) {
             <form id="home-inquiry-form" class="hud-frame rounded-2xl p-6 sm:p-8" novalidate>
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label class="block text-xs font-medium text-slate-300">Your Name</label>
-                  <input id="inq-name" type="text" required maxlength="100" value="${esc(user?.displayName || '')}" placeholder="Full name" class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none" />
+                  <label class="block text-xs font-medium kx-muted">Your Name</label>
+                  <input id="inq-name" type="text" required maxlength="100" value="${esc(user?.displayName || '')}" placeholder="Full name" class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-slate-300">Email Address</label>
-                  <input id="inq-email" type="email" required maxlength="160" value="${esc(user?.email || '')}" placeholder="you@email.com" class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none" />
+                  <label class="block text-xs font-medium kx-muted">Email Address</label>
+                  <input id="inq-email" type="email" required maxlength="160" value="${esc(user?.email || '')}" placeholder="you@email.com" class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm" />
                 </div>
               </div>
               <div class="mt-4">
-                <label class="block text-xs font-medium text-slate-300">Service / Subject</label>
-                <select id="inq-service" class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white focus:border-[#00D2FF] focus:outline-none">
+                <label class="block text-xs font-medium kx-muted">Service / Subject</label>
+                <select id="inq-service" class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm">
                   <option value="Digital Marketing">Digital Marketing</option>
                   <option value="Graphic Design">Graphic Design</option>
                   <option value="Video Editing">Video Editing</option>
@@ -479,14 +525,14 @@ export function renderHomeView(state) {
                 </select>
               </div>
               <div class="mt-4">
-                <label class="block text-xs font-medium text-slate-300">Message</label>
-                <textarea id="inq-message" rows="4" required minlength="5" maxlength="1500" placeholder="Describe your requirements..." class="mt-1.5 w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none"></textarea>
+                <label class="block text-xs font-medium kx-muted">Message</label>
+                <textarea id="inq-message" rows="4" required minlength="5" maxlength="1500" placeholder="Describe your requirements..." class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm"></textarea>
               </div>
               <div id="inq-feedback" class="mt-4 hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
               <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <span class="text-xs text-slate-500">${user ? 'Signed in — submits directly to Admin Panel.' : 'Sign in with Google to submit directly to Admin Panel.'}</span>
-                <button type="submit" class="chamfer-btn bg-[#00D2FF] px-6 py-3 text-sm font-bold text-[#080B11] hover:bg-[#38DDFF]">
-                  ${user ? 'Submit to Admin Desk' : 'Sign In & Submit'}
+                <span class="text-xs kx-subtle">${user ? 'Signed in — track replies in Dashboard → Inbox.' : 'Sign in with Google to submit directly to KLORIX Inbox.'}</span>
+                <button type="submit" class="chamfer-btn bg-sky-600 px-6 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
+                  ${user ? 'Submit Message' : 'Sign In & Submit'}
                 </button>
               </div>
             </form>
@@ -497,7 +543,7 @@ export function renderHomeView(state) {
   `;
 }
 
-// Reusable Card for Services, Tools, and Digital Products
+// Reusable Card for Services & Tools
 export function renderOfferingCard(item) {
   const isExternalTool =
     item.itemType === 'tool' &&
@@ -511,40 +557,102 @@ export function renderOfferingCard(item) {
   if (isExternalTool) {
     actionHtml = `
       <a href="${esc(item.actionUrl || 'https://klorixtech.sites.bd')}" target="_blank" rel="noopener noreferrer"
-         class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00D2FF] hover:text-white">
+         class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:underline dark:text-[#00D2FF]">
         <span>Open External Tool</span>
-        <i data-lucide="external-link" class="h-4 w-4"></i>
+        <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
       </a>
     `;
   } else {
     actionHtml = `
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
         ${
           isBuiltInTool
-            ? `<button type="button" data-launch-builtin="${esc(item.actionUrl)}" class="text-xs font-semibold text-slate-300 hover:text-[#00D2FF]">Try Live</button>`
-            : ''
+            ? `<button type="button" data-launch-builtin="${esc(item.actionUrl)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Try Live</button>`
+            : `<a href="#/product/${encodeURIComponent(item.id)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Details</a>`
         }
-        <button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-[#00D2FF] px-4 py-2 text-xs font-bold text-[#080B11] hover:bg-[#38DDFF]">
-          ${item.itemType === 'tool' ? 'Buy / Activate' : 'Order Now'}
+        <button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
+          ${item.itemType === 'tool' ? 'Activate' : 'Order Now'}
         </button>
       </div>
     `;
   }
 
   return `
-    <article class="hud-frame flex flex-col justify-between rounded-xl p-6 transition-transform duration-200 hover:-translate-y-1">
+    <article class="hud-frame flex flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
       <div>
-        <div class="flex items-center justify-between gap-2 text-xs">
-          <span class="font-medium ${isExternalTool || item.itemType === 'digital-product' ? 'text-[#FF5500]' : 'text-[#00D2FF]'}">${esc(item.category)}</span>
-          <span class="font-mono font-semibold tabular-nums text-white">${priceText}${item.billingUnit && !isExternalTool ? ` / ${esc(item.billingUnit)}` : ''}</span>
+        ${
+          item.imageUrl
+            ? `<a href="#/product/${encodeURIComponent(item.id)}" class="block h-40 w-full overflow-hidden border-b kx-border">
+                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 hover:scale-105" />
+              </a>`
+            : ''
+        }
+        <div class="p-6">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold ${isExternalTool || item.itemType === 'digital-product' ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
+            <span class="font-mono font-bold tabular-nums kx-text">${priceText}${item.billingUnit && !isExternalTool ? ` / ${esc(item.billingUnit)}` : ''}</span>
+          </div>
+          <a href="#/product/${encodeURIComponent(item.id)}" class="mt-2.5 block font-display text-lg font-bold kx-text hover:text-sky-600 dark:hover:text-[#00D2FF]">${esc(item.title)}</a>
+          <p class="mt-2 text-sm leading-relaxed kx-muted">${esc(item.description)}</p>
+          ${deliverables ? `<p class="mt-3.5 text-xs kx-subtle">${deliverables}</p>` : ''}
         </div>
-        <h3 class="mt-3 font-display text-lg font-bold text-white">${esc(item.title)}</h3>
-        <p class="mt-2 text-sm leading-relaxed text-slate-400">${esc(item.description)}</p>
-        ${deliverables ? `<p class="mt-4 text-xs text-slate-500">${deliverables}</p>` : ''}
       </div>
-      <div class="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4">
-        <span class="text-xs text-slate-500">${isExternalTool ? 'Separate domain & billing' : 'Tracked in My Orders'}</span>
+      <div class="flex items-center justify-between border-t kx-border px-6 py-4">
+        <span class="text-xs kx-subtle">${isExternalTool ? 'Separate domain' : 'Wallet / bKash / Nagad'}</span>
         ${actionHtml}
+      </div>
+    </article>
+  `;
+}
+
+// Compact Storefront Card for 4–5 per row Digital Products Grid (Clickable Detail + Add to Cart + Buy Now)
+export function renderProductCompactCard(item) {
+  const catLower = String(item.category || '').toLowerCase();
+  const accentGrad = catLower.includes('canva')
+    ? 'from-sky-500/15 via-indigo-500/10 to-cyan-500/15 text-sky-700 dark:text-[#00D2FF]'
+    : catLower.includes('ai')
+      ? 'from-orange-500/15 via-amber-500/10 to-rose-500/15 text-orange-700 dark:text-[#FF5500]'
+      : 'from-emerald-500/15 via-sky-500/10 to-blue-500/15 text-emerald-700 dark:text-emerald-300';
+  const iconName = catLower.includes('canva') ? 'palette' : catLower.includes('ai') ? 'sparkles' : 'cpu';
+
+  return `
+    <article class="kx-card group flex flex-col justify-between overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-1 hover:border-sky-500/50">
+      <div>
+        <a href="#/product/${encodeURIComponent(item.id)}" class="relative block h-36 w-full overflow-hidden border-b kx-border">
+          ${
+            item.imageUrl
+              ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />`
+              : `<div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br ${accentGrad} p-4 text-center">
+                  <i data-lucide="${iconName}" class="h-8 w-8"></i>
+                  <span class="mt-2 font-mono text-[10px] font-bold uppercase tracking-widest">${esc(item.category)}</span>
+                </div>`
+          }
+        </a>
+        <div class="p-4">
+          <div class="flex items-center justify-between gap-1 text-[11px]">
+            <span class="font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(item.category)}</span>
+            <span class="kx-subtle">${esc(item.billingUnit || 'Standard')}</span>
+          </div>
+          <a href="#/product/${encodeURIComponent(item.id)}" class="mt-1.5 block line-clamp-2 font-display text-sm font-bold leading-snug kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">
+            ${esc(item.title)}
+          </a>
+          <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed kx-muted">${esc(item.description)}</p>
+        </div>
+      </div>
+
+      <div class="border-t kx-border p-4 pt-3">
+        <div class="flex items-baseline justify-between">
+          <span class="font-mono text-base font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">৳${Number(item.price || 0).toLocaleString()}</span>
+          <a href="#/product/${encodeURIComponent(item.id)}" class="text-[11px] font-semibold kx-subtle hover:text-sky-600 dark:hover:text-[#00D2FF]">View Details →</a>
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" data-add-cart="${esc(item.id)}" class="rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
+            + Cart
+          </button>
+          <button type="button" data-order-item="${esc(item.id)}" class="rounded-lg bg-sky-600 px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+            Buy Now
+          </button>
+        </div>
       </div>
     </article>
   `;
@@ -559,58 +667,126 @@ export function renderMemberCard(m) {
       role="button"
       tabindex="0"
       data-open-portfolio="${esc(m.portfolioSlug)}"
-      class="group cursor-pointer overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D131F] transition-all duration-200 hover:-translate-y-1 hover:border-[#00D2FF]/50"
+      class="kx-card group cursor-pointer overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-1 hover:border-sky-500/60"
     >
-      <div class="relative flex h-56 items-end justify-center overflow-hidden bg-gradient-to-b from-[#111B2E] to-[#080B11] pt-4">
+      <div class="relative flex h-56 items-end justify-center overflow-hidden bg-gradient-to-b from-sky-500/10 to-slate-200/40 pt-4 dark:from-[#16254b] dark:to-[#0b132b]">
         ${
           hasImg
             ? `<img src="${esc(m.avatarUrl)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" class="png-cutout-fade h-full w-auto max-w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-105" />`
-            : `<div class="flex h-24 w-24 mb-10 items-center justify-center rounded-2xl border border-[#00D2FF]/30 bg-[#080B11] font-display text-2xl font-extrabold text-[#00D2FF]">${esc(initialsOf(m.displayName))}</div>`
+            : `<div class="mb-10 flex h-24 w-24 items-center justify-center rounded-2xl border border-sky-500/30 bg-white font-display text-2xl font-extrabold text-sky-600 dark:bg-[#0b132b] dark:text-[#00D2FF]">${esc(initialsOf(m.displayName))}</div>`
         }
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0D131F] to-transparent"></div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent dark:from-[#132042]"></div>
       </div>
       <div class="p-5">
-        <p class="text-xs font-medium text-[#00D2FF]">${esc(m.roleTitle)}</p>
-        <h3 class="mt-1 font-display text-lg font-bold text-white group-hover:text-[#00D2FF]">${esc(m.displayName)}</h3>
-        <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-400">${esc(m.bio || `${m.department} Specialist at KLORIX TECH.`)}</p>
-        <div class="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-xs">
-          <span class="truncate text-slate-500">${skills || esc(m.department)}</span>
-          <span class="ml-2 shrink-0 font-semibold text-[#FF5500]">Portfolio →</span>
+        <p class="text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</p>
+        <h3 class="mt-1 font-display text-lg font-bold kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">${esc(m.displayName)}</h3>
+        <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed kx-muted">${esc(m.bio || `${m.department} Specialist at KLORIX TECH.`)}</p>
+        <div class="mt-4 flex items-center justify-between border-t kx-border pt-3 text-xs">
+          <span class="truncate kx-subtle">${skills || esc(m.department)}</span>
+          <span class="ml-2 shrink-0 font-semibold text-orange-600 dark:text-[#FF5500]">Portfolio →</span>
         </div>
       </div>
     </article>
   `;
 }
 
-// ==================== 2. DEDICATED SERVICES PAGE ====================
+function renderPaginationControls(currentPage, totalPages, pageAttr) {
+  if (totalPages <= 1) return '';
+  const nums = [];
+  for (let i = 1; i <= totalPages; i += 1) {
+    nums.push(`
+      <button type="button" ${pageAttr}="${i}" class="h-9 min-w-[36px] rounded-lg border px-3 font-mono text-xs font-bold transition-colors ${
+        i === currentPage
+          ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+          : 'kx-card kx-text hover:border-sky-500'
+      }">${i}</button>
+    `);
+  }
+  return `
+    <div class="mt-10 flex flex-wrap items-center justify-center gap-2">
+      <button type="button" ${pageAttr}="${Math.max(1, currentPage - 1)}" ${currentPage <= 1 ? 'disabled' : ''} class="kx-card rounded-lg px-3.5 py-2 text-xs font-semibold kx-text disabled:opacity-40">← Prev</button>
+      ${nums.join('')}
+      <button type="button" ${pageAttr}="${Math.min(totalPages, currentPage + 1)}" ${currentPage >= totalPages ? 'disabled' : ''} class="kx-card rounded-lg px-3.5 py-2 text-xs font-semibold kx-text disabled:opacity-40">Next →</button>
+    </div>
+  `;
+}
+
+// ==================== 2. DEDICATED SERVICES PAGE (Paginated + Custom Project Request Desk) ====================
 export function renderServicesPage(state) {
   const services = state.catalog.filter((i) => i.itemType === 'service' && i.isActive !== false);
+  const perPage = 6;
+  const totalPages = Math.max(1, Math.ceil(services.length / perPage));
+  const curPage = Math.min(totalPages, Math.max(1, state.servicesPage || 1));
+  const pageItems = services.slice((curPage - 1) * perPage, curPage * perPage);
+
   return `
     <section class="pt-28 pb-24">
       <div class="klorix-container">
         <div class="hud-frame rounded-2xl p-8 sm:p-10">
-          <p class="text-xs font-semibold tracking-[0.22em] text-[#00D2FF]">KLORIX AGENCY SERVICES</p>
-          <h1 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-5xl">
+          <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX AGENCY SERVICES</p>
+          <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
             Digital Marketing, Graphic Design &amp; Video Editing
           </h1>
-          <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            Order any agency service directly using your KLORIX Wallet. Every placed order appears live in your Dashboard's My Orders section.
+          <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
+            Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Our approved KLORIX Specialists can claim and deliver your project directly via your Dashboard &amp; Inbox.
           </p>
         </div>
 
         <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           ${
-            services.length
-              ? services.map((item) => renderOfferingCard(item)).join('')
-              : '<p class="col-span-full text-sm text-slate-400">No active services published yet.</p>'
+            pageItems.length
+              ? pageItems.map((item) => renderOfferingCard(item)).join('')
+              : '<p class="col-span-full text-sm kx-muted">No active services published yet.</p>'
           }
+        </div>
+
+        ${renderPaginationControls(curPage, totalPages, 'data-services-page')}
+
+        <!-- Custom Service Request Form (Sends straight to KLORIX Members & Admin Desk) -->
+        <div class="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div class="lg:col-span-5">
+            <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">CUSTOM BRIEF</p>
+            <h2 class="mt-2 font-display text-2xl font-bold kx-text sm:text-3xl">Need a Tailored Campaign or Custom Design?</h2>
+            <p class="mt-3 text-sm leading-relaxed kx-muted">
+              Send your custom project requirements directly to the KLORIX Specialist Desk. Verified members and admins will review your brief and reply inside your Dashboard Inbox.
+            </p>
+          </div>
+          <div class="lg:col-span-7">
+            <form id="custom-service-brief-form" class="kx-card rounded-2xl p-6 sm:p-8">
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label class="block text-xs font-medium kx-muted">Service Category</label>
+                  <select id="csb-type" class="kx-input mt-1.5 w-full rounded-xl px-4 py-2.5 text-sm">
+                    <option value="Custom Digital Marketing">Digital Marketing</option>
+                    <option value="Custom Graphic Design">Graphic Design</option>
+                    <option value="Custom Video Editing">Video Editing</option>
+                    <option value="Custom Web / AI Development">Web / AI Development</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium kx-muted">Estimated Budget (Optional)</label>
+                  <input id="csb-budget" type="text" maxlength="60" placeholder="e.g. ৳5,000 - ৳15,000" class="kx-input mt-1.5 w-full rounded-xl px-4 py-2.5 text-sm" />
+                </div>
+              </div>
+              <div class="mt-4">
+                <label class="block text-xs font-medium kx-muted">Project Details &amp; Deadline</label>
+                <textarea id="csb-details" rows="3" required minlength="6" maxlength="1400" placeholder="Tell us about your brand, deliverables needed, and timeline..." class="kx-input mt-1.5 w-full rounded-xl px-4 py-2.5 text-sm"></textarea>
+              </div>
+              <div id="csb-feedback" class="mt-3 hidden rounded-xl border px-4 py-2.5 text-xs font-medium"></div>
+              <div class="mt-4 flex justify-end">
+                <button type="submit" class="chamfer-btn bg-orange-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-orange-500">
+                  ${state.user ? 'Send Custom Brief to Team' : 'Sign In & Send Brief'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </section>
   `;
 }
 
-// ==================== 3. DEDICATED TOOLS PAGE (Editable Banner + External Premium + In-House Wallet) ====================
+// ==================== 3. DEDICATED TOOLS PAGE (External Premium TOP + In-House Wallet BELOW) ====================
 export function renderToolsPage(state) {
   const { toolsBanner, catalog } = state;
   const allTools = catalog.filter((i) => i.itemType === 'tool' && i.isActive !== false);
@@ -628,57 +804,57 @@ export function renderToolsPage(state) {
         <div class="hud-frame relative overflow-hidden rounded-2xl p-8 sm:p-12">
           ${
             toolsBanner.primaryImageUrl
-              ? `<img src="${esc(toolsBanner.primaryImageUrl)}" alt="Tools Banner" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />`
+              ? `<img src="${esc(toolsBanner.primaryImageUrl)}" alt="Tools Banner" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15" />`
               : ''
           }
           <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div>
-              <p class="text-xs font-semibold tracking-[0.22em] text-[#00D2FF]">${esc(toolsBanner.kicker || 'KLORIX TOOLS ECOSYSTEM')}</p>
-              <h1 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-5xl">
+              <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">${esc(toolsBanner.kicker || 'KLORIX TOOLS ECOSYSTEM')}</p>
+              <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
                 ${esc(toolsBanner.headline || 'Premium External Platforms & In-House Utilities')}
               </h1>
-              <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
                 ${esc(toolsBanner.description)}
               </p>
             </div>
-            <a href="#/dashboard" class="chamfer-btn shrink-0 whitespace-nowrap bg-[#FF5500] px-6 py-3 text-sm font-bold text-white hover:bg-orange-500">
+            <a href="#/dashboard" class="chamfer-btn shrink-0 whitespace-nowrap bg-orange-600 px-6 py-3 text-sm font-bold text-white hover:bg-orange-500">
               ${esc(toolsBanner.ctaLabel || 'Recharge Wallet')}
             </a>
           </div>
         </div>
 
-        <!-- Section 1: External Premium Tools (Separate Domain / Account / Payment) -->
+        <!-- Section 01: External Premium Tools (TOP) -->
         <div class="mt-14">
-          <div class="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
             <div>
-              <h2 class="font-display text-xl font-bold text-white sm:text-2xl">01. External Premium Tools</h2>
-              <p class="mt-1 text-xs text-slate-400">Hosted on dedicated external domains with separate account registration &amp; payment systems.</p>
+              <h2 class="font-display text-xl font-bold kx-text sm:text-2xl">01. External Premium Tools</h2>
+              <p class="mt-1 text-xs kx-muted">Hosted on dedicated external domains with separate account registration &amp; payment systems.</p>
             </div>
-            <span class="text-xs font-medium text-[#FF5500]">Standalone Domains</span>
+            <span class="text-xs font-semibold text-orange-600 dark:text-[#FF5500]">Standalone Domains</span>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             ${
               externalTools.length
                 ? externalTools.map((t) => renderOfferingCard(t)).join('')
-                : '<p class="col-span-full text-sm text-slate-400">Add external tools from the Admin Panel.</p>'
+                : '<p class="col-span-full text-sm kx-muted">Add external tools from the Admin Panel.</p>'
             }
           </div>
         </div>
 
-        <!-- Section 2: KLORIX In-House Tools (Buy with KLORIX Wallet Balance) -->
+        <!-- Section 02: KLORIX In-House Tools (BELOW) -->
         <div class="mt-16">
-          <div class="flex flex-wrap items-end justify-between gap-2 border-b border-white/[0.08] pb-3">
+          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
             <div>
-              <h2 class="font-display text-xl font-bold text-white sm:text-2xl">02. KLORIX In-House Tools</h2>
-              <p class="mt-1 text-xs text-slate-400">Recharge your KLORIX Wallet and activate tools for days or months directly from your account.</p>
+              <h2 class="font-display text-xl font-bold kx-text sm:text-2xl">02. KLORIX In-House Tools</h2>
+              <p class="mt-1 text-xs kx-muted">Activate tools for days or months using your KLORIX Wallet or direct bKash/Nagad payment.</p>
             </div>
-            <a href="#/dashboard" class="text-xs font-semibold text-[#00D2FF] hover:text-white">Check Wallet Balance →</a>
+            <a href="#/dashboard" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Check Wallet Balance →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             ${
               inHouseTools.length
                 ? inHouseTools.map((t) => renderOfferingCard(t)).join('')
-                : '<p class="col-span-full text-sm text-slate-400">Add in-house tools from the Admin Panel.</p>'
+                : '<p class="col-span-full text-sm kx-muted">Add in-house tools from the Admin Panel.</p>'
             }
           </div>
         </div>
@@ -687,63 +863,216 @@ export function renderToolsPage(state) {
   `;
 }
 
-// ==================== 4. DEDICATED DIGITAL PRODUCTS PAGE (Canva, AI Pro, Software) ====================
+// ==================== 4. DEDICATED DIGITAL PRODUCTS STOREFRONT (4–5 per row + Filters + Pagination) ====================
 export function renderProductsPage(state) {
-  const products = state.catalog.filter((i) => i.itemType === 'digital-product' && i.isActive !== false);
+  const allProducts = state.catalog.filter((i) => i.itemType === 'digital-product' && i.isActive !== false);
+  const categories = ['All', ...Array.from(new Set(allProducts.map((p) => p.category).filter(Boolean)))];
+  const activeCat = state.productsCategory && categories.includes(state.productsCategory) ? state.productsCategory : 'All';
+  const filtered = activeCat === 'All' ? allProducts : allProducts.filter((p) => p.category === activeCat);
+
+  const perPage = 10; // 2 clean rows of 5 on wide desktop!
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const curPage = Math.min(totalPages, Math.max(1, state.productsPage || 1));
+  const pageItems = filtered.slice((curPage - 1) * perPage, curPage * perPage);
+
   return `
     <section class="pt-28 pb-24">
       <div class="klorix-container">
-        <div class="hud-frame rounded-2xl p-8 sm:p-10">
-          <p class="text-xs font-semibold tracking-[0.22em] text-[#FF5500]">KLORIX DIGITAL STORE</p>
-          <h1 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-5xl">
-            Canva Pro, AI Pro &amp; Licensed Software
-          </h1>
-          <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            Purchase genuine digital subscriptions and software licenses directly with your KLORIX Wallet balance and track fulfillment inside My Orders.
-          </p>
+        <div class="hud-frame flex flex-col justify-between gap-5 rounded-2xl p-8 sm:p-10 lg:flex-row lg:items-end">
+          <div>
+            <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">KLORIX DIGITAL STORE</p>
+            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
+              Canva Pro, AI Pro &amp; Licensed Software
+            </h1>
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
+              Click any product to view full details, add multiple items to your Cart, or checkout instantly using KLORIX Wallet or Direct bKash/Nagad TrxID.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${categories
+              .map(
+                (cat) => `
+              <button type="button" data-products-cat="${esc(cat)}" class="rounded-lg border px-4 py-2 text-xs font-semibold transition-colors ${
+                cat === activeCat
+                  ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+                  : 'kx-card kx-text hover:border-sky-500'
+              }">${esc(cat)}</button>
+            `,
+              )
+              .join('')}
+          </div>
         </div>
 
-        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-8 flex items-center justify-between text-xs kx-subtle">
+          <span>Showing ${pageItems.length} of ${filtered.length} products (${activeCat})</span>
+          <span>Page ${curPage} of ${totalPages}</span>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           ${
-            products.length
-              ? products.map((item) => renderOfferingCard(item)).join('')
-              : '<p class="col-span-full text-sm text-slate-400">No digital products published yet.</p>'
+            pageItems.length
+              ? pageItems.map((item) => renderProductCompactCard(item)).join('')
+              : '<p class="col-span-full text-sm kx-muted">No digital products in this category yet.</p>'
           }
         </div>
+
+        ${renderPaginationControls(curPage, totalPages, 'data-products-page')}
       </div>
     </section>
   `;
 }
 
-// ==================== 5. DEDICATED MEMBERS PAGE (Real Admin-Approved Members Only) ====================
+// ==================== 4B. DEDICATED PRODUCT / OFFERING DETAIL PAGE (#/product/{id}) ====================
+export function renderProductDetailPage(state, item) {
+  if (!item) {
+    return `
+      <section class="pt-32 pb-24">
+        <div class="klorix-container max-w-xl text-center">
+          <div class="hud-frame rounded-2xl p-10">
+            <h1 class="font-display text-2xl font-bold kx-text">Item Not Found</h1>
+            <p class="mt-2 text-sm kx-muted">This product or service may have been removed or updated.</p>
+            <a href="#/products" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Back to Products Store</a>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  const backHash = item.itemType === 'service' ? '#/services' : item.itemType === 'tool' ? '#/tools' : '#/products';
+  const backLabel = item.itemType === 'service' ? 'Services' : item.itemType === 'tool' ? 'Tools' : 'Digital Products';
+  const related = state.catalog
+    .filter((c) => c.id !== item.id && c.itemType === item.itemType && c.isActive !== false)
+    .slice(0, 5);
+  const isExternalTool =
+    item.itemType === 'tool' &&
+    (String(item.category || '').toLowerCase().includes('external') ||
+      (item.actionUrl && item.actionUrl.startsWith('http') && Number(item.price || 0) === 0));
+
+  return `
+    <section class="pt-28 pb-24">
+      <div class="klorix-container">
+        <a href="${backHash}" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+          <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> Back to ${backLabel}
+        </a>
+
+        <div class="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <!-- Visual Stage -->
+          <div class="lg:col-span-5">
+            <div class="hud-frame flex min-h-[320px] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[400px]">
+              ${
+                item.imageUrl
+                  ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
+                  : `<div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-sky-500/12 via-transparent to-orange-500/12 p-10 text-center">
+                      <i data-lucide="package" class="h-16 w-16 text-sky-600 dark:text-[#00D2FF]"></i>
+                      <p class="mt-4 font-mono text-xs font-bold uppercase tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">${esc(item.category)}</p>
+                      <p class="mt-2 font-display text-xl font-extrabold kx-text">${esc(item.title)}</p>
+                    </div>`
+              }
+            </div>
+          </div>
+
+          <!-- Product / Service Specs & Checkout Actions -->
+          <div class="lg:col-span-7">
+            <div class="kx-card rounded-2xl p-6 sm:p-8">
+              <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">${esc(item.itemType.toUpperCase())} · ${esc(item.category)}</p>
+              <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">${esc(item.title)}</h1>
+
+              <div class="mt-5 flex flex-wrap items-baseline gap-3 border-y kx-border py-4">
+                <span class="font-mono text-3xl font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">
+                  ${Number(item.price || 0) > 0 ? `৳${Number(item.price).toLocaleString()}` : isExternalTool ? 'External Portal' : 'Free'}
+                </span>
+                ${item.billingUnit ? `<span class="text-sm font-medium kx-muted">/ ${esc(item.billingUnit)}</span>` : ''}
+              </div>
+
+              <p class="mt-5 text-sm leading-relaxed kx-muted sm:text-base">${esc(item.description)}</p>
+
+              ${
+                item.deliverables && item.deliverables.length
+                  ? `<div class="mt-6">
+                      <h2 class="text-xs font-bold uppercase tracking-wider kx-subtle">What's Included</h2>
+                      <ul class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        ${item.deliverables
+                          .map(
+                            (d) => `
+                          <li class="kx-card-alt flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-medium kx-text">
+                            <i data-lucide="check-circle-2" class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
+                            <span>${esc(d)}</span>
+                          </li>
+                        `,
+                          )
+                          .join('')}
+                      </ul>
+                    </div>`
+                  : ''
+              }
+
+              <div class="mt-8 flex flex-wrap items-center gap-3">
+                ${
+                  isExternalTool
+                    ? `<a href="${esc(item.actionUrl || 'https://klorixtech.sites.bd')}" target="_blank" rel="noopener noreferrer" class="chamfer-btn inline-flex items-center gap-2 bg-sky-600 px-7 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                        <span>Open External Platform</span>
+                        <i data-lucide="external-link" class="h-4 w-4"></i>
+                      </a>`
+                    : `<button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-sky-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
+                        Buy Now (Wallet / bKash / Nagad)
+                      </button>
+                      <button type="button" data-add-cart="${esc(item.id)}" class="kx-card-alt rounded-xl px-6 py-3.5 text-sm font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
+                        + Add to Cart
+                      </button>`
+                }
+              </div>
+
+              <p class="mt-5 text-xs kx-subtle">
+                Pay securely with your KLORIX Wallet balance or direct bKash / Nagad / Rocket (+880 1838 403958) with Transaction ID. Track live status inside Dashboard → My Orders.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        ${
+          related.length
+            ? `<div class="mt-16">
+                <h2 class="font-display text-xl font-bold kx-text">More in ${backLabel}</h2>
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  ${related.map((r) => renderProductCompactCard(r)).join('')}
+                </div>
+              </div>`
+            : ''
+        }
+      </div>
+    </section>
+  `;
+}
+
+// ==================== 5. DEDICATED MEMBERS PAGE ====================
 export function renderMembersPage(state) {
   const { members, isAdmin } = state;
   return `
     <section class="pt-28 pb-24">
       <div class="klorix-container">
-        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
-            <p class="text-xs font-semibold tracking-[0.22em] text-[#00D2FF]">KLORIX OFFICIAL ROSTER</p>
-            <h1 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-5xl">Our Team &amp; Members</h1>
-            <p class="mt-2 max-w-2xl text-sm text-slate-400">
-              Select any KLORIX member below to view their custom interactive portfolio page.
+            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX OFFICIAL ROSTER</p>
+            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">Our Team &amp; Members</h1>
+            <p class="mt-2 max-w-2xl text-sm kx-muted">
+              Select any KLORIX member below to view their full custom portfolio page.
             </p>
           </div>
           ${
             isAdmin
-              ? `<a href="#/admin" class="chamfer-btn bg-[#FF5500] px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Members in Admin Panel</a>`
+              ? `<a href="#/admin" class="chamfer-btn bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Members in Admin Panel</a>`
               : ''
           }
         </div>
 
         ${
           members.length > 0
-            ? `<div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            ? `<div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 ${members.map((m) => renderMemberCard(m)).join('')}
               </div>`
-            : `<div class="mt-12 rounded-2xl border border-white/[0.08] bg-[#0D131F] p-12 text-center">
-                <h2 class="font-display text-xl font-bold text-white">No Members Published Yet</h2>
-                <p class="mx-auto mt-2 max-w-lg text-sm text-slate-400">
+            : `<div class="kx-card mt-12 rounded-2xl p-12 text-center">
+                <h2 class="font-display text-xl font-bold kx-text">No Members Published Yet</h2>
+                <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
                   Registered users appear here as soon as the KLORIX Admin promotes them to Member and sets their official post.
                 </p>
               </div>`
@@ -753,7 +1082,7 @@ export function renderMembersPage(state) {
   `;
 }
 
-// ==================== 6. DEDICATED CERTIFICATES VERIFICATION PAGE (Student ID Verification Only) ====================
+// ==================== 6. CERTIFICATES VERIFICATION PAGE (Student ID Verification Only) ====================
 export function renderCertificatesPage(state) {
   const { certificates, certQuery, certVerifiedSubmitted } = state;
   const rawQuery = String(certQuery || '').trim();
@@ -767,37 +1096,37 @@ export function renderCertificatesPage(state) {
   if (certVerifiedSubmitted && rawQuery) {
     if (matched) {
       resultHtml = `
-        <div class="mx-auto mt-8 max-w-2xl rounded-2xl border border-emerald-500/40 bg-[#0D131F] p-6 sm:p-8">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-            <div class="flex items-center gap-2.5 text-emerald-400">
+        <div class="kx-card mx-auto mt-8 max-w-2xl rounded-2xl border-emerald-500/50 p-6 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
+            <div class="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400">
               <i data-lucide="badge-check" class="h-5 w-5"></i>
               <span class="font-display text-base font-bold">Verified · Registered in KLORIX TECH Official Records</span>
             </div>
-            <span class="font-mono text-xs font-bold text-[#00D2FF]">${esc(matched.certificateCode)}</span>
+            <span class="font-mono text-xs font-bold text-sky-600 dark:text-[#00D2FF]">${esc(matched.certificateCode)}</span>
           </div>
 
           <div class="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div>
-              <p class="text-xs text-slate-500">Student Name</p>
-              <p class="mt-1 font-display text-lg font-bold text-white">${esc(matched.studentName)}</p>
+              <p class="text-xs kx-subtle">Student Name</p>
+              <p class="mt-1 font-display text-lg font-bold kx-text">${esc(matched.studentName)}</p>
             </div>
             <div>
-              <p class="text-xs text-slate-500">Course / Program</p>
-              <p class="mt-1 font-semibold text-slate-200">${esc(matched.courseTitle)}</p>
+              <p class="text-xs kx-subtle">Course / Program</p>
+              <p class="mt-1 font-semibold kx-text">${esc(matched.courseTitle)}</p>
             </div>
             <div>
-              <p class="text-xs text-slate-500">Achievement / Grade</p>
-              <p class="mt-1 font-semibold text-[#FF5500]">${esc(matched.grade)}</p>
+              <p class="text-xs kx-subtle">Achievement / Grade</p>
+              <p class="mt-1 font-semibold text-orange-600 dark:text-[#FF5500]">${esc(matched.grade)}</p>
             </div>
             <div>
-              <p class="text-xs text-slate-500">Issue Date &amp; Instructor</p>
-              <p class="mt-1 text-slate-300">${esc(matched.issueDate)} · ${esc(matched.instructorName || 'Tahasin Ahammed')}</p>
+              <p class="text-xs kx-subtle">Issue Date &amp; Instructor</p>
+              <p class="mt-1 kx-muted">${esc(matched.issueDate)} · ${esc(matched.instructorName || 'Tahasin Ahammed')}</p>
             </div>
           </div>
 
-          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-            <span class="text-xs text-slate-400">Authentic credential confirmed on klorixtech.sites.bd</span>
-            <button type="button" data-view-cert="${esc(matched.certificateCode)}" class="chamfer-btn bg-[#00D2FF] px-5 py-2.5 text-xs font-bold text-[#080B11] hover:bg-[#38DDFF]">
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">
+            <span class="text-xs kx-subtle">Authentic credential confirmed on klorixtech.sites.bd</span>
+            <button type="button" data-view-cert="${esc(matched.certificateCode)}" class="chamfer-btn bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
               View &amp; Print Certificate →
             </button>
           </div>
@@ -805,13 +1134,13 @@ export function renderCertificatesPage(state) {
       `;
     } else {
       resultHtml = `
-        <div class="mx-auto mt-8 max-w-2xl rounded-2xl border border-rose-500/40 bg-rose-950/20 p-6 sm:p-8">
-          <div class="flex items-center gap-2.5 text-rose-300">
+        <div class="mx-auto mt-8 max-w-2xl rounded-2xl border border-rose-500/40 bg-rose-500/5 p-6 sm:p-8">
+          <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-300">
             <i data-lucide="shield-alert" class="h-5 w-5"></i>
             <span class="font-display text-base font-bold">Not Verified · No Record Found</span>
           </div>
-          <p class="mt-2 text-sm text-slate-300">
-            No active KLORIX TECH certificate was found for Student ID <span class="font-mono font-semibold text-white">${esc(rawQuery)}</span>. Please check the exact Student ID and try again.
+          <p class="mt-2 text-sm kx-muted">
+            No active KLORIX TECH certificate was found for Student ID <span class="font-mono font-semibold kx-text">${esc(rawQuery)}</span>. Please check the exact Student ID and try again.
           </p>
         </div>
       `;
@@ -822,9 +1151,9 @@ export function renderCertificatesPage(state) {
     <section class="pt-32 pb-28">
       <div class="klorix-container">
         <div class="hud-frame mx-auto max-w-2xl rounded-2xl p-8 text-center sm:p-12">
-          <p class="text-xs font-semibold tracking-[0.22em] text-[#00D2FF]">KLORIX CREDENTIAL VERIFICATION</p>
-          <h1 class="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">Verify Student Certificate</h1>
-          <p class="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-300">
+          <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX CREDENTIAL VERIFICATION</p>
+          <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">Verify Student Certificate</h1>
+          <p class="mx-auto mt-3 max-w-lg text-sm leading-relaxed kx-muted">
             Enter your official Student ID / Certificate ID below to verify whether the credential exists in KLORIX TECH official records.
           </p>
 
@@ -836,9 +1165,9 @@ export function renderCertificatesPage(state) {
               autocomplete="off"
               value="${esc(certQuery || '')}"
               placeholder="Enter Student ID (e.g. KLX-2026-DM01)"
-              class="w-full rounded-xl border border-white/15 bg-[#080B11] px-4 py-3.5 font-mono text-sm text-white placeholder-slate-500 focus:border-[#00D2FF] focus:outline-none"
+              class="kx-input w-full rounded-xl px-4 py-3.5 font-mono text-sm"
             />
-            <button id="btn-cert-search" type="submit" class="chamfer-btn shrink-0 whitespace-nowrap bg-[#00D2FF] px-7 py-3.5 text-sm font-bold text-[#080B11] hover:bg-[#38DDFF]">
+            <button id="btn-cert-search" type="submit" class="chamfer-btn shrink-0 whitespace-nowrap bg-sky-600 px-7 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
               Verify ID
             </button>
           </form>
@@ -850,7 +1179,7 @@ export function renderCertificatesPage(state) {
   `;
 }
 
-// ==================== 7. FULL MEMBER PORTFOLIO PAGE (Faithful index__2__ab1fc172.html Theme) ====================
+// ==================== 7. FULL-SCALE MEMBER PORTFOLIO PAGE (1:1 Match with tahasinahammed.sites.bd) ====================
 export function renderMemberPortfolioView(state, member) {
   const { user, isAdmin, portfolioTheme } = state;
   const isLight = portfolioTheme === 'light';
@@ -865,14 +1194,14 @@ export function renderMemberPortfolioView(state, member) {
   const surface2 = isLight ? '#ede8e2' : '#181818';
   const text = isLight ? '#0f0f0f' : '#f0ece4';
   const dim = isLight ? '#555555' : '#949494';
-  const border = isLight ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.08)';
+  const border = isLight ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.09)';
 
   const stats =
     Array.isArray(member.portfolioStats) && member.portfolioStats.length
       ? member.portfolioStats
       : [
-          { value: '15+', label: 'Projects' },
-          { value: '100%', label: 'Client Focus' },
+          { value: '15+', label: 'Projects Done' },
+          { value: '95%', label: 'Client Satisfaction' },
           { value: 'KLORIX', label: 'Verified Member' },
         ];
   const skills = Array.isArray(member.skills) && member.skills.length ? member.skills : [member.department || 'Digital Innovation'];
@@ -892,8 +1221,11 @@ export function renderMemberPortfolioView(state, member) {
     ['Website / Blog', member.portfolioUrl],
   ].filter(([, url]) => Boolean(url && String(url).trim()));
 
+  const badge1 = stats[0] || { value: '15+', label: 'Projects Done' };
+  const badge2 = stats[1] || { value: '95%', label: 'Accuracy' };
+
   return `
-    <div id="member-portfolio-root" style="background:${bg}; color:${text}; min-height:100vh;" class="pt-20 transition-colors duration-300">
+    <div id="member-portfolio-root" style="background:${bg}; color:${text}; min-height:100vh;" class="pt-[74px] transition-colors duration-300">
       <!-- Portfolio Sub-Toolbar -->
       <div style="background:${surface}; border-bottom:1px solid ${border};" class="sticky top-[74px] z-30">
         <div class="klorix-container flex flex-wrap items-center justify-between gap-3 py-3">
@@ -901,14 +1233,14 @@ export function renderMemberPortfolioView(state, member) {
             <a href="#/members" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold hover:text-[#ff5500]">
               <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> Back to Members
             </a>
-            <span style="color:${dim};" class="hidden text-xs sm:inline">/portfolio/${esc(member.portfolioSlug)}</span>
+            <span style="color:${dim};" class="hidden font-mono text-xs sm:inline">/portfolio/${esc(member.portfolioSlug)}</span>
           </div>
           <div class="flex items-center gap-2.5">
             <button type="button" id="btn-copy-portfolio-url" data-copy-url="${esc(shareUrl)}" style="border:1px solid ${border}; color:${text};" class="rounded-lg px-3 py-1.5 text-xs font-semibold hover:border-[#ff5500]">
               Copy Portfolio URL
             </button>
             <button type="button" id="btn-toggle-portfolio-theme" style="border:1px solid ${border}; color:${text};" class="rounded-lg px-3 py-1.5 text-xs font-semibold hover:border-[#ff5500]">
-              ${isLight ? 'Dark Theme' : 'Light Theme'}
+              ${isLight ? 'Dark Mode' : 'Light Mode'}
             </button>
             ${
               canEdit
@@ -919,19 +1251,19 @@ export function renderMemberPortfolioView(state, member) {
         </div>
       </div>
 
-      <!-- HERO (Exact Syne + #ff5500 + Floating Cutout PNG Fade Aesthetic from index__2__ab1fc172.html) -->
-      <section class="relative overflow-hidden py-16 lg:py-20">
+      <!-- FULL-SCALE HERO (1:1 Viewport Scale Match with tahasinahammed.sites.bd) -->
+      <section class="relative flex min-h-[calc(100vh-126px)] items-center overflow-hidden py-10 lg:py-12">
         <div class="klorix-container">
-          <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div class="lg:col-span-7">
+          <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            <div class="lg:col-span-6">
               <p class="mb-4 font-mono text-xs font-semibold uppercase tracking-[0.24em] text-[#ff5500]">
                 KLORIX TECH MEMBER · ${esc(member.department)}
               </p>
-              <h1 style="font-family:'Syne','Outfit',sans-serif; font-size:clamp(2.8rem, 6.2vw, 5.4rem); line-height:0.92; letter-spacing:-0.03em;" class="font-extrabold">
+              <h1 style="font-family:'Syne','Outfit',sans-serif; font-size:clamp(3.1rem, 6.8vw, 5.8rem); line-height:0.93; letter-spacing:-0.03em;" class="font-extrabold">
                 ${esc(firstName)}<br/>
                 <span class="text-[#ff5500]">${esc(restName)}</span>
               </h1>
-              <p class="mt-5 font-display text-lg font-semibold sm:text-xl" style="color:${dim};">
+              <p class="mt-5 font-display text-xl font-semibold sm:text-2xl" style="color:${dim};">
                 ${esc(member.roleTitle)}
               </p>
               <p class="mt-6 max-w-xl text-sm leading-relaxed sm:text-base" style="color:${dim}; border-left:2px solid #ff5500; padding-left:16px;">
@@ -970,15 +1302,29 @@ export function renderMemberPortfolioView(state, member) {
               </div>
             </div>
 
-            <!-- Floating Cutout PNG Portrait (Exact fade mask from index__2__ab1fc172.html) -->
-            <div class="flex justify-center lg:col-span-5 lg:justify-end">
-              <div class="relative flex h-[380px] w-[320px] items-end justify-center sm:h-[460px] sm:w-[380px]">
-                <div class="pointer-events-none absolute bottom-3 left-1/2 h-10 w-52 -translate-x-1/2 rounded-full bg-[#ff5500]/35 blur-2xl"></div>
+            <!-- LARGE HEROIC CUTOUT PNG PORTRAIT + FLOATING STAT CARDS (Matches tahasinahammed.sites.bd) -->
+            <div class="flex justify-center lg:col-span-6 lg:justify-end">
+              <div class="relative flex h-[460px] w-full max-w-[540px] items-end justify-center sm:h-[580px] lg:h-[650px]">
+                <!-- Radial Ambient Orange Halo -->
+                <div class="pointer-events-none absolute top-1/2 left-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff5500]/20 blur-[110px] sm:h-[440px] sm:w-[440px]"></div>
+
                 ${
                   member.avatarUrl
-                    ? `<img src="${esc(member.avatarUrl)}" alt="${esc(member.displayName)}" referrerpolicy="no-referrer" class="png-cutout-fade h-full w-full object-contain object-bottom" />`
-                    : `<div class="h-full w-full">${silhouetteSvg('#ff5500')}</div>`
+                    ? `<img src="${esc(member.avatarUrl)}" alt="${esc(member.displayName)}" referrerpolicy="no-referrer" class="png-cutout-fade relative z-10 h-full w-full object-contain object-bottom drop-shadow-[0_24px_40px_rgba(0,0,0,0.45)]" />`
+                    : `<div class="relative z-10 h-full w-[85%]">${silhouetteSvg('#ff5500')}</div>`
                 }
+
+                <!-- Floating Stat Badge 1 (Top-Left of Portrait) -->
+                <div style="background:${isLight ? 'rgba(255,255,255,0.92)' : 'rgba(17,17,17,0.88)'}; border:1px solid ${border};" class="absolute top-12 left-0 z-20 rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md sm:top-16 sm:left-2">
+                  <span class="block font-display text-2xl font-extrabold text-[#ff5500] tabular-nums">${esc(badge1.value)}</span>
+                  <span class="block font-mono text-[10px] uppercase tracking-wider" style="color:${dim};">${esc(badge1.label)}</span>
+                </div>
+
+                <!-- Floating Stat Badge 2 (Bottom-Right of Portrait) -->
+                <div style="background:${isLight ? 'rgba(255,255,255,0.92)' : 'rgba(17,17,17,0.88)'}; border:1px solid ${border};" class="absolute right-0 bottom-14 z-20 rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md sm:right-2 sm:bottom-20">
+                  <span class="block font-display text-2xl font-extrabold text-[#ff5500] tabular-nums">${esc(badge2.value)}</span>
+                  <span class="block font-mono text-[10px] uppercase tracking-wider" style="color:${dim};">${esc(badge2.label)}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1175,5 +1521,74 @@ export function renderMemberPortfolioView(state, member) {
           : ''
       }
     </div>
+  `;
+}
+
+// ==================== 8. LEGAL PAGES (Privacy Policy & Terms & Conditions) ====================
+export function renderPrivacyPage(state) {
+  const { siteConfig } = state;
+  return `
+    <section class="pt-32 pb-24">
+      <div class="klorix-container max-w-4xl">
+        <div class="hud-frame rounded-2xl p-8 sm:p-12">
+          <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">LEGAL DOCUMENTATION</p>
+          <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">Privacy Policy</h1>
+          <p class="mt-2 text-xs kx-subtle">Effective 2026 · ${esc(siteConfig.domain || 'klorixtech.sites.bd')}</p>
+
+          <div class="mt-8 space-y-6 text-sm leading-relaxed kx-muted">
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">1. Information We Collect</h2>
+              <p class="mt-2">When you sign in with Google, submit a project brief, recharge your KLORIX Wallet, or place an order on KLORIX TECH, we store your name, email address, order details, transaction reference IDs (TrxID), and any optional profile or portfolio media you explicitly upload.</p>
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">2. How We Use Your Data</h2>
+              <p class="mt-2">We use your information strictly to verify payments, deliver digital products and agency services, activate in-house tools, verify academy Student IDs, and allow approved KLORIX Members to showcase their portfolios.</p>
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">3. Data Security &amp; Account Deletion</h2>
+              <p class="mt-2">All records are protected by strict Firebase Authentication and Firestore security rules. You may permanently delete your account and associated profile records at any time from the Settings page.</p>
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">4. Contact Privacy Desk</h2>
+              <p class="mt-2">For privacy inquiries or data removal assistance, email <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+export function renderTermsPage(state) {
+  const { siteConfig } = state;
+  return `
+    <section class="pt-32 pb-24">
+      <div class="klorix-container max-w-4xl">
+        <div class="hud-frame rounded-2xl p-8 sm:p-12">
+          <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">LEGAL DOCUMENTATION</p>
+          <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">Terms &amp; Conditions</h1>
+          <p class="mt-2 text-xs kx-subtle">Effective 2026 · ${esc(siteConfig.domain || 'klorixtech.sites.bd')}</p>
+
+          <div class="mt-8 space-y-6 text-sm leading-relaxed kx-muted">
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">1. Services, Tools &amp; Digital Products</h2>
+              <p class="mt-2">KLORIX TECH provides agency services (Digital Marketing, Graphic Design, Video Editing, Web &amp; AI Engineering), in-house wallet utilities, external partner platforms, and verified digital subscriptions (Canva Pro, AI Pro, Licensed Software).</p>
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">2. Payments, Wallet &amp; Verification</h2>
+              <p class="mt-2">Orders may be paid via KLORIX Wallet balance or direct bKash/Nagad/Rocket transfer with a valid Transaction ID (TrxID). Direct TrxID payments and wallet recharges are verified manually by KLORIX Administrators before fulfillment.</p>
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">3. External Platforms</h2>
+              <p class="mt-2">Tools listed under "External Premium Tools" operate on standalone domains with their own user registration, billing, and service policies.</p>
+            </div>
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">4. Support &amp; Disputes</h2>
+              <p class="mt-2">For order assistance, contact our desk through your Dashboard Inbox, WhatsApp (+880 1838 403958), or <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   `;
 }

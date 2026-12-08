@@ -48,6 +48,12 @@ service cloud.firestore {
         get(/databases/$(database)/documents/siteConfig/main).data.autoApproveMembers == true;
     }
 
+    function isApprovedMember() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/publicMembers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/publicMembers/$(request.auth.uid)).data.status == 'approved';
+    }
+
     // --- Validation Blueprints ---
     function isValidAdminUser(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'addedBy', 'createdAt']) &&
@@ -66,7 +72,7 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
         data.authProvider in ['google', 'password'] &&
-        data.photoUrl is string && data.photoUrl.size() <= 1000 &&
+        data.photoUrl is string && data.photoUrl.size() <= 350000 &&
         data.createdAt is timestamp &&
         data.lastLoginAt is timestamp;
     }
@@ -112,7 +118,8 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'uid', 'userEmail', 'userName', 'serviceId', 'serviceTitle',
-        'itemType', 'amountPaid', 'requirements', 'status', 'createdAt', 'updatedAt'
+        'itemType', 'amountPaid', 'requirements', 'paymentMethod', 'transactionId',
+        'assignedMemberUid', 'assignedMemberName', 'status', 'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.uid) &&
       data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
@@ -122,6 +129,10 @@ service cloud.firestore {
       data.itemType in ['service', 'tool', 'digital-product'] &&
       data.amountPaid is number && data.amountPaid >= 0 && data.amountPaid <= 10000000 &&
       data.requirements is string && data.requirements.size() <= 1000 &&
+      (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 60)) &&
+      (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 120)) &&
+      (!('assignedMemberUid' in data) || (data.assignedMemberUid is string && data.assignedMemberUid.size() <= 128)) &&
+      (!('assignedMemberName' in data) || (data.assignedMemberName is string && data.assignedMemberName.size() <= 80)) &&
       data.status in ['pending', 'processing', 'delivered', 'cancelled'] &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
@@ -144,8 +155,8 @@ service cloud.firestore {
       data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
       data.ctaLabel is string && data.ctaLabel.size() >= 1 && data.ctaLabel.size() <= 40 &&
       data.ctaHref is string && data.ctaHref.size() >= 1 && data.ctaHref.size() <= 200 &&
-      data.primaryImageUrl is string && data.primaryImageUrl.size() <= 1000 &&
-      data.secondaryImageUrl is string && data.secondaryImageUrl.size() <= 1000 &&
+      data.primaryImageUrl is string && data.primaryImageUrl.size() <= 350000 &&
+      data.secondaryImageUrl is string && data.secondaryImageUrl.size() <= 350000 &&
       data.layoutStyle in ['team-pyramid', 'hex-split', 'full-feature'] &&
       data.isActive is bool &&
       data.createdAt is timestamp &&
@@ -165,7 +176,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'order', 'itemType', 'title', 'category', 'description', 'deliverables',
-        'price', 'billingUnit', 'actionUrl', 'featured', 'isActive', 'createdAt', 'updatedAt'
+        'price', 'billingUnit', 'actionUrl', 'imageUrl', 'featured', 'isActive', 'createdAt', 'updatedAt'
       ]) &&
       data.order is number && data.order >= 0 && data.order <= 999 &&
       data.itemType in ['service', 'tool', 'digital-product'] &&
@@ -176,6 +187,7 @@ service cloud.firestore {
       data.price is number && data.price >= 0 && data.price <= 10000000 &&
       data.billingUnit is string && data.billingUnit.size() <= 40 &&
       data.actionUrl is string && data.actionUrl.size() <= 300 &&
+      (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
       data.featured is bool &&
       data.isActive is bool &&
       data.createdAt is timestamp &&
@@ -231,7 +243,7 @@ service cloud.firestore {
       data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 100 &&
       data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
       data.bio is string && data.bio.size() <= 800 &&
-      data.avatarUrl is string && data.avatarUrl.size() <= 1000 &&
+      data.avatarUrl is string && data.avatarUrl.size() <= 350000 &&
       data.coverAccent in ['cyan', 'orange', 'blue'] &&
       isValidBoundedList(data.skills, 12) &&
       data.publicEmail is string && data.publicEmail.size() <= 160 &&
@@ -286,7 +298,7 @@ service cloud.firestore {
       data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
       data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 360 &&
       data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
-      data.imageUrl is string && data.imageUrl.size() <= 1000 &&
+      data.imageUrl is string && data.imageUrl.size() <= 350000 &&
       data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
       data.readTime is string && data.readTime.size() >= 1 && data.readTime.size() <= 30 &&
       data.published is bool &&
@@ -301,13 +313,15 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'senderUid', 'name', 'email', 'serviceType', 'message',
-        'status', 'createdAt', 'updatedAt'
+        'adminReply', 'repliedBy', 'status', 'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.senderUid) &&
       data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
       data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
       data.serviceType is string && data.serviceType.size() >= 1 && data.serviceType.size() <= 100 &&
       data.message is string && data.message.size() >= 5 && data.message.size() <= 1500 &&
+      (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1500)) &&
+      (!('repliedBy' in data) || (data.repliedBy is string && data.repliedBy.size() <= 80)) &&
       data.status in ['new', 'reviewed', 'resolved'] &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
@@ -328,9 +342,9 @@ service cloud.firestore {
       data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 100 &&
       data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160 &&
       data.mission is string && data.mission.size() >= 1 && data.mission.size() <= 600 &&
-      data.logoUrl is string && data.logoUrl.size() <= 1000 &&
-      data.faviconUrl is string && data.faviconUrl.size() <= 1000 &&
-      data.coverImageUrl is string && data.coverImageUrl.size() <= 1000 &&
+      data.logoUrl is string && data.logoUrl.size() <= 350000 &&
+      data.faviconUrl is string && data.faviconUrl.size() <= 350000 &&
+      data.coverImageUrl is string && data.coverImageUrl.size() <= 350000 &&
       data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160 &&
       data.contactLocation is string && data.contactLocation.size() >= 1 && data.contactLocation.size() <= 120 &&
       data.heroAutoPlay is bool &&
@@ -438,9 +452,9 @@ service cloud.firestore {
     // --- Collection: /serviceOrders/{orderId} ---
     match /serviceOrders/{orderId} {
       allow get: if isSignedIn() && isValidId(orderId) && (
-        (resource != null && existing().uid == request.auth.uid) || isAdmin()
+        (resource != null && existing().uid == request.auth.uid) || isAdmin() || isApprovedMember()
       );
-      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin() || isApprovedMember());
       allow create: if isSignedIn() && isValidId(orderId) && isValidServiceOrder(incoming()) &&
         isVerified() &&
         incoming().uid == request.auth.uid &&
@@ -451,8 +465,9 @@ service cloud.firestore {
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-        isAdmin();
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedMemberUid', 'assignedMemberName', 'updatedAt']) && (
+          isAdmin() || isApprovedMember()
+        );
       allow delete: if isSignedIn() && isValidId(orderId) && isAdmin();
     }
 
@@ -492,7 +507,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'order', 'itemType', 'title', 'category', 'description', 'deliverables',
-          'price', 'billingUnit', 'actionUrl', 'featured', 'isActive', 'updatedAt'
+          'price', 'billingUnit', 'actionUrl', 'imageUrl', 'featured', 'isActive', 'updatedAt'
         ]) &&
         isAdmin();
       allow delete: if isSignedIn() && isValidId(serviceId) && isAdmin();
@@ -623,10 +638,10 @@ service cloud.firestore {
     // --- Collection: /inquiries/{inquiryId} ---
     match /inquiries/{inquiryId} {
       allow get: if isSignedIn() && isValidId(inquiryId) && (
-        (resource != null && existing().senderUid == request.auth.uid) || isAdmin()
+        (resource != null && existing().senderUid == request.auth.uid) || isAdmin() || isApprovedMember()
       );
       allow list: if isSignedIn() && (
-        resource.data.senderUid == request.auth.uid || isAdmin()
+        resource.data.senderUid == request.auth.uid || isAdmin() || isApprovedMember()
       );
       allow create: if isSignedIn() && isValidId(inquiryId) && isValidInquiry(incoming()) &&
         isVerified() &&
@@ -638,8 +653,9 @@ service cloud.firestore {
         incoming().senderUid == existing().senderUid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-        isAdmin();
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'repliedBy', 'updatedAt']) && (
+          isAdmin() || isApprovedMember()
+        );
       allow delete: if isSignedIn() && isValidId(inquiryId) && isAdmin();
     }
 

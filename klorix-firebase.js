@@ -31,6 +31,7 @@ import {
 
 export const PRIMARY_ADMIN_EMAIL = 'klorixtech@gmail.com';
 export const FIRESTORE_DB_ID = 'ai-studio-5d16b6b5-c9c7-4063-9e97-75fec0416d6b';
+export const MAX_IMAGE_DATA_LEN = 340000;
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBozDZ4F5r3mcWpapvZx4uW2kwF4b5rwt0',
@@ -82,6 +83,89 @@ export function makeValidDocId(prefix, raw = '') {
 
 export function isPrimaryAdmin(email) {
   return String(email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
+}
+
+// ---------- CLIENT-SIDE IMAGE UPLOAD & COMPRESSION HELPER ----------
+// Produces a compact data URL (<= 330,000 chars) compatible with Firestore without external storage dependency.
+export function compressImageFile(file, opts = {}) {
+  const { maxWidth = 960, preserveAlpha = false, quality = 0.82 } = opts;
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) {
+      reject(new Error('Please select a valid image file (PNG, JPG, or WebP).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Unsupported image format.'));
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Canvas unavailable in browser.'));
+            return;
+          }
+
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+
+          const tryEncode = (targetW, targetH, mime, q) => {
+            canvas.width = Math.max(1, Math.round(targetW));
+            canvas.height = Math.max(1, Math.round(targetH));
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (mime === 'image/jpeg') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL(mime, q);
+          };
+
+          // Prefer WebP for transparent cutouts & logos (tiny + full alpha), with PNG/JPEG fallbacks
+          const primaryMime = preserveAlpha ? 'image/webp' : 'image/webp';
+          let dataUrl = tryEncode(w, h, primaryMime, quality);
+          if (preserveAlpha && !dataUrl.startsWith('data:image/webp')) {
+            dataUrl = tryEncode(Math.min(w, 560), Math.round((h * Math.min(w, 560)) / w), 'image/png');
+          } else if (!preserveAlpha && !dataUrl.startsWith('data:image/webp')) {
+            dataUrl = tryEncode(w, h, 'image/jpeg', quality);
+          }
+
+          // Iteratively shrink if still above Firestore string limit
+          let scale = 0.85;
+          let q = quality - 0.1;
+          let attempts = 0;
+          while (dataUrl.length > 325000 && attempts < 6) {
+            w = Math.max(240, Math.round(w * scale));
+            h = Math.max(240, Math.round(h * scale));
+            q = Math.max(0.45, q - 0.08);
+            const fallbackMime = dataUrl.startsWith('data:image/webp')
+              ? 'image/webp'
+              : preserveAlpha
+                ? 'image/png'
+                : 'image/jpeg';
+            dataUrl = tryEncode(w, h, fallbackMime, q);
+            attempts += 1;
+          }
+
+          if (dataUrl.length > MAX_IMAGE_DATA_LEN) {
+            reject(new Error('Image is still too large after compression. Please use a smaller image or paste an image URL.'));
+            return;
+          }
+          resolve(dataUrl);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 // ---------- DEFAULT SITE CONFIG & CATALOGS ----------
@@ -136,7 +220,7 @@ export const DEFAULT_HERO_SLIDES = [
     kicker: 'CANVA PRO · AI PRO · IN-HOUSE UTILITIES',
     headline: 'Premium Digital Products & Smart Tools Hub',
     description:
-      'Recharge your KLORIX Wallet once to activate in-house utilities, verified Canva Pro & AI Pro subscriptions, and genuine software licenses tracked inside My Orders.',
+      'Order verified Canva Pro, AI Pro workspaces, licensed software, and smart in-house tools with KLORIX Wallet or direct bKash/Nagad payment.',
     ctaLabel: 'Browse Products',
     ctaHref: '#/products',
     primaryImageUrl: '',
@@ -163,7 +247,7 @@ export const DEFAULT_TOOLS_BANNER = {
   isActive: true,
 };
 
-// Strictly separated: Services | Tools (External & In-House) | Digital Products (Canva, AI Pro, Software)
+// Strictly separated: Services | Tools (External Top + In-House Below) | Digital Products (Rich storefront w/ pagination)
 export const DEFAULT_CATALOG = [
   // === AGENCY SERVICES ===
   {
@@ -178,6 +262,7 @@ export const DEFAULT_CATALOG = [
     price: 4500,
     billingUnit: 'per campaign',
     actionUrl: '',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
@@ -193,6 +278,7 @@ export const DEFAULT_CATALOG = [
     price: 2500,
     billingUnit: 'per brand kit',
     actionUrl: '',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
@@ -208,6 +294,7 @@ export const DEFAULT_CATALOG = [
     price: 3500,
     billingUnit: 'per package',
     actionUrl: '',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
@@ -223,6 +310,39 @@ export const DEFAULT_CATALOG = [
     price: 12000,
     billingUnit: 'per project',
     actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_seo_audit',
+    order: 5,
+    itemType: 'service',
+    title: 'Technical SEO & Google Ranking Sprint',
+    category: 'Digital Marketing',
+    description:
+      'Complete website speed tuning, Search Console indexing fixes, schema markup, keyword architecture, and local Bangladesh & global SEO.',
+    deliverables: ['Speed Optimization', 'Schema Markup', 'Keyword Map', 'GSC Fixes'],
+    price: 3000,
+    billingUnit: 'per site',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_social_retainer',
+    order: 6,
+    itemType: 'service',
+    title: 'Monthly Social Media & Content Management',
+    category: 'Digital Marketing',
+    description:
+      'End-to-end monthly creative calendar with branded static posts, short-form reels, copywriting, and page engagement optimization.',
+    deliverables: ['16 Branded Posts', '6 Edited Reels', 'Ad Monitoring', 'Monthly Report'],
+    price: 8500,
+    billingUnit: 'per month',
+    actionUrl: '',
+    imageUrl: '',
     featured: false,
     isActive: true,
   },
@@ -240,6 +360,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'External Platform',
     actionUrl: 'https://klorixtech.sites.bd',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
@@ -255,6 +376,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'External Platform',
     actionUrl: 'https://klorixtech.sites.bd',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
@@ -270,11 +392,12 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'External Platform',
     actionUrl: 'https://klorixtech.sites.bd',
+    imageUrl: '',
     featured: false,
     isActive: true,
   },
 
-  // === TOOLS: IN-HOUSE KLORIX WALLET TOOLS (Buy with KLORIX Wallet Balance for X Days/Months) ===
+  // === TOOLS: IN-HOUSE KLORIX WALLET TOOLS ===
   {
     id: 'tool_inhouse_cv_maker',
     order: 20,
@@ -287,6 +410,7 @@ export const DEFAULT_CATALOG = [
     price: 150,
     billingUnit: '30 Days',
     actionUrl: 'builtin:cv',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
@@ -302,6 +426,7 @@ export const DEFAULT_CATALOG = [
     price: 100,
     billingUnit: '30 Days',
     actionUrl: 'builtin:qr',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
@@ -317,11 +442,12 @@ export const DEFAULT_CATALOG = [
     price: 500,
     billingUnit: '1 Month',
     actionUrl: '',
+    imageUrl: '',
     featured: false,
     isActive: true,
   },
 
-  // === DIGITAL PRODUCTS (Canva Pro, AI Pro, Software) ===
+  // === DIGITAL PRODUCTS (Canva, AI Pro, Software — 10 items for crisp 4-5/row + Pagination) ===
   {
     id: 'prod_canva_pro',
     order: 30,
@@ -334,37 +460,184 @@ export const DEFAULT_CATALOG = [
     price: 250,
     billingUnit: '1 Month',
     actionUrl: '',
+    imageUrl: '',
+    featured: true,
+    isActive: true,
+  },
+  {
+    id: 'prod_canva_yearly',
+    order: 31,
+    itemType: 'digital-product',
+    title: 'Canva Pro Annual Plan',
+    category: 'Canva',
+    description:
+      'Full 12-month Canva Pro access delivered directly to your personal email with uninterrupted team replacement warranty and Magic Studio.',
+    deliverables: ['12 Months Access', 'Magic Studio', 'Replacement Guarantee'],
+    price: 990,
+    billingUnit: '1 Year',
+    actionUrl: '',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
   {
     id: 'prod_ai_pro_pack',
-    order: 31,
+    order: 32,
     itemType: 'digital-product',
     title: 'AI Pro Workspace Subscription',
     category: 'AI Pro',
     description:
-      'Managed access to flagship AI writing, image, coding, and productivity models with priority onboarding and prompt playbooks.',
+      'Managed access to flagship AI writing, image generation, coding, and productivity models with priority onboarding and prompt playbooks.',
     deliverables: ['Pro Model Access', 'Prompt Library', 'Fast Delivery'],
     price: 950,
     billingUnit: '1 Month',
     actionUrl: '',
+    imageUrl: '',
+    featured: true,
+    isActive: true,
+  },
+  {
+    id: 'prod_chatgpt_plus',
+    order: 33,
+    itemType: 'digital-product',
+    title: 'AI Chat & Coding Pro Seat',
+    category: 'AI Pro',
+    description:
+      'High-speed reasoning, code generation, document analysis, and custom workflow assistants with dedicated KLORIX technical support.',
+    deliverables: ['Priority Reasoning', 'File Analysis', '24h Support'],
+    price: 850,
+    billingUnit: '1 Month',
+    actionUrl: '',
+    imageUrl: '',
+    featured: true,
+    isActive: true,
+  },
+  {
+    id: 'prod_capcut_pro',
+    order: 34,
+    itemType: 'digital-product',
+    title: 'CapCut Pro Video Suite',
+    category: 'Software',
+    description:
+      'Unlock pro transitions, auto-captions, cloud sync, commercial audio, and watermark-free 4K exports across desktop and mobile.',
+    deliverables: ['4K Export', 'Auto Captions', 'Desktop & Mobile'],
+    price: 490,
+    billingUnit: '1 Month',
+    actionUrl: '',
+    imageUrl: '',
     featured: true,
     isActive: true,
   },
   {
     id: 'prod_software_bundle',
-    order: 32,
+    order: 35,
     itemType: 'digital-product',
-    title: 'Licensed Creative & Productivity Software',
+    title: 'Licensed Office & Productivity Suite',
     category: 'Software',
     description:
-      'Genuine desktop productivity, design, and utility software licenses activated with official support and setup guidance.',
-    deliverables: ['Verified License', 'Install Guide', 'Priority Support'],
+      'Genuine desktop productivity and office software activation key with official setup guide and remote activation assistance.',
+    deliverables: ['Genuine Key', 'Install Guide', 'Priority Support'],
     price: 1200,
     billingUnit: '1 Year',
     actionUrl: '',
-    featured: true,
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'prod_adobe_assets',
+    order: 36,
+    itemType: 'digital-product',
+    title: 'Creative Design & Vector Pack',
+    category: 'Software',
+    description:
+      'Curated agency-grade PSD mockups, social media templates, LUTs, typography kits, and icon packs ready for client commercial work.',
+    deliverables: ['500+ PSD/AI Files', 'Cinema LUTs', 'Commercial License'],
+    price: 650,
+    billingUnit: 'Lifetime',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'prod_grammarly_pro',
+    order: 37,
+    itemType: 'digital-product',
+    title: 'Grammarly Premium Writing Plan',
+    category: 'AI Pro',
+    description:
+      'Advanced tone rewriting, plagiarism checker, clarity suggestions, and professional email polishing for freelancers and students.',
+    deliverables: ['Tone Rewrite', 'Plagiarism Check', 'Browser Extension'],
+    price: 380,
+    billingUnit: '1 Month',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'prod_envato_pass',
+    order: 38,
+    itemType: 'digital-product',
+    title: 'Stock Media & Template Pass',
+    category: 'Canva',
+    description:
+      'Access high-resolution stock videos, motion templates, presentation decks, and audio tracks for agency and YouTube creators.',
+    deliverables: ['Stock Video', 'Motion Templates', 'Audio FX'],
+    price: 550,
+    billingUnit: '1 Month',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'prod_win_license',
+    order: 39,
+    itemType: 'digital-product',
+    title: 'Windows 11 Pro Digital License',
+    category: 'Software',
+    description:
+      'Official retail digital activation key for Windows 11 Pro with lifetime motherboard binding and guided activation support.',
+    deliverables: ['Retail Key', 'Instant Delivery', 'Lifetime Activation'],
+    price: 900,
+    billingUnit: 'Lifetime',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'prod_ai_voice_studio',
+    order: 40,
+    itemType: 'digital-product',
+    title: 'AI Voiceover & Dubbing Pro',
+    category: 'AI Pro',
+    description:
+      'Realistic Bangla and English studio voice synthesis for Reels, explainers, and YouTube automation channels.',
+    deliverables: ['Bangla & English', 'Studio Audio', 'Fast Activation'],
+    price: 750,
+    billingUnit: '1 Month',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'prod_vpn_pro',
+    order: 41,
+    itemType: 'digital-product',
+    title: 'High-Speed Security VPN Pro',
+    category: 'Software',
+    description:
+      'Encrypted multi-device VPN subscription for secure remote work, global ad testing, and private browsing.',
+    deliverables: ['Multi-Device', 'High Speed', 'Global Nodes'],
+    price: 420,
+    billingUnit: '1 Month',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
     isActive: true,
   },
 ];
@@ -443,35 +716,54 @@ export async function checkIsAdmin(user) {
 }
 
 export async function syncUserAccount(user) {
-  if (!db || !user) return;
+  if (!db || !user) return null;
   const ref = doc(db, 'userAccounts', user.uid);
   const email = clamp(user.email || 'user@klorixtech.sites.bd', 160);
   const displayName = clamp(user.displayName || email.split('@')[0] || 'KLORIX User', 80);
-  const photoUrl = clamp(user.photoURL || '', 1000);
+  const defaultPhoto = clamp(user.photoURL || '', MAX_IMAGE_DATA_LEN);
   try {
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      await setDoc(ref, {
+      const created = {
         uid: user.uid,
         email,
         displayName,
         authProvider: 'google',
-        photoUrl,
+        photoUrl: defaultPhoto,
         createdAt: serverTimestamp(),
         lastLoginAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(ref, {
-        displayName,
-        email,
-        photoUrl,
-        authProvider: 'google',
-        lastLoginAt: serverTimestamp(),
-      });
+      };
+      await setDoc(ref, created);
+      return { ...created, photoUrl: defaultPhoto };
     }
+    const existing = snap.data();
+    const preservedPhoto = existing.photoUrl ? clamp(existing.photoUrl, MAX_IMAGE_DATA_LEN) : defaultPhoto;
+    await updateDoc(ref, {
+      displayName: existing.displayName || displayName,
+      email,
+      photoUrl: preservedPhoto,
+      authProvider: 'google',
+      lastLoginAt: serverTimestamp(),
+    });
+    return { ...existing, displayName: existing.displayName || displayName, email, photoUrl: preservedPhoto };
   } catch (err) {
     console.warn('syncUserAccount notice:', err);
+    return { uid: user.uid, email, displayName, photoUrl: defaultPhoto };
   }
+}
+
+export async function updateUserProfilePhoto(user, { displayName, photoUrl }) {
+  if (!db || !user) throw new Error('Sign in required');
+  const ref = doc(db, 'userAccounts', user.uid);
+  const cleanName = clamp(displayName || user.displayName || 'KLORIX User', 80);
+  const cleanPhoto = clamp(photoUrl || '', MAX_IMAGE_DATA_LEN);
+  await updateDoc(ref, {
+    displayName: cleanName,
+    email: clamp(user.email || 'user@klorixtech.sites.bd', 160),
+    photoUrl: cleanPhoto,
+    authProvider: 'google',
+    lastLoginAt: serverTimestamp(),
+  });
 }
 
 export async function fetchOrInitWallet(user) {
@@ -510,7 +802,6 @@ export async function fetchOrInitWallet(user) {
 
 export async function deleteOwnAccount(user) {
   if (!auth || !user) throw new Error('No active account');
-  // Delete user's own Firestore docs first while still authenticated
   if (db) {
     const deletions = [
       deleteDoc(doc(db, 'userAccounts', user.uid)).catch(() => {}),
@@ -550,7 +841,7 @@ export async function fetchPublicBundle() {
     const [cfgSnap, slideSnap, svcSnap, memSnap, certSnap, postSnap] = await Promise.all([
       getDoc(doc(db, 'siteConfig', 'main')).catch(() => null),
       getDocs(query(collection(db, 'heroSlides'), where('isActive', '==', true), limit(20))).catch(() => null),
-      getDocs(query(collection(db, 'services'), where('isActive', '==', true), limit(60))).catch(() => null),
+      getDocs(query(collection(db, 'services'), where('isActive', '==', true), limit(80))).catch(() => null),
       getDocs(query(collection(db, 'publicMembers'), where('status', '==', 'approved'), limit(50))).catch(() => null),
       getDocs(query(collection(db, 'certificates'), where('isActive', '==', true), limit(100))).catch(() => null),
       getDocs(query(collection(db, 'posts'), where('published', '==', true), limit(20))).catch(() => null),
@@ -585,7 +876,9 @@ export async function fetchPublicBundle() {
       result.certificates = certSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     }
     if (postSnap && !postSnap.empty) {
-      result.posts = postSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      result.posts = postSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     }
   } catch (err) {
     console.warn('Public fetch fallback:', err);
@@ -593,14 +886,17 @@ export async function fetchPublicBundle() {
   return result;
 }
 
-// ---------- USER DASHBOARD READS & WRITES ----------
-export async function fetchUserDashboardData(uid) {
-  if (!db || !uid) return { orders: [], transactions: [], ownMember: null };
+// ---------- USER DASHBOARD, INBOX & MEMBER WORK DESK READS/WRITES ----------
+export async function fetchUserDashboardData(uid, canWorkDesk = false) {
+  if (!db || !uid) {
+    return { orders: [], transactions: [], ownMember: null, inquiries: [], teamOrders: [], teamInquiries: [] };
+  }
   try {
-    const [ordSnap, txSnap, memSnap] = await Promise.all([
-      getDocs(query(collection(db, 'serviceOrders'), where('uid', '==', uid), limit(50))).catch(() => null),
-      getDocs(query(collection(db, 'walletTransactions'), where('uid', '==', uid), limit(50))).catch(() => null),
+    const [ordSnap, txSnap, memSnap, inqSnap] = await Promise.all([
+      getDocs(query(collection(db, 'serviceOrders'), where('uid', '==', uid), limit(60))).catch(() => null),
+      getDocs(query(collection(db, 'walletTransactions'), where('uid', '==', uid), limit(60))).catch(() => null),
       getDoc(doc(db, 'publicMembers', uid)).catch(() => null),
+      getDocs(query(collection(db, 'inquiries'), where('senderUid', '==', uid), limit(40))).catch(() => null),
     ]);
     const orders = ordSnap
       ? ordSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
@@ -609,10 +905,54 @@ export async function fetchUserDashboardData(uid) {
       ? txSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
       : [];
     const ownMember = memSnap && memSnap.exists() ? { id: memSnap.id, ...memSnap.data() } : null;
-    return { orders, transactions, ownMember };
+    const inquiries = inqSnap
+      ? inqSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+      : [];
+
+    let teamOrders = [];
+    let teamInquiries = [];
+    const isApprovedMem = Boolean(ownMember && ownMember.status === 'approved');
+    if (canWorkDesk || isApprovedMem) {
+      const [allOrdSnap, allInqSnap] = await Promise.all([
+        getDocs(query(collection(db, 'serviceOrders'), limit(80))).catch(() => null),
+        getDocs(query(collection(db, 'inquiries'), limit(60))).catch(() => null),
+      ]);
+      teamOrders = allOrdSnap
+        ? allOrdSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+        : [];
+      teamInquiries = allInqSnap
+        ? allInqSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+        : [];
+    }
+
+    return { orders, transactions, ownMember, inquiries, teamOrders, teamInquiries };
   } catch {
-    return { orders: [], transactions: [], ownMember: null };
+    return { orders: [], transactions: [], ownMember: null, inquiries: [], teamOrders: [], teamInquiries: [] };
   }
+}
+
+export async function memberClaimOrder(user, memberDoc, orderId, nextStatus = 'processing') {
+  if (!db || !user) throw new Error('Sign in required');
+  const name = clamp(memberDoc?.displayName || user.displayName || 'KLORIX Member', 80);
+  await updateDoc(doc(db, 'serviceOrders', orderId), {
+    assignedMemberUid: user.uid,
+    assignedMemberName: name,
+    status: ['pending', 'processing', 'delivered', 'cancelled'].includes(nextStatus) ? nextStatus : 'processing',
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function replyToInquiry(user, memberDoc, inquiryId, replyText, status = 'reviewed') {
+  if (!db || !user) throw new Error('Sign in required');
+  const cleanReply = clamp(replyText, 1500);
+  if (!cleanReply) throw new Error('Please write a reply first.');
+  const replier = clamp(memberDoc?.displayName || user.displayName || 'KLORIX Desk', 80);
+  await updateDoc(doc(db, 'inquiries', inquiryId), {
+    adminReply: cleanReply,
+    repliedBy: replier,
+    status: ['new', 'reviewed', 'resolved'].includes(status) ? status : 'reviewed',
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export async function submitRechargeRequest(user, { paymentMethod, amount, referenceId, note }) {
@@ -638,60 +978,107 @@ export async function submitRechargeRequest(user, { paymentMethod, amount, refer
   });
 }
 
-export async function placeWalletOrder(user, wallet, item, requirements) {
+// Supports single item OR multi-item Cart checkout, AND both Wallet + Direct bKash/Nagad TrxID payment!
+export async function placeOrderCheckout(user, wallet, itemsInput, options = {}) {
   if (!db || !user) throw new Error('Please sign in first.');
-  const price = Math.max(0, Math.round(Number(item.price || 0)));
+  const items = Array.isArray(itemsInput) ? itemsInput : [itemsInput];
+  if (!items.length) throw new Error('No items selected.');
+
+  const paymentMode = options.paymentMode === 'direct' ? 'direct' : 'wallet';
+  const requirements = clamp(options.requirements || '', 1000);
+  const directMethod = clamp(options.paymentMethod || 'bKash Personal', 60);
+  const directTrx = clamp(options.transactionId || '', 120);
+
+  const totalAmount = items.reduce((sum, it) => sum + Math.max(0, Math.round(Number(it.price || 0) * Math.max(1, Number(it.qty || 1)))), 0);
   const currentBal = Number(wallet?.balance || 0);
-  if (price > 0 && currentBal < price) {
-    throw new Error(`Insufficient wallet balance (৳${currentBal.toLocaleString()}). Recharge at least ৳${(price - currentBal).toLocaleString()} first.`);
+
+  if (paymentMode === 'wallet' && totalAmount > 0 && currentBal < totalAmount) {
+    throw new Error(`Insufficient wallet balance (৳${currentBal.toLocaleString()}). Recharge or switch to Direct bKash / Nagad TrxID.`);
   }
+  if (paymentMode === 'direct' && totalAmount > 0 && directTrx.length < 4) {
+    throw new Error('Please enter your valid bKash / Nagad / Bank Transaction ID (TrxID).');
+  }
+
   const email = clamp(user.email || 'client@klorixtech.sites.bd', 160);
   const name = clamp(user.displayName || email.split('@')[0] || 'Client', 80);
-  const orderId = makeValidDocId('ord', item.id);
   const batch = writeBatch(db);
+  const createdIds = [];
 
-  batch.set(doc(db, 'serviceOrders', orderId), {
-    uid: user.uid,
-    userEmail: email,
-    userName: name,
-    serviceId: clamp(item.id, 128),
-    serviceTitle: clamp(item.title, 120),
-    itemType: ['service', 'tool', 'digital-product'].includes(item.itemType) ? item.itemType : 'service',
-    amountPaid: price,
-    requirements: clamp(requirements || `Duration / Plan: ${item.billingUnit || 'Standard'}`, 1000),
-    status: 'pending',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  for (const item of items) {
+    const qty = Math.max(1, Number(item.qty || 1));
+    const itemPrice = Math.max(0, Math.round(Number(item.price || 0) * qty));
+    const orderId = makeValidDocId('ord', item.id || item.title);
+    createdIds.push(orderId);
 
-  if (price > 0) {
-    batch.update(doc(db, 'wallets', user.uid), {
-      balance: currentBal - price,
-      totalSpent: Number(wallet?.totalSpent || 0) + price,
+    const titleWithQty = qty > 1 ? `${item.title} (x${qty})` : item.title;
+    batch.set(doc(db, 'serviceOrders', orderId), {
+      uid: user.uid,
+      userEmail: email,
+      userName: name,
+      serviceId: clamp(item.id || 'custom_service', 128),
+      serviceTitle: clamp(titleWithQty, 120),
+      itemType: ['service', 'tool', 'digital-product'].includes(item.itemType) ? item.itemType : 'service',
+      amountPaid: itemPrice,
+      requirements: clamp(requirements || `Duration / Plan: ${item.billingUnit || 'Standard'}`, 1000),
+      paymentMethod: paymentMode === 'direct' ? directMethod : 'KLORIX Wallet',
+      transactionId: paymentMode === 'direct' ? directTrx : orderId,
+      status: 'pending',
+      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    const txId = makeValidDocId('tx', item.id);
+  }
+
+  if (paymentMode === 'wallet' && totalAmount > 0) {
+    batch.update(doc(db, 'wallets', user.uid), {
+      balance: currentBal - totalAmount,
+      totalSpent: Number(wallet?.totalSpent || 0) + totalAmount,
+      updatedAt: serverTimestamp(),
+    });
+    const txId = makeValidDocId('tx', createdIds[0]);
+    const summaryTitles = items.map((i) => i.title).join(', ');
     batch.set(doc(db, 'walletTransactions', txId), {
       uid: user.uid,
       userEmail: email,
       userName: name,
       type: 'purchase',
-      amount: price,
+      amount: totalAmount,
       paymentMethod: 'KLORIX Wallet',
-      referenceId: orderId,
-      note: clamp(`Order: ${item.title} (${item.billingUnit || 'Standard'})`, 300),
+      referenceId: createdIds[0],
+      note: clamp(`Order: ${summaryTitles}`, 300),
       status: 'completed',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else if (paymentMode === 'direct' && totalAmount > 0) {
+    // Log pending Direct Payment alert for Admin Panel verification
+    const txId = makeValidDocId('dpay', createdIds[0]);
+    const summaryTitles = items.map((i) => i.title).join(', ');
+    batch.set(doc(db, 'walletTransactions', txId), {
+      uid: user.uid,
+      userEmail: email,
+      userName: name,
+      type: 'deposit',
+      amount: totalAmount,
+      paymentMethod: directMethod,
+      referenceId: directTrx,
+      note: clamp(`Direct Order Payment: ${summaryTitles}`, 300),
+      status: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
   }
 
   await batch.commit();
-  return orderId;
+  return createdIds[0];
+}
+
+// Keep backward-compatible alias
+export async function placeWalletOrder(user, wallet, item, requirements) {
+  return placeOrderCheckout(user, wallet, [item], { paymentMode: 'wallet', requirements });
 }
 
 export async function submitContactInquiry(user, { name, email, serviceType, message }) {
-  if (!db || !user) throw new Error('Please sign in with Google to send your message directly to our Admin Desk.');
+  if (!db || !user) throw new Error('Please sign in with Google to send your message directly to our Desk.');
   await addDoc(collection(db, 'inquiries'), {
     senderUid: user.uid,
     name: clamp(name, 100),
@@ -714,7 +1101,7 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     roleTitle: clamp(input.roleTitle || existing?.roleTitle || 'KLORIX Specialist', 100),
     department: clamp(input.department || existing?.department || 'Digital Marketing', 60),
     bio: clamp(input.bio ?? existing?.bio ?? '', 800),
-    avatarUrl: clamp(input.avatarUrl ?? existing?.avatarUrl ?? '', 1000),
+    avatarUrl: clamp(input.avatarUrl ?? existing?.avatarUrl ?? '', MAX_IMAGE_DATA_LEN),
     coverAccent: ['cyan', 'orange', 'blue'].includes(input.coverAccent) ? input.coverAccent : (existing?.coverAccent || 'cyan'),
     skills: Array.isArray(input.skills) ? input.skills.slice(0, 12).map((s) => clamp(s, 40)).filter(Boolean) : (existing?.skills || []),
     publicEmail: clamp(input.publicEmail ?? existing?.publicEmail ?? '', 160),
@@ -827,6 +1214,17 @@ export async function adminRemoveMember(uid) {
 }
 
 export async function adminApproveDeposit(tx, wallet) {
+  const isDirectOrderPay = String(tx.note || '').startsWith('Direct Order Payment:');
+  if (isDirectOrderPay) {
+    // Verify direct order payment without double-crediting wallet balance
+    await updateDoc(doc(db, 'walletTransactions', tx.id), {
+      status: 'approved',
+      note: clamp(`${tx.note} (Verified by Admin)`, 300),
+      updatedAt: serverTimestamp(),
+    });
+    return;
+  }
+
   const batch = writeBatch(db);
   const txRef = doc(db, 'walletTransactions', tx.id);
   const wRef = doc(db, 'wallets', tx.uid);
@@ -923,6 +1321,7 @@ export async function adminSaveCatalogItem(item, existing = null) {
     price: Math.max(0, Math.min(10000000, Number(item.price || 0))),
     billingUnit: clamp(item.billingUnit || 'per project', 40),
     actionUrl: clamp(item.actionUrl || '', 300),
+    imageUrl: clamp(item.imageUrl || '', MAX_IMAGE_DATA_LEN),
     featured: Boolean(item.featured),
     isActive: item.isActive !== false,
     updatedAt: serverTimestamp(),
@@ -948,8 +1347,8 @@ export async function adminSaveSlide(slideId, data, exists = false) {
     description: clamp(data.description || 'Technology & Digital Innovation', 500),
     ctaLabel: clamp(data.ctaLabel || 'Explore', 40),
     ctaHref: clamp(data.ctaHref || '#/tools', 200),
-    primaryImageUrl: clamp(data.primaryImageUrl || '', 1000),
-    secondaryImageUrl: clamp(data.secondaryImageUrl || '', 1000),
+    primaryImageUrl: clamp(data.primaryImageUrl || '', MAX_IMAGE_DATA_LEN),
+    secondaryImageUrl: clamp(data.secondaryImageUrl || '', MAX_IMAGE_DATA_LEN),
     layoutStyle: ['team-pyramid', 'hex-split', 'full-feature'].includes(data.layoutStyle) ? data.layoutStyle : 'team-pyramid',
     isActive: data.isActive !== false,
     updatedAt: serverTimestamp(),
@@ -997,7 +1396,7 @@ export async function adminSavePost(data, existing = null) {
     category: clamp(data.category || 'Announcement', 50),
     summary: clamp(data.summary || data.content, 360),
     content: clamp(data.content, 4000),
-    imageUrl: clamp(data.imageUrl || '', 1000),
+    imageUrl: clamp(data.imageUrl || '', MAX_IMAGE_DATA_LEN),
     authorName: clamp(data.authorName || 'KLORIX Admin', 80),
     readTime: clamp(data.readTime || '2 min read', 30),
     published: true,
@@ -1030,9 +1429,9 @@ export async function adminSaveSiteConfig(cfg) {
     domain: clamp(cfg.domain || 'klorixtech.sites.bd', 100),
     tagline: clamp(cfg.tagline || DEFAULT_SITE_CONFIG.tagline, 160),
     mission: clamp(cfg.mission || DEFAULT_SITE_CONFIG.mission, 600),
-    logoUrl: clamp(cfg.logoUrl || DEFAULT_SITE_CONFIG.logoUrl, 1000),
-    faviconUrl: clamp(cfg.faviconUrl || DEFAULT_SITE_CONFIG.faviconUrl, 1000),
-    coverImageUrl: clamp(cfg.coverImageUrl || '', 1000),
+    logoUrl: clamp(cfg.logoUrl || DEFAULT_SITE_CONFIG.logoUrl, MAX_IMAGE_DATA_LEN),
+    faviconUrl: clamp(cfg.faviconUrl || DEFAULT_SITE_CONFIG.faviconUrl, MAX_IMAGE_DATA_LEN),
+    coverImageUrl: clamp(cfg.coverImageUrl || '', MAX_IMAGE_DATA_LEN),
     contactEmail: clamp(cfg.contactEmail || 'klorixtech@gmail.com', 160),
     contactLocation: clamp(cfg.contactLocation || DEFAULT_SITE_CONFIG.contactLocation, 120),
     heroAutoPlay: cfg.heroAutoPlay !== false,

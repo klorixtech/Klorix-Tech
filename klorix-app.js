@@ -1,4 +1,4 @@
-// KLORIX TECH — Main Application Controller & SPA Router
+// KLORIX TECH — Main Application Controller, Dual-Theme Engine, Cart, Dual-Payment Checkout & SPA Router
 
 import {
   DEFAULT_CATALOG,
@@ -27,13 +27,16 @@ import {
   adminUpdateInquiryStatus,
   adminUpdateOrderStatus,
   checkIsAdmin,
+  compressImageFile,
   deleteOwnAccount,
   fetchAdminBundle,
   fetchOrInitWallet,
   fetchPublicBundle,
   fetchUserDashboardData,
   makeValidDocId,
-  placeWalletOrder,
+  memberClaimOrder,
+  placeOrderCheckout,
+  replyToInquiry,
   saveOwnPortfolio,
   signInWithGoogle,
   signOutUser,
@@ -42,6 +45,7 @@ import {
   subscribeAuth,
   syncUserAccount,
   testFirestoreConnection,
+  updateUserProfilePhoto,
 } from './klorix-firebase.js';
 import {
   esc,
@@ -49,30 +53,72 @@ import {
   renderHomeView,
   renderMemberPortfolioView,
   renderMembersPage,
+  renderPrivacyPage,
+  renderProductDetailPage,
   renderProductsPage,
   renderServicesPage,
+  renderTermsPage,
   renderToolsPage,
 } from './klorix-views-public.js';
 import {
   renderAdminView,
   renderDashboardView,
+  renderSettingsPage,
   renderStudioView,
 } from './klorix-views-workspace.js';
 
+function getInitialTheme() {
+  try {
+    return localStorage.getItem('klorix_theme') === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function loadSavedCart() {
+  try {
+    const raw = localStorage.getItem('klorix_cart');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistCart(cart) {
+  try {
+    localStorage.setItem('klorix_cart', JSON.stringify(cart));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
 const state = {
   view: 'home',
+  theme: getInitialTheme(),
   portfolioSlug: null,
   portfolioTheme: 'dark',
+  productId: null,
+  productsPage: 1,
+  productsCategory: 'All',
+  servicesPage: 1,
+  cart: loadSavedCart(),
+  checkoutMode: 'wallet', // 'wallet' | 'direct'
+  pendingCheckoutItems: [],
   dashTab: 'overview',
   adminTab: 'users',
   certQuery: '',
   certVerifiedSubmitted: false,
   deleteConfirmOpen: false,
   user: null,
+  userAccount: null,
   isAdmin: false,
   wallet: { balance: 0, totalDeposited: 0, totalSpent: 0 },
   orders: [],
   transactions: [],
+  inquiries: [],
+  teamOrders: [],
+  teamInquiries: [],
   ownMember: null,
   siteConfig: { ...DEFAULT_SITE_CONFIG },
   heroSlides: DEFAULT_HERO_SLIDES.map((s) => ({ ...s })),
@@ -84,11 +130,21 @@ const state = {
   certificates: [...DEFAULT_CERTIFICATES],
   posts: [],
   adminData: null,
-  pendingCheckoutItem: null,
   didInitialAuthRedirect: false,
 };
 
 let heroAutoTimer = null;
+
+function applyTheme(nextTheme) {
+  const mode = nextTheme === 'dark' ? 'dark' : 'light';
+  state.theme = mode;
+  document.documentElement.classList.toggle('dark', mode === 'dark');
+  try {
+    localStorage.setItem('klorix_theme', mode);
+  } catch {
+    // Ignore
+  }
+}
 
 function syncHeroAutoPlay() {
   if (heroAutoTimer) {
@@ -129,11 +185,32 @@ function parseRoute() {
   if (clean === 'portfolio' && param) {
     state.view = 'portfolio';
     state.portfolioSlug = decodeURIComponent(param);
+    state.productId = null;
     return;
   }
-  const allowed = ['home', 'services', 'tools', 'products', 'members', 'certificates', 'dashboard', 'studio', 'admin'];
+  if (clean === 'product' && param) {
+    state.view = 'product';
+    state.productId = decodeURIComponent(param);
+    state.portfolioSlug = null;
+    return;
+  }
+  const allowed = [
+    'home',
+    'services',
+    'tools',
+    'products',
+    'members',
+    'certificates',
+    'dashboard',
+    'studio',
+    'admin',
+    'settings',
+    'privacy',
+    'terms',
+  ];
   state.view = allowed.includes(clean) ? clean : 'home';
   state.portfolioSlug = null;
+  state.productId = null;
 }
 
 function navigate(hash) {
@@ -146,7 +223,40 @@ function navigate(hash) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+function syncBrandLogos() {
+  const logo = state.siteConfig.logoUrl || DEFAULT_SITE_CONFIG.logoUrl;
+  const fav = state.siteConfig.faviconUrl || DEFAULT_SITE_CONFIG.faviconUrl;
+  const headerLogo = document.getElementById('site-header-logo');
+  const footerLogo = document.getElementById('site-footer-logo');
+  const favLink = document.getElementById('site-favicon');
+  const fbText = document.getElementById('logo-text-fb');
+
+  if (headerLogo && logo && headerLogo.getAttribute('src') !== logo) {
+    headerLogo.style.display = '';
+    headerLogo.dataset.fb = '';
+    headerLogo.src = logo;
+    fbText?.classList.add('hidden');
+  }
+  if (footerLogo && logo && footerLogo.getAttribute('src') !== logo) {
+    footerLogo.style.display = '';
+    footerLogo.dataset.fb = '';
+    footerLogo.src = logo;
+  }
+  if (favLink && fav && favLink.getAttribute('href') !== fav) {
+    favLink.href = fav;
+  }
+}
+
+function updateCartBadge() {
+  const countEl = document.getElementById('nav-cart-count');
+  const totalQty = state.cart.reduce((sum, item) => sum + Number(item.qty || 1), 0);
+  if (countEl) countEl.textContent = String(totalQty);
+}
+
 function updateNavbarUI() {
+  syncBrandLogos();
+  updateCartBadge();
+
   const signInBtn = document.getElementById('nav-signin-btn');
   const userBox = document.getElementById('nav-user-box');
   const dashLink = document.getElementById('nav-link-dashboard');
@@ -164,8 +274,8 @@ function updateNavbarUI() {
     mobileDashLink?.classList.remove('hidden');
     if (navWal) navWal.textContent = `৳${Number(state.wallet?.balance || 0).toLocaleString()}`;
     if (navName) {
-      const fn = (state.user.displayName || state.user.email?.split('@')[0] || 'Account').split(' ')[0];
-      navName.textContent = fn;
+      const display = state.userAccount?.displayName || state.user.displayName || state.user.email?.split('@')[0] || 'Account';
+      navName.textContent = display.split(' ')[0];
     }
     menuStudio?.classList.toggle('hidden', !(state.ownMember || state.isAdmin));
     menuAdmin?.classList.toggle('hidden', !state.isAdmin);
@@ -177,15 +287,18 @@ function updateNavbarUI() {
     mobileDashLink?.classList.add('hidden');
   }
 
-  // Highlight active nav link
+  // Highlight active nav link cleanly for both Light and Dark themes
   document.querySelectorAll('[data-nav-view]').forEach((a) => {
     const v = a.getAttribute('data-nav-view');
-    const active = v === state.view;
-    a.classList.toggle('text-[#00D2FF]', active);
-    a.classList.toggle('text-slate-300', !active);
+    const active = v === state.view || (state.view === 'product' && v === 'products');
+    a.classList.toggle('text-sky-600', active);
+    a.classList.toggle('dark:text-[#00D2FF]', active);
+    a.classList.toggle('font-semibold', active);
+    a.classList.toggle('text-slate-600', !active);
+    a.classList.toggle('dark:text-slate-300', !active);
+    a.classList.toggle('font-medium', !active);
   });
 
-  // Update footer domain & year
   const fy = document.getElementById('footer-year');
   if (fy) fy.textContent = String(new Date().getFullYear());
   const fd = document.getElementById('footer-domain');
@@ -204,6 +317,9 @@ function render() {
     root.innerHTML = renderToolsPage(state);
   } else if (state.view === 'products') {
     root.innerHTML = renderProductsPage(state);
+  } else if (state.view === 'product') {
+    const foundItem = state.catalog.find((c) => c.id === state.productId) || null;
+    root.innerHTML = renderProductDetailPage(state, foundItem);
   } else if (state.view === 'members') {
     root.innerHTML = renderMembersPage(state);
   } else if (state.view === 'certificates') {
@@ -214,22 +330,88 @@ function render() {
     root.innerHTML = renderStudioView(state);
   } else if (state.view === 'admin') {
     root.innerHTML = renderAdminView(state);
+  } else if (state.view === 'settings') {
+    root.innerHTML = renderSettingsPage(state);
+  } else if (state.view === 'privacy') {
+    root.innerHTML = renderPrivacyPage(state);
+  } else if (state.view === 'terms') {
+    root.innerHTML = renderTermsPage(state);
   } else if (state.view === 'portfolio') {
     const all = [...state.members, ...(state.ownMember ? [state.ownMember] : [])];
     const found =
       all.find((m) => String(m.portfolioSlug || '').toLowerCase() === String(state.portfolioSlug || '').toLowerCase()) ||
       all[0];
-    if (found) {
-      root.innerHTML = renderMemberPortfolioView(state, found);
-    } else {
-      root.innerHTML = renderMembersPage(state);
-    }
+    root.innerHTML = found ? renderMemberPortfolioView(state, found) : renderMembersPage(state);
   } else {
     root.innerHTML = renderHomeView(state);
   }
 
   refreshIcons();
   syncHeroAutoPlay();
+}
+
+// ---------- CART ENGINE ----------
+function addToCart(itemId) {
+  const item = state.catalog.find((c) => c.id === itemId);
+  if (!item) return;
+  const existing = state.cart.find((c) => c.id === item.id);
+  if (existing) {
+    existing.qty = Math.min(20, Number(existing.qty || 1) + 1);
+  } else {
+    state.cart.push({
+      id: item.id,
+      title: item.title,
+      category: item.category,
+      itemType: item.itemType,
+      price: Number(item.price || 0),
+      billingUnit: item.billingUnit || 'Standard',
+      qty: 1,
+    });
+  }
+  persistCart(state.cart);
+  updateCartBadge();
+  renderCartDrawer();
+  openModal('modal-cart');
+}
+
+function renderCartDrawer() {
+  const listEl = document.getElementById('cart-items-list');
+  const totalEl = document.getElementById('cart-total-val');
+  const checkoutBtn = document.getElementById('btn-cart-checkout');
+  if (!listEl || !totalEl) return;
+
+  if (!state.cart.length) {
+    listEl.innerHTML = '<p class="py-10 text-center text-sm kx-muted">Your cart is empty. Add products from the Digital Store!</p>';
+    totalEl.textContent = '৳0';
+    if (checkoutBtn) checkoutBtn.disabled = true;
+    return;
+  }
+
+  let total = 0;
+  listEl.innerHTML = state.cart
+    .map((item) => {
+      const sub = Number(item.price || 0) * Number(item.qty || 1);
+      total += sub;
+      return `
+        <div class="kx-card-alt flex items-center justify-between gap-3 rounded-xl p-3.5 text-xs">
+          <div class="min-w-0">
+            <p class="truncate font-display text-sm font-bold kx-text">${esc(item.title)}</p>
+            <p class="mt-0.5 kx-subtle">${esc(item.category)} · ৳${Number(item.price || 0).toLocaleString()} × ${Number(item.qty || 1)}</p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <button type="button" data-cart-dec="${esc(item.id)}" class="kx-card h-7 w-7 rounded-md font-bold kx-text">−</button>
+            <span class="w-4 text-center font-mono font-bold kx-text">${Number(item.qty || 1)}</span>
+            <button type="button" data-cart-inc="${esc(item.id)}" class="kx-card h-7 w-7 rounded-md font-bold kx-text">+</button>
+            <button type="button" data-cart-rem="${esc(item.id)}" class="ml-1 text-rose-600 hover:underline dark:text-rose-400" title="Remove">✕</button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  totalEl.textContent = `৳${total.toLocaleString()}`;
+  if (checkoutBtn) checkoutBtn.disabled = false;
+  refreshIcons();
 }
 
 // ---------- DATA LOADERS ----------
@@ -249,17 +431,18 @@ async function loadPublic() {
 
 async function loadUserContext(user) {
   if (!user) return;
-  await syncUserAccount(user);
-  const [isAdm, wal, dash] = await Promise.all([
-    checkIsAdmin(user),
-    fetchOrInitWallet(user),
-    fetchUserDashboardData(user.uid),
-  ]);
+  const accountDoc = await syncUserAccount(user);
+  state.userAccount = accountDoc;
+  const [isAdm, wal] = await Promise.all([checkIsAdmin(user), fetchOrInitWallet(user)]);
   state.isAdmin = isAdm;
   state.wallet = wal;
+  const dash = await fetchUserDashboardData(user.uid, isAdm);
   state.orders = dash.orders;
   state.transactions = dash.transactions;
   state.ownMember = dash.ownMember;
+  state.inquiries = dash.inquiries || [];
+  state.teamOrders = dash.teamOrders || [];
+  state.teamInquiries = dash.teamInquiries || [];
   if (isAdm) {
     state.adminData = await fetchAdminBundle();
   }
@@ -272,7 +455,7 @@ async function refreshAdmin() {
   await loadPublic();
 }
 
-// ---------- MODALS ----------
+// ---------- MODALS & DUAL-PAYMENT CHECKOUT ----------
 function openModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -290,33 +473,84 @@ function closeModal(id) {
   document.body.style.overflow = '';
 }
 
-function openCheckoutModal(itemId) {
-  const item = state.catalog.find((c) => c.id === itemId);
-  if (!item) return;
+function syncCheckoutPaymentModeUI() {
+  const items = state.pendingCheckoutItems || [];
+  const total = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
+  const bal = Number(state.wallet?.balance || 0);
+  const isDirect = state.checkoutMode === 'direct';
+  const sufficient = bal >= total;
+
+  const btnWalletTab = document.getElementById('co-mode-wallet');
+  const btnDirectTab = document.getElementById('co-mode-direct');
+  const directBox = document.getElementById('co-direct-box');
+  const trxInput = document.getElementById('co-trx-id');
+  const btnPay = document.getElementById('btn-co-confirm');
+  const btnRecharge = document.getElementById('btn-co-recharge');
+
+  if (btnWalletTab) {
+    btnWalletTab.className = !isDirect
+      ? 'rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]'
+      : 'rounded-lg px-3 py-2 text-xs font-semibold kx-muted hover:text-sky-600';
+  }
+  if (btnDirectTab) {
+    btnDirectTab.className = isDirect
+      ? 'rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold text-white'
+      : 'rounded-lg px-3 py-2 text-xs font-semibold kx-muted hover:text-orange-600';
+  }
+
+  directBox?.classList.toggle('hidden', !isDirect);
+  if (trxInput) trxInput.required = isDirect && total > 0;
+
+  if (isDirect) {
+    btnPay?.classList.remove('hidden');
+    btnRecharge?.classList.add('hidden');
+    if (btnPay) btnPay.textContent = 'Submit Order & TrxID';
+  } else {
+    btnPay?.classList.toggle('hidden', !sufficient);
+    btnRecharge?.classList.toggle('hidden', sufficient);
+    if (btnPay) btnPay.textContent = 'Confirm & Pay from Wallet';
+  }
+}
+
+function openCheckoutForItems(items) {
+  if (!items || !items.length) return;
   if (!state.user) {
     void handleSignIn();
     return;
   }
-  state.pendingCheckoutItem = item;
-  const price = Number(item.price || 0);
+  state.pendingCheckoutItems = items;
+  const total = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
   const bal = Number(state.wallet?.balance || 0);
-  const sufficient = bal >= price;
 
-  document.getElementById('co-title').textContent = item.title;
-  document.getElementById('co-meta').textContent = `${item.itemType.toUpperCase()} · ${item.category} · ${item.billingUnit || 'Standard'}`;
-  document.getElementById('co-price').textContent = price > 0 ? `৳${price.toLocaleString()}` : 'Free';
+  // Auto-select Direct bKash/Nagad mode if wallet doesn't cover the total, otherwise default to Wallet
+  state.checkoutMode = bal >= total ? 'wallet' : 'direct';
+
+  const titleText = items.length === 1 ? items[0].title : `Cart Order (${items.length} Items)`;
+  const metaText =
+    items.length === 1
+      ? `${items[0].itemType.toUpperCase()} · ${items[0].category} · ${items[0].billingUnit || 'Standard'}`
+      : items.map((i) => `${i.title} ×${i.qty || 1}`).join(' · ');
+
+  document.getElementById('co-title').textContent = titleText;
+  document.getElementById('co-meta').textContent = metaText;
+  document.getElementById('co-price').textContent = total > 0 ? `৳${total.toLocaleString()}` : 'Free';
   document.getElementById('co-balance').textContent = `৳${bal.toLocaleString()}`;
+
   const reqEl = document.getElementById('co-req');
   if (reqEl) reqEl.value = '';
+  const trxEl = document.getElementById('co-trx-id');
+  if (trxEl) trxEl.value = '';
   const fb = document.getElementById('co-feedback');
   if (fb) fb.classList.add('hidden');
 
-  const btnPay = document.getElementById('btn-co-confirm');
-  const btnRecharge = document.getElementById('btn-co-recharge');
-  btnPay?.classList.toggle('hidden', !sufficient);
-  btnRecharge?.classList.toggle('hidden', sufficient);
-
+  syncCheckoutPaymentModeUI();
   openModal('modal-checkout');
+}
+
+function openCheckoutModal(itemId) {
+  const item = state.catalog.find((c) => c.id === itemId);
+  if (!item) return;
+  openCheckoutForItems([{ ...item, qty: 1 }]);
 }
 
 function openCertificateModal(code) {
@@ -332,12 +566,23 @@ function openCertificateModal(code) {
   openModal('modal-certificate');
 }
 
-function showAdminToast(msg) {
-  const el = document.getElementById('admin-toast');
+function showToast(id, msg, isError = false) {
+  const el = document.getElementById(id);
   if (!el) return;
   el.textContent = msg;
+  el.className = isError
+    ? 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-200'
+    : 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
   el.classList.remove('hidden');
-  window.setTimeout(() => el.classList.add('hidden'), 4000);
+  window.setTimeout(() => el.classList.add('hidden'), 4200);
+}
+
+function showAdminToast(msg, isError = false) {
+  showToast('admin-toast', msg, isError);
+}
+
+function showDashToast(msg, isError = false) {
+  showToast('dash-toast', msg, isError);
 }
 
 async function handleSignIn() {
@@ -348,7 +593,7 @@ async function handleSignIn() {
   }
 }
 
-// ---------- GLOBAL CLICK & FORM DELEGATION ----------
+// ---------- GLOBAL CLICK DELEGATION ----------
 document.addEventListener('click', async (e) => {
   const target = e.target;
   if (!(target instanceof Element)) return;
@@ -386,16 +631,112 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  // Theme Switcher (Light / Dark)
+  const themeBtn = target.closest('[data-set-theme]');
+  if (themeBtn) {
+    const next = themeBtn.getAttribute('data-set-theme') || 'light';
+    applyTheme(next);
+    render();
+    return;
+  }
+
+  // Cart Drawer Open & Controls
+  if (target.closest('#nav-cart-btn')) {
+    renderCartDrawer();
+    openModal('modal-cart');
+    return;
+  }
+  const addCartBtn = target.closest('[data-add-cart]');
+  if (addCartBtn) {
+    addToCart(addCartBtn.getAttribute('data-add-cart'));
+    return;
+  }
+  const cartInc = target.closest('[data-cart-inc]');
+  if (cartInc) {
+    const id = cartInc.getAttribute('data-cart-inc');
+    const found = state.cart.find((c) => c.id === id);
+    if (found) {
+      found.qty = Math.min(20, Number(found.qty || 1) + 1);
+      persistCart(state.cart);
+      updateCartBadge();
+      renderCartDrawer();
+    }
+    return;
+  }
+  const cartDec = target.closest('[data-cart-dec]');
+  if (cartDec) {
+    const id = cartDec.getAttribute('data-cart-dec');
+    const idx = state.cart.findIndex((c) => c.id === id);
+    if (idx >= 0) {
+      if (Number(state.cart[idx].qty || 1) <= 1) state.cart.splice(idx, 1);
+      else state.cart[idx].qty -= 1;
+      persistCart(state.cart);
+      updateCartBadge();
+      renderCartDrawer();
+    }
+    return;
+  }
+  const cartRem = target.closest('[data-cart-rem]');
+  if (cartRem) {
+    const id = cartRem.getAttribute('data-cart-rem');
+    state.cart = state.cart.filter((c) => c.id !== id);
+    persistCart(state.cart);
+    updateCartBadge();
+    renderCartDrawer();
+    return;
+  }
+  if (target.closest('#btn-cart-checkout')) {
+    if (!state.cart.length) return;
+    closeModal('modal-cart');
+    openCheckoutForItems([...state.cart]);
+    return;
+  }
+
+  // Checkout Payment Mode Switch (Wallet vs Direct bKash/Nagad)
+  if (target.closest('#co-mode-wallet')) {
+    state.checkoutMode = 'wallet';
+    syncCheckoutPaymentModeUI();
+    return;
+  }
+  if (target.closest('#co-mode-direct')) {
+    state.checkoutMode = 'direct';
+    syncCheckoutPaymentModeUI();
+    return;
+  }
+
   // Modal close buttons & backdrop clicks
   const closeBtn = target.closest('[data-close-modal]');
   if (closeBtn) {
     closeModal(closeBtn.getAttribute('data-close-modal'));
     return;
   }
-  ['modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach((id) => {
+  ['modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach((id) => {
     const m = document.getElementById(id);
     if (m && target === m) closeModal(id);
   });
+
+  // Products Category Filter & Pagination
+  const prodCatBtn = target.closest('[data-products-cat]');
+  if (prodCatBtn) {
+    state.productsCategory = prodCatBtn.getAttribute('data-products-cat') || 'All';
+    state.productsPage = 1;
+    render();
+    return;
+  }
+  const prodPageBtn = target.closest('[data-products-page]');
+  if (prodPageBtn) {
+    state.productsPage = Number(prodPageBtn.getAttribute('data-products-page') || 1);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const svcPageBtn = target.closest('[data-services-page]');
+  if (svcPageBtn) {
+    state.servicesPage = Number(svcPageBtn.getAttribute('data-services-page') || 1);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
 
   // Open Member Portfolio
   const pfBtn = target.closest('[data-open-portfolio]');
@@ -492,7 +833,21 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Delete Own Account Flow (Settings)
+  // Member Work Desk: Claim Client Order
+  const claimBtn = target.closest('[data-claim-order]');
+  if (claimBtn && state.user) {
+    const orderId = claimBtn.getAttribute('data-claim-order');
+    try {
+      await memberClaimOrder(state.user, state.ownMember, orderId, 'processing');
+      await loadUserContext(state.user);
+      showDashToast('Project claimed! Client can now see your name on their order.');
+    } catch (err) {
+      showDashToast(err?.message || 'Could not claim order.', true);
+    }
+    return;
+  }
+
+  // Delete Own Account Flow (Settings / Dashboard)
   if (target.closest('#btn-open-delete-account')) {
     state.deleteConfirmOpen = true;
     render();
@@ -508,10 +863,14 @@ document.addEventListener('click', async (e) => {
     try {
       await deleteOwnAccount(state.user);
       state.user = null;
+      state.userAccount = null;
       state.isAdmin = false;
       state.ownMember = null;
       state.orders = [];
       state.transactions = [];
+      state.inquiries = [];
+      state.teamOrders = [];
+      state.teamInquiries = [];
       state.deleteConfirmOpen = false;
       navigate('#/home');
     } catch (err) {
@@ -571,7 +930,7 @@ document.addEventListener('click', async (e) => {
       await adminApproveDeposit(tx, wal);
       await refreshAdmin();
       if (state.user) await loadUserContext(state.user);
-      showAdminToast(`Approved ৳${tx.amount} for ${tx.userName}.`);
+      showAdminToast(`Verified ৳${tx.amount} payment for ${tx.userName}.`);
     }
     return;
   }
@@ -580,7 +939,7 @@ document.addEventListener('click', async (e) => {
   if (rejTxId) {
     await adminRejectDeposit(rejTxId);
     await refreshAdmin();
-    showAdminToast('Recharge request rejected.');
+    showAdminToast('Payment request rejected.');
     return;
   }
 
@@ -632,15 +991,63 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-// Status Dropdown Changes (Admin Orders & Inquiries)
+// ---------- UNIVERSAL IMAGE UPLOAD + STATUS DROPDOWN HANDLERS ----------
 document.addEventListener('change', async (e) => {
   const target = e.target;
+
+  // 1. Direct Image File Upload (Compresses & writes data URL into paired URL input!)
+  if (target instanceof HTMLInputElement && target.type === 'file' && target.hasAttribute('data-upload-target')) {
+    const file = target.files?.[0];
+    const targetId = target.getAttribute('data-upload-target');
+    const preserveAlpha = target.getAttribute('data-upload-alpha') === '1';
+    const urlInput = targetId ? document.getElementById(targetId) : null;
+    if (!file || !urlInput) return;
+
+    const prevPlaceholder = urlInput.placeholder;
+    urlInput.placeholder = 'Compressing image...';
+    try {
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: preserveAlpha ? 680 : 1080,
+        preserveAlpha,
+        quality: 0.82,
+      });
+      urlInput.value = dataUrl;
+      urlInput.placeholder = prevPlaceholder;
+      if (state.view === 'admin') {
+        showAdminToast(`Uploaded "${file.name}" (${Math.round(dataUrl.length / 1024)} KB) — click Save to publish!`);
+      } else if (state.view === 'dashboard') {
+        showDashToast(`Uploaded "${file.name}" — click Save!`);
+      }
+    } catch (err) {
+      urlInput.placeholder = prevPlaceholder;
+      const msg = err?.message || 'Image upload failed.';
+      if (state.view === 'admin') showAdminToast(msg, true);
+      else if (state.view === 'dashboard') showDashToast(msg, true);
+      else {
+        const fb = document.getElementById('sp-feedback') || document.getElementById('studio-feedback');
+        if (fb) {
+          fb.className = 'mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-200';
+          fb.textContent = msg;
+          fb.classList.remove('hidden');
+        }
+      }
+    }
+    target.value = '';
+    return;
+  }
+
+  // 2. Status Dropdown Changes (Admin Orders, Member Work Desk Orders & Inquiries)
   if (!(target instanceof HTMLSelectElement)) return;
   if (target.hasAttribute('data-order-status')) {
     const oid = target.getAttribute('data-order-status');
     await adminUpdateOrderStatus(oid, target.value);
     await refreshAdmin();
     showAdminToast('Order status updated.');
+  } else if (target.hasAttribute('data-member-order-status') && state.user) {
+    const oid = target.getAttribute('data-member-order-status');
+    await memberClaimOrder(state.user, state.ownMember, oid, target.value);
+    await loadUserContext(state.user);
+    showDashToast(`Order updated to ${target.value.toUpperCase()}.`);
   } else if (target.hasAttribute('data-inq-status')) {
     const iid = target.getAttribute('data-inq-status');
     await adminUpdateInquiryStatus(iid, target.value);
@@ -649,12 +1056,12 @@ document.addEventListener('change', async (e) => {
   }
 });
 
-// Form Submissions
+// ---------- FORM SUBMISSIONS ----------
 document.addEventListener('submit', async (e) => {
   const form = e.target;
   if (!(form instanceof HTMLFormElement)) return;
 
-  // 1. Home Bottom Contact Form -> Admin Panel Inbox
+  // 1. Home Bottom Contact Form -> Inbox
   if (form.id === 'home-inquiry-form') {
     e.preventDefault();
     const fb = document.getElementById('inq-feedback');
@@ -667,43 +1074,177 @@ document.addEventListener('submit', async (e) => {
     const serviceType = document.getElementById('inq-service')?.value || 'General';
     const message = document.getElementById('inq-message')?.value?.trim() || '';
     if (!name || !email.includes('@') || message.length < 5) {
-      fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200';
+      fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-200';
       fb.textContent = 'Please enter your name, valid email, and message (at least 5 characters).';
       return;
     }
     try {
       await submitContactInquiry(state.user, { name, email, serviceType, message });
-      fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-200';
-      fb.textContent = 'Message sent directly to the KLORIX Admin Panel inbox!';
+      await loadUserContext(state.user);
+      fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-200';
+      fb.textContent = 'Message sent! Track replies anytime inside Dashboard → Inbox.';
       form.reset();
     } catch (err) {
-      fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200';
+      fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-200';
       fb.textContent = err?.message || 'Could not submit inquiry.';
     }
     return;
   }
 
-  // 2. Checkout Order Confirm -> My Orders
-  if (form.id === 'checkout-form') {
+  // 1b. Services Page Custom Project Brief Form -> Inbox
+  if (form.id === 'custom-service-brief-form') {
     e.preventDefault();
-    const item = state.pendingCheckoutItem;
-    const fb = document.getElementById('co-feedback');
-    if (!item || !state.user) return;
+    const fb = document.getElementById('csb-feedback');
+    if (!state.user) {
+      await handleSignIn();
+      return;
+    }
+    const serviceType = document.getElementById('csb-type')?.value || 'Custom Service';
+    const budget = document.getElementById('csb-budget')?.value?.trim() || '';
+    const details = document.getElementById('csb-details')?.value?.trim() || '';
+    if (details.length < 6) {
+      fb.className = 'mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-200';
+      fb.textContent = 'Please provide a brief description of your project.';
+      return;
+    }
     try {
-      const req = document.getElementById('co-req')?.value?.trim() || '';
-      await placeWalletOrder(state.user, state.wallet, item, req);
+      const fullMsg = budget ? `Budget: ${budget} — ${details}` : details;
+      await submitContactInquiry(state.user, {
+        name: state.userAccount?.displayName || state.user.displayName || 'Client',
+        email: state.user.email || 'client@klorixtech.sites.bd',
+        serviceType,
+        message: fullMsg,
+      });
       await loadUserContext(state.user);
-      closeModal('modal-checkout');
-      state.dashTab = 'orders';
-      navigate('#/dashboard');
+      fb.className = 'mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-700 dark:text-emerald-200';
+      fb.textContent = 'Custom service brief sent to KLORIX Specialists! Check Dashboard → Inbox for replies.';
+      form.reset();
     } catch (err) {
-      fb.className = 'mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200';
-      fb.textContent = err?.message || 'Order failed.';
+      fb.className = 'mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-200';
+      fb.textContent = err?.message || 'Could not submit brief.';
     }
     return;
   }
 
-  // 3. Dashboard Recharge Form
+  // 1c. Dashboard Inbox Send Form
+  if (form.id === 'dash-inbox-send-form') {
+    e.preventDefault();
+    const fb = document.getElementById('di-feedback');
+    const topic = document.getElementById('di-topic')?.value || 'Order Support';
+    const msg = document.getElementById('di-message')?.value?.trim() || '';
+    if (msg.length < 5) {
+      fb.className = 'mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-200';
+      fb.textContent = 'Please enter at least 5 characters.';
+      return;
+    }
+    try {
+      await submitContactInquiry(state.user, {
+        name: state.userAccount?.displayName || state.user.displayName || 'Client',
+        email: state.user.email || 'client@klorixtech.sites.bd',
+        serviceType: topic,
+        message: msg,
+      });
+      await loadUserContext(state.user);
+      showDashToast('Message sent to KLORIX Desk!');
+    } catch (err) {
+      fb.className = 'mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-200';
+      fb.textContent = err?.message || 'Could not send message.';
+    }
+    return;
+  }
+
+  // 1d. Admin or Member Reply to Client Inbox Thread
+  if (form.classList.contains('inbox-reply-form')) {
+    e.preventDefault();
+    const inquiryId = form.getAttribute('data-inquiry-id');
+    const fd = new FormData(form);
+    const replyText = String(fd.get('replyText') || '').trim();
+    const status = String(fd.get('status') || 'reviewed');
+    if (!inquiryId || !replyText) return;
+    try {
+      await replyToInquiry(state.user, state.ownMember, inquiryId, replyText, status);
+      if (state.view === 'admin') {
+        await refreshAdmin();
+        showAdminToast('Reply sent to client Dashboard Inbox!');
+      } else {
+        await loadUserContext(state.user);
+        showDashToast('Reply sent to client Dashboard Inbox!');
+      }
+    } catch (err) {
+      if (state.view === 'admin') showAdminToast(err?.message || 'Reply failed.', true);
+      else showDashToast(err?.message || 'Reply failed.', true);
+    }
+    return;
+  }
+
+  // 2. Dual-Payment Checkout Confirm (Wallet OR Direct bKash/Nagad TrxID) -> My Orders
+  if (form.id === 'checkout-form') {
+    e.preventDefault();
+    const items = state.pendingCheckoutItems;
+    const fb = document.getElementById('co-feedback');
+    if (!items.length || !state.user) return;
+    try {
+      const requirements = document.getElementById('co-req')?.value?.trim() || '';
+      const paymentMethod = document.getElementById('co-pay-method')?.value || 'bKash Personal';
+      const transactionId = document.getElementById('co-trx-id')?.value?.trim() || '';
+
+      await placeOrderCheckout(state.user, state.wallet, items, {
+        paymentMode: state.checkoutMode,
+        paymentMethod,
+        transactionId,
+        requirements,
+      });
+
+      // Clear cart if we just checked out the cart items
+      if (items.length > 1 || (state.cart.length === 1 && state.cart[0].id === items[0].id)) {
+        state.cart = [];
+        persistCart(state.cart);
+        updateCartBadge();
+      }
+
+      await loadUserContext(state.user);
+      closeModal('modal-checkout');
+      state.dashTab = 'orders';
+      navigate('#/dashboard');
+      showDashToast(
+        state.checkoutMode === 'direct'
+          ? 'Order placed with TrxID! Admin has been notified to verify your payment.'
+          : 'Order confirmed and paid from KLORIX Wallet!',
+      );
+    } catch (err) {
+      fb.className = 'mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-200';
+      fb.textContent = err?.message || 'Order failed.';
+      fb.classList.remove('hidden');
+    }
+    return;
+  }
+
+  // 3. Settings Page Profile Photo & Name Save
+  if (form.id === 'settings-profile-form') {
+    e.preventDefault();
+    const fb = document.getElementById('sp-feedback');
+    try {
+      const displayName = document.getElementById('sp-name')?.value?.trim() || state.user.displayName || 'Client';
+      const photoUrl = document.getElementById('sp-photo')?.value?.trim() || '';
+      await updateUserProfilePhoto(state.user, { displayName, photoUrl });
+      await loadUserContext(state.user);
+      const fbAfter = document.getElementById('sp-feedback');
+      if (fbAfter) {
+        fbAfter.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+        fbAfter.textContent = 'Profile photo and display name updated!';
+        fbAfter.classList.remove('hidden');
+      }
+    } catch (err) {
+      if (fb) {
+        fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200';
+        fb.textContent = err?.message || 'Could not save profile.';
+        fb.classList.remove('hidden');
+      }
+    }
+    return;
+  }
+
+  // 4. Dashboard Recharge Form
   if (form.id === 'dash-recharge-form') {
     e.preventDefault();
     const fb = document.getElementById('d-rc-feedback');
@@ -715,17 +1256,16 @@ document.addEventListener('submit', async (e) => {
         note: document.getElementById('d-rc-note')?.value,
       });
       await loadUserContext(state.user);
-      fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200';
-      fb.textContent = 'Recharge request submitted! Admin will verify your TrxID and credit your wallet.';
-      form.reset();
+      showDashToast('Recharge request submitted! Admin will verify your TrxID and credit your wallet.');
     } catch (err) {
-      fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200';
+      fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-200';
       fb.textContent = err?.message || 'Submission failed.';
+      fb.classList.remove('hidden');
     }
     return;
   }
 
-  // 4. Member Portfolio Studio Save
+  // 5. Member Portfolio Studio Save
   if (form.id === 'portfolio-studio-form') {
     e.preventDefault();
     const fb = document.getElementById('studio-feedback');
@@ -782,16 +1322,23 @@ document.addEventListener('submit', async (e) => {
       await saveOwnPortfolio(state.user, state.ownMember, input, state.isAdmin);
       await loadUserContext(state.user);
       await loadPublic();
-      fb.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-200';
-      fb.textContent = 'Portfolio published live! Click "Preview Live Portfolio" above to view it.';
+      const fbAfter = document.getElementById('studio-feedback');
+      if (fbAfter) {
+        fbAfter.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+        fbAfter.textContent = 'Portfolio published live! Click "Preview Live Portfolio" above to view it.';
+        fbAfter.classList.remove('hidden');
+      }
     } catch (err) {
-      fb.className = 'rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-200';
-      fb.textContent = err?.message || 'Could not save portfolio.';
+      if (fb) {
+        fb.className = 'rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-200';
+        fb.textContent = err?.message || 'Could not save portfolio.';
+        fb.classList.remove('hidden');
+      }
     }
     return;
   }
 
-  // 5. Admin: Promote User to Member & Assign KLORIX Post / PNG Cutout / Order
+  // 6. Admin: Promote User to Member & Assign KLORIX Post / PNG Cutout / Order
   if (form.classList.contains('admin-member-form')) {
     e.preventDefault();
     const uid = form.getAttribute('data-uid');
@@ -817,7 +1364,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 6. Admin: Manual Credit
+  // 7. Admin: Manual Credit
   if (form.id === 'admin-credit-form') {
     e.preventDefault();
     const uid = document.getElementById('ac-uid')?.value;
@@ -834,14 +1381,14 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 7. Admin: Tools Page Banner
+  // 8. Admin: Tools Page Banner
   if (form.id === 'admin-tools-banner-form') {
     e.preventDefault();
     const exists = Boolean(state.adminData?.slides.find((s) => s.id === 'slide_tools_banner'));
     await adminSaveSlide(
       'slide_tools_banner',
       {
-        order: 2,
+        order: 99,
         kicker: document.getElementById('tb-kicker')?.value,
         headline: document.getElementById('tb-headline')?.value,
         description: document.getElementById('tb-desc')?.value,
@@ -857,7 +1404,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 8. Admin: Add Service / Tool / Digital Product
+  // 9. Admin: Add Service / Tool / Digital Product (with Thumbnail Image)
   if (form.id === 'admin-catalog-form') {
     e.preventDefault();
     await adminSaveCatalogItem({
@@ -868,6 +1415,7 @@ document.addEventListener('submit', async (e) => {
       price: Number(document.getElementById('cat-price')?.value || 0),
       billingUnit: document.getElementById('cat-unit')?.value,
       actionUrl: document.getElementById('cat-url')?.value,
+      imageUrl: document.getElementById('cat-img')?.value || '',
       deliverables: document.getElementById('cat-deliv')?.value,
       description: document.getElementById('cat-desc')?.value,
       featured: true,
@@ -879,7 +1427,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 9. Admin: Issue Certificate
+  // 10. Admin: Issue Certificate
   if (form.id === 'admin-cert-form') {
     e.preventDefault();
     await adminSaveCertificate({
@@ -892,27 +1440,28 @@ document.addEventListener('submit', async (e) => {
     });
     await refreshAdmin();
     form.reset();
-    showAdminToast('Certificate issued and verifiable live.');
+    showAdminToast('Student ID & Certificate saved live.');
     return;
   }
 
-  // 10. Admin: Publish Announcement / Post
+  // 11. Admin: Publish Announcement / Post (with Cover Image)
   if (form.id === 'admin-post-form') {
     e.preventDefault();
     await adminSavePost({
       title: document.getElementById('ps-title')?.value,
       category: document.getElementById('ps-cat')?.value,
+      imageUrl: document.getElementById('ps-img')?.value || '',
       content: document.getElementById('ps-content')?.value,
       summary: document.getElementById('ps-content')?.value,
-      authorName: state.user?.displayName || 'KLORIX Admin',
+      authorName: state.userAccount?.displayName || state.user?.displayName || 'KLORIX Admin',
     });
     await refreshAdmin();
     form.reset();
-    showAdminToast('Announcement published.');
+    showAdminToast('Announcement published live on Home page!');
     return;
   }
 
-  // 10b. Public Certificate Student ID Verification Form
+  // 11b. Public Certificate Student ID Verification Form
   if (form.id === 'cert-verify-form') {
     e.preventDefault();
     const inp = document.getElementById('cert-page-search');
@@ -922,7 +1471,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 11. Admin: Edit Any Hero Slide
+  // 12. Admin: Edit Any Hero Slide
   if (form.classList.contains('admin-slide-edit-form')) {
     e.preventDefault();
     const slideId = form.getAttribute('data-slide-id');
@@ -949,7 +1498,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 11b. Admin: Add New Hero Slide
+  // 12b. Admin: Add New Hero Slide
   if (form.id === 'admin-add-slide-form') {
     e.preventDefault();
     await adminSaveSlide(
@@ -974,7 +1523,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 11c. Admin: Update Member Portrait Image & Hero Serial Order
+  // 12c. Admin: Update Member Portrait Image & Hero Serial Order
   if (form.classList.contains('admin-hero-member-form')) {
     e.preventDefault();
     const uid = form.getAttribute('data-member-id');
@@ -992,11 +1541,11 @@ document.addEventListener('submit', async (e) => {
       existing,
     );
     await refreshAdmin();
-    showAdminToast(`Updated Hero image & serial # for ${existing.displayName}.`);
+    showAdminToast(`Updated Hero portrait & serial # for ${existing.displayName}.`);
     return;
   }
 
-  // 11d. Admin: Quick Add Member Portrait Directly to Hero Lineup
+  // 12d. Admin: Quick Add Member Portrait Directly to Hero Lineup
   if (form.id === 'admin-hero-member-add-form') {
     e.preventDefault();
     const name = document.getElementById('hm-name')?.value?.trim() || 'KLORIX Member';
@@ -1024,7 +1573,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 12. Admin: Site Branding & Auto-Slide Settings
+  // 13. Admin: Site Logo, Branding & Auto-Slide Settings
   if (form.id === 'admin-site-form') {
     e.preventDefault();
     await adminSaveSiteConfig({
@@ -1036,7 +1585,7 @@ document.addEventListener('submit', async (e) => {
       heroAutoPlay: Boolean(document.getElementById('sc-autoplay')?.checked),
     });
     await refreshAdmin();
-    showAdminToast('Site branding & Hero Auto-Slide settings saved.');
+    showAdminToast('Site logo, branding & Hero Auto-Slide settings saved!');
     return;
   }
 });
@@ -1063,7 +1612,7 @@ document.getElementById('btn-qr-generate')?.addEventListener('click', () => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    ['modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach(closeModal);
+    ['modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate'].forEach(closeModal);
   }
 });
 
@@ -1073,6 +1622,7 @@ window.addEventListener('hashchange', () => {
 });
 
 // ---------- BOOTSTRAP ----------
+applyTheme(state.theme);
 parseRoute();
 render();
 void testFirestoreConnection();
@@ -1088,10 +1638,14 @@ subscribeAuth((firebaseUser) => {
     }
   } else {
     state.didInitialAuthRedirect = false;
+    state.userAccount = null;
     state.isAdmin = false;
     state.ownMember = null;
     state.orders = [];
     state.transactions = [];
+    state.inquiries = [];
+    state.teamOrders = [];
+    state.teamInquiries = [];
     state.adminData = null;
     state.wallet = { balance: 0, totalDeposited: 0, totalSpent: 0 };
     if (['dashboard', 'studio', 'admin'].includes(state.view)) {
