@@ -33,10 +33,10 @@ function silhouetteSvg(accent = '#0284c7') {
   `;
 }
 
-// Dynamic Non-Overlapping Cutout PNG Squad Formation (Guaranteed clear faces for 1, 2, 3, 4, or 5 members!)
+// Dynamic Non-Overlapping Cutout PNG Squad Formation (Guaranteed clear faces for 1, 2, 3, 4, or 5 Core Team members!)
 function renderHeroSquadFormation(members) {
   const topFive = members
-    .filter((m) => m.featured !== false)
+    .filter((m) => m.featured !== false && m.memberTier !== 'community')
     .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
     .slice(0, 5);
 
@@ -44,10 +44,16 @@ function renderHeroSquadFormation(members) {
     return `
       <div class="relative flex h-[380px] w-full items-end justify-center overflow-visible sm:h-[460px]">
         <div class="pointer-events-none absolute bottom-6 left-1/2 h-24 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-sky-500/20 to-transparent blur-2xl"></div>
-        <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-40">
-          <svg class="h-[340px] w-[340px]" viewBox="0 0 360 360" fill="none">
-            <polygon points="180,14 322,96 322,264 180,346 38,264 38,96" stroke="var(--kx-accent)" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="5 6"/>
-            <polygon points="180,48 290,126 248,256 112,256 70,126" stroke="var(--kx-orange)" stroke-opacity="0.35" stroke-width="1.1"/>
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-70">
+          <svg class="h-full w-full max-w-[540px]" viewBox="0 0 540 420" fill="none">
+            <path d="M24 120 H130 L176 74 H364 L410 120 H516" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.4" />
+            <path d="M24 120 H130 L176 74 H364 L410 120 H516" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-fast" />
+            <path d="M40 245 H148 L192 201 H348 L392 245 H500" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+            <path d="M40 245 H148 L192 201 H348 L392 245 H500" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" />
+            <circle cx="24" cy="120" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+            <circle cx="516" cy="120" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+            <circle cx="40" cy="245" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+            <circle cx="500" cy="245" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
           </svg>
         </div>
 
@@ -127,26 +133,40 @@ function renderHeroSquadFormation(members) {
 
   return `
     <div class="relative flex h-[390px] w-full items-end justify-center overflow-visible sm:h-[470px] lg:h-[520px] xl:h-[550px]">
-      <!-- Highlighted Animated Concentric Pentagon & Hexagon Tech Halo Behind Squad -->
-      <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <svg class="h-[380px] w-[380px] sm:h-[450px] sm:w-[450px] xl:h-[500px] xl:w-[500px]" viewBox="0 0 460 460" fill="none">
-          <g class="poly-spin-slow" style="transform-origin: 230px 230px;">
-            <polygon points="230,18 414,124 414,336 230,442 46,336 46,124" stroke="var(--kx-accent)" stroke-opacity="0.34" stroke-width="1.4" stroke-dasharray="8 7" />
-          </g>
-          <g class="poly-spin-reverse" style="transform-origin: 230px 230px;">
-            <polygon points="230,48 403,174 337,378 123,378 57,174" fill="var(--kx-shape-fill-primary)" stroke="var(--kx-orange)" stroke-opacity="0.45" stroke-width="1.5" />
-          </g>
-          <polygon points="230,86 367,185 315,346 145,346 93,185" stroke="var(--kx-accent)" stroke-opacity="0.4" stroke-width="1.2" />
-          <!-- Floating Accent Orbit Pentagons -->
-          <g class="poly-float-slow" style="transform-origin: 54px 96px;">
-            <polygon points="54,68 81,87 71,119 37,119 27,87" fill="var(--kx-shape-fill-secondary)" stroke="var(--kx-orange)" stroke-opacity="0.65" stroke-width="1.4" />
-          </g>
-          <g class="poly-float-alt" style="transform-origin: 410px 104px;">
-            <polygon points="410,78 435,96 425,125 395,125 385,96" fill="var(--kx-shape-fill-primary)" stroke="var(--kx-accent)" stroke-opacity="0.7" stroke-width="1.4" />
-          </g>
-          <circle cx="230" cy="48" r="3.5" fill="var(--kx-orange)" class="poly-pulse" />
-          <circle cx="414" cy="124" r="3" fill="var(--kx-accent)" class="poly-pulse" />
-          <circle cx="46" cy="336" r="3" fill="var(--kx-accent)" />
+      <!-- High-Tech Animated PCB Circuit Signal Bus Behind Squad (Zero Pentagons) -->
+      <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-80 dark:opacity-90">
+        <svg class="h-full w-full max-w-[640px]" viewBox="0 0 640 480" fill="none">
+          <!-- Upper Signal Routing Bus -->
+          <path d="M18 118 H134 L188 64 H452 L506 118 H622" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.4" />
+          <path d="M18 118 H134 L188 64 H452 L506 118 H622" stroke="var(--kx-circuit-stroke)" stroke-width="2.1" class="signal-flow-med" />
+
+          <!-- Secondary Parallel Lane -->
+          <path d="M52 156 H158 L206 108 H434 L482 156 H588" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.2" />
+          <path d="M52 156 H158 L206 108 H434 L482 156 H588" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -1.8s;" />
+
+          <!-- Mid Signal Interconnects -->
+          <path d="M8 258 H118 L164 212 H476 L522 258 H632" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+          <path d="M8 258 H118 L164 212 H476 L522 258 H632" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-fast" style="animation-delay: -0.9s;" />
+
+          <!-- Lower Data Horizon Bus -->
+          <path d="M36 356 H172 L214 314 H426 L468 356 H604" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
+          <path d="M36 356 H172 L214 314 H426 L468 356 H604" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-med" style="animation-delay: -3.1s;" />
+
+          <!-- Vertical Node Bridges -->
+          <path d="M188 64 V32" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.2" />
+          <path d="M452 64 V32" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
+
+          <!-- Solder Via Terminal Pads -->
+          <circle cx="18" cy="118" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
+          <circle cx="622" cy="118" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
+          <circle cx="188" cy="32" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+          <circle cx="452" cy="32" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+          <circle cx="8" cy="258" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
+          <circle cx="8" cy="258" r="8" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+          <circle cx="632" cy="258" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" />
+          <circle cx="632" cy="258" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+          <circle cx="36" cy="356" r="3" fill="var(--kx-circuit-secondary)" />
+          <circle cx="604" cy="356" r="3" fill="var(--kx-circuit-stroke)" />
         </svg>
       </div>
       <div class="pointer-events-none absolute bottom-4 left-1/2 h-28 w-[88%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/15 via-sky-500/25 to-orange-500/15 blur-3xl"></div>
@@ -424,18 +444,28 @@ export function renderHomeView(state) {
           <a href="#/members" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Members Page →</a>
         </div>
 
-        ${
-          members.length > 0
+        ${(() => {
+          const coreTeam = members.filter((m) => m.memberTier !== 'community');
+          const communityCount = members.filter((m) => m.memberTier === 'community').length;
+          return coreTeam.length > 0
             ? `<div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                ${members.slice(0, 8).map((m) => renderMemberCard(m)).join('')}
-              </div>`
+                ${coreTeam.slice(0, 8).map((m) => renderMemberCard(m)).join('')}
+              </div>
+              ${
+                communityCount > 0
+                  ? `<div class="mt-6 flex items-center justify-between rounded-xl border kx-border px-5 py-3.5 text-xs kx-muted">
+                      <span>Plus <strong class="kx-text">${communityCount}</strong> verified creator${communityCount > 1 ? 's' : ''} inside the <strong class="text-orange-600 dark:text-[#FF5500]">KLORIX Network Community</strong>.</span>
+                      <a href="#/members" class="font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Explore Community →</a>
+                    </div>`
+                  : ''
+              }`
             : `<div class="kx-card mt-8 rounded-2xl p-8 text-center">
                 <p class="font-display text-lg font-bold kx-text">Verified Members Appear Here Automatically</p>
                 <p class="mx-auto mt-2 max-w-xl text-sm kx-muted">
-                  When users create an account and are promoted to Member from the KLORIX Admin Panel with their official post and portrait, they appear here with their own dynamic portfolio page.
+                  When users create an account and are promoted to Core Member or Network Community from the KLORIX Admin Panel, they appear here with their own dynamic portfolio page.
                 </p>
-              </div>`
-        }
+              </div>`;
+        })()}
       </div>
     </section>
 
@@ -579,13 +609,16 @@ export function renderOfferingCard(item) {
     `;
   } else {
     actionHtml = `
-      <div class="flex items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         ${
           isBuiltInTool
             ? `<button type="button" data-launch-builtin="${esc(item.actionUrl)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Try Live</button>`
             : `<a href="#/product/${encodeURIComponent(item.id)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Details</a>`
         }
-        <button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
+        <button type="button" data-add-cart="${esc(item.id)}" class="rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
+          + Cart
+        </button>
+        <button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
           ${item.itemType === 'tool' ? 'Activate' : 'Order Now'}
         </button>
       </div>
@@ -673,10 +706,11 @@ export function renderProductCompactCard(item) {
   `;
 }
 
-// Reusable Member Card
+// Reusable Member Card (Core Team & Network Community)
 export function renderMemberCard(m) {
   const hasImg = Boolean(m.avatarUrl && m.avatarUrl.trim());
   const skills = (m.skills || []).slice(0, 3).map(esc).join(' · ');
+  const isCommunity = m.memberTier === 'community';
   return `
     <article
       role="button"
@@ -684,7 +718,14 @@ export function renderMemberCard(m) {
       data-open-portfolio="${esc(m.portfolioSlug)}"
       class="kx-card group cursor-pointer overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-1 hover:border-sky-500/60"
     >
-      <div class="relative flex h-56 items-end justify-center overflow-hidden bg-gradient-to-b from-sky-500/10 to-slate-200/40 pt-4 dark:from-[#16254b] dark:to-[#0b132b]">
+      <div class="relative flex h-56 items-end justify-center overflow-hidden bg-gradient-to-b ${isCommunity ? 'from-orange-500/10 to-slate-200/40 dark:from-[#2b1a16] dark:to-[#0b132b]' : 'from-sky-500/10 to-slate-200/40 dark:from-[#16254b] dark:to-[#0b132b]'} pt-4">
+        <span class="absolute top-3 left-3 z-10 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
+          isCommunity
+            ? 'bg-orange-600/15 text-orange-700 dark:bg-[#FF5500]/20 dark:text-[#FF5500]'
+            : 'bg-sky-600/15 text-sky-700 dark:bg-[#00D2FF]/20 dark:text-[#00D2FF]'
+        }">
+          ${isCommunity ? 'Network Community' : 'Core Team'}
+        </span>
         ${
           hasImg
             ? `<img src="${esc(m.avatarUrl)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" class="png-cutout-fade h-full w-auto max-w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-105" />`
@@ -693,7 +734,7 @@ export function renderMemberCard(m) {
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent dark:from-[#132042]"></div>
       </div>
       <div class="p-5">
-        <p class="text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</p>
+        <p class="text-xs font-semibold ${isCommunity ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(m.roleTitle)}</p>
         <h3 class="mt-1 font-display text-lg font-bold kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">${esc(m.displayName)}</h3>
         <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed kx-muted">${esc(m.bio || `${m.department} Specialist at KLORIX TECH.`)}</p>
         <div class="mt-4 flex items-center justify-between border-t kx-border pt-3 text-xs">
@@ -1038,7 +1079,7 @@ export function renderProductDetailPage(state, item) {
               </div>
 
               <p class="mt-5 text-xs kx-subtle">
-                Pay securely with your KLORIX Wallet balance or direct bKash / Nagad / Rocket (+880 1838 403958) with Transaction ID. Track live status inside Dashboard → My Orders.
+                Pay securely with your KLORIX Wallet balance or direct bKash (${esc(state.siteConfig?.bkashNumber || '+880 1838 403958')}) / Nagad (${esc(state.siteConfig?.nagadNumber || '+880 1838 403958')}) with Transaction ID. Track live status inside Dashboard → My Orders.
               </p>
             </div>
           </div>
@@ -1059,39 +1100,77 @@ export function renderProductDetailPage(state, item) {
   `;
 }
 
-// ==================== 5. DEDICATED MEMBERS PAGE ====================
+// ==================== 5. DEDICATED MEMBERS & NETWORK COMMUNITY PAGE ====================
 export function renderMembersPage(state) {
   const { members, isAdmin } = state;
+  const coreMembers = members.filter((m) => m.memberTier !== 'community');
+  const communityMembers = members.filter((m) => m.memberTier === 'community');
+
   return `
     <section class="pt-28 pb-24">
-      <div class="klorix-container">
+      <div class="klorix-container space-y-16">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
-            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX OFFICIAL ROSTER</p>
-            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">Our Team &amp; Members</h1>
+            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX ECOSYSTEM DIRECTORY</p>
+            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">Core Team &amp; Network Community</h1>
             <p class="mt-2 max-w-2xl text-sm kx-muted">
-              Select any KLORIX member below to view their full custom portfolio page.
+              Explore our official KLORIX Core Team roster and our verified KLORIX Network Community creators. Click any profile card to open their custom shareable portfolio.
             </p>
           </div>
           ${
             isAdmin
-              ? `<a href="#/admin" class="chamfer-btn bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Members in Admin Panel</a>`
+              ? `<a href="#/admin" class="chamfer-btn bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Roster &amp; Community</a>`
               : ''
           }
         </div>
 
-        ${
-          members.length > 0
-            ? `<div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                ${members.map((m) => renderMemberCard(m)).join('')}
-              </div>`
-            : `<div class="kx-card mt-12 rounded-2xl p-12 text-center">
-                <h2 class="font-display text-xl font-bold kx-text">No Members Published Yet</h2>
-                <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
-                  Registered users appear here as soon as the KLORIX Admin promotes them to Member and sets their official post.
-                </p>
-              </div>`
-        }
+        <!-- 01. OFFICIAL KLORIX CORE TEAM -->
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
+            <div>
+              <p class="text-xs font-semibold tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">01. OFFICIAL TEAM</p>
+              <h2 class="mt-1 font-display text-2xl font-bold kx-text">KLORIX Core Members (${coreMembers.length})</h2>
+            </div>
+            <span class="text-xs kx-subtle">Agency Specialists &amp; Project Desk</span>
+          </div>
+
+          ${
+            coreMembers.length > 0
+              ? `<div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                  ${coreMembers.map((m) => renderMemberCard(m)).join('')}
+                </div>`
+              : `<div class="kx-card mt-6 rounded-2xl p-10 text-center">
+                  <h3 class="font-display text-lg font-bold kx-text">No Core Members Published Yet</h3>
+                  <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
+                    Registered accounts assigned as Official Core Member in the KLORIX Admin Panel appear here automatically.
+                  </p>
+                </div>`
+          }
+        </div>
+
+        <!-- 02. KLORIX NETWORK COMMUNITY -->
+        <div>
+          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
+            <div>
+              <p class="text-xs font-semibold tracking-[0.18em] text-orange-600 dark:text-[#FF5500]">02. NETWORK COMMUNITY</p>
+              <h2 class="mt-1 font-display text-2xl font-bold kx-text">KLORIX Network Community (${communityMembers.length})</h2>
+            </div>
+            <span class="text-xs kx-subtle">Verified Creators &amp; Independent Portfolios</span>
+          </div>
+
+          ${
+            communityMembers.length > 0
+              ? `<div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                  ${communityMembers.map((m) => renderMemberCard(m)).join('')}
+                </div>`
+              : `<div class="kx-card mt-6 rounded-2xl p-10 text-center">
+                  <h3 class="font-display text-lg font-bold kx-text">KLORIX Network Community Growing</h3>
+                  <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
+                    Community members approved from the Admin Panel appear here with their own customizable, shareable portfolio pages.
+                  </p>
+                </div>`
+          }
+        </div>
       </div>
     </section>
   `;

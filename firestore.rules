@@ -51,7 +51,9 @@ service cloud.firestore {
     function isApprovedMember() {
       return isVerified() &&
         exists(/databases/$(database)/documents/publicMembers/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/publicMembers/$(request.auth.uid)).data.status == 'approved';
+        get(/databases/$(database)/documents/publicMembers/$(request.auth.uid)).data.status == 'approved' &&
+        (!('memberTier' in get(/databases/$(database)/documents/publicMembers/$(request.auth.uid)).data) ||
+          get(/databases/$(database)/documents/publicMembers/$(request.auth.uid)).data.memberTier != 'community');
     }
 
     // --- Validation Blueprints ---
@@ -67,12 +69,28 @@ service cloud.firestore {
 
     function isValidUserAccount(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'authProvider', 'photoUrl', 'createdAt', 'lastLoginAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'displayName', 'authProvider', 'photoUrl', 'createdAt', 'lastLoginAt']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'authProvider', 'photoUrl',
+          'phone', 'location', 'headline', 'bio',
+          'themePref', 'accentColor', 'circuitMode',
+          'notifyOrders', 'notifyInbox', 'notifyNews',
+          'createdAt', 'lastLoginAt'
+        ]) &&
         isValidId(data.uid) &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
         data.authProvider in ['google', 'password'] &&
         data.photoUrl is string && data.photoUrl.size() <= 350000 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 100)) &&
+        (!('headline' in data) || (data.headline is string && data.headline.size() <= 100)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
+        (!('themePref' in data) || (data.themePref in ['light', 'dark'])) &&
+        (!('accentColor' in data) || (data.accentColor in ['cyan', 'indigo', 'emerald', 'orange'])) &&
+        (!('circuitMode' in data) || (data.circuitMode in ['animated', 'static', 'off'])) &&
+        (!('notifyOrders' in data) || (data.notifyOrders is bool)) &&
+        (!('notifyInbox' in data) || (data.notifyInbox is bool)) &&
+        (!('notifyNews' in data) || (data.notifyNews is bool)) &&
         data.createdAt is timestamp &&
         data.lastLoginAt is timestamp;
     }
@@ -234,7 +252,7 @@ service cloud.firestore {
         'location', 'birthDate', 'bloodGroup', 'languages', 'portfolioUrl',
         'githubUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl', 'behanceUrl',
         'fiverrUrl', 'upworkUrl', 'portfolioStats', 'portfolioProjects',
-        'portfolioTimeline', 'portfolioCerts', 'isAdminMember', 'status',
+        'portfolioTimeline', 'portfolioCerts', 'isAdminMember', 'memberTier', 'status',
         'canCustomize', 'featured', 'sortOrder', 'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.uid) &&
@@ -265,6 +283,7 @@ service cloud.firestore {
       isValidBoundedList(data.portfolioTimeline, 8) &&
       isValidBoundedList(data.portfolioCerts, 8) &&
       data.isAdminMember is bool &&
+      (!('memberTier' in data) || data.memberTier in ['core', 'community']) &&
       data.status in ['pending', 'approved', 'suspended'] &&
       data.canCustomize is bool &&
       data.featured is bool &&
@@ -335,8 +354,9 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'brandName', 'domain', 'tagline', 'mission', 'logoUrl', 'faviconUrl',
-        'coverImageUrl', 'contactEmail', 'contactLocation', 'heroAutoPlay',
-        'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
+        'coverImageUrl', 'contactEmail', 'contactLocation',
+        'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
+        'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
       data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 100 &&
@@ -347,6 +367,10 @@ service cloud.firestore {
       data.coverImageUrl is string && data.coverImageUrl.size() <= 350000 &&
       data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160 &&
       data.contactLocation is string && data.contactLocation.size() >= 1 && data.contactLocation.size() <= 120 &&
+      (!('bkashNumber' in data) || (data.bkashNumber is string && data.bkashNumber.size() <= 40)) &&
+      (!('nagadNumber' in data) || (data.nagadNumber is string && data.nagadNumber.size() <= 40)) &&
+      (!('rocketNumber' in data) || (data.rocketNumber is string && data.rocketNumber.size() <= 40)) &&
+      (!('paymentInstructions' in data) || (data.paymentInstructions is string && data.paymentInstructions.size() <= 300)) &&
       data.heroAutoPlay is bool &&
       data.autoApproveMembers is bool &&
       data.showDefaultRoster is bool &&
@@ -385,7 +409,13 @@ service cloud.firestore {
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().lastLoginAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'authProvider', 'lastLoginAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'authProvider',
+          'phone', 'location', 'headline', 'bio',
+          'themePref', 'accentColor', 'circuitMode',
+          'notifyOrders', 'notifyInbox', 'notifyNews',
+          'lastLoginAt'
+        ]);
       allow delete: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
     }
 
@@ -571,7 +601,7 @@ service cloud.firestore {
             'bloodGroup', 'languages', 'portfolioUrl', 'githubUrl', 'linkedinUrl',
             'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
             'portfolioStats', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
-            'isAdminMember', 'status', 'canCustomize', 'featured', 'sortOrder', 'updatedAt'
+            'isAdminMember', 'memberTier', 'status', 'canCustomize', 'featured', 'sortOrder', 'updatedAt'
           ])) ||
           (
             isVerified() &&
@@ -670,8 +700,9 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'brandName', 'domain', 'tagline', 'mission', 'logoUrl', 'faviconUrl',
-          'coverImageUrl', 'contactEmail', 'contactLocation', 'heroAutoPlay',
-          'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
+          'coverImageUrl', 'contactEmail', 'contactLocation',
+          'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
+          'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
         isAdmin();
       allow delete: if false;

@@ -92,115 +92,380 @@ function renderThemeSwitcherCards(theme) {
   `;
 }
 
-// ==================== 0. DEDICATED SETTINGS PAGE (#/settings) ====================
+// ==================== 0. COMPREHENSIVE 4-TAB SETTINGS HUB (#/settings) ====================
 export function renderSettingsPage(state) {
-  const { user, userAccount, isAdmin, ownMember, theme, deleteConfirmOpen } = state;
-  const isMember = Boolean(ownMember && ownMember.status === 'approved');
+  const { user, userAccount, isAdmin, ownMember, theme, accentColor, circuitMode, settingsTab, deleteConfirmOpen, siteConfig } = state;
+  const activeTab = settingsTab || 'profile';
+  const isApprovedMember = Boolean(ownMember && ownMember.status === 'approved');
+  const isCoreMember = isApprovedMember && ownMember.memberTier !== 'community';
+  const isCommunityMember = isApprovedMember && ownMember.memberTier === 'community';
+  const canCustomizePortfolio = Boolean(isAdmin || (isApprovedMember && ownMember.canCustomize !== false));
+
   const avatarSrc = userAccount?.photoUrl || ownMember?.avatarUrl || user?.photoURL || '';
   const displayName = userAccount?.displayName || user?.displayName || user?.email?.split('@')[0] || 'Client';
+  const currentAccent = accentColor || userAccount?.accentColor || 'cyan';
+  const currentCircuit = circuitMode || userAccount?.circuitMode || 'animated';
+  const notifyOrders = userAccount?.notifyOrders !== false;
+  const notifyInbox = userAccount?.notifyInbox !== false;
+  const notifyNews = userAccount?.notifyNews !== false;
 
-  return `
-    <section class="pt-28 pb-24">
-      <div class="klorix-container max-w-5xl space-y-6">
-        <div class="border-b kx-border pb-5">
-          <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">PREFERENCES &amp; ACCOUNT</p>
-          <h1 class="mt-1 font-display text-3xl font-extrabold kx-text sm:text-4xl">Settings</h1>
-          <p class="mt-1 text-sm kx-muted">Switch between Light and Dark interface modes, update your profile photo, or manage your KLORIX account.</p>
+  const roleBadge = isAdmin
+    ? 'Administrator'
+    : isCoreMember
+      ? `Core Member · ${ownMember.roleTitle}`
+      : isCommunityMember
+        ? `Network Community · ${ownMember.roleTitle}`
+        : 'Client Account';
+
+  const navItem = (id, icon, label, sub, danger = false) => {
+    const active = activeTab === id;
+    return `
+      <button
+        type="button"
+        data-settings-tab="${id}"
+        class="flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all ${
+          active
+            ? danger
+              ? 'border-rose-500/60 bg-rose-500/10 text-rose-600 dark:text-rose-300'
+              : 'border-sky-500/60 bg-sky-500/10 text-sky-700 dark:border-[#00D2FF]/60 dark:bg-[#00D2FF]/12 dark:text-white'
+            : 'kx-card-alt border-transparent kx-muted hover:border-sky-500/40 hover:text-sky-600 dark:hover:text-white'
+        }"
+      >
+        <i data-lucide="${icon}" class="h-4 w-4 shrink-0"></i>
+        <div class="min-w-0">
+          <p class="font-display text-xs font-bold">${label}</p>
+          <p class="truncate text-[11px] opacity-75">${sub}</p>
+        </div>
+      </button>
+    `;
+  };
+
+  let tabContent = '';
+
+  if (activeTab === 'profile') {
+    if (!user) {
+      tabContent = `
+        <div class="kx-card rounded-2xl p-8 text-center">
+          <h2 class="font-display text-xl font-bold kx-text">Sign In to Edit Your Profile</h2>
+          <p class="mx-auto mt-2 max-w-md text-sm kx-muted">Sign in with Google to update your display name, profile photo, contact info, headline, and bio.</p>
+          <button type="button" data-action="signin" class="chamfer-btn mt-5 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+            Sign In with Google
+          </button>
+        </div>
+      `;
+    } else {
+      const portfolioShareUrl = ownMember
+        ? `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(ownMember.portfolioSlug)}`
+        : '';
+      tabContent = `
+        <form id="settings-profile-form" class="kx-card rounded-2xl p-6 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b kx-border pb-5">
+            <div class="flex items-center gap-4">
+              <div class="kx-card-alt flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border kx-border">
+                ${
+                  avatarSrc
+                    ? `<img src="${esc(avatarSrc)}" alt="${esc(displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
+                    : `<i data-lucide="user" class="h-7 w-7 kx-subtle"></i>`
+                }
+              </div>
+              <div class="min-w-0">
+                <p class="truncate font-display text-lg font-bold kx-text">${esc(displayName)}</p>
+                <p class="truncate font-mono text-xs kx-subtle">${esc(user.email)}</p>
+                <p class="mt-0.5 text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(roleBadge)}</p>
+              </div>
+            </div>
+            ${
+              canCustomizePortfolio
+                ? `<a href="#/studio" class="chamfer-btn bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500">Open Portfolio Studio →</a>`
+                : ''
+            }
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="block text-xs font-medium kx-muted">Display Name</label>
+              <input id="sp-name" type="text" required maxlength="80" value="${esc(displayName)}" class="kx-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium kx-muted">Phone / WhatsApp</label>
+              <input id="sp-phone" type="text" maxlength="40" value="${esc(userAccount?.phone || ownMember?.publicPhone || '')}" placeholder="+880 1XXX-XXXXXX" class="kx-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium kx-muted">Location / City</label>
+              <input id="sp-location" type="text" maxlength="100" value="${esc(userAccount?.location || ownMember?.location || '')}" placeholder="Dhaka, Bangladesh" class="kx-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium kx-muted">Headline / Role</label>
+              <input id="sp-headline" type="text" maxlength="100" value="${esc(userAccount?.headline || ownMember?.roleTitle || '')}" placeholder="e.g. Digital Marketer · Graphic Designer" class="kx-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium kx-muted">Profile Photo (Upload File or Paste URL)</label>
+              <div class="mt-1.5">
+                ${renderImageField({ id: 'sp-photo', value: avatarSrc, placeholder: 'https://... or click Upload', alpha: true })}
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium kx-muted">Short Bio</label>
+              <textarea id="sp-bio" rows="3" maxlength="500" placeholder="Tell clients or teammates a bit about yourself..." class="kx-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm">${esc(userAccount?.bio || ownMember?.bio || '')}</textarea>
+            </div>
+          </div>
+
+          ${
+            portfolioShareUrl && canCustomizePortfolio
+              ? `<div class="kx-card-alt mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-xs">
+                  <div class="min-w-0">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Your Shareable Portfolio Link</span>
+                    <span class="mt-0.5 block truncate font-mono kx-text">${esc(portfolioShareUrl)}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" data-copy-text="${esc(portfolioShareUrl)}" class="kx-card rounded-lg px-3 py-1.5 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Link</button>
+                    <a href="#/portfolio/${esc(ownMember.portfolioSlug)}" class="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">View Live</a>
+                  </div>
+                </div>`
+              : ''
+          }
+
+          <div id="sp-feedback" class="mt-4 hidden rounded-xl border px-4 py-2.5 text-xs font-medium"></div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-5">
+            <span class="text-xs kx-subtle">Saved securely to your KLORIX account profile.</span>
+            <button type="submit" class="chamfer-btn bg-sky-600 px-7 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+              Save Profile Changes
+            </button>
+          </div>
+        </form>
+      `;
+    }
+  } else if (activeTab === 'customization') {
+    const accents = [
+      { id: 'cyan', label: 'Cyan Tech', swatch: '#0284c7', desc: 'Signature KLORIX blue-cyan' },
+      { id: 'indigo', label: 'Indigo Pro', swatch: '#4f46e5', desc: 'Deep royal indigo glow' },
+      { id: 'emerald', label: 'Emerald Matrix', swatch: '#059669', desc: 'Clean circuit emerald' },
+      { id: 'orange', label: 'Solar Orange', swatch: '#ea580c', desc: 'High-contrast orange pulse' },
+    ];
+    const circuitModes = [
+      { id: 'animated', label: 'Live Circuit Signals', desc: 'Animated high-tech signal pulses moving across PCB nodes' },
+      { id: 'static', label: 'Static Circuit Grid', desc: 'Subtle architectural circuit paths without motion' },
+      { id: 'off', label: 'Minimal Clean', desc: 'Hide circuit background completely for minimal focus' },
+    ];
+
+    tabContent = `
+      <form id="settings-customization-form" class="space-y-6">
+        <div class="kx-card rounded-2xl p-6 sm:p-7">
+          <h2 class="font-display text-lg font-bold kx-text">Interface Theme</h2>
+          <p class="mt-1 text-xs kx-muted">Switch between Light Professional and Deep-Tech Dark mode anytime.</p>
+          <div class="mt-4">${renderThemeSwitcherCards(theme)}</div>
         </div>
 
-        <!-- 1. Interface Theme (Available to Everyone) -->
-        <div class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-lg font-bold kx-text">Interface Appearance</h2>
-          <p class="mt-1 text-xs kx-muted">Your selected theme is saved automatically on this browser.</p>
-          <div class="mt-4">${renderThemeSwitcherCards(theme)}</div>
+        <div class="kx-card rounded-2xl p-6 sm:p-7">
+          <h2 class="font-display text-lg font-bold kx-text">Accent Color &amp; Signal Palette</h2>
+          <p class="mt-1 text-xs kx-muted">Personalize your circuit glow and highlight color across KLORIX.</p>
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            ${accents
+              .map(
+                (a) => `
+              <button
+                type="button"
+                data-set-accent="${a.id}"
+                class="flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                  currentAccent === a.id
+                    ? 'border-sky-600 bg-sky-500/10 ring-1 ring-sky-500/30 dark:border-[#00D2FF]'
+                    : 'kx-card-alt hover:border-sky-500/50'
+                }"
+              >
+                <span class="h-7 w-7 shrink-0 rounded-lg shadow-sm" style="background:${a.swatch};"></span>
+                <div class="min-w-0">
+                  <p class="font-display text-xs font-bold kx-text">${a.label}</p>
+                  <p class="truncate text-[11px] kx-subtle">${a.desc}</p>
+                </div>
+              </button>
+            `,
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="kx-card rounded-2xl p-6 sm:p-7">
+          <h2 class="font-display text-lg font-bold kx-text">High-Tech Circuit Signal Background</h2>
+          <p class="mt-1 text-xs kx-muted">Control the live PCB signal animation running behind the interface.</p>
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            ${circuitModes
+              .map(
+                (cm) => `
+              <button
+                type="button"
+                data-set-circuit="${cm.id}"
+                class="rounded-xl border p-4 text-left transition-all ${
+                  currentCircuit === cm.id
+                    ? 'border-sky-600 bg-sky-500/10 ring-1 ring-sky-500/30 dark:border-[#00D2FF]'
+                    : 'kx-card-alt hover:border-sky-500/50'
+                }"
+              >
+                <p class="font-display text-xs font-bold kx-text">${cm.label}${currentCircuit === cm.id ? ' · Active' : ''}</p>
+                <p class="mt-1 text-[11px] leading-relaxed kx-muted">${cm.desc}</p>
+              </button>
+            `,
+              )
+              .join('')}
+          </div>
         </div>
 
         ${
           user
-            ? `
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <!-- 2. Profile Photo & Info -->
-            <form id="settings-profile-form" class="kx-card rounded-2xl p-6 lg:col-span-7">
-              <h2 class="font-display text-lg font-bold kx-text">Profile Photo &amp; Account Details</h2>
-              <p class="mt-1 text-xs kx-muted">Upload your own photo directly or paste an image link.</p>
-
-              <div class="mt-5 flex items-center gap-4">
-                <div class="kx-card-alt flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl">
-                  ${
-                    avatarSrc
-                      ? `<img src="${esc(avatarSrc)}" alt="${esc(displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
-                      : `<i data-lucide="user" class="h-7 w-7 kx-subtle"></i>`
-                  }
+            ? `<div class="kx-card rounded-2xl p-6 sm:p-7">
+                <h2 class="font-display text-lg font-bold kx-text">Notification Preferences</h2>
+                <p class="mt-1 text-xs kx-muted">Choose which workspace updates you want prioritized in your Dashboard.</p>
+                <div class="mt-4 space-y-3">
+                  <label class="kx-card-alt flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs">
+                    <div>
+                      <p class="font-semibold kx-text">Order &amp; Payment Status Updates</p>
+                      <p class="kx-subtle">Alerts when Admin confirms your bKash/Nagad payment or delivers an order.</p>
+                    </div>
+                    <input id="sc-not-orders" type="checkbox" ${notifyOrders ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                  </label>
+                  <label class="kx-card-alt flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs">
+                    <div>
+                      <p class="font-semibold kx-text">Inbox &amp; Desk Replies</p>
+                      <p class="kx-subtle">Updates when KLORIX Admins or Core Specialists reply to your brief.</p>
+                    </div>
+                    <input id="sc-not-inbox" type="checkbox" ${notifyInbox ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                  </label>
+                  <label class="kx-card-alt flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs">
+                    <div>
+                      <p class="font-semibold kx-text">New Tools &amp; Product Announcements</p>
+                      <p class="kx-subtle">Feature launches, Canva/AI Pro offers, and KLORIX community notices.</p>
+                    </div>
+                    <input id="sc-not-news" type="checkbox" ${notifyNews ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                  </label>
                 </div>
-                <div class="min-w-0">
-                  <p class="truncate font-display text-base font-bold kx-text">${esc(displayName)}</p>
-                  <p class="truncate font-mono text-xs kx-subtle">${esc(user.email)}</p>
-                  <p class="mt-0.5 text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">
-                    ${isAdmin ? 'Administrator' : isMember ? `Official Member · ${esc(ownMember.roleTitle)}` : 'Standard Client Account'}
-                  </p>
+
+                <div id="scust-feedback" class="mt-4 hidden rounded-xl border px-4 py-2.5 text-xs font-medium"></div>
+                <div class="mt-5 flex justify-end">
+                  <button type="submit" class="chamfer-btn bg-sky-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                    Save Preferences to Account
+                  </button>
+                </div>
+              </div>`
+            : ''
+        }
+      </form>
+    `;
+  } else if (activeTab === 'security') {
+    if (!user) {
+      tabContent = `
+        <div class="kx-card rounded-2xl p-8 text-center">
+          <h2 class="font-display text-xl font-bold kx-text">Sign In to View Account &amp; Security</h2>
+          <p class="mx-auto mt-2 max-w-md text-sm kx-muted">Access your verified membership tier, export your account data, or manage your session.</p>
+          <button type="button" data-action="signin" class="chamfer-btn mt-5 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Sign In with Google</button>
+        </div>
+      `;
+    } else {
+      tabContent = `
+        <div class="space-y-6">
+          <div class="kx-card rounded-2xl p-6 sm:p-7">
+            <h2 class="font-display text-lg font-bold kx-text">Account Identity &amp; Access Summary</h2>
+            <div class="mt-5 space-y-3 text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b kx-border pb-3">
+                <span class="kx-muted">Email Address</span>
+                <span class="font-mono font-semibold kx-text">${esc(user.email)}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b kx-border pb-3">
+                <span class="kx-muted">Authentication Provider</span>
+                <span class="font-semibold text-emerald-600 dark:text-emerald-400">Google Verified</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b kx-border pb-3">
+                <span class="kx-muted">Membership Tier</span>
+                <span class="font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(roleBadge)}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b kx-border pb-3">
+                <span class="kx-muted">Portfolio Studio Access</span>
+                <span class="font-semibold ${canCustomizePortfolio ? 'text-emerald-600 dark:text-emerald-400' : 'kx-subtle'}">${canCustomizePortfolio ? 'Enabled (Shareable Link Active)' : 'Not Assigned Yet'}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+                <span class="kx-muted">Account UID</span>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs kx-subtle">${esc(user.uid)}</span>
+                  <button type="button" data-copy-text="${esc(user.uid)}" class="kx-card-alt rounded-md px-2.5 py-1 text-[11px] font-semibold text-sky-600 dark:text-[#00D2FF]">Copy</button>
                 </div>
               </div>
-
-              <div class="mt-5 space-y-3.5">
-                <div>
-                  <label class="block text-xs font-medium kx-muted">Display Name</label>
-                  <input id="sp-name" type="text" required maxlength="80" value="${esc(displayName)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-medium kx-muted">Profile Photo (Upload File or Paste URL)</label>
-                  <div class="mt-1">
-                    ${renderImageField({ id: 'sp-photo', value: avatarSrc, placeholder: 'https://... or click Upload', alpha: true })}
-                  </div>
-                </div>
-              </div>
-
-              <div id="sp-feedback" class="mt-4 hidden rounded-xl border px-4 py-2.5 text-xs font-medium"></div>
-
-              <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                ${
-                  isMember || isAdmin
-                    ? `<a href="#/studio" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Portfolio Studio →</a>`
-                    : `<span class="text-xs kx-subtle">Need member access? Contact Admin Desk.</span>`
-                }
-                <button type="submit" class="chamfer-btn bg-sky-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-                  Save Profile
-                </button>
-              </div>
-            </form>
-
-            <!-- 3. Danger Zone: Delete Account -->
-            <div class="rounded-2xl border border-rose-500/35 bg-rose-500/5 p-6 lg:col-span-5">
-              <h3 class="font-display text-lg font-bold text-rose-600 dark:text-rose-300">Danger Zone · Delete Account</h3>
-              <p class="mt-2 text-xs leading-relaxed kx-muted">
-                Permanently remove your KLORIX user account, wallet profile, and member portfolio from our platform. Both clients and members can delete their own account at any time.
-              </p>
-              ${
-                deleteConfirmOpen
-                  ? `<div class="kx-card mt-5 rounded-xl border-rose-500/50 p-4">
-                      <p class="text-xs font-semibold text-rose-600 dark:text-rose-200">Are you sure you want to permanently delete your account?</p>
-                      <div class="mt-3 flex flex-wrap gap-2.5">
-                        <button type="button" id="btn-confirm-delete-account" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500">Yes, Delete Permanently</button>
-                        <button type="button" id="btn-cancel-delete-account" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text">Cancel</button>
-                      </div>
-                    </div>`
-                  : `<button type="button" id="btn-open-delete-account" class="mt-5 rounded-lg border border-rose-500/50 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white dark:text-rose-200">
-                      Delete My Account
-                    </button>`
-              }
-              <div id="delete-account-feedback" class="mt-3 hidden text-xs text-rose-600 dark:text-rose-300"></div>
             </div>
           </div>
-        `
-            : `
-          <div class="kx-card rounded-2xl p-8 text-center">
-            <h2 class="font-display text-xl font-bold kx-text">Sign In to Manage Your Account</h2>
-            <p class="mx-auto mt-2 max-w-md text-sm kx-muted">Sign in with Google to upload your profile photo, track orders, access Inbox replies, or manage your account settings.</p>
-            <button type="button" data-action="signin" class="chamfer-btn mt-5 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-              Sign In with Google
-            </button>
+
+          <div class="kx-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6">
+            <div>
+              <h3 class="font-display text-base font-bold kx-text">Export My Account Data</h3>
+              <p class="mt-1 text-xs kx-muted">Download a portable JSON copy of your profile, wallet summary, orders, and portfolio settings.</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" id="btn-export-my-data" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">
+                Download JSON Backup
+              </button>
+              <button type="button" id="btn-signout-action" class="rounded-lg border border-rose-500/40 px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-500/10 dark:text-rose-300">
+                Sign Out
+              </button>
+            </div>
           </div>
-        `
-        }
+        </div>
+      `;
+    }
+  } else if (activeTab === 'danger') {
+    tabContent = user
+      ? `
+        <div class="rounded-2xl border border-rose-500/40 bg-rose-500/5 p-6 sm:p-8">
+          <h2 class="font-display text-xl font-bold text-rose-600 dark:text-rose-300">Danger Zone · Permanently Delete Account</h2>
+          <p class="mt-2 max-w-2xl text-sm leading-relaxed kx-muted">
+            Deleting your account permanently removes your KLORIX profile, wallet record, and any public member or network community portfolio page linked to <strong class="kx-text">${esc(user.email)}</strong>. Clients, Network Community members, and Core Members can delete their own account at any time.
+          </p>
+          ${
+            deleteConfirmOpen
+              ? `<div class="kx-card mt-6 max-w-lg rounded-xl border-rose-500/50 p-5">
+                  <p class="text-xs font-bold text-rose-600 dark:text-rose-200">Confirm permanent deletion? This action cannot be reversed.</p>
+                  <div class="mt-4 flex flex-wrap gap-2.5">
+                    <button type="button" id="btn-confirm-delete-account" class="rounded-lg bg-rose-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-rose-500">Yes, Delete Permanently</button>
+                    <button type="button" id="btn-cancel-delete-account" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-semibold kx-text">Cancel</button>
+                  </div>
+                </div>`
+              : `<button type="button" id="btn-open-delete-account" class="mt-6 rounded-lg border border-rose-500/50 bg-rose-500/10 px-5 py-2.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white dark:text-rose-200">
+                  Delete My Account
+                </button>`
+          }
+          <div id="delete-account-feedback" class="mt-3 hidden text-xs text-rose-600 dark:text-rose-300"></div>
+        </div>
+      `
+      : `<div class="kx-card rounded-2xl p-8 text-center">
+          <p class="text-sm kx-muted">Sign in first to manage account deletion.</p>
+          <button type="button" data-action="signin" class="chamfer-btn mt-4 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Sign In with Google</button>
+        </div>`;
+  }
+
+  return `
+    <section class="pt-28 pb-24">
+      <div class="klorix-container space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-5">
+          <div>
+            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">ACCOUNT &amp; PREFERENCES</p>
+            <h1 class="mt-1 font-display text-3xl font-extrabold kx-text sm:text-4xl">Settings Hub</h1>
+            <p class="mt-1 text-sm kx-muted">Manage your profile details, theme &amp; circuit customization, account security, or account removal.</p>
+          </div>
+          ${
+            user
+              ? `<a href="#/dashboard" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">← Back to Dashboard</a>`
+              : `<span class="text-xs kx-subtle">${esc(siteConfig?.domain || 'klorixtech.sites.bd')}</span>`
+          }
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <aside class="space-y-2 lg:col-span-3">
+            ${navItem('profile', 'user', 'Profile', 'Name, photo, phone & bio')}
+            ${navItem('customization', 'sliders', 'Account Customization', 'Theme, accent, circuit & alerts')}
+            ${navItem('security', 'shield-check', 'Account & Security', 'Role, tier, UID & JSON export')}
+            ${navItem('danger', 'trash-2', 'Delete Account', 'Permanent account removal', true)}
+          </aside>
+
+          <div class="lg:col-span-9">
+            ${tabContent}
+          </div>
+        </div>
       </div>
     </section>
   `;
@@ -246,9 +511,15 @@ export function renderDashboardView(state) {
   const completedOrders = orders.filter((o) => o.status === 'delivered');
 
   const activeTab = dashTab || 'overview';
-  const isMember = Boolean(ownMember && ownMember.status === 'approved');
-  const canWorkDesk = isMember || isAdmin;
-  const firstName = (user.displayName || user.email?.split('@')[0] || 'Client').split(' ')[0];
+  const isApprovedMember = Boolean(ownMember && ownMember.status === 'approved');
+  const isCoreMember = isApprovedMember && ownMember.memberTier !== 'community';
+  const isCommunityMember = isApprovedMember && ownMember.memberTier === 'community';
+  const canCustomizePortfolio = Boolean(isAdmin || (isApprovedMember && ownMember.canCustomize !== false));
+  const canWorkDesk = Boolean(isCoreMember || isAdmin);
+  const firstName = (state.userAccount?.displayName || user.displayName || user.email?.split('@')[0] || 'Client').split(' ')[0];
+  const shareUrl = ownMember
+    ? `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(ownMember.portfolioSlug)}`
+    : '';
 
   const tabBtn = (id, label) => `
     <button type="button" data-dash-tab="${id}" class="whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
@@ -290,6 +561,40 @@ export function renderDashboardView(state) {
           <p class="mt-2.5 text-[11px] kx-subtle">Delivered</p>
         </div>
       </div>
+
+      ${
+        canCustomizePortfolio
+          ? `
+        <!-- Portfolio Creator & Shareable Link Card (For Core Members, Network Community & Admin-Approved Users) -->
+        <div class="hud-frame mt-6 flex flex-col justify-between gap-4 rounded-2xl p-6 lg:flex-row lg:items-center">
+          <div class="min-w-0">
+            <p class="text-xs font-bold tracking-[0.18em] text-orange-600 dark:text-[#FF5500]">
+              ${isCommunityMember ? 'KLORIX NETWORK COMMUNITY PORTFOLIO' : isCoreMember ? 'KLORIX CORE MEMBER PORTFOLIO' : 'PORTFOLIO STUDIO ENABLED'}
+            </p>
+            <h2 class="mt-1 font-display text-lg font-bold kx-text">
+              ${ownMember ? `${esc(ownMember.displayName)} — ${esc(ownMember.roleTitle)}` : 'Build & Publish Your Personal Portfolio'}
+            </h2>
+            ${
+              shareUrl
+                ? `<p class="mt-1 truncate font-mono text-xs kx-muted">Shareable Link: <span class="kx-text">${esc(shareUrl)}</span></p>`
+                : `<p class="mt-1 text-xs kx-muted">Customize your bio, skills, project showcase, and get a public shareable link.</p>`
+            }
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            ${
+              shareUrl
+                ? `<button type="button" data-copy-text="${esc(shareUrl)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Share Link</button>
+                   <a href="#/portfolio/${esc(ownMember.portfolioSlug)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-orange-500">View Live Page ↗</a>`
+                : ''
+            }
+            <a href="#/studio" class="chamfer-btn bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">
+              Customize Portfolio →
+            </a>
+          </div>
+        </div>
+      `
+          : ''
+      }
 
       <!-- Active Tools Section -->
       <div class="kx-card mt-8 rounded-2xl p-6">
@@ -542,11 +847,38 @@ export function renderDashboardView(state) {
       </div>
     `;
   } else if (activeTab === 'recharge') {
+    const cfg = state.siteConfig || {};
+    const bkashNum = cfg.bkashNumber || '+880 1838 403958';
+    const nagadNum = cfg.nagadNumber || '+880 1838 403958';
+    const rocketNum = cfg.rocketNumber || '+880 1838 403958';
+    const payInstr =
+      cfg.paymentInstructions ||
+      'Send Money (Personal) to the number above and enter your Transaction ID (TrxID) below. Admin verifies and credits your balance.';
+
     bodyHtml = `
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form id="dash-recharge-form" class="hud-frame rounded-2xl p-6 lg:col-span-6">
           <h2 class="font-display text-xl font-bold kx-text">Recharge KLORIX Wallet</h2>
-          <p class="mt-1 text-xs kx-muted">Send money to <span class="font-mono font-bold text-orange-600 dark:text-[#FF5500]">+880 1838 403958</span> (bKash / Nagad / Rocket) and submit your TrxID. Admin verifies and credits your balance.</p>
+          <p class="mt-1 text-xs kx-muted">${esc(payInstr)}</p>
+
+          <!-- Live Admin-Configured Payment Numbers -->
+          <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            ${[
+              ['bKash Personal', bkashNum],
+              ['Nagad Personal', nagadNum],
+              ['Rocket Personal', rocketNum],
+            ]
+              .map(
+                ([lbl, num]) => `
+              <div class="kx-card-alt rounded-xl p-3 text-xs">
+                <span class="block text-[10px] font-bold uppercase tracking-wider kx-subtle">${lbl}</span>
+                <span class="mt-1 block font-mono text-xs font-extrabold text-orange-600 dark:text-[#FF5500]">${esc(num)}</span>
+                <button type="button" data-copy-text="${esc(num)}" class="mt-1.5 text-[11px] font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Copy Number</button>
+              </div>
+            `,
+              )
+              .join('')}
+          </div>
 
           <div class="mt-5 space-y-4">
             <div>
@@ -616,16 +948,17 @@ export function renderDashboardView(state) {
           <div class="kx-card rounded-2xl p-6 lg:col-span-7">
             <h2 class="font-display text-xl font-bold kx-text">Account &amp; Membership Profile</h2>
             <div class="mt-5 space-y-3 text-sm">
-              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Name</span><span class="font-semibold kx-text">${esc(user.displayName || firstName)}</span></div>
+              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Name</span><span class="font-semibold kx-text">${esc(state.userAccount?.displayName || user.displayName || firstName)}</span></div>
               <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Email</span><span class="font-mono kx-text">${esc(user.email)}</span></div>
-              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Account Role</span><span class="font-semibold text-sky-600 dark:text-[#00D2FF]">${isAdmin ? 'Administrator' : isMember ? 'Official KLORIX Member' : 'Client Account'}</span></div>
-              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Assigned KLORIX Post</span><span class="font-semibold text-orange-600 dark:text-[#FF5500]">${isMember ? esc(ownMember.roleTitle) : 'Not assigned (Standard Client)'}</span></div>
+              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Account Tier</span><span class="font-semibold text-sky-600 dark:text-[#00D2FF]">${isAdmin ? 'Administrator' : isCoreMember ? 'Official Core Member' : isCommunityMember ? 'KLORIX Network Community' : 'Client Account'}</span></div>
+              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Assigned Post</span><span class="font-semibold text-orange-600 dark:text-[#FF5500]">${isApprovedMember ? esc(ownMember.roleTitle) : 'Standard Client'}</span></div>
+              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Portfolio Access</span><span class="font-semibold ${canCustomizePortfolio ? 'text-emerald-600 dark:text-emerald-400' : 'kx-subtle'}">${canCustomizePortfolio ? 'Enabled' : 'Not Assigned'}</span></div>
             </div>
 
             <div class="mt-6 flex flex-wrap gap-3">
-              <a href="#/settings" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-semibold kx-text hover:border-sky-500">Update Photo &amp; Full Settings →</a>
+              <a href="#/settings" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-semibold kx-text hover:border-sky-500">Open Full Settings Hub →</a>
               ${
-                isMember || isAdmin
+                canCustomizePortfolio
                   ? `<a href="#/studio" class="chamfer-btn bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Customize My Portfolio</a>`
                   : ''
               }
@@ -662,12 +995,14 @@ export function renderDashboardView(state) {
       <div class="klorix-container">
         <div class="flex flex-col justify-between gap-4 border-b kx-border pb-6 lg:flex-row lg:items-end">
           <div>
-            <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">CLIENT WORKSPACE</p>
+            <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">
+              ${isAdmin ? 'ADMIN & CLIENT WORKSPACE' : isCoreMember ? 'CORE MEMBER WORKSPACE' : isCommunityMember ? 'NETWORK COMMUNITY WORKSPACE' : 'CLIENT WORKSPACE'}
+            </p>
             <h1 class="mt-1 font-display text-3xl font-extrabold kx-text sm:text-4xl">Welcome, ${esc(firstName)}</h1>
-            <p class="mt-1 text-xs kx-muted">${esc(user.email)}${isMember ? ` · ${esc(ownMember.roleTitle)}` : ''}</p>
+            <p class="mt-1 text-xs kx-muted">${esc(user.email)}${isApprovedMember ? ` · ${esc(ownMember.roleTitle)}` : ''}</p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
-            ${canWorkDesk ? `<a href="#/studio" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">Portfolio Studio</a>` : ''}
+            ${canCustomizePortfolio ? `<a href="#/studio" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">My Portfolio Studio</a>` : ''}
             ${isAdmin ? `<a href="#/admin" class="chamfer-btn bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">Admin Control Panel</a>` : ''}
           </div>
         </div>
@@ -690,16 +1025,21 @@ export function renderDashboardView(state) {
   `;
 }
 
-// ==================== 2. MEMBER PORTFOLIO STUDIO (With Direct Portrait Upload!) ====================
+// ==================== 2. PORTFOLIO STUDIO (For Core Members, Network Community & Admin-Granted Users) ====================
 export function renderStudioView(state) {
-  const { user, isAdmin, ownMember } = state;
-  if (!user || (!ownMember && !isAdmin)) {
+  const { user, isAdmin, ownMember, siteConfig } = state;
+  const canCustomizePortfolio = Boolean(user && (isAdmin || (ownMember && ownMember.status === 'approved' && ownMember.canCustomize !== false)));
+
+  if (!canCustomizePortfolio) {
     return `
       <section class="pt-32 pb-24">
         <div class="klorix-container max-w-xl text-center">
           <div class="hud-frame rounded-2xl p-10">
-            <h1 class="font-display text-2xl font-bold kx-text">Members-Only Portfolio Studio</h1>
-            <p class="mt-2 text-sm kx-muted">Once an Admin adds your account as an official KLORIX Member, you can customize and publish your personal portfolio page here.</p>
+            <p class="text-xs font-bold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">PORTFOLIO ACCESS</p>
+            <h1 class="mt-2 font-display text-2xl font-bold kx-text">KLORIX Portfolio Studio</h1>
+            <p class="mt-2 text-sm kx-muted">
+              Once an Admin approves your account as a <strong>Core Member</strong> or <strong>KLORIX Network Community</strong> member with Portfolio Access enabled, you can build your portfolio here and share your custom link anywhere.
+            </p>
             <a href="#/dashboard" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Back to Dashboard</a>
           </div>
         </div>
@@ -708,15 +1048,16 @@ export function renderStudioView(state) {
   }
 
   const m = ownMember || {
-    displayName: user.displayName || 'KLORIX Member',
-    portfolioSlug: (user.displayName || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    displayName: state.userAccount?.displayName || user.displayName || 'KLORIX Member',
+    portfolioSlug: (state.userAccount?.displayName || user.displayName || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     roleTitle: 'KLORIX Specialist',
     department: 'Digital Marketing',
+    memberTier: 'core',
     bio: '',
-    avatarUrl: '',
+    avatarUrl: state.userAccount?.photoUrl || '',
     publicEmail: user.email || '',
-    publicPhone: '',
-    location: 'Bangladesh',
+    publicPhone: state.userAccount?.phone || '',
+    location: state.userAccount?.location || 'Bangladesh',
     birthDate: '',
     bloodGroup: '',
     languages: ['Bengali (Native)', 'English'],
@@ -735,6 +1076,10 @@ export function renderStudioView(state) {
     portfolioUrl: '',
   };
 
+  const isCommunity = m.memberTier === 'community';
+  const liveShareUrl = `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(m.portfolioSlug)}`;
+  const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.sites.bd'}/#/portfolio/${m.portfolioSlug}`;
+
   const statsText = (m.portfolioStats || []).map((s) => `${s.value} | ${s.label}`).join('\n');
   const projectsText = (m.portfolioProjects || []).map((p) => `${p.category || 'Project'} | ${p.title} | ${p.description} | ${p.link || ''}`).join('\n');
   const timelineText = (m.portfolioTimeline || []).map((t) => `${t.year} | ${t.title} | ${t.org} | ${t.description || ''}`).join('\n');
@@ -745,91 +1090,151 @@ export function renderStudioView(state) {
       <div class="klorix-container">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
-            <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">MEMBER PORTFOLIO STUDIO</p>
-            <h1 class="mt-1 font-display text-3xl font-extrabold kx-text">Customize Your Live Portfolio</h1>
-            <p class="mt-1 text-xs kx-muted">Your official KLORIX Post: <strong class="text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</strong> · Live URL: <span class="font-mono kx-text">klorixtech.sites.bd/#/portfolio/${esc(m.portfolioSlug)}</span></p>
+            <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">
+              ${isCommunity ? 'NETWORK COMMUNITY PORTFOLIO STUDIO' : 'MEMBER PORTFOLIO STUDIO'}
+            </p>
+            <h1 class="mt-1 font-display text-3xl font-extrabold kx-text">Build &amp; Share Your Portfolio</h1>
+            <p class="mt-1 text-xs kx-muted">
+              Role: <strong class="text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</strong> · Add your photo, bio, skills, and project work details, then share your live link with clients.
+            </p>
           </div>
-          <div class="flex gap-2.5">
+          <div class="flex flex-wrap gap-2.5">
+            ${ownMember ? `<button type="button" data-copy-text="${esc(liveShareUrl)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Share Link</button>` : ''}
             ${ownMember ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 dark:text-[#00D2FF]">Preview Live Portfolio →</a>` : ''}
             <a href="#/dashboard" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text">Back</a>
           </div>
         </div>
 
-        <form id="portfolio-studio-form" class="mt-8 space-y-6">
-          <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-3">
-            <div>
-              <label class="block text-xs font-medium kx-muted">Display Name</label>
-              <input id="st-name" type="text" required value="${esc(m.displayName)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium kx-muted">Portfolio Slug (URL Name)</label>
-              <input id="st-slug" type="text" required value="${esc(m.portfolioSlug)}" placeholder="tahasin-ahammed" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 font-mono text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium kx-muted">Official KLORIX Post ${isAdmin ? '(Editable)' : '(Set by Admin)'}</label>
-              <input id="st-role" type="text" ${isAdmin ? '' : 'readonly'} value="${esc(m.roleTitle)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm opacity-90" />
-            </div>
-            <div class="md:col-span-2">
-              <label class="block text-xs font-medium kx-muted">Transparent PNG Portrait (Upload File OR Paste URL)</label>
-              <div class="mt-1">
-                ${renderImageField({ id: 'st-avatar', value: m.avatarUrl || '', placeholder: 'https://.../your-cutout.png or click Upload', alpha: true })}
+        <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <!-- Main Portfolio Form -->
+          <form id="portfolio-studio-form" class="space-y-6 lg:col-span-8">
+            <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-3">
+              <div>
+                <label class="block text-xs font-medium kx-muted">Display Name</label>
+                <input id="st-name" type="text" required value="${esc(m.displayName)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium kx-muted">Custom Portfolio Link Slug</label>
+                <input id="st-slug" type="text" required value="${esc(m.portfolioSlug)}" placeholder="your-name" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 font-mono text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium kx-muted">Official Title / Role ${isAdmin ? '(Editable)' : '(Set by Admin)'}</label>
+                <input id="st-role" type="text" ${isAdmin ? '' : 'readonly'} value="${esc(m.roleTitle)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm opacity-90" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium kx-muted">Portrait / Profile Photo (Upload File OR Paste URL)</label>
+                <div class="mt-1">
+                  ${renderImageField({ id: 'st-avatar', value: m.avatarUrl || '', placeholder: 'https://.../your-portrait.png or click Upload', alpha: true })}
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium kx-muted">Department / Specialty</label>
+                <input id="st-dept" type="text" value="${esc(m.department)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-medium kx-muted">About Bio &amp; Work Summary</label>
+                <textarea id="st-bio" rows="3" maxlength="800" placeholder="Write a clear introduction about your experience, services, and creative specialty..." class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm">${esc(m.bio || '')}</textarea>
               </div>
             </div>
-            <div>
-              <label class="block text-xs font-medium kx-muted">Department</label>
-              <input id="st-dept" type="text" value="${esc(m.department)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm" />
-            </div>
-            <div class="md:col-span-3">
-              <label class="block text-xs font-medium kx-muted">About Bio</label>
-              <textarea id="st-bio" rows="3" maxlength="800" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm">${esc(m.bio || '')}</textarea>
-            </div>
-          </div>
 
-          <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-3">
-            <div><label class="block text-xs font-medium kx-muted">Public Email</label><input id="st-email" type="email" value="${esc(m.publicEmail || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-medium kx-muted">Phone / WhatsApp</label><input id="st-phone" type="text" value="${esc(m.publicPhone || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-medium kx-muted">Location</label><input id="st-loc" type="text" value="${esc(m.location || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-medium kx-muted">Birth Date</label><input id="st-birth" type="text" value="${esc(m.birthDate || '')}" placeholder="03 Dec 2005" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-medium kx-muted">Blood Group</label><input id="st-blood" type="text" value="${esc(m.bloodGroup || '')}" placeholder="B+" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-medium kx-muted">Languages (comma separated)</label><input id="st-langs" type="text" value="${esc((m.languages || []).join(', '))}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-            <div class="md:col-span-3"><label class="block text-xs font-medium kx-muted">Skills (comma separated — powers Marquee &amp; Progress Bars)</label><input id="st-skills" type="text" value="${esc((m.skills || []).join(', '))}" placeholder="Python, Machine Learning, Graphic Design, Video Editing" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-          </div>
+            <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-3">
+              <div><label class="block text-xs font-medium kx-muted">Public Email</label><input id="st-email" type="email" value="${esc(m.publicEmail || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Phone / WhatsApp</label><input id="st-phone" type="text" value="${esc(m.publicPhone || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Location</label><input id="st-loc" type="text" value="${esc(m.location || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Birth Date (Optional)</label><input id="st-birth" type="text" value="${esc(m.birthDate || '')}" placeholder="03 Dec 2005" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Blood Group (Optional)</label><input id="st-blood" type="text" value="${esc(m.bloodGroup || '')}" placeholder="B+" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Languages (comma separated)</label><input id="st-langs" type="text" value="${esc((m.languages || []).join(', '))}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div class="md:col-span-3"><label class="block text-xs font-medium kx-muted">Core Skills (comma separated — powers Skills Marquee &amp; Progress Bars)</label><input id="st-skills" type="text" value="${esc((m.skills || []).join(', '))}" placeholder="Digital Marketing, Graphic Design, Video Editing, React, Python" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+            </div>
 
-          <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-2">
-            <div>
-              <label class="block text-xs font-medium kx-muted">Stats Counter (one per line: Value | Label — First 2 float on Hero Portrait!)</label>
-              <textarea id="st-stats" rows="4" placeholder="15+ | Projects Done&#10;95% | Client Satisfaction" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(statsText)}</textarea>
+            <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-2">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold kx-text">Work &amp; Projects Showcase (One project per line)</label>
+                <p class="mt-0.5 text-[11px] kx-subtle">Format: <span class="font-mono">Category | Project Title | Short Work Details | Live URL (optional)</span></p>
+                <textarea id="st-projects" rows="5" placeholder="Graphic Design | Brand Identity for NovaCafe | Complete logo, packaging & social kit | https://behance.net/...&#10;Video Editing | 30-Day Reels Campaign | High-retention motion edits reaching 2M+ views | https://youtube.com/..." class="kx-input mt-1.5 w-full rounded-lg px-3 py-2.5 font-mono text-xs">${esc(projectsText)}</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-medium kx-muted">Key Stats (One per line: Value | Label)</label>
+                <textarea id="st-stats" rows="4" placeholder="25+ | Projects Done&#10;98% | Client Rating" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(statsText)}</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-medium kx-muted">Certifications (One per line: Year | Title | Issuer)</label>
+                <textarea id="st-certs" rows="4" placeholder="2026 | Digital Marketing Mastery | KLORIX Academy" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(certsText)}</textarea>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium kx-muted">Career / Experience Timeline (One per line: Year | Role | Company | Details)</label>
+                <textarea id="st-timeline" rows="4" placeholder="2025 – Present | Creative Designer | KLORIX Network | Delivering brand kits & ad creatives" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(timelineText)}</textarea>
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-medium kx-muted">Certifications (one per line: Year | Title | Issuer)</label>
-              <textarea id="st-certs" rows="4" placeholder="2026 | ML Internship | IT Bangladesh Institute" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(certsText)}</textarea>
-            </div>
-            <div>
-              <label class="block text-xs font-medium kx-muted">Projects (one per line: Category | Title | Description | Link)</label>
-              <textarea id="st-projects" rows="5" placeholder="AI & ML | Enrollment Predictor | Python regression model | https://github.com/..." class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(projectsText)}</textarea>
-            </div>
-            <div>
-              <label class="block text-xs font-medium kx-muted">Career Timeline (one per line: Year | Role | Org | Description)</label>
-              <textarea id="st-timeline" rows="5" placeholder="2024 – Present | Founder | KLORIX TECH | Leading digital innovation" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(timelineText)}</textarea>
-            </div>
-          </div>
 
-          <div class="kx-card grid grid-cols-1 gap-3 rounded-2xl p-6 sm:grid-cols-2 lg:grid-cols-4">
-            <input id="st-github" type="url" value="${esc(m.githubUrl || '')}" placeholder="GitHub URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-            <input id="st-linkedin" type="url" value="${esc(m.linkedinUrl || '')}" placeholder="LinkedIn URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-            <input id="st-facebook" type="url" value="${esc(m.facebookUrl || '')}" placeholder="Facebook URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-            <input id="st-instagram" type="url" value="${esc(m.instagramUrl || '')}" placeholder="Instagram URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-            <input id="st-behance" type="url" value="${esc(m.behanceUrl || '')}" placeholder="Behance URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-            <input id="st-fiverr" type="url" value="${esc(m.fiverrUrl || '')}" placeholder="Fiverr URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-            <input id="st-upwork" type="url" value="${esc(m.upworkUrl || '')}" placeholder="Upwork URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-            <input id="st-website" type="url" value="${esc(m.portfolioUrl || '')}" placeholder="Website / Blog URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-          </div>
+            <div class="kx-card grid grid-cols-1 gap-3 rounded-2xl p-6 sm:grid-cols-2 lg:grid-cols-4">
+              <input id="st-github" type="url" value="${esc(m.githubUrl || '')}" placeholder="GitHub URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-linkedin" type="url" value="${esc(m.linkedinUrl || '')}" placeholder="LinkedIn URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-facebook" type="url" value="${esc(m.facebookUrl || '')}" placeholder="Facebook URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-instagram" type="url" value="${esc(m.instagramUrl || '')}" placeholder="Instagram URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-behance" type="url" value="${esc(m.behanceUrl || '')}" placeholder="Behance URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-fiverr" type="url" value="${esc(m.fiverrUrl || '')}" placeholder="Fiverr URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-upwork" type="url" value="${esc(m.upworkUrl || '')}" placeholder="Upwork URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-website" type="url" value="${esc(m.portfolioUrl || '')}" placeholder="Website / Blog URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+            </div>
 
-          <div id="studio-feedback" class="hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
-          <button type="submit" class="chamfer-btn bg-orange-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-orange-500">
-            Save &amp; Publish My Portfolio
-          </button>
-        </form>
+            <div id="studio-feedback" class="hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
+            <button type="submit" class="chamfer-btn bg-orange-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-orange-500">
+              Save &amp; Publish My Portfolio
+            </button>
+          </form>
+
+          <!-- Sticky Right-Side Shareable Link & Live Status Card -->
+          <aside class="lg:col-span-4">
+            <div class="hud-frame sticky top-24 space-y-5 rounded-2xl p-6">
+              <div class="flex items-center gap-3.5">
+                <div class="kx-card-alt flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border kx-border">
+                  ${
+                    m.avatarUrl
+                      ? `<img src="${esc(m.avatarUrl)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
+                      : `<i data-lucide="sparkles" class="h-6 w-6 text-sky-600 dark:text-[#00D2FF]"></i>`
+                  }
+                </div>
+                <div class="min-w-0">
+                  <span class="font-mono text-[10px] font-bold uppercase tracking-wider ${isCommunity ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">
+                    ${isCommunity ? 'Network Community' : 'Official Core Team'}
+                  </span>
+                  <p class="truncate font-display text-base font-bold kx-text">${esc(m.displayName)}</p>
+                  <p class="truncate text-xs kx-muted">${esc(m.roleTitle)}</p>
+                </div>
+              </div>
+
+              <div class="kx-card-alt rounded-xl p-4">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Shareable Portfolio Link</p>
+                <p class="mt-1.5 break-all font-mono text-xs kx-text">${esc(cleanDomainUrl)}</p>
+                <p class="mt-2 text-[11px] kx-subtle">Send this link to clients, recruiters, or social profiles — anyone can view your live portfolio without signing in.</p>
+                <div class="mt-4 flex flex-col gap-2">
+                  <button type="button" data-copy-text="${esc(liveShareUrl)}" class="chamfer-btn w-full bg-sky-600 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                    Copy Live Share Link
+                  </button>
+                  ${
+                    ownMember
+                      ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="kx-card w-full rounded-lg py-2.5 text-center text-xs font-semibold kx-text hover:border-orange-500">
+                          Open Live Portfolio Page ↗
+                        </a>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 text-center text-xs">
+                <div class="kx-card-alt rounded-xl p-3">
+                  <span class="block font-mono text-lg font-extrabold text-sky-600 dark:text-[#00D2FF]">${(m.skills || []).length}</span>
+                  <span class="kx-subtle">Skills</span>
+                </div>
+                <div class="kx-card-alt rounded-xl p-3">
+                  <span class="block font-mono text-lg font-extrabold text-orange-600 dark:text-[#FF5500]">${(m.portfolioProjects || []).length}</span>
+                  <span class="kx-subtle">Projects</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
     </section>
   `;
@@ -907,8 +1312,8 @@ export function renderAdminView(state) {
         </div>
 
         <div class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Members (${data.members.length})</h2>
-          <p class="mt-1 text-xs kx-muted">Grant Admin access, or promote any user to KLORIX Member with their official Post, Hero Serial (#1–#5), and uploaded cutout PNG portrait.</p>
+          <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Core &amp; Network Community (${data.members.length})</h2>
+          <p class="mt-1 text-xs kx-muted">Assign any user as an <strong>Official Core Member</strong> (Team Roster, Hero &amp; Work Desk) OR add them to the <strong>KLORIX Network Community</strong>, and toggle Portfolio Studio access per person.</p>
           <div class="mt-5 space-y-4">
             ${
               data.users.length
@@ -919,6 +1324,8 @@ export function renderAdminView(state) {
                       const mem = memberByUid.get(u.uid);
                       const wal = walletByUid.get(u.uid);
                       const fieldId = `uav_${u.uid.slice(0, 10)}`;
+                      const isComm = mem?.memberTier === 'community';
+                      const canPf = mem ? mem.canCustomize !== false : true;
                       return `
                       <div class="kx-card-alt rounded-xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -926,7 +1333,14 @@ export function renderAdminView(state) {
                             <p class="font-display text-base font-bold kx-text">
                               ${esc(u.displayName)}
                               ${isPrim ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">PRIMARY ADMIN</span>' : isDelAdmin ? '<span class="ml-2 font-mono text-[11px] text-sky-600 dark:text-[#00D2FF]">ADMIN</span>' : ''}
-                              ${mem ? `<span class="ml-2 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">MEMBER #${mem.sortOrder}</span>` : ''}
+                              ${
+                                mem
+                                  ? isComm
+                                    ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">NETWORK COMMUNITY</span>'
+                                    : `<span class="ml-2 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">CORE MEMBER #${mem.sortOrder}</span>`
+                                  : '<span class="ml-2 font-mono text-[11px] kx-subtle">CLIENT</span>'
+                              }
+                              ${mem && canPf ? '<span class="ml-2 font-mono text-[10px] text-sky-600 dark:text-[#00D2FF]">· PORTFOLIO ON</span>' : ''}
                             </p>
                             <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span></p>
                           </div>
@@ -940,22 +1354,37 @@ export function renderAdminView(state) {
                             }
                             ${
                               mem
-                                ? `<button type="button" data-admin-remove-member="${esc(u.uid)}" class="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Remove Member</button>`
+                                ? `<button type="button" data-admin-remove-member="${esc(u.uid)}" class="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Remove Membership</button>`
                                 : ''
                             }
                           </div>
                         </div>
 
                         <form class="admin-member-form mt-4 grid grid-cols-1 gap-2.5 border-t kx-border pt-3 sm:grid-cols-12" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}">
-                          <input name="roleTitle" type="text" required value="${esc(mem?.roleTitle || 'KLORIX Specialist')}" placeholder="Official KLORIX Post" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
-                          <input name="department" type="text" value="${esc(mem?.department || 'Digital Marketing')}" placeholder="Department" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-2" />
+                          <select name="memberTier" class="kx-input rounded-lg px-2.5 py-2 text-xs font-semibold sm:col-span-3">
+                            <option value="core" ${!isComm ? 'selected' : ''}>Official Core Member</option>
+                            <option value="community" ${isComm ? 'selected' : ''}>Network Community</option>
+                          </select>
+                          <input name="roleTitle" type="text" required value="${esc(mem?.roleTitle || 'KLORIX Specialist')}" placeholder="Official Post / Title" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
+                          <input name="department" type="text" value="${esc(mem?.department || 'Digital Marketing')}" placeholder="Department / Specialty" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-2" />
                           <div class="sm:col-span-4">
-                            ${renderImageField({ id: fieldId, name: 'avatarUrl', value: mem?.avatarUrl || u.photoUrl || '', placeholder: 'Portrait URL or Upload PNG', alpha: true, compact: true })}
+                            ${renderImageField({ id: fieldId, name: 'avatarUrl', value: mem?.avatarUrl || u.photoUrl || '', placeholder: 'Portrait URL or Upload', alpha: true, compact: true })}
                           </div>
-                          <input name="sortOrder" type="number" min="1" max="999" value="${esc(mem?.sortOrder ?? 10)}" title="Hero Order (#1 Center-Front)" class="kx-input rounded-lg px-3 py-2 font-mono text-xs sm:col-span-1" />
-                          <button type="submit" class="rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] sm:col-span-2">
-                            ${mem ? 'Update Post' : 'Make Member'}
-                          </button>
+                          <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-12">
+                            <div class="flex flex-wrap items-center gap-4 text-xs">
+                              <label class="flex cursor-pointer items-center gap-1.5 kx-text">
+                                <input name="canCustomize" type="checkbox" ${canPf ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                                <span>Grant Portfolio Studio Access</span>
+                              </label>
+                              <label class="flex items-center gap-1.5 kx-subtle">
+                                <span>Serial #</span>
+                                <input name="sortOrder" type="number" min="1" max="999" value="${esc(mem?.sortOrder ?? 10)}" class="kx-input w-16 rounded-md px-2 py-1 font-mono text-xs" />
+                              </label>
+                            </div>
+                            <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                              ${mem ? 'Save Role & Portfolio Access' : 'Approve & Assign'}
+                            </button>
+                          </div>
                         </form>
                       </div>
                     `;
@@ -993,7 +1422,7 @@ export function renderAdminView(state) {
                             ${t.note ? `<p class="mt-0.5 text-xs kx-subtle">${esc(t.note)}</p>` : ''}
                           </div>
                           <div class="flex gap-2">
-                            <button type="button" data-approve-tx="${esc(t.id)}" class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500">${isDirect ? 'Verify Payment' : 'Approve & Credit'}</button>
+                            <button type="button" data-approve-tx="${esc(t.id)}" class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500">${isDirect ? 'Verify & Confirm Order' : 'Approve & Credit'}</button>
                             <button type="button" data-reject-tx="${esc(t.id)}" class="rounded-lg border border-rose-500/40 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Reject</button>
                           </div>
                         </div>
@@ -1034,11 +1463,18 @@ export function renderAdminView(state) {
                       <p class="mt-0.5 kx-subtle">${esc(o.requirements)}</p>
                       ${o.assignedMemberName ? `<p class="mt-1 font-semibold text-emerald-600 dark:text-emerald-400">Assigned Specialist: ${esc(o.assignedMemberName)}</p>` : ''}
                     </div>
-                    <select data-order-status="${esc(o.id)}" class="kx-input rounded-lg px-3 py-2 text-xs font-semibold">
-                      ${['pending', 'processing', 'delivered', 'cancelled']
-                        .map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st.toUpperCase()}</option>`)
-                        .join('')}
-                    </select>
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${
+                        o.status === 'pending'
+                          ? `<button type="button" data-quick-confirm-order="${esc(o.id)}" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500">Confirm Order</button>`
+                          : ''
+                      }
+                      <select data-order-status="${esc(o.id)}" class="kx-input rounded-lg px-3 py-2 text-xs font-semibold">
+                        ${['pending', 'processing', 'delivered', 'cancelled']
+                          .map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st.toUpperCase()}</option>`)
+                          .join('')}
+                      </select>
+                    </div>
                   </div>
                 `,
                     )
@@ -1419,10 +1855,10 @@ export function renderAdminView(state) {
           </form>
         </div>
 
-        <!-- 3. SITE LOGO UPLOAD & BRANDING SETTINGS -->
+        <!-- 3. SITE LOGO, BRANDING & EDITABLE PAYMENT NUMBERS (bKash / Nagad / Rocket) -->
         <form id="admin-site-form" class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-lg font-bold kx-text">Site Logo, Branding &amp; Auto-Slide Settings</h2>
-          <p class="mt-1 text-xs kx-muted">Upload your complete brand logo PNG (transparent) directly or paste a logo link. Header &amp; footer show ONLY your uploaded logo.</p>
+          <h2 class="font-display text-lg font-bold kx-text">Site Logo, Branding &amp; Payment Numbers</h2>
+          <p class="mt-1 text-xs kx-muted">Upload your brand logo and customize your live bKash, Nagad, and Rocket numbers shown in Checkout and Wallet Recharge.</p>
           <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
               <label class="mb-1 block text-[11px] kx-subtle">Domain</label>
@@ -1441,12 +1877,36 @@ export function renderAdminView(state) {
               <input id="sc-loc" type="text" value="${esc(siteConfig.contactLocation)}" placeholder="Location" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
             </div>
           </div>
-          <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs kx-text">
+
+          <div class="mt-6 border-t kx-border pt-5">
+            <h3 class="font-display text-sm font-bold text-orange-600 dark:text-[#FF5500]">Manual Payment Accounts (bKash · Nagad · Rocket)</h3>
+            <p class="mt-0.5 text-xs kx-muted">Clients see these numbers automatically when checking out via TrxID or recharging their KLORIX Wallet.</p>
+            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">bKash Personal Number</label>
+                <input id="sc-bkash" type="text" maxlength="40" value="${esc(siteConfig.bkashNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">Nagad Personal Number</label>
+                <input id="sc-nagad" type="text" maxlength="40" value="${esc(siteConfig.nagadNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">Rocket Personal Number</label>
+                <input id="sc-rocket" type="text" maxlength="40" value="${esc(siteConfig.rocketNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="mb-1 block text-[11px] kx-subtle">Payment Instructions Note</label>
+                <input id="sc-pay-note" type="text" maxlength="300" value="${esc(siteConfig.paymentInstructions || '')}" placeholder="Send Money (Personal) and enter your Transaction ID (TrxID) below." class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <label class="mt-5 inline-flex cursor-pointer items-center gap-2 text-xs kx-text">
             <input id="sc-autoplay" type="checkbox" ${siteConfig.heroAutoPlay !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
             <span>Enable automatic Hero slide rotation (every 6 seconds)</span>
           </label>
           <div>
-            <button type="submit" class="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save Site Settings</button>
+            <button type="submit" class="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save Site &amp; Payment Settings</button>
           </div>
         </form>
       </div>

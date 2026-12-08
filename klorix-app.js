@@ -45,6 +45,7 @@ import {
   subscribeAuth,
   syncUserAccount,
   testFirestoreConnection,
+  updateUserAccountSettings,
   updateUserProfilePhoto,
 } from './klorix-firebase.js';
 import {
@@ -75,6 +76,24 @@ function getInitialTheme() {
   }
 }
 
+function getInitialAccent() {
+  try {
+    const v = localStorage.getItem('klorix_accent') || 'cyan';
+    return ['cyan', 'indigo', 'emerald', 'orange'].includes(v) ? v : 'cyan';
+  } catch {
+    return 'cyan';
+  }
+}
+
+function getInitialCircuitMode() {
+  try {
+    const v = localStorage.getItem('klorix_circuit') || 'animated';
+    return ['animated', 'static', 'off'].includes(v) ? v : 'animated';
+  } catch {
+    return 'animated';
+  }
+}
+
 function loadSavedCart() {
   try {
     const raw = localStorage.getItem('klorix_cart');
@@ -96,6 +115,9 @@ function persistCart(cart) {
 const state = {
   view: 'home',
   theme: getInitialTheme(),
+  accentColor: getInitialAccent(),
+  circuitMode: getInitialCircuitMode(),
+  settingsTab: 'profile',
   portfolioSlug: null,
   portfolioTheme: 'dark',
   productId: null,
@@ -141,6 +163,30 @@ function applyTheme(nextTheme) {
   document.documentElement.classList.toggle('dark', mode === 'dark');
   try {
     localStorage.setItem('klorix_theme', mode);
+  } catch {
+    // Ignore
+  }
+}
+
+function applyAccentColor(nextAccent) {
+  const acc = ['cyan', 'indigo', 'emerald', 'orange'].includes(nextAccent) ? nextAccent : 'cyan';
+  state.accentColor = acc;
+  if (acc === 'cyan') document.documentElement.removeAttribute('data-accent');
+  else document.documentElement.setAttribute('data-accent', acc);
+  try {
+    localStorage.setItem('klorix_accent', acc);
+  } catch {
+    // Ignore
+  }
+}
+
+function applyCircuitMode(nextMode) {
+  const cm = ['animated', 'static', 'off'].includes(nextMode) ? nextMode : 'animated';
+  state.circuitMode = cm;
+  if (cm === 'animated') document.documentElement.removeAttribute('data-circuit');
+  else document.documentElement.setAttribute('data-circuit', cm);
+  try {
+    localStorage.setItem('klorix_circuit', cm);
   } catch {
     // Ignore
   }
@@ -277,7 +323,10 @@ function updateNavbarUI() {
       const display = state.userAccount?.displayName || state.user.displayName || state.user.email?.split('@')[0] || 'Account';
       navName.textContent = display.split(' ')[0];
     }
-    menuStudio?.classList.toggle('hidden', !(state.ownMember || state.isAdmin));
+    const canStudio = Boolean(
+      state.isAdmin || (state.ownMember && state.ownMember.status === 'approved' && state.ownMember.canCustomize !== false),
+    );
+    menuStudio?.classList.toggle('hidden', !canStudio);
     menuAdmin?.classList.toggle('hidden', !state.isAdmin);
   } else {
     signInBtn?.classList.remove('hidden');
@@ -433,6 +482,9 @@ async function loadUserContext(user) {
   if (!user) return;
   const accountDoc = await syncUserAccount(user);
   state.userAccount = accountDoc;
+  if (accountDoc?.themePref) applyTheme(accountDoc.themePref);
+  if (accountDoc?.accentColor) applyAccentColor(accountDoc.accentColor);
+  if (accountDoc?.circuitMode) applyCircuitMode(accountDoc.circuitMode);
   const [isAdm, wal] = await Promise.all([checkIsAdmin(user), fetchOrInitWallet(user)]);
   state.isAdmin = isAdm;
   state.wallet = wal;
@@ -473,6 +525,26 @@ function closeModal(id) {
   document.body.style.overflow = '';
 }
 
+function syncCheckoutPaymentNumberUI() {
+  const methodEl = document.getElementById('co-pay-method');
+  const labelEl = document.getElementById('co-pay-method-label');
+  const numEl = document.getElementById('co-pay-number');
+  const instrEl = document.getElementById('co-pay-instructions');
+  const method = methodEl?.value || 'bKash Personal';
+  const cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
+
+  let activeNum = cfg.bkashNumber || DEFAULT_SITE_CONFIG.bkashNumber;
+  if (method.toLowerCase().includes('nagad')) activeNum = cfg.nagadNumber || activeNum;
+  else if (method.toLowerCase().includes('rocket')) activeNum = cfg.rocketNumber || activeNum;
+  else if (method.toLowerCase().includes('bank')) activeNum = cfg.contactEmail || 'Contact KLORIX Desk for Bank Details';
+
+  if (labelEl) labelEl.textContent = method;
+  if (numEl) numEl.textContent = activeNum;
+  if (instrEl) {
+    instrEl.textContent = cfg.paymentInstructions || DEFAULT_SITE_CONFIG.paymentInstructions;
+  }
+}
+
 function syncCheckoutPaymentModeUI() {
   const items = state.pendingCheckoutItems || [];
   const total = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
@@ -500,6 +572,7 @@ function syncCheckoutPaymentModeUI() {
 
   directBox?.classList.toggle('hidden', !isDirect);
   if (trxInput) trxInput.required = isDirect && total > 0;
+  syncCheckoutPaymentNumberUI();
 
   if (isDirect) {
     btnPay?.classList.remove('hidden');
@@ -631,12 +704,101 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Theme Switcher (Light / Dark)
+  // Theme, Accent, Circuit & Settings Hub Tabs
   const themeBtn = target.closest('[data-set-theme]');
   if (themeBtn) {
     const next = themeBtn.getAttribute('data-set-theme') || 'light';
     applyTheme(next);
     render();
+    return;
+  }
+  const accentBtn = target.closest('[data-set-accent]');
+  if (accentBtn) {
+    applyAccentColor(accentBtn.getAttribute('data-set-accent') || 'cyan');
+    render();
+    return;
+  }
+  const circuitBtn = target.closest('[data-set-circuit]');
+  if (circuitBtn) {
+    applyCircuitMode(circuitBtn.getAttribute('data-set-circuit') || 'animated');
+    render();
+    return;
+  }
+  const settingsTabBtn = target.closest('[data-settings-tab]');
+  if (settingsTabBtn) {
+    state.settingsTab = settingsTabBtn.getAttribute('data-settings-tab') || 'profile';
+    state.deleteConfirmOpen = false;
+    render();
+    return;
+  }
+
+  // Universal Copy Text Button (Payment Numbers, Portfolio Share Links, UID)
+  const copyTextBtn = target.closest('[data-copy-text]');
+  if (copyTextBtn) {
+    const val = copyTextBtn.getAttribute('data-copy-text') || '';
+    if (val) {
+      const orig = copyTextBtn.textContent;
+      try {
+        await navigator.clipboard.writeText(val);
+        copyTextBtn.textContent = 'Copied ✓';
+        window.setTimeout(() => {
+          copyTextBtn.textContent = orig;
+        }, 1800);
+      } catch {
+        // Ignore clipboard errors
+      }
+    }
+    return;
+  }
+
+  // Copy Checkout Payment Number
+  const copyCoNumBtn = target.closest('#btn-copy-co-number');
+  if (copyCoNumBtn) {
+    const num = document.getElementById('co-pay-number')?.textContent?.trim() || '';
+    if (num) {
+      try {
+        await navigator.clipboard.writeText(num);
+        copyCoNumBtn.textContent = 'Copied ✓';
+        window.setTimeout(() => {
+          copyCoNumBtn.textContent = 'Copy Number';
+        }, 1800);
+      } catch {
+        // Ignore
+      }
+    }
+    return;
+  }
+
+  // Export My Account Data (JSON Download from Settings -> Security)
+  if (target.closest('#btn-export-my-data') && state.user) {
+    const exportObj = {
+      exportedAt: new Date().toISOString(),
+      account: {
+        uid: state.user.uid,
+        email: state.user.email,
+        displayName: state.userAccount?.displayName || state.user.displayName || '',
+        phone: state.userAccount?.phone || '',
+        location: state.userAccount?.location || '',
+        headline: state.userAccount?.headline || '',
+        bio: state.userAccount?.bio || '',
+        themePref: state.theme,
+        accentColor: state.accentColor,
+        circuitMode: state.circuitMode,
+      },
+      wallet: state.wallet,
+      orders: state.orders,
+      transactions: state.transactions,
+      portfolio: state.ownMember || null,
+    };
+    const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `klorix-account-${state.user.uid.slice(0, 8)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
     return;
   }
 
@@ -927,11 +1089,24 @@ document.addEventListener('click', async (e) => {
     const tx = state.adminData.transactions.find((t) => t.id === appTxId);
     if (tx) {
       const wal = state.adminData.wallets.find((w) => w.uid === tx.uid) || null;
-      await adminApproveDeposit(tx, wal);
+      await adminApproveDeposit(tx, wal, state.adminData.orders || []);
       await refreshAdmin();
       if (state.user) await loadUserContext(state.user);
-      showAdminToast(`Verified ৳${tx.amount} payment for ${tx.userName}.`);
+      const isDirect = String(tx.note || '').startsWith('Direct Order Payment:');
+      showAdminToast(
+        isDirect
+          ? `Verified ৳${tx.amount} TrxID & confirmed order for ${tx.userName}!`
+          : `Approved ৳${tx.amount} recharge & credited ${tx.userName}'s wallet.`,
+      );
     }
+    return;
+  }
+
+  const quickConfirmOrderId = target.closest('[data-quick-confirm-order]')?.getAttribute('data-quick-confirm-order');
+  if (quickConfirmOrderId) {
+    await adminUpdateOrderStatus(quickConfirmOrderId, 'processing');
+    await refreshAdmin();
+    showAdminToast('Order confirmed & moved to PROCESSING!');
     return;
   }
 
@@ -1036,8 +1211,12 @@ document.addEventListener('change', async (e) => {
     return;
   }
 
-  // 2. Status Dropdown Changes (Admin Orders, Member Work Desk Orders & Inquiries)
+  // 2. Checkout Payment Method Switch + Status Dropdown Changes
   if (!(target instanceof HTMLSelectElement)) return;
+  if (target.id === 'co-pay-method') {
+    syncCheckoutPaymentNumberUI();
+    return;
+  }
   if (target.hasAttribute('data-order-status')) {
     const oid = target.getAttribute('data-order-status');
     await adminUpdateOrderStatus(oid, target.value);
@@ -1219,25 +1398,60 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 3. Settings Page Profile Photo & Name Save
+  // 3. Settings Page Profile Save
   if (form.id === 'settings-profile-form') {
     e.preventDefault();
     const fb = document.getElementById('sp-feedback');
     try {
       const displayName = document.getElementById('sp-name')?.value?.trim() || state.user.displayName || 'Client';
       const photoUrl = document.getElementById('sp-photo')?.value?.trim() || '';
-      await updateUserProfilePhoto(state.user, { displayName, photoUrl });
+      const phone = document.getElementById('sp-phone')?.value?.trim() || '';
+      const location = document.getElementById('sp-location')?.value?.trim() || '';
+      const headline = document.getElementById('sp-headline')?.value?.trim() || '';
+      const bio = document.getElementById('sp-bio')?.value?.trim() || '';
+      await updateUserAccountSettings(state.user, { displayName, photoUrl, phone, location, headline, bio });
       await loadUserContext(state.user);
       const fbAfter = document.getElementById('sp-feedback');
       if (fbAfter) {
         fbAfter.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
-        fbAfter.textContent = 'Profile photo and display name updated!';
+        fbAfter.textContent = 'Profile details and photo updated!';
         fbAfter.classList.remove('hidden');
       }
     } catch (err) {
       if (fb) {
         fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200';
         fb.textContent = err?.message || 'Could not save profile.';
+        fb.classList.remove('hidden');
+      }
+    }
+    return;
+  }
+
+  // 3b. Settings Page Account Customization Save
+  if (form.id === 'settings-customization-form') {
+    e.preventDefault();
+    const fb = document.getElementById('scust-feedback');
+    if (!state.user) return;
+    try {
+      await updateUserAccountSettings(state.user, {
+        themePref: state.theme,
+        accentColor: state.accentColor,
+        circuitMode: state.circuitMode,
+        notifyOrders: Boolean(document.getElementById('sc-not-orders')?.checked),
+        notifyInbox: Boolean(document.getElementById('sc-not-inbox')?.checked),
+        notifyNews: Boolean(document.getElementById('sc-not-news')?.checked),
+      });
+      await loadUserContext(state.user);
+      const fbAfter = document.getElementById('scust-feedback');
+      if (fbAfter) {
+        fbAfter.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+        fbAfter.textContent = 'Account customization & notification preferences saved!';
+        fbAfter.classList.remove('hidden');
+      }
+    } catch (err) {
+      if (fb) {
+        fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-200';
+        fb.textContent = err?.message || 'Could not save preferences.';
         fb.classList.remove('hidden');
       }
     }
@@ -1338,29 +1552,35 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 6. Admin: Promote User to Member & Assign KLORIX Post / PNG Cutout / Order
+  // 6. Admin: Assign User as Core Member OR Network Community + Portfolio Access
   if (form.classList.contains('admin-member-form')) {
     e.preventDefault();
     const uid = form.getAttribute('data-uid');
     const existing = state.adminData?.members.find((m) => m.uid === uid) || null;
     const fd = new FormData(form);
+    const memberTier = String(fd.get('memberTier') || 'core') === 'community' ? 'community' : 'core';
+    const canCustomizeInput = form.querySelector('input[name="canCustomize"]');
+    const canCustomize = canCustomizeInput ? Boolean(canCustomizeInput.checked) : true;
     await adminSaveMember(
       uid,
       {
         displayName: existing?.displayName || form.getAttribute('data-name'),
         publicEmail: existing?.publicEmail || form.getAttribute('data-email'),
+        memberTier,
         roleTitle: fd.get('roleTitle'),
         department: fd.get('department'),
         avatarUrl: fd.get('avatarUrl'),
         sortOrder: Number(fd.get('sortOrder') || 10),
         status: 'approved',
-        canCustomize: true,
-        featured: true,
+        canCustomize,
+        featured: memberTier === 'core',
       },
       existing,
     );
     await refreshAdmin();
-    showAdminToast(`Updated KLORIX Member & Post for ${form.getAttribute('data-name')}.`);
+    showAdminToast(
+      `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network Community' : 'Official Core Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}).`,
+    );
     return;
   }
 
@@ -1573,7 +1793,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 13. Admin: Site Logo, Branding & Auto-Slide Settings
+  // 13. Admin: Site Logo, Branding, Payment Numbers & Auto-Slide Settings
   if (form.id === 'admin-site-form') {
     e.preventDefault();
     await adminSaveSiteConfig({
@@ -1582,10 +1802,14 @@ document.addEventListener('submit', async (e) => {
       contactEmail: document.getElementById('sc-email')?.value,
       logoUrl: document.getElementById('sc-logo')?.value,
       contactLocation: document.getElementById('sc-loc')?.value,
+      bkashNumber: document.getElementById('sc-bkash')?.value,
+      nagadNumber: document.getElementById('sc-nagad')?.value,
+      rocketNumber: document.getElementById('sc-rocket')?.value,
+      paymentInstructions: document.getElementById('sc-pay-note')?.value,
       heroAutoPlay: Boolean(document.getElementById('sc-autoplay')?.checked),
     });
     await refreshAdmin();
-    showAdminToast('Site logo, branding & Hero Auto-Slide settings saved!');
+    showAdminToast('Site branding, payment numbers (bKash/Nagad/Rocket) & Hero settings saved!');
     return;
   }
 });
@@ -1623,6 +1847,8 @@ window.addEventListener('hashchange', () => {
 
 // ---------- BOOTSTRAP ----------
 applyTheme(state.theme);
+applyAccentColor(state.accentColor);
+applyCircuitMode(state.circuitMode);
 parseRoute();
 render();
 void testFirestoreConnection();

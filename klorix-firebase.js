@@ -180,6 +180,10 @@ export const DEFAULT_SITE_CONFIG = {
   coverImageUrl: '',
   contactEmail: 'klorixtech@gmail.com',
   contactLocation: 'Comilla & Dhaka, Bangladesh · Global Remote',
+  bkashNumber: '+880 1838 403958',
+  nagadNumber: '+880 1838 403958',
+  rocketNumber: '+880 1838 403958',
+  paymentInstructions: 'Send Money (Personal) to the number above and enter your Transaction ID (TrxID) below. Admin will verify and confirm your order.',
   heroAutoPlay: true,
   autoApproveMembers: false,
   showDefaultRoster: false,
@@ -752,18 +756,42 @@ export async function syncUserAccount(user) {
   }
 }
 
-export async function updateUserProfilePhoto(user, { displayName, photoUrl }) {
+export async function updateUserAccountSettings(user, updates = {}) {
   if (!db || !user) throw new Error('Sign in required');
   const ref = doc(db, 'userAccounts', user.uid);
-  const cleanName = clamp(displayName || user.displayName || 'KLORIX User', 80);
-  const cleanPhoto = clamp(photoUrl || '', MAX_IMAGE_DATA_LEN);
-  await updateDoc(ref, {
-    displayName: cleanName,
+  const payload = {
     email: clamp(user.email || 'user@klorixtech.sites.bd', 160),
-    photoUrl: cleanPhoto,
     authProvider: 'google',
     lastLoginAt: serverTimestamp(),
-  });
+  };
+  if (updates.displayName !== undefined) {
+    payload.displayName = clamp(updates.displayName || user.displayName || 'KLORIX User', 80);
+  }
+  if (updates.photoUrl !== undefined) {
+    payload.photoUrl = clamp(updates.photoUrl || '', MAX_IMAGE_DATA_LEN);
+  }
+  if (updates.phone !== undefined) payload.phone = clamp(updates.phone || '', 40);
+  if (updates.location !== undefined) payload.location = clamp(updates.location || '', 100);
+  if (updates.headline !== undefined) payload.headline = clamp(updates.headline || '', 100);
+  if (updates.bio !== undefined) payload.bio = clamp(updates.bio || '', 500);
+  if (updates.themePref !== undefined && ['light', 'dark'].includes(updates.themePref)) {
+    payload.themePref = updates.themePref;
+  }
+  if (updates.accentColor !== undefined && ['cyan', 'indigo', 'emerald', 'orange'].includes(updates.accentColor)) {
+    payload.accentColor = updates.accentColor;
+  }
+  if (updates.circuitMode !== undefined && ['animated', 'static', 'off'].includes(updates.circuitMode)) {
+    payload.circuitMode = updates.circuitMode;
+  }
+  if (updates.notifyOrders !== undefined) payload.notifyOrders = Boolean(updates.notifyOrders);
+  if (updates.notifyInbox !== undefined) payload.notifyInbox = Boolean(updates.notifyInbox);
+  if (updates.notifyNews !== undefined) payload.notifyNews = Boolean(updates.notifyNews);
+
+  await updateDoc(ref, payload);
+}
+
+export async function updateUserProfilePhoto(user, { displayName, photoUrl }) {
+  return updateUserAccountSettings(user, { displayName, photoUrl });
 }
 
 export async function fetchOrInitWallet(user) {
@@ -911,8 +939,8 @@ export async function fetchUserDashboardData(uid, canWorkDesk = false) {
 
     let teamOrders = [];
     let teamInquiries = [];
-    const isApprovedMem = Boolean(ownMember && ownMember.status === 'approved');
-    if (canWorkDesk || isApprovedMem) {
+    const isApprovedCoreMem = Boolean(ownMember && ownMember.status === 'approved' && ownMember.memberTier !== 'community');
+    if (canWorkDesk || isApprovedCoreMem) {
       const [allOrdSnap, allInqSnap] = await Promise.all([
         getDocs(query(collection(db, 'serviceOrders'), limit(80))).catch(() => null),
         getDocs(query(collection(db, 'inquiries'), limit(60))).catch(() => null),
@@ -1127,9 +1155,10 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
 
   if (isAdminOp || !existing) {
     base.isAdminMember = Boolean(input.isAdminMember ?? existing?.isAdminMember ?? false);
+    base.memberTier = ['core', 'community'].includes(input.memberTier) ? input.memberTier : (existing?.memberTier || 'core');
     base.status = ['pending', 'approved', 'suspended'].includes(input.status) ? input.status : (existing?.status || 'approved');
     base.canCustomize = Boolean(input.canCustomize ?? existing?.canCustomize ?? true);
-    base.featured = Boolean(input.featured ?? existing?.featured ?? true);
+    base.featured = Boolean(input.featured ?? existing?.featured ?? (base.memberTier === 'core'));
     base.sortOrder = Math.max(0, Math.min(9999, Number(input.sortOrder ?? existing?.sortOrder ?? 10)));
   }
 
@@ -1213,15 +1242,28 @@ export async function adminRemoveMember(uid) {
   await deleteDoc(doc(db, 'publicMembers', uid));
 }
 
-export async function adminApproveDeposit(tx, wallet) {
+export async function adminApproveDeposit(tx, wallet, allOrders = []) {
   const isDirectOrderPay = String(tx.note || '').startsWith('Direct Order Payment:');
   if (isDirectOrderPay) {
-    // Verify direct order payment without double-crediting wallet balance
-    await updateDoc(doc(db, 'walletTransactions', tx.id), {
+    // Verify direct order payment AND auto-confirm matching pending service orders to 'processing'
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'walletTransactions', tx.id), {
       status: 'approved',
       note: clamp(`${tx.note} (Verified by Admin)`, 300),
       updatedAt: serverTimestamp(),
     });
+    const refId = String(tx.referenceId || '').trim();
+    if (refId && Array.isArray(allOrders)) {
+      allOrders
+        .filter((o) => o.uid === tx.uid && o.status === 'pending' && String(o.transactionId || '').trim() === refId)
+        .forEach((o) => {
+          batch.update(doc(db, 'serviceOrders', o.id), {
+            status: 'processing',
+            updatedAt: serverTimestamp(),
+          });
+        });
+    }
+    await batch.commit();
     return;
   }
 
@@ -1434,6 +1476,10 @@ export async function adminSaveSiteConfig(cfg) {
     coverImageUrl: clamp(cfg.coverImageUrl || '', MAX_IMAGE_DATA_LEN),
     contactEmail: clamp(cfg.contactEmail || 'klorixtech@gmail.com', 160),
     contactLocation: clamp(cfg.contactLocation || DEFAULT_SITE_CONFIG.contactLocation, 120),
+    bkashNumber: clamp(cfg.bkashNumber || DEFAULT_SITE_CONFIG.bkashNumber, 40),
+    nagadNumber: clamp(cfg.nagadNumber || DEFAULT_SITE_CONFIG.nagadNumber, 40),
+    rocketNumber: clamp(cfg.rocketNumber || DEFAULT_SITE_CONFIG.rocketNumber, 40),
+    paymentInstructions: clamp(cfg.paymentInstructions || DEFAULT_SITE_CONFIG.paymentInstructions, 300),
     heroAutoPlay: cfg.heroAutoPlay !== false,
     autoApproveMembers: Boolean(cfg.autoApproveMembers),
     showDefaultRoster: false,
