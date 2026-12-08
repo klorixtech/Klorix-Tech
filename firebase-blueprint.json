@@ -95,6 +95,8 @@
         "deliveryCredentials": { "type": "string", "maxLength": 1200 },
         "deliveryNote": { "type": "string", "maxLength": 1500 },
         "deliveryImageUrl": { "type": "string", "maxLength": 350000 },
+        "deliveryFileUrl": { "type": "string", "maxLength": 350000 },
+        "deliveryFileName": { "type": "string", "maxLength": 160 },
         "status": { "type": "string", "enum": ["pending", "processing", "delivered", "cancelled"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -211,6 +213,10 @@
         "canCustomize": { "type": "boolean" },
         "featured": { "type": "boolean" },
         "sortOrder": { "type": "number" },
+        "heroSlot": { "type": "string", "enum": ["auto", "center", "left-inner", "right-inner", "left-outer", "right-outer"] },
+        "heroScale": { "type": "number" },
+        "heroOffsetY": { "type": "number" },
+        "heroFlip": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

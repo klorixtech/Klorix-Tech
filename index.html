@@ -902,6 +902,24 @@
           <p id="od-note" class="mt-1.5 whitespace-pre-wrap leading-relaxed kx-text"></p>
         </div>
 
+        <!-- Admin Attached Delivery File / Download Link -->
+        <div id="od-file-wrap" class="mt-4 hidden rounded-xl border border-orange-500/35 bg-orange-500/8 p-4 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-600/15 text-orange-600 dark:text-[#FF5500]">
+                <i data-lucide="file-down" class="h-4 w-4"></i>
+              </div>
+              <div class="min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Attached Delivery File</span>
+                <p id="od-file-name" class="mt-0.5 truncate font-semibold kx-text">delivery-file</p>
+              </div>
+            </div>
+            <a id="od-file-download" href="#" download target="_blank" rel="noopener noreferrer" class="chamfer-btn shrink-0 bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500">
+              Download / Open File ↗
+            </a>
+          </div>
+        </div>
+
         <!-- Admin Attached Delivery Screenshot / Image -->
         <div id="od-image-wrap" class="mt-4 hidden rounded-xl border kx-border p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -930,6 +948,6 @@
     </div>
 
     <!-- Modular Zero-Build Entry Script (Cache-busted so GitHub Pages & Vercel always sync cleanly) -->
-    <script type="module" src="./klorix-app.js?v=20261208d"></script>
+    <script type="module" src="./klorix-app.js?v=20261208e"></script>
   </body>
 </html>

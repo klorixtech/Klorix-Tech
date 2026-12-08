@@ -258,7 +258,8 @@ service cloud.firestore {
         'githubUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl', 'behanceUrl',
         'fiverrUrl', 'upworkUrl', 'portfolioStats', 'portfolioProjects',
         'portfolioTimeline', 'portfolioCerts', 'isAdminMember', 'memberTier', 'status',
-        'canCustomize', 'featured', 'sortOrder', 'createdAt', 'updatedAt'
+        'canCustomize', 'featured', 'sortOrder', 'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
+        'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.uid) &&
       data.portfolioSlug is string && data.portfolioSlug.size() >= 2 && data.portfolioSlug.size() <= 80 &&
@@ -293,6 +294,10 @@ service cloud.firestore {
       data.canCustomize is bool &&
       data.featured is bool &&
       data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
+      (!('heroSlot' in data) || data.heroSlot in ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer']) &&
+      (!('heroScale' in data) || (data.heroScale is number && data.heroScale >= 60 && data.heroScale <= 140)) &&
+      (!('heroOffsetY' in data) || (data.heroOffsetY is number && data.heroOffsetY >= -40 && data.heroOffsetY <= 40)) &&
+      (!('heroFlip' in data) || data.heroFlip is bool) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -497,6 +502,8 @@ service cloud.firestore {
         !('deliveryCredentials' in incoming()) &&
         !('deliveryNote' in incoming()) &&
         !('deliveryImageUrl' in incoming()) &&
+        !('deliveryFileUrl' in incoming()) &&
+        !('deliveryFileName' in incoming()) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isSignedIn() && isValidId(orderId) && isValidServiceOrder(incoming()) &&
@@ -506,6 +513,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'status', 'assignedMemberUid', 'assignedMemberName',
           'deliveryCredentials', 'deliveryNote', 'deliveryImageUrl',
+          'deliveryFileUrl', 'deliveryFileName',
           'updatedAt'
         ]) && (
           isAdmin() || isApprovedMember()
@@ -613,7 +621,8 @@ service cloud.firestore {
             'bloodGroup', 'languages', 'portfolioUrl', 'githubUrl', 'linkedinUrl',
             'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
             'portfolioStats', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
-            'isAdminMember', 'memberTier', 'status', 'canCustomize', 'featured', 'sortOrder', 'updatedAt'
+            'isAdminMember', 'memberTier', 'status', 'canCustomize', 'featured', 'sortOrder',
+            'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip', 'updatedAt'
           ])) ||
           (
             isVerified() &&

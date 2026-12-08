@@ -1938,6 +1938,14 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     base.canCustomize = Boolean(input.canCustomize ?? existing?.canCustomize ?? true);
     base.featured = Boolean(input.featured ?? existing?.featured ?? (base.memberTier === 'core'));
     base.sortOrder = Math.max(0, Math.min(9999, Number(input.sortOrder ?? existing?.sortOrder ?? 10)));
+    const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer'];
+    const slotVal = input.heroSlot ?? existing?.heroSlot ?? 'auto';
+    base.heroSlot = validSlots.includes(slotVal) ? slotVal : 'auto';
+    const rawScale = Number(input.heroScale ?? existing?.heroScale ?? 100);
+    base.heroScale = Number.isFinite(rawScale) ? Math.max(60, Math.min(140, Math.round(rawScale))) : 100;
+    const rawOffY = Number(input.heroOffsetY ?? existing?.heroOffsetY ?? 0);
+    base.heroOffsetY = Number.isFinite(rawOffY) ? Math.max(-40, Math.min(40, Math.round(rawOffY))) : 0;
+    base.heroFlip = Boolean(input.heroFlip ?? existing?.heroFlip ?? false);
   }
 
   if (!existing) {
@@ -2014,6 +2022,24 @@ export async function adminSaveMember(uid, input, existing = null) {
   } else {
     await setDoc(ref, payload);
   }
+}
+
+export async function adminBatchUpdateMembers(updates = []) {
+  if (!db || !Array.isArray(updates) || !updates.length) return;
+  const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer'];
+  const batch = writeBatch(db);
+  for (const u of updates) {
+    if (!u?.uid) continue;
+    const patch = { updatedAt: serverTimestamp() };
+    if (u.sortOrder !== undefined) patch.sortOrder = Math.max(0, Math.min(9999, Number(u.sortOrder)));
+    if (u.heroSlot !== undefined && validSlots.includes(u.heroSlot)) patch.heroSlot = u.heroSlot;
+    if (u.featured !== undefined) patch.featured = Boolean(u.featured);
+    if (u.heroScale !== undefined) patch.heroScale = Math.max(60, Math.min(140, Math.round(Number(u.heroScale) || 100)));
+    if (u.heroOffsetY !== undefined) patch.heroOffsetY = Math.max(-40, Math.min(40, Math.round(Number(u.heroOffsetY) || 0)));
+    if (u.heroFlip !== undefined) patch.heroFlip = Boolean(u.heroFlip);
+    batch.update(doc(db, 'publicMembers', u.uid), patch);
+  }
+  await batch.commit();
 }
 
 export async function adminRemoveMember(uid) {
@@ -2129,9 +2155,40 @@ export async function adminSaveOrderDelivery(orderId, data) {
     deliveryCredentials: clamp(data?.deliveryCredentials || '', 1200),
     deliveryNote: clamp(data?.deliveryNote || '', 1500),
     deliveryImageUrl: clamp(data?.deliveryImageUrl || '', MAX_IMAGE_DATA_LEN),
+    deliveryFileUrl: clamp(data?.deliveryFileUrl || '', MAX_IMAGE_DATA_LEN),
+    deliveryFileName: clamp(data?.deliveryFileName || '', 160),
     updatedAt: serverTimestamp(),
   };
   await updateDoc(doc(db, 'serviceOrders', orderId), payload);
+}
+
+export function readDeliveryFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('No file selected.'));
+      return;
+    }
+    const maxBytes = 240 * 1024;
+    if (file.size > maxBytes) {
+      reject(
+        new Error(
+          `File "${file.name}" is ${Math.round(file.size / 1024)} KB (direct upload max 240 KB). For larger files, paste a Google Drive / Dropbox download link in the File URL box.`,
+        ),
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (dataUrl.length > MAX_IMAGE_DATA_LEN) {
+        reject(new Error('Encoded file exceeds limit. Please paste a Google Drive or direct download link instead.'));
+        return;
+      }
+      resolve({ dataUrl, fileName: clamp(file.name || 'delivery-file', 160) });
+    };
+    reader.onerror = () => reject(new Error('Could not read selected file.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 export async function adminSyncDefaultCatalog(existingIds = []) {
@@ -2172,8 +2229,8 @@ export async function adminSyncDefaultCatalog(existingIds = []) {
   return synced;
 }
 
-export async function adminSaveCatalogItem(item, existing = null) {
-  const id = existing?.id || makeValidDocId(item.itemType === 'digital-product' ? 'prod' : item.itemType === 'tool' ? 'tool' : 'svc', item.title);
+export async function adminSaveCatalogItem(item, existing = null, existsInFirestore = Boolean(existing)) {
+  const id = existing?.id || item.id || makeValidDocId(item.itemType === 'digital-product' ? 'prod' : item.itemType === 'tool' ? 'tool' : 'svc', item.title);
   const ref = doc(db, 'services', id);
   const deliverables = Array.isArray(item.deliverables)
     ? item.deliverables.slice(0, 6).map((s) => clamp(s, 40)).filter(Boolean)
@@ -2197,7 +2254,7 @@ export async function adminSaveCatalogItem(item, existing = null) {
     isActive: item.isActive !== false,
     updatedAt: serverTimestamp(),
   };
-  if (existing) {
+  if (existsInFirestore) {
     await updateDoc(ref, payload);
   } else {
     await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
