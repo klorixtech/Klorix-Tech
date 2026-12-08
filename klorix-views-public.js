@@ -126,16 +126,31 @@ function renderHeroSquadFormation(members) {
     .join('');
 
   return `
-    <div class="relative flex h-[390px] w-full items-end justify-center overflow-visible sm:h-[470px] lg:h-[510px]">
-      <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-40">
-        <svg class="h-[360px] w-[360px] sm:h-[420px] sm:w-[420px]" viewBox="0 0 400 400" fill="none">
-          <polygon points="200,16 360,108 360,292 200,384 40,292 40,108" stroke="var(--kx-accent)" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="6 6"/>
-          <polygon points="200,56 322,144 276,288 124,288 78,144" stroke="var(--kx-orange)" stroke-opacity="0.3" stroke-width="1.1"/>
+    <div class="relative flex h-[390px] w-full items-end justify-center overflow-visible sm:h-[470px] lg:h-[520px] xl:h-[550px]">
+      <!-- Highlighted Animated Concentric Pentagon & Hexagon Tech Halo Behind Squad -->
+      <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <svg class="h-[380px] w-[380px] sm:h-[450px] sm:w-[450px] xl:h-[500px] xl:w-[500px]" viewBox="0 0 460 460" fill="none">
+          <g class="poly-spin-slow" style="transform-origin: 230px 230px;">
+            <polygon points="230,18 414,124 414,336 230,442 46,336 46,124" stroke="var(--kx-accent)" stroke-opacity="0.34" stroke-width="1.4" stroke-dasharray="8 7" />
+          </g>
+          <g class="poly-spin-reverse" style="transform-origin: 230px 230px;">
+            <polygon points="230,48 403,174 337,378 123,378 57,174" fill="var(--kx-shape-fill-primary)" stroke="var(--kx-orange)" stroke-opacity="0.45" stroke-width="1.5" />
+          </g>
+          <polygon points="230,86 367,185 315,346 145,346 93,185" stroke="var(--kx-accent)" stroke-opacity="0.4" stroke-width="1.2" />
+          <!-- Floating Accent Orbit Pentagons -->
+          <g class="poly-float-slow" style="transform-origin: 54px 96px;">
+            <polygon points="54,68 81,87 71,119 37,119 27,87" fill="var(--kx-shape-fill-secondary)" stroke="var(--kx-orange)" stroke-opacity="0.65" stroke-width="1.4" />
+          </g>
+          <g class="poly-float-alt" style="transform-origin: 410px 104px;">
+            <polygon points="410,78 435,96 425,125 395,125 385,96" fill="var(--kx-shape-fill-primary)" stroke="var(--kx-accent)" stroke-opacity="0.7" stroke-width="1.4" />
+          </g>
+          <circle cx="230" cy="48" r="3.5" fill="var(--kx-orange)" class="poly-pulse" />
+          <circle cx="414" cy="124" r="3" fill="var(--kx-accent)" class="poly-pulse" />
+          <circle cx="46" cy="336" r="3" fill="var(--kx-accent)" />
         </svg>
       </div>
-      <div class="pointer-events-none absolute bottom-2 left-1/2 h-24 w-[90%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/15 via-sky-500/25 to-orange-500/15 blur-2xl"></div>
+      <div class="pointer-events-none absolute bottom-4 left-1/2 h-28 w-[88%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/15 via-sky-500/25 to-orange-500/15 blur-3xl"></div>
       ${figures}
-      <div class="kx-hero-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 z-30 h-24"></div>
     </div>
   `;
 }
@@ -240,13 +255,13 @@ export function renderHomeView(state) {
             <p class="mb-4 text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">
               ${esc(activeSlide.kicker || 'KLORIX TECH · DIGITAL AGENCY & INNOVATION LAB')}
             </p>
-            <h1 class="font-display font-extrabold leading-[1.06] tracking-tight kx-text" style="font-size: clamp(2.35rem, 4.3vw, 4rem); text-wrap: balance;">
+            <h1 class="font-display font-extrabold leading-[1.05] tracking-tight kx-text" style="font-size: clamp(2.4rem, 4.4vw, 4.4rem); text-wrap: balance;">
               ${esc(headMain)}
               <span class="bg-gradient-to-r from-sky-600 via-sky-500 to-orange-500 bg-clip-text text-transparent dark:from-[#00D2FF] dark:via-[#38BDF8] dark:to-[#FF5500]">
                 ${esc(headAccent)}
               </span>
             </h1>
-            <p class="mt-6 max-w-xl text-base leading-relaxed kx-muted sm:text-lg">
+            <p class="mt-6 max-w-2xl text-base leading-relaxed kx-muted sm:text-lg xl:text-[1.15rem]">
               ${esc(activeSlide.description)}
             </p>
 

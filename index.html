@@ -83,7 +83,9 @@
         --kx-hero-fade-mid: rgba(246, 249, 252, 0.78);
         --kx-circuit-stroke: #0284c7;
         --kx-circuit-secondary: #ea580c;
-        --kx-circuit-opacity: 0.22;
+        --kx-circuit-opacity: 0.56;
+        --kx-shape-fill-primary: rgba(2, 132, 199, 0.075);
+        --kx-shape-fill-secondary: rgba(234, 88, 12, 0.065);
       }
 
       html.dark {
@@ -108,7 +110,9 @@
         --kx-hero-fade-mid: rgba(11, 19, 43, 0.8);
         --kx-circuit-stroke: #00d2ff;
         --kx-circuit-secondary: #ff5500;
-        --kx-circuit-opacity: 0.36;
+        --kx-circuit-opacity: 0.62;
+        --kx-shape-fill-primary: rgba(0, 210, 255, 0.085);
+        --kx-shape-fill-secondary: rgba(255, 85, 0, 0.075);
       }
 
       html,
@@ -128,12 +132,18 @@
         text-wrap: balance;
       }
 
-      /* Full-screen fluid responsive container */
+      /* True Full-Screen Edge-to-Edge Fluid Responsive Container */
       .klorix-container {
         width: 100%;
-        max-width: 1460px;
+        max-width: 100%;
         margin-inline: auto;
-        padding-inline: clamp(18px, 4vw, 68px);
+        padding-inline: clamp(16px, 2.5vw, 48px);
+      }
+
+      @media (min-width: 2100px) {
+        .klorix-container {
+          max-width: 2048px;
+        }
       }
 
       /* Semantic Dual-Theme Surfaces & Inputs */
@@ -190,8 +200,8 @@
 
       /* Cutout PNG Seamless Bottom Dissolve */
       .png-cutout-fade {
-        -webkit-mask-image: linear-gradient(to bottom, #000000 72%, transparent 100%);
-        mask-image: linear-gradient(to bottom, #000000 72%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, #000000 66%, rgba(0, 0, 0, 0.55) 84%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000000 66%, rgba(0, 0, 0, 0.55) 84%, transparent 100%);
       }
 
       /* Chamfered Futuristic Buttons & Corner-Notched HUD Frames */
@@ -230,43 +240,112 @@
         border-right: 2px solid var(--kx-orange);
       }
 
-      /* Circuit Pulse & Floating Hexagon/Pentagon Animations (NO boxy square grid!) */
+      /* Circuit Pulse & Highlighted Pentagon / Hexagon Architectural Animations */
       @keyframes circuit-dash {
         0% {
-          stroke-dashoffset: 320;
+          stroke-dashoffset: 360;
         }
         100% {
           stroke-dashoffset: 0;
         }
       }
 
+      @keyframes circuit-dash-reverse {
+        0% {
+          stroke-dashoffset: 0;
+        }
+        100% {
+          stroke-dashoffset: 360;
+        }
+      }
+
       @keyframes poly-float {
         0%,
         100% {
-          transform: translateY(0px) rotate(0deg);
+          transform: translate3d(0px, 0px, 0) rotate(0deg);
         }
         50% {
-          transform: translateY(-9px) rotate(6deg);
+          transform: translate3d(0px, -14px, 0) rotate(8deg);
+        }
+      }
+
+      @keyframes poly-drift {
+        0%,
+        100% {
+          transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1);
+        }
+        50% {
+          transform: translate3d(10px, -12px, 0) rotate(-9deg) scale(1.04);
+        }
+      }
+
+      @keyframes poly-spin-slow {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes poly-glow-pulse {
+        0%,
+        100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
         }
       }
 
       .circuit-animated {
-        stroke-dasharray: 14 22;
-        animation: circuit-dash 20s linear infinite;
+        stroke-dasharray: 16 20;
+        animation: circuit-dash 16s linear infinite;
+      }
+
+      .circuit-animated-slow {
+        stroke-dasharray: 12 24;
+        animation: circuit-dash-reverse 22s linear infinite;
       }
 
       .poly-float-slow {
-        animation: poly-float 10s ease-in-out infinite;
+        animation: poly-float 9.5s ease-in-out infinite;
+        will-change: transform;
       }
 
       .poly-float-alt {
-        animation: poly-float 13s ease-in-out infinite reverse;
+        animation: poly-float 12.5s ease-in-out infinite reverse;
+        will-change: transform;
+      }
+
+      .poly-drift-slow {
+        animation: poly-drift 14s ease-in-out infinite;
+        will-change: transform;
+      }
+
+      .poly-spin-slow {
+        animation: poly-spin-slow 38s linear infinite;
+        will-change: transform;
+      }
+
+      .poly-spin-reverse {
+        animation: poly-spin-slow 46s linear infinite reverse;
+        will-change: transform;
+      }
+
+      .poly-pulse {
+        animation: poly-glow-pulse 5.5s ease-in-out infinite;
       }
 
       @media (prefers-reduced-motion: reduce) {
         .circuit-animated,
+        .circuit-animated-slow,
         .poly-float-slow,
-        .poly-float-alt {
+        .poly-float-alt,
+        .poly-drift-slow,
+        .poly-spin-slow,
+        .poly-spin-reverse,
+        .poly-pulse {
           animation: none;
         }
       }
@@ -302,64 +381,161 @@
   </head>
 
   <body class="relative min-h-screen antialiased selection:bg-sky-500/25">
-    <!-- FUTURISTIC PCB CIRCUIT + HONEYCOMB HEXAGON & PENTAGON AMBIENT LAYER (Zero Boxy Grid!) -->
+    <!-- FUTURISTIC PCB CIRCUIT + HIGHLIGHTED PENTAGONS & HONEYCOMB HEXAGONS AMBIENT LAYER -->
     <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       <!-- Soft Ambient Radial Illumination -->
       <div
-        class="absolute -top-48 left-[14%] h-[540px] w-[540px] rounded-full opacity-[0.14] dark:opacity-[0.2] blur-[140px]"
+        class="absolute -top-44 left-[10%] h-[560px] w-[560px] rounded-full opacity-[0.18] dark:opacity-[0.22] blur-[140px]"
         style="background: radial-gradient(circle, #0ea5e9 0%, transparent 70%);"
       ></div>
       <div
-        class="absolute bottom-[-140px] right-[8%] h-[440px] w-[440px] rounded-full opacity-[0.09] dark:opacity-[0.14] blur-[140px]"
+        class="absolute top-[28%] right-[6%] h-[460px] w-[460px] rounded-full opacity-[0.12] dark:opacity-[0.16] blur-[140px]"
         style="background: radial-gradient(circle, #f97316 0%, transparent 70%);"
       ></div>
+      <div
+        class="absolute bottom-[-140px] left-[38%] h-[420px] w-[420px] rounded-full opacity-[0.1] dark:opacity-[0.14] blur-[140px]"
+        style="background: radial-gradient(circle, #0284c7 0%, transparent 70%);"
+      ></div>
 
-      <!-- Clean PCB Circuit Traces, Micro Nodes, Hexagons & Pentagons -->
+      <!-- Full-Widescreen Architectural Pentagons, Hexagons & Animated Circuit Traces -->
       <svg
         class="h-full w-full"
         style="opacity: var(--kx-circuit-opacity);"
-        viewBox="0 0 1440 900"
+        viewBox="0 0 1920 1080"
         preserveAspectRatio="xMidYMid slice"
         fill="none"
       >
-        <!-- Left Circuit Branches -->
-        <path d="M0 155 H130 L178 203 H310" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.4" stroke-width="1.4" />
-        <path d="M0 155 H130 L178 203 H310" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.9" stroke-width="1.5" class="circuit-animated" />
-        <circle cx="310" cy="203" r="3.5" fill="var(--kx-circuit-stroke)" />
-        <path d="M0 190 H92 L138 236 H220" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1" />
-        <circle cx="220" cy="236" r="2.5" fill="var(--kx-circuit-stroke)" />
+        <defs>
+          <linearGradient id="kxGradCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.28" />
+          </linearGradient>
+          <linearGradient id="kxGradOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.28" />
+          </linearGradient>
+          <linearGradient id="kxGradDual" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.85" />
+          </linearGradient>
+        </defs>
 
-        <path d="M0 640 H110 L155 595 H255 V535" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.2" />
-        <circle cx="255" cy="535" r="3" fill="var(--kx-circuit-secondary)" />
+        <!-- Left Upper PCB Circuit Traces + Traveling Energy -->
+        <path d="M0 142 H175 L235 202 H410" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.5" />
+        <path d="M0 142 H175 L235 202 H410" stroke="url(#kxGradCyan)" stroke-width="1.8" class="circuit-animated" />
+        <circle cx="410" cy="202" r="4" fill="var(--kx-circuit-stroke)" class="poly-pulse" />
+        <circle cx="410" cy="202" r="8" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.45" stroke-width="1" />
 
-        <!-- Right Circuit Branches -->
-        <path d="M1440 210 H1285 L1232 263 H1085" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.38" stroke-width="1.4" />
-        <path d="M1440 210 H1285 L1232 263 H1085" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.85" stroke-width="1.4" class="circuit-animated" />
-        <circle cx="1085" cy="263" r="3.5" fill="var(--kx-circuit-secondary)" />
+        <path d="M0 184 H122 L176 238 H292" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.1" />
+        <circle cx="292" cy="238" r="3" fill="var(--kx-circuit-stroke)" />
 
-        <path d="M1440 710 H1295 L1245 660 H1145" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.2" />
-        <circle cx="1145" cy="660" r="3" fill="var(--kx-circuit-stroke)" />
+        <!-- Left Lower PCB Circuit Traces -->
+        <path d="M0 740 H148 L208 680 H355 V612" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.4" />
+        <path d="M0 740 H148 L208 680 H355 V612" stroke="url(#kxGradDual)" stroke-width="1.6" class="circuit-animated-slow" />
+        <circle cx="355" cy="612" r="3.5" fill="var(--kx-circuit-secondary)" class="poly-pulse" />
 
-        <!-- Subtle Honeycomb Hexagon Cluster (Top Right & Bottom Left) -->
-        <g stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.1">
-          <polygon points="1310,72 1336,87 1336,117 1310,132 1284,117 1284,87" />
-          <polygon points="1362,102 1388,117 1388,147 1362,162 1336,147 1336,117" />
-          <polygon points="1310,132 1336,147 1336,177 1310,192 1284,177 1284,147" />
+        <!-- Right Upper PCB Circuit Traces -->
+        <path d="M1920 198 H1700 L1636 262 H1448" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.5" />
+        <path d="M1920 198 H1700 L1636 262 H1448" stroke="url(#kxGradOrange)" stroke-width="1.8" class="circuit-animated" />
+        <circle cx="1448" cy="262" r="4" fill="var(--kx-circuit-secondary)" class="poly-pulse" />
+        <circle cx="1448" cy="262" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.45" stroke-width="1" />
+
+        <!-- Right Lower PCB Circuit Traces -->
+        <path d="M1920 795 H1725 L1665 735 H1520" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.4" />
+        <path d="M1920 795 H1725 L1665 735 H1520" stroke="url(#kxGradCyan)" stroke-width="1.6" class="circuit-animated-slow" />
+        <circle cx="1520" cy="735" r="3.5" fill="var(--kx-circuit-stroke)" class="poly-pulse" />
+
+        <!-- Subtle Tech Horizon Connector Trace -->
+        <path d="M510 120 H760 L792 152" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1" />
+        <path d="M1110 920 H1365 L1410 875" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.22" stroke-width="1.1" />
+        <circle cx="1410" cy="875" r="3" fill="var(--kx-circuit-secondary)" />
+
+        <!-- Top-Right Highlighted Honeycomb Hexagon Cluster -->
+        <g stroke="url(#kxGradCyan)" stroke-width="1.25">
+          <polygon points="1750,58 1782,76 1782,112 1750,130 1718,112 1718,76" fill="var(--kx-shape-fill-primary)" />
+          <polygon points="1814,94 1846,112 1846,148 1814,166 1782,148 1782,112" />
+          <polygon points="1750,130 1782,148 1782,184 1750,202 1718,184 1718,148" />
+          <polygon points="1878,58 1910,76 1910,112 1878,130 1846,112 1846,76" stroke-opacity="0.55" />
+          <polygon points="1686,94 1718,112 1718,148 1686,166 1654,148 1654,112" stroke-opacity="0.5" />
         </g>
 
-        <!-- Floating Futuristic Hexagons & Pentagons -->
-        <g class="poly-float-slow" style="transform-origin: 112px 350px;">
-          <polygon points="112,320 138,335 138,365 112,380 86,365 86,335" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.55" stroke-width="1.3" />
-          <polygon points="112,332 128,341 128,359 112,368 96,359 96,341" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1" />
+        <!-- Bottom-Left Mini Honeycomb Cluster -->
+        <g stroke="url(#kxGradCyan)" stroke-opacity="0.65" stroke-width="1.15">
+          <polygon points="62,920 90,936 90,968 62,984 34,968 34,936" fill="var(--kx-shape-fill-primary)" />
+          <polygon points="118,952 146,968 146,1000 118,1016 90,1000 90,968" />
+          <polygon points="62,984 90,1000 90,1032 62,1048 34,1032 34,1000" stroke-opacity="0.5" />
         </g>
-        <g class="poly-float-alt" style="transform-origin: 1326px 435px;">
-          <polygon points="1326,405 1354,425 1343,458 1309,458 1298,425" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.55" stroke-width="1.3" />
+
+        <!-- 1. FEATURED LEFT-MID HIGHLIGHTED DOUBLE PENTAGON (Rotating Inner Core + Vertex Nodes) -->
+        <g class="poly-float-slow" style="transform-origin: 145px 430px;">
+          <polygon points="145,362 210,409 185,485 105,485 80,409" fill="var(--kx-shape-fill-primary)" stroke="url(#kxGradCyan)" stroke-width="1.8" />
+          <g class="poly-spin-slow" style="transform-origin: 145px 430px;">
+            <polygon points="145,386 187,416 171,466 119,466 103,416" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.65" stroke-width="1.2" stroke-dasharray="6 5" />
+          </g>
+          <polygon points="145,412 162,424 156,445 134,445 128,424" fill="var(--kx-shape-fill-secondary)" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.2" />
+          <circle cx="145" cy="362" r="3" fill="var(--kx-circuit-stroke)" />
+          <circle cx="210" cy="409" r="2.5" fill="var(--kx-circuit-secondary)" />
+          <circle cx="105" cy="485" r="2.5" fill="var(--kx-circuit-stroke)" />
         </g>
-        <g class="poly-float-slow" style="transform-origin: 90px 770px;">
-          <polygon points="90,744 114,761 105,789 75,789 66,761" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.45" stroke-width="1.2" />
+
+        <!-- 2. FEATURED RIGHT-MID HIGHLIGHTED ORANGE/DUAL CONCENTRIC PENTAGON -->
+        <g class="poly-float-alt" style="transform-origin: 1785px 515px;">
+          <polygon points="1785,441 1855,492 1829,575 1741,575 1715,492" fill="var(--kx-shape-fill-secondary)" stroke="url(#kxGradOrange)" stroke-width="1.9" />
+          <g class="poly-spin-reverse" style="transform-origin: 1785px 515px;">
+            <polygon points="1785,467 1831,500 1813,554 1757,554 1739,500" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.7" stroke-width="1.3" stroke-dasharray="7 5" />
+          </g>
+          <circle cx="1785" cy="441" r="3.5" fill="var(--kx-circuit-secondary)" class="poly-pulse" />
+          <circle cx="1829" cy="575" r="2.8" fill="var(--kx-circuit-stroke)" />
+          <circle cx="1715" cy="492" r="2.5" fill="var(--kx-circuit-secondary)" />
         </g>
-        <g class="poly-float-alt" style="transform-origin: 730px 96px;">
-          <polygon points="730,76 747,86 747,106 730,116 713,106 713,86" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.1" />
+
+        <!-- 3. TOP-CENTER FLOATING HIGHLIGHTED PENTAGON -->
+        <g class="poly-drift-slow" style="transform-origin: 825px 132px;">
+          <polygon points="825,90 865,119 850,166 800,166 785,119" fill="var(--kx-shape-fill-primary)" stroke="url(#kxGradDual)" stroke-width="1.5" />
+          <polygon points="825,108 848,125 839,151 811,151 802,125" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.55" stroke-width="1.1" />
+          <circle cx="825" cy="90" r="2.5" fill="var(--kx-circuit-stroke)" />
+        </g>
+
+        <!-- 4. UPPER-LEFT ACCENT PENTAGON -->
+        <g class="poly-float-alt" style="transform-origin: 435px 190px;">
+          <polygon points="435,158 465,180 454,216 416,216 405,180" fill="var(--kx-shape-fill-secondary)" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.72" stroke-width="1.35" />
+          <circle cx="465" cy="180" r="2.2" fill="var(--kx-circuit-secondary)" />
+        </g>
+
+        <!-- 5. UPPER-RIGHT ACCENT PENTAGON -->
+        <g class="poly-drift-slow" style="transform-origin: 1490px 175px;">
+          <polygon points="1490,137 1526,163 1512,206 1468,206 1454,163" fill="var(--kx-shape-fill-primary)" stroke="url(#kxGradCyan)" stroke-width="1.45" />
+          <circle cx="1490" cy="137" r="2.5" fill="var(--kx-circuit-stroke)" class="poly-pulse" />
+        </g>
+
+        <!-- 6. LOWER-LEFT HIGHLIGHTED PENTAGON -->
+        <g class="poly-float-slow" style="transform-origin: 185px 865px;">
+          <polygon points="185,813 234,849 216,907 154,907 136,849" fill="var(--kx-shape-fill-secondary)" stroke="url(#kxGradOrange)" stroke-width="1.65" />
+          <polygon points="185,835 214,856 203,889 167,889 156,856" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.55" stroke-width="1.1" stroke-dasharray="4 4" />
+          <circle cx="234" cy="849" r="2.8" fill="var(--kx-circuit-secondary)" />
+        </g>
+
+        <!-- 7. MID-LEFT FLOATING CONCENTRIC HEXAGON -->
+        <g class="poly-drift-slow" style="transform-origin: 330px 675px;">
+          <polygon points="330,637 363,656 363,694 330,713 297,694 297,656" fill="var(--kx-shape-fill-primary)" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.65" stroke-width="1.4" />
+          <polygon points="330,652 350,663 350,687 330,698 310,687 310,663" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.4" stroke-width="1" />
+        </g>
+
+        <!-- 8. MID-BOTTOM HIGHLIGHTED PENTAGON -->
+        <g class="poly-float-alt" style="transform-origin: 985px 895px;">
+          <polygon points="985,849 1029,881 1012,932 958,932 941,881" fill="var(--kx-shape-fill-primary)" stroke="url(#kxGradDual)" stroke-width="1.55" />
+          <polygon points="985,869 1010,887 1000,916 970,916 960,887" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.6" stroke-width="1.1" />
+          <circle cx="985" cy="849" r="2.8" fill="var(--kx-circuit-stroke)" class="poly-pulse" />
+        </g>
+
+        <!-- 9. BOTTOM-RIGHT DOUBLE PENTAGON PAIR -->
+        <g class="poly-float-slow" style="transform-origin: 1700px 925px;">
+          <polygon points="1700,877 1746,910 1728,964 1672,964 1654,910" fill="var(--kx-shape-fill-primary)" stroke="url(#kxGradCyan)" stroke-width="1.65" />
+          <circle cx="1700" cy="877" r="3" fill="var(--kx-circuit-stroke)" />
+        </g>
+        <g class="poly-drift-slow" style="transform-origin: 1825px 865px;">
+          <polygon points="1825,835 1854,856 1843,889 1807,889 1796,856" fill="var(--kx-shape-fill-secondary)" stroke="url(#kxGradOrange)" stroke-width="1.45" />
+          <circle cx="1854" cy="856" r="2.5" fill="var(--kx-circuit-secondary)" class="poly-pulse" />
         </g>
       </svg>
     </div>
@@ -380,7 +556,7 @@
         </a>
 
         <!-- Zone 2: Clean Single-Line Navigation -->
-        <nav class="hidden items-center gap-6 xl:flex" aria-label="Primary Navigation">
+        <nav class="hidden items-center gap-5 lg:flex xl:gap-7" aria-label="Primary Navigation">
           <a href="#/home" data-nav-view="home" class="whitespace-nowrap shrink-0 text-sm font-semibold text-sky-600 dark:text-[#00D2FF] transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Home</a>
           <a href="#/dashboard" id="nav-link-dashboard" data-nav-view="dashboard" class="hidden whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Dashboard</a>
           <a href="#/services" data-nav-view="services" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Services</a>
@@ -456,7 +632,7 @@
             id="nav-mobile-btn"
             type="button"
             aria-label="Toggle Menu"
-            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 dark:border-slate-700/70 dark:bg-[#132042] dark:text-slate-200 xl:hidden"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 dark:border-slate-700/70 dark:bg-[#132042] dark:text-slate-200 lg:hidden"
           >
             <i data-lucide="menu" class="h-5 w-5"></i>
           </button>
@@ -464,7 +640,7 @@
       </div>
 
       <!-- Mobile Navigation Drawer -->
-      <div id="nav-mobile-drawer" class="hidden border-t kx-border bg-white/95 backdrop-blur-xl dark:bg-[#0B132B]/95 xl:hidden">
+      <div id="nav-mobile-drawer" class="hidden border-t kx-border bg-white/95 backdrop-blur-xl dark:bg-[#0B132B]/95 lg:hidden">
         <div class="klorix-container flex flex-col gap-1 py-4 text-sm font-medium">
           <a href="#/home" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Home</a>
           <a href="#/dashboard" id="mobile-link-dashboard" class="hidden rounded-lg px-3 py-2.5 text-sky-600 dark:text-[#00D2FF] hover:bg-sky-50 dark:hover:bg-white/5">Dashboard, Orders &amp; Inbox</a>
