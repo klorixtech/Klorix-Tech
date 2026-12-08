@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js';
-import { esc } from './klorix-views-public.js';
+import { PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208c';
+import { esc, initialsOf } from './klorix-views-public.js?v=20261208c';
 
 function statusTone(st) {
   if (st === 'approved' || st === 'completed' || st === 'delivered' || st === 'resolved') {
@@ -1326,23 +1326,33 @@ export function renderAdminView(state) {
                       const fieldId = `uav_${u.uid.slice(0, 10)}`;
                       const isComm = mem?.memberTier === 'community';
                       const canPf = mem ? mem.canCustomize !== false : true;
+                      const previewPic = mem?.avatarUrl || u.photoUrl || '';
                       return `
                       <div class="kx-card-alt rounded-xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <p class="font-display text-base font-bold kx-text">
-                              ${esc(u.displayName)}
-                              ${isPrim ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">PRIMARY ADMIN</span>' : isDelAdmin ? '<span class="ml-2 font-mono text-[11px] text-sky-600 dark:text-[#00D2FF]">ADMIN</span>' : ''}
+                          <div class="flex items-center gap-3">
+                            <div class="kx-card flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border kx-border">
                               ${
-                                mem
-                                  ? isComm
-                                    ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">NETWORK COMMUNITY</span>'
-                                    : `<span class="ml-2 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">CORE MEMBER #${mem.sortOrder}</span>`
-                                  : '<span class="ml-2 font-mono text-[11px] kx-subtle">CLIENT</span>'
+                                previewPic
+                                  ? `<img src="${esc(previewPic)}" alt="${esc(u.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
+                                  : `<span class="font-display text-xs font-bold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(u.displayName))}</span>`
                               }
-                              ${mem && canPf ? '<span class="ml-2 font-mono text-[10px] text-sky-600 dark:text-[#00D2FF]">· PORTFOLIO ON</span>' : ''}
-                            </p>
-                            <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span></p>
+                            </div>
+                            <div>
+                              <p class="font-display text-base font-bold kx-text">
+                                ${esc(u.displayName)}
+                                ${isPrim ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">PRIMARY ADMIN</span>' : isDelAdmin ? '<span class="ml-2 font-mono text-[11px] text-sky-600 dark:text-[#00D2FF]">ADMIN</span>' : ''}
+                                ${
+                                  mem
+                                    ? isComm
+                                      ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">NETWORK COMMUNITY</span>'
+                                      : `<span class="ml-2 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">CORE MEMBER #${mem.sortOrder}</span>`
+                                    : '<span class="ml-2 font-mono text-[11px] kx-subtle">CLIENT</span>'
+                                }
+                                ${mem && canPf ? '<span class="ml-2 font-mono text-[10px] text-sky-600 dark:text-[#00D2FF]">· PORTFOLIO ON</span>' : ''}
+                              </p>
+                              <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span></p>
+                            </div>
                           </div>
                           <div class="flex flex-wrap gap-2">
                             ${

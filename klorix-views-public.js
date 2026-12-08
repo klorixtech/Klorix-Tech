@@ -16,6 +16,192 @@ export function initialsOf(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+// Per-Section Scrolled High-Tech PCB Circuit Diagrams (Perimeter-routed so traces NEVER collide with readable text!)
+function renderSectionCircuit(variant = 'hero') {
+  const templates = {
+    hero: `
+      <svg class="h-full w-full" style="opacity: var(--kx-circuit-opacity);" viewBox="0 0 1920 760" preserveAspectRatio="xMidYMid slice" fill="none">
+        <!-- Upper Perimeter Highway (Clear above hero headline) -->
+        <path d="M0 44 H320 L368 88 H740 L788 44 H1340 L1388 88 H1720 L1764 44 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.4" />
+        <path d="M0 44 H320 L368 88 H740 L788 44 H1340 L1388 88 H1720 L1764 44 H1920" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-long" />
+        <circle cx="740" cy="88" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <circle cx="1388" cy="88" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+
+        <!-- Left Edge Micro-Intake (Stops cleanly before left text margin) -->
+        <path d="M0 245 H46 L68 267 V356" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
+        <path d="M0 245 H46 L68 267 V356" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" class="signal-flow-fast" />
+        <circle cx="68" cy="356" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
+
+        <!-- Right Perimeter Signal Feeders (Framing the squad stage) -->
+        <path d="M1920 170 H1770 L1722 218 H1620" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+        <path d="M1920 170 H1770 L1722 218 H1620" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" />
+        <circle cx="1620" cy="218" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" />
+        <circle cx="1620" cy="218" r="7.5" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+
+        <!-- Bottom Horizon Data Bus (Clear below CTA & metadata) -->
+        <path d="M0 704 H420 L464 662 H860 L904 704 H1460 L1504 662 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.35" />
+        <path d="M0 704 H420 L464 662 H860 L904 704 H1460 L1504 662 H1920" stroke="var(--kx-circuit-secondary)" stroke-width="2" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -3.2s;" />
+        <circle cx="464" cy="662" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <circle cx="1504" cy="662" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+      </svg>
+    `,
+    philosophy: `
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.85);" viewBox="0 0 1920 460" preserveAspectRatio="xMidYMid slice" fill="none">
+        <!-- Top-Right Stepped PCB Bus (Above tagline & right corner) -->
+        <path d="M1920 42 H1520 L1476 86 H1180" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.3" />
+        <path d="M1920 42 H1520 L1476 86 H1180" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-rev" />
+        <circle cx="1180" cy="86" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <circle cx="1180" cy="86" r="7.5" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+        <!-- Bottom-Left Stepped PCB Bus (Below cards) -->
+        <path d="M0 416 H390 L432 374 H710" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+        <path d="M0 416 H390 L432 374 H710" stroke="var(--kx-circuit-secondary)" stroke-width="1.85" class="signal-flow-med" style="animation-delay: -1.4s;" />
+        <circle cx="710" cy="374" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <!-- Subtle Far-Right Vertical Micro Rail -->
+        <path d="M1886 140 V310 L1856 340 V420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.15" />
+        <circle cx="1886" cy="140" r="3" fill="var(--kx-circuit-stroke)" fill-opacity="0.65" />
+      </svg>
+    `,
+    offerings: `
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none">
+        <!-- Far-Left Outer Margin Data Trunk (x=0..42 — never overlaps cards!) -->
+        <path d="M18 0 V380 L40 402 V860 L18 882 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.35" />
+        <path d="M18 0 V380 L40 402 V860 L18 882 V1400" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-long" />
+        <circle cx="40" cy="402" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <circle cx="40" cy="860" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+
+        <!-- Far-Right Outer Margin Data Trunk (x=1878..1920) -->
+        <path d="M1902 0 V460 L1880 482 V980 L1902 1002 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.35" />
+        <path d="M1902 0 V460 L1880 482 V980 L1902 1002 V1400" stroke="var(--kx-circuit-secondary)" stroke-width="2" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -2.6s;" />
+        <circle cx="1880" cy="482" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <circle cx="1880" cy="980" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+
+        <!-- Top & Bottom Clean Horizontal Border Rails -->
+        <path d="M0 32 H480 L512 64 H790" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.2" />
+        <path d="M1920 1368 H1420 L1388 1336 H1120" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.2" stroke-width="1.2" />
+      </svg>
+    `,
+    members: `
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.82);" viewBox="0 0 1920 620" preserveAspectRatio="xMidYMid slice" fill="none">
+        <!-- Top-Left Corner Signal Array -->
+        <path d="M0 44 H290 L330 84 H560" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+        <path d="M0 44 H290 L330 84 H560" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-med" />
+        <circle cx="560" cy="84" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <!-- Bottom-Right Corner Signal Array -->
+        <path d="M1920 572 H1580 L1536 528 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+        <path d="M1920 572 H1580 L1536 528 H1260" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -1.9s;" />
+        <circle cx="1260" cy="528" r="3.5" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <circle cx="1260" cy="528" r="7.5" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+      </svg>
+    `,
+    announcements: `
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 520" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M1920 54 H1640 L1596 98 H1390" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
+        <path d="M1920 54 H1640 L1596 98 H1390" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" class="signal-flow-rev" />
+        <circle cx="1390" cy="98" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <path d="M0 476 H340 L384 432 H610" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
+        <path d="M0 476 H340 L384 432 H610" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-fast" style="animation-delay: -2.1s;" />
+        <circle cx="610" cy="432" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+      </svg>
+    `,
+    contact: `
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.82);" viewBox="0 0 1920 620" preserveAspectRatio="xMidYMid slice" fill="none">
+        <!-- Upper-Right Bus Framing the Form -->
+        <path d="M1920 62 H1660 L1612 110 H1440" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+        <path d="M1920 62 H1660 L1612 110 H1440" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-rev" />
+        <circle cx="1440" cy="110" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <!-- Lower-Left Signal Feeder Under Contact Info -->
+        <path d="M0 548 H280 L330 498 H560" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+        <path d="M0 548 H280 L330 498 H560" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-med" style="animation-delay: -1.3s;" />
+        <circle cx="560" cy="498" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <circle cx="560" cy="498" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
+      </svg>
+    `,
+    banner: `
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.72);" viewBox="0 0 1200 280" preserveAspectRatio="xMaxYMid slice" fill="none">
+        <path d="M1200 44 H980 L936 88 H790" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.35" />
+        <path d="M1200 44 H980 L936 88 H790" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-rev" />
+        <circle cx="790" cy="88" r="3.5" fill="var(--kx-surface)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <path d="M1200 132 H1025 L985 172 H855" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
+        <path d="M1200 132 H1025 L985 172 H855" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-fast" style="animation-delay: -1.5s;" />
+        <circle cx="855" cy="172" r="3.5" fill="var(--kx-surface)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <path d="M1200 226 H1050 L1012 188 H940" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.15" />
+        <circle cx="940" cy="188" r="3" fill="var(--kx-circuit-stroke)" />
+      </svg>
+    `,
+  };
+
+  return `
+    <div class="kx-section-circuit pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+      ${templates[variant] || templates.banner}
+    </div>
+  `;
+}
+
+// Auto-Adjusting High-Tech Circuit Visual Header for Tools & Services when Admin has not uploaded a custom image
+function renderAutoTechVisual(item, isExternalTool) {
+  const hay = `${item.title || ''} ${item.category || ''}`.toLowerCase();
+  let iconName = 'cpu';
+  if (hay.includes('qr')) iconName = 'qr-code';
+  else if (hay.includes('cv') || hay.includes('resume')) iconName = 'file-text';
+  else if (hay.includes('seo') || hay.includes('search')) iconName = 'search';
+  else if (hay.includes('ai') || hay.includes('bot') || hay.includes('agent')) iconName = 'sparkles';
+  else if (hay.includes('marketing') || hay.includes('ads') || hay.includes('growth')) iconName = 'trending-up';
+  else if (hay.includes('graphic') || hay.includes('design') || hay.includes('brand')) iconName = 'palette';
+  else if (hay.includes('video') || hay.includes('edit') || hay.includes('motion')) iconName = 'film';
+  else if (hay.includes('web') || hay.includes('software') || hay.includes('code')) iconName = 'code-2';
+  else if (isExternalTool) iconName = 'globe';
+  else if (item.itemType === 'tool') iconName = 'wrench';
+
+  const isTool = item.itemType === 'tool';
+  const heightCls = isTool ? 'h-40' : 'h-32';
+  const moduleTag = isExternalTool ? 'EXTERNAL NODE' : isTool ? 'KLORIX MODULE' : 'AGENCY SYSTEM';
+  const primaryStroke = isExternalTool ? 'var(--kx-circuit-secondary)' : 'var(--kx-circuit-stroke)';
+  const secondaryStroke = isExternalTool ? 'var(--kx-circuit-stroke)' : 'var(--kx-circuit-secondary)';
+  const iconTone = isExternalTool ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]';
+
+  return `
+    <a href="#/product/${encodeURIComponent(item.id)}" class="kx-card-alt group/vis relative block ${heightCls} w-full overflow-hidden border-b kx-border">
+      <!-- Subtle Tech Radial Core Glow -->
+      <div
+        class="pointer-events-none absolute left-1/2 top-1/2 h-28 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-2xl transition-opacity duration-300 group-hover/vis:opacity-35"
+        style="background: radial-gradient(circle, ${primaryStroke} 0%, transparent 72%);"
+      ></div>
+      <!-- Animated PCB Circuit Traces Converging Into the Tool/Service Processor Core -->
+      <svg class="kx-section-circuit pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 420 160" preserveAspectRatio="xMidYMid slice" fill="none">
+        <!-- Left Converging Traces -->
+        <path d="M0 36 H88 L124 72 H172" stroke="${primaryStroke}" stroke-opacity="0.28" stroke-width="1.3" />
+        <path d="M0 36 H88 L124 72 H172" stroke="${primaryStroke}" stroke-width="1.9" class="logo-signal-out" />
+        <path d="M0 80 H172" stroke="${secondaryStroke}" stroke-opacity="0.22" stroke-width="1.15" />
+        <path d="M0 80 H172" stroke="${secondaryStroke}" stroke-width="1.7" class="logo-signal-in" style="animation-delay: -1.1s;" />
+        <path d="M0 124 H92 L128 88 H172" stroke="${primaryStroke}" stroke-opacity="0.24" stroke-width="1.2" />
+        <circle cx="88" cy="36" r="2.6" fill="${primaryStroke}" fill-opacity="0.7" />
+        <circle cx="92" cy="124" r="2.6" fill="${secondaryStroke}" fill-opacity="0.7" />
+
+        <!-- Right Radiating Traces -->
+        <path d="M248 72 H296 L332 36 H420" stroke="${primaryStroke}" stroke-opacity="0.28" stroke-width="1.3" />
+        <path d="M248 72 H296 L332 36 H420" stroke="${primaryStroke}" stroke-width="1.9" class="logo-signal-out" style="animation-delay: -0.7s;" />
+        <path d="M248 80 H420" stroke="${secondaryStroke}" stroke-opacity="0.22" stroke-width="1.15" />
+        <path d="M248 80 H420" stroke="${secondaryStroke}" stroke-width="1.7" class="logo-signal-out" style="animation-delay: -1.9s;" />
+        <path d="M248 88 H292 L328 124 H420" stroke="${primaryStroke}" stroke-opacity="0.24" stroke-width="1.2" />
+        <circle cx="332" cy="36" r="2.6" fill="${primaryStroke}" fill-opacity="0.7" />
+        <circle cx="328" cy="124" r="2.6" fill="${secondaryStroke}" fill-opacity="0.7" />
+
+        <!-- Top/Bottom Microchip Pin Ticks -->
+        <path d="M210 0 V42" stroke="${primaryStroke}" stroke-opacity="0.2" stroke-width="1.1" stroke-dasharray="3 4" />
+        <path d="M210 118 V160" stroke="${secondaryStroke}" stroke-opacity="0.2" stroke-width="1.1" stroke-dasharray="3 4" />
+      </svg>
+
+      <!-- Central Chamfered Microchip Core Node -->
+      <div class="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 text-center">
+        <div class="kx-card chamfer-btn flex h-14 w-14 items-center justify-center border border-sky-500/35 shadow-lg transition-transform duration-300 group-hover/vis:scale-105 dark:border-[#00D2FF]/40">
+          <i data-lucide="${iconName}" class="h-6 w-6 ${iconTone}"></i>
+        </div>
+        <span class="mt-2.5 font-mono text-[10px] font-bold tracking-[0.22em] ${iconTone}">${moduleTag}</span>
+      </div>
+    </a>
+  `;
+}
+
 function silhouetteSvg(accent = '#0284c7') {
   const gid = `sil_${accent.replace(/[^a-z0-9]/gi, '')}_${Math.floor(Math.random() * 999)}`;
   return `
@@ -133,40 +319,51 @@ function renderHeroSquadFormation(members) {
 
   return `
     <div class="relative flex h-[390px] w-full items-end justify-center overflow-visible sm:h-[470px] lg:h-[520px] xl:h-[550px]">
-      <!-- High-Tech Animated PCB Circuit Signal Bus Behind Squad (Zero Pentagons) -->
-      <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-80 dark:opacity-90">
-        <svg class="h-full w-full max-w-[640px]" viewBox="0 0 640 480" fill="none">
-          <!-- Upper Signal Routing Bus -->
-          <path d="M18 118 H134 L188 64 H452 L506 118 H622" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.4" />
-          <path d="M18 118 H134 L188 64 H452 L506 118 H622" stroke="var(--kx-circuit-stroke)" stroke-width="2.1" class="signal-flow-med" />
+      <!-- Rich Multi-Layer Angled PCB Motherboard Circuit Network Behind Squad (Framed cleanly around portraits) -->
+      <div class="kx-section-circuit pointer-events-none absolute -inset-x-10 -top-6 bottom-0 flex items-center justify-center opacity-90 dark:opacity-95">
+        <svg class="h-full w-full" viewBox="0 0 820 540" fill="none">
+          <!-- Upper-Left Stepped Diagonal Signal Feeder -->
+          <path d="M88 92 H214 L268 146 H386" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.4" />
+          <path d="M88 92 H214 L268 146 H386" stroke="var(--kx-circuit-secondary)" stroke-width="2.1" class="signal-flow-fast" />
+          <circle cx="88" cy="92" r="4.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" />
+          <circle cx="88" cy="92" r="8.5" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
 
-          <!-- Secondary Parallel Lane -->
-          <path d="M52 156 H158 L206 108 H434 L482 156 H588" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.2" />
-          <path d="M52 156 H158 L206 108 H434 L482 156 H588" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -1.8s;" />
+          <!-- Left-Mid Angled Branch Framing Left Portraits -->
+          <path d="M18 192 H126 L186 132 H346" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.35" />
+          <path d="M18 192 H126 L186 132 H346" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-med" style="animation-delay: -1.1s;" />
+          <circle cx="18" cy="192" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
+          <circle cx="126" cy="132" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+          <path d="M126 132 V166 L96 196" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
 
-          <!-- Mid Signal Interconnects -->
-          <path d="M8 258 H118 L164 212 H476 L522 258 H632" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M8 258 H118 L164 212 H476 L522 258 H632" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-fast" style="animation-delay: -0.9s;" />
+          <!-- Upper-Right Multi-Lane Parallel Diagonal Buses -->
+          <path d="M446 124 H594 L668 50 H806" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.45" />
+          <path d="M446 124 H594 L668 50 H806" stroke="var(--kx-circuit-secondary)" stroke-width="2.1" class="signal-flow-rev" />
+          <circle cx="446" cy="124" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" />
 
-          <!-- Lower Data Horizon Bus -->
-          <path d="M36 356 H172 L214 314 H426 L468 356 H604" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
-          <path d="M36 356 H172 L214 314 H426 L468 356 H604" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-med" style="animation-delay: -3.1s;" />
+          <path d="M482 162 H624 L692 94 H814" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+          <path d="M482 162 H624 L692 94 H814" stroke="var(--kx-circuit-stroke)" stroke-width="1.95" class="signal-flow-med" style="animation-delay: -2.4s;" />
+          <circle cx="482" cy="162" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
 
-          <!-- Vertical Node Bridges -->
-          <path d="M188 64 V32" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.2" />
-          <path d="M452 64 V32" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
+          <!-- Center Arch Signal Bridge Behind Core Pyramid -->
+          <path d="M56 264 H178 L234 208 H586 L642 264 H794" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.35" />
+          <path d="M56 264 H178 L234 208 H586 L642 264 H794" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-long" style="animation-delay: -0.8s;" />
+          <circle cx="56" cy="264" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+          <circle cx="794" cy="264" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+          <circle cx="794" cy="264" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
 
-          <!-- Solder Via Terminal Pads -->
-          <circle cx="18" cy="118" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
-          <circle cx="622" cy="118" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
-          <circle cx="188" cy="32" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-          <circle cx="452" cy="32" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-          <circle cx="8" cy="258" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
-          <circle cx="8" cy="258" r="8" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
-          <circle cx="632" cy="258" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.7" />
-          <circle cx="632" cy="258" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
-          <circle cx="36" cy="356" r="3" fill="var(--kx-circuit-secondary)" />
-          <circle cx="604" cy="356" r="3" fill="var(--kx-circuit-stroke)" />
+          <!-- Mid-Right Parallel Feed -->
+          <path d="M524 334 H668 L722 280 H812" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.25" />
+          <path d="M524 334 H668 L722 280 H812" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-fast" style="animation-delay: -1.9s;" />
+
+          <!-- Lower Ground Signal Bus Framing Bottom Horizon -->
+          <path d="M160 502 H336 L382 456 H648 L692 412 H788" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
+          <path d="M160 502 H336 L382 456 H648 L692 412 H788" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -2.9s;" />
+          <circle cx="160" cy="502" r="3.8" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+          <circle cx="788" cy="412" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+
+          <!-- Subtle Vertical Accent Terminal Drop -->
+          <path d="M68 416 V478 L42 504" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.24" stroke-width="1.2" />
+          <circle cx="68" cy="416" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
         </svg>
       </div>
       <div class="pointer-events-none absolute bottom-4 left-1/2 h-28 w-[88%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/15 via-sky-500/25 to-orange-500/15 blur-3xl"></div>
@@ -268,6 +465,7 @@ export function renderHomeView(state) {
   return `
     <!-- MULTI-SLIDE HERO SECTION -->
     <section id="hero-slider-section" class="relative overflow-hidden border-b kx-border pt-28 pb-14 sm:pt-32 lg:pt-36 lg:pb-20">
+      ${renderSectionCircuit('hero')}
       <div class="klorix-container relative z-10">
         <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
           <!-- Left Copy -->
@@ -351,8 +549,9 @@ export function renderHomeView(state) {
     </section>
 
     <!-- KLORIX MEANING / ACRONYM PILLARS -->
-    <section class="kx-band border-b kx-border py-16 sm:py-20">
-      <div class="klorix-container">
+    <section class="kx-band relative overflow-hidden border-b kx-border py-16 sm:py-20">
+      ${renderSectionCircuit('philosophy')}
+      <div class="klorix-container relative z-10">
         <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">BRAND PHILOSOPHY</p>
@@ -387,8 +586,9 @@ export function renderHomeView(state) {
     </section>
 
     <!-- THREE SEPARATE OFFERING PILLARS OVERVIEW (Services | Tools | Digital Products) -->
-    <section class="border-b kx-border py-20 sm:py-24">
-      <div class="klorix-container space-y-16">
+    <section class="relative overflow-hidden border-b kx-border py-20 sm:py-24">
+      ${renderSectionCircuit('offerings')}
+      <div class="klorix-container relative z-10 space-y-16">
         <!-- 1. Services Preview -->
         <div>
           <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-4">
@@ -434,8 +634,9 @@ export function renderHomeView(state) {
     </section>
 
     <!-- DYNAMIC ADMIN-APPROVED MEMBERS SHOWCASE -->
-    <section class="kx-band border-b kx-border py-20">
-      <div class="klorix-container">
+    <section class="kx-band relative overflow-hidden border-b kx-border py-20">
+      ${renderSectionCircuit('members')}
+      <div class="klorix-container relative z-10">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">KLORIX MEMBERS</p>
@@ -470,8 +671,9 @@ export function renderHomeView(state) {
     </section>
 
     <!-- HOME ANNOUNCEMENTS & POSTS SECTION (Always Visible — Updates Live From Admin Panel) -->
-    <section id="announcements-section" class="border-b kx-border py-16 sm:py-20">
-      <div class="klorix-container">
+    <section id="announcements-section" class="relative overflow-hidden border-b kx-border py-16 sm:py-20">
+      ${renderSectionCircuit('announcements')}
+      <div class="klorix-container relative z-10">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">ANNOUNCEMENTS &amp; UPDATES</p>
@@ -530,8 +732,9 @@ export function renderHomeView(state) {
     </section>
 
     <!-- BOTTOM CONTACT FORM (Submits directly to Admin & Member Inbox) -->
-    <section id="contact-section" class="py-20">
-      <div class="klorix-container">
+    <section id="contact-section" class="relative overflow-hidden py-20">
+      ${renderSectionCircuit('contact')}
+      <div class="klorix-container relative z-10">
         <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div class="lg:col-span-5">
             <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">DIRECT DESK</p>
@@ -626,14 +829,15 @@ export function renderOfferingCard(item) {
   }
 
   return `
-    <article class="hud-frame flex flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
+    <article class="hud-frame flex h-full flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
       <div>
         ${
-          item.imageUrl
-            ? `<a href="#/product/${encodeURIComponent(item.id)}" class="block h-40 w-full overflow-hidden border-b kx-border">
-                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 hover:scale-105" />
+          item.imageUrl && item.imageUrl.trim()
+            ? `<a href="#/product/${encodeURIComponent(item.id)}" class="group/img relative block h-44 w-full overflow-hidden border-b kx-border">
+                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105" />
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/35 to-transparent"></div>
               </a>`
-            : ''
+            : renderAutoTechVisual(item, isExternalTool)
         }
         <div class="p-6">
           <div class="flex items-center justify-between gap-2 text-xs">
@@ -776,16 +980,20 @@ export function renderServicesPage(state) {
   const pageItems = services.slice((curPage - 1) * perPage, curPage * perPage);
 
   return `
-    <section class="pt-28 pb-24">
-      <div class="klorix-container">
-        <div class="hud-frame rounded-2xl p-8 sm:p-10">
-          <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX AGENCY SERVICES</p>
-          <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-            Digital Marketing, Graphic Design &amp; Video Editing
-          </h1>
-          <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
-            Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Our approved KLORIX Specialists can claim and deliver your project directly via your Dashboard &amp; Inbox.
-          </p>
+    <section class="relative overflow-hidden pt-28 pb-24">
+      ${renderSectionCircuit('offerings')}
+      <div class="klorix-container relative z-10">
+        <div class="hud-frame relative overflow-hidden rounded-2xl p-8 sm:p-10">
+          ${renderSectionCircuit('banner')}
+          <div class="relative z-10">
+            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX AGENCY SERVICES</p>
+            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
+              Digital Marketing, Graphic Design &amp; Video Editing
+            </h1>
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
+              Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Our approved KLORIX Specialists can claim and deliver your project directly via your Dashboard &amp; Inbox.
+            </p>
+          </div>
         </div>
 
         <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -853,29 +1061,61 @@ export function renderToolsPage(state) {
   );
   const inHouseTools = allTools.filter((t) => !externalTools.includes(t));
 
+  const hasBannerImage = Boolean(toolsBanner.primaryImageUrl && toolsBanner.primaryImageUrl.trim());
+
   return `
-    <section class="pt-28 pb-24">
-      <div class="klorix-container">
-        <!-- Admin-Controllable Tools Banner -->
+    <section class="relative overflow-hidden pt-28 pb-24">
+      ${renderSectionCircuit('offerings')}
+      <div class="klorix-container relative z-10">
+        <!-- Admin-Controllable High-Tech Tools Banner (Auto-Adjusts With Live Circuit Schematic When No Image Is Set) -->
         <div class="hud-frame relative overflow-hidden rounded-2xl p-8 sm:p-12">
           ${
-            toolsBanner.primaryImageUrl
-              ? `<img src="${esc(toolsBanner.primaryImageUrl)}" alt="Tools Banner" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15" />`
-              : ''
+            hasBannerImage
+              ? `<img src="${esc(toolsBanner.primaryImageUrl)}" alt="Tools Banner" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
+                 <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--kx-surface)] via-[var(--kx-surface)]/85 to-transparent"></div>`
+              : `${renderSectionCircuit('banner')}`
           }
-          <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
+          <div class="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+            <div class="max-w-2xl">
               <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">${esc(toolsBanner.kicker || 'KLORIX TOOLS ECOSYSTEM')}</p>
               <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
                 ${esc(toolsBanner.headline || 'Premium External Platforms & In-House Utilities')}
               </h1>
-              <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
+              <p class="mt-3 text-sm leading-relaxed kx-muted sm:text-base">
                 ${esc(toolsBanner.description)}
               </p>
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <a href="#/dashboard" class="chamfer-btn inline-flex items-center gap-2 whitespace-nowrap bg-orange-600 px-6 py-3 text-sm font-bold text-white hover:bg-orange-500">
+                  <span>${esc(toolsBanner.ctaLabel || 'Recharge Wallet')}</span>
+                  <i data-lucide="arrow-right" class="h-4 w-4"></i>
+                </a>
+                <span class="font-mono text-xs kx-subtle">${externalTools.length} External · ${inHouseTools.length} In-House Modules</span>
+              </div>
             </div>
-            <a href="#/dashboard" class="chamfer-btn shrink-0 whitespace-nowrap bg-orange-600 px-6 py-3 text-sm font-bold text-white hover:bg-orange-500">
-              ${esc(toolsBanner.ctaLabel || 'Recharge Wallet')}
-            </a>
+
+            ${
+              !hasBannerImage
+                ? `<div class="kx-card-alt relative hidden h-44 w-72 shrink-0 items-center justify-center overflow-hidden rounded-xl border kx-border lg:flex">
+                    <svg class="kx-section-circuit pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 288 176" fill="none">
+                      <path d="M0 44 H74 L102 72 H122" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1.3" />
+                      <path d="M0 44 H74 L102 72 H122" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="logo-signal-out" />
+                      <path d="M0 132 H74 L102 104 H122" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.3" />
+                      <path d="M0 132 H74 L102 104 H122" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="logo-signal-in" />
+                      <path d="M166 72 H186 L214 44 H288" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1.3" />
+                      <path d="M166 72 H186 L214 44 H288" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="logo-signal-out" style="animation-delay: -0.9s;" />
+                      <path d="M166 104 H186 L214 132 H288" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.3" />
+                      <path d="M166 104 H186 L214 132 H288" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="logo-signal-out" style="animation-delay: -1.7s;" />
+                      <path d="M144 0 V56" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.1" stroke-dasharray="3 4" />
+                      <path d="M144 120 V176" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.25" stroke-width="1.1" stroke-dasharray="3 4" />
+                      <circle cx="74" cy="44" r="3" fill="var(--kx-circuit-stroke)" class="via-pulse" />
+                      <circle cx="214" cy="132" r="3" fill="var(--kx-circuit-secondary)" class="via-pulse" />
+                    </svg>
+                    <div class="kx-card chamfer-btn relative z-10 flex h-16 w-16 items-center justify-center border border-sky-500/40 shadow-lg dark:border-[#00D2FF]/50">
+                      <i data-lucide="cpu" class="h-7 w-7 text-sky-600 dark:text-[#00D2FF]"></i>
+                    </div>
+                  </div>`
+                : ''
+            }
           </div>
         </div>
 
@@ -932,10 +1172,12 @@ export function renderProductsPage(state) {
   const pageItems = filtered.slice((curPage - 1) * perPage, curPage * perPage);
 
   return `
-    <section class="pt-28 pb-24">
-      <div class="klorix-container">
-        <div class="hud-frame flex flex-col justify-between gap-5 rounded-2xl p-8 sm:p-10 lg:flex-row lg:items-end">
-          <div>
+    <section class="relative overflow-hidden pt-28 pb-24">
+      ${renderSectionCircuit('offerings')}
+      <div class="klorix-container relative z-10">
+        <div class="hud-frame relative overflow-hidden flex flex-col justify-between gap-5 rounded-2xl p-8 sm:p-10 lg:flex-row lg:items-end">
+          ${renderSectionCircuit('banner')}
+          <div class="relative z-10">
             <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">KLORIX DIGITAL STORE</p>
             <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
               Canva Pro, AI Pro &amp; Licensed Software
@@ -944,7 +1186,7 @@ export function renderProductsPage(state) {
               Click any product to view full details, add multiple items to your Cart, or checkout instantly using KLORIX Wallet or Direct bKash/Nagad TrxID.
             </p>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="relative z-10 flex flex-wrap gap-2">
             ${categories
               .map(
                 (cat) => `
@@ -1107,8 +1349,9 @@ export function renderMembersPage(state) {
   const communityMembers = members.filter((m) => m.memberTier === 'community');
 
   return `
-    <section class="pt-28 pb-24">
-      <div class="klorix-container space-y-16">
+    <section class="relative overflow-hidden pt-28 pb-24">
+      ${renderSectionCircuit('members')}
+      <div class="klorix-container relative z-10 space-y-16">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
             <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX ECOSYSTEM DIRECTORY</p>
@@ -1242,8 +1485,9 @@ export function renderCertificatesPage(state) {
   }
 
   return `
-    <section class="pt-32 pb-28">
-      <div class="klorix-container">
+    <section class="relative overflow-hidden pt-32 pb-28">
+      ${renderSectionCircuit('contact')}
+      <div class="klorix-container relative z-10">
         <div class="hud-frame mx-auto max-w-2xl rounded-2xl p-8 text-center sm:p-12">
           <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX CREDENTIAL VERIFICATION</p>
           <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">Verify Student Certificate</h1>

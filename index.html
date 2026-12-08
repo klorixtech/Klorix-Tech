@@ -158,7 +158,9 @@
       }
 
       /* Account Customization: Circuit Backdrop Visibility & Motion Modes */
-      html[data-circuit='off'] #kx-circuit-backdrop {
+      html[data-circuit='off'] #kx-circuit-backdrop,
+      html[data-circuit='off'] .kx-section-circuit,
+      html[data-circuit='off'] .kx-logo-circuit {
         display: none;
       }
       html[data-circuit='static'] .signal-flow-fast,
@@ -166,6 +168,8 @@
       html[data-circuit='static'] .signal-flow-slow,
       html[data-circuit='static'] .signal-flow-rev,
       html[data-circuit='static'] .signal-flow-long,
+      html[data-circuit='static'] .logo-signal-out,
+      html[data-circuit='static'] .logo-signal-in,
       html[data-circuit='static'] .via-pulse {
         animation: none !important;
         opacity: 0.35;
@@ -372,12 +376,62 @@
         transform-origin: center;
       }
 
+      /* Logo Core Bidirectional Circuit Signal Radiate & Converge Animations */
+      @keyframes logo-pulse-out {
+        0% {
+          stroke-dashoffset: 240;
+        }
+        100% {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes logo-pulse-in {
+        0% {
+          stroke-dashoffset: 0;
+        }
+        100% {
+          stroke-dashoffset: 240;
+        }
+      }
+
+      @keyframes logo-core-breathe {
+        0%,
+        100% {
+          opacity: 0.32;
+          transform: scale(0.95);
+        }
+        50% {
+          opacity: 0.7;
+          transform: scale(1.06);
+        }
+      }
+
+      .logo-signal-out {
+        stroke-dasharray: 28 212;
+        stroke-linecap: round;
+        animation: logo-pulse-out 3.4s linear infinite;
+      }
+
+      .logo-signal-in {
+        stroke-dasharray: 24 216;
+        stroke-linecap: round;
+        animation: logo-pulse-in 4.2s linear infinite;
+      }
+
+      .logo-core-aura {
+        animation: logo-core-breathe 4.5s ease-in-out infinite;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .signal-flow-fast,
         .signal-flow-med,
         .signal-flow-slow,
         .signal-flow-rev,
         .signal-flow-long,
+        .logo-signal-out,
+        .logo-signal-in,
+        .logo-core-aura,
         .via-pulse {
           animation: none;
         }
@@ -414,185 +468,92 @@
   </head>
 
   <body class="relative min-h-screen antialiased selection:bg-sky-500/25">
-    <!-- HIGH-TECH PCB CIRCUIT SIGNAL NETWORK BACKDROP (Zero Pentagons — Live Traveling Signal Pulses) -->
+    <!-- SOFT AMBIENT PAGE ILLUMINATION ONLY (Circuit Diagrams Now Live Per-Section So They Scroll Naturally & Never Collide With Text!) -->
     <div id="kx-circuit-backdrop" class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-      <!-- Subtle Ambient Edge Illumination -->
       <div
-        class="absolute -top-44 left-[8%] h-[540px] w-[540px] rounded-full opacity-[0.14] dark:opacity-[0.2] blur-[140px]"
+        class="absolute -top-48 left-[6%] h-[460px] w-[460px] rounded-full opacity-[0.09] dark:opacity-[0.14] blur-[150px]"
         style="background: radial-gradient(circle, var(--kx-circuit-stroke) 0%, transparent 70%);"
       ></div>
       <div
-        class="absolute bottom-[-120px] right-[6%] h-[460px] w-[460px] rounded-full opacity-[0.1] dark:opacity-[0.15] blur-[140px]"
+        class="absolute bottom-[-140px] right-[4%] h-[420px] w-[420px] rounded-full opacity-[0.07] dark:opacity-[0.11] blur-[150px]"
         style="background: radial-gradient(circle, var(--kx-circuit-secondary) 0%, transparent 70%);"
       ></div>
-
-      <!-- Full-Widescreen High-Tech PCB Motherboard Circuit Bus & Animated Data Signal Pulses -->
-      <svg
-        class="h-full w-full"
-        style="opacity: var(--kx-circuit-opacity);"
-        viewBox="0 0 1920 1080"
-        preserveAspectRatio="xMidYMid slice"
-        fill="none"
-      >
-        <defs>
-          <linearGradient id="kxSigCyan" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.1" />
-            <stop offset="50%" stop-color="var(--kx-circuit-stroke)" stop-opacity="1" />
-            <stop offset="100%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.2" />
-          </linearGradient>
-          <linearGradient id="kxSigOrange" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.1" />
-            <stop offset="50%" stop-color="var(--kx-circuit-secondary)" stop-opacity="1" />
-            <stop offset="100%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.2" />
-          </linearGradient>
-          <filter id="kxSigGlow" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="2.2" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-
-        <!-- ===== 1. CROSS-BOARD UPPER SIGNAL HIGHWAY (Left Node -> Right Node) ===== -->
-        <g>
-          <path d="M0 112 H210 L268 170 H720 L778 112 H1280 L1338 170 H1680 L1738 112 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.4" />
-          <path d="M0 112 H210 L268 170 H720 L778 112 H1280 L1338 170 H1680 L1738 112 H1920" stroke="var(--kx-circuit-stroke)" stroke-width="2.2" filter="url(#kxSigGlow)" class="signal-flow-long" />
-
-          <path d="M0 138 H192 L250 196 H560 L592 228 H760" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.2" />
-          <path d="M0 138 H192 L250 196 H560 L592 228 H760" stroke="var(--kx-circuit-secondary)" stroke-width="2" class="signal-flow-med" style="animation-delay: -2.1s;" />
-          <circle cx="760" cy="228" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" />
-          <circle cx="760" cy="228" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.4" stroke-width="1" class="via-pulse" />
-        </g>
-
-        <!-- ===== 2. LEFT MULTI-LANE PCB BUS -> MICROCHIP HUB (280, 470) ===== -->
-        <g>
-          <!-- Lane A -->
-          <path d="M0 370 H130 L185 425 H262" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.4" />
-          <path d="M0 370 H130 L185 425 H262" stroke="var(--kx-circuit-stroke)" stroke-width="2.1" filter="url(#kxSigGlow)" class="signal-flow-fast" />
-          <!-- Lane B -->
-          <path d="M0 398 H114 L172 456 H262" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.2" />
-          <path d="M0 398 H114 L172 456 H262" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -1.4s;" />
-          <!-- Lane C -->
-          <path d="M0 486 H262" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M0 486 H262" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-med" style="animation-delay: -3.2s;" />
-          <!-- Lane D (Lower feed) -->
-          <path d="M0 578 H120 L182 516 H262" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
-          <path d="M0 578 H120 L182 516 H262" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-slow" style="animation-delay: -4.5s;" />
-
-          <!-- Minimalist QFN Microchip Pad (Left Hub) -->
-          <rect x="262" y="420" width="64" height="102" rx="4" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.38" stroke-width="1.4" fill="var(--kx-bg)" fill-opacity="0.55" />
-          <rect x="274" y="432" width="40" height="78" rx="2" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="4 3" />
-          <circle cx="294" cy="471" r="3.5" fill="var(--kx-circuit-stroke)" class="via-pulse" />
-
-          <!-- Outbound Branches from Left IC Hub -->
-          <path d="M326 442 H410 L462 390 H545" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M326 442 H410 L462 390 H545" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-fast" style="animation-delay: -0.9s;" />
-          <circle cx="545" cy="390" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" />
-          <circle cx="545" cy="390" r="8" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.38" stroke-width="1" class="via-pulse" />
-
-          <path d="M326 498 H392 L456 562 H590 L632 520" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
-          <path d="M326 498 H392 L456 562 H590 L632 520" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-med" style="animation-delay: -2.7s;" />
-          <circle cx="632" cy="520" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        </g>
-
-        <!-- ===== 3. LEFT LOWER PCB BRANCHES ===== -->
-        <g>
-          <path d="M0 785 H160 L226 719 H412 L460 767 H565" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M0 785 H160 L226 719 H412 L460 767 H565" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-med" style="animation-delay: -1.8s;" />
-          <circle cx="565" cy="767" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" />
-          <circle cx="565" cy="767" r="8" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
-
-          <path d="M0 822 H178 L244 756 H370" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.1" />
-          <circle cx="370" cy="756" r="3" fill="var(--kx-circuit-stroke)" />
-        </g>
-
-        <!-- ===== 4. RIGHT MULTI-LANE PCB BUS -> MICROCHIP HUB (1620, 490) ===== -->
-        <g>
-          <!-- Right Upper Parallel Bus -->
-          <path d="M1920 218 H1725 L1660 283 H1415 L1370 238 H1265" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.4" />
-          <path d="M1920 218 H1725 L1660 283 H1415 L1370 238 H1265" stroke="var(--kx-circuit-secondary)" stroke-width="2.1" filter="url(#kxSigGlow)" class="signal-flow-rev" />
-          <circle cx="1265" cy="238" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" />
-          <circle cx="1265" cy="238" r="8.5" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.4" stroke-width="1" class="via-pulse" />
-
-          <path d="M1920 248 H1740 L1675 313 H1490" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.2" />
-          <path d="M1920 248 H1740 L1675 313 H1490" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-med" style="animation-delay: -3.5s;" />
-          <circle cx="1490" cy="313" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-
-          <!-- Right Mid Bus -> Right IC Hub -->
-          <path d="M1920 448 H1760 L1716 492 H1664" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.4" />
-          <path d="M1920 448 H1760 L1716 492 H1664" stroke="var(--kx-circuit-stroke)" stroke-width="2.1" filter="url(#kxSigGlow)" class="signal-flow-fast" style="animation-delay: -2.4s;" />
-
-          <path d="M1920 532 H1664" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M1920 532 H1664" stroke="var(--kx-circuit-secondary)" stroke-width="2" class="signal-flow-rev" style="animation-delay: -0.7s;" />
-
-          <path d="M1920 618 H1762 L1708 564 H1664" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
-          <path d="M1920 618 H1762 L1708 564 H1664" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-slow" style="animation-delay: -5.1s;" />
-
-          <!-- Minimalist QFN Microchip Pad (Right Hub) -->
-          <rect x="1600" y="476" width="64" height="102" rx="4" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.38" stroke-width="1.4" fill="var(--kx-bg)" fill-opacity="0.55" />
-          <rect x="1612" y="488" width="40" height="78" rx="2" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="4 3" />
-          <circle cx="1632" cy="527" r="3.5" fill="var(--kx-circuit-secondary)" class="via-pulse" />
-
-          <!-- Outbound Branches from Right IC Hub -->
-          <path d="M1600 502 H1490 L1432 444 H1340" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M1600 502 H1490 L1432 444 H1340" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-med" style="animation-delay: -1.6s;" />
-          <circle cx="1340" cy="444" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" />
-
-          <path d="M1600 554 H1510 L1452 612 H1325" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.2" />
-          <path d="M1600 554 H1510 L1452 612 H1325" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-fast" style="animation-delay: -3.1s;" />
-          <circle cx="1325" cy="612" r="4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" />
-          <circle cx="1325" cy="612" r="8" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.35" stroke-width="1" class="via-pulse" />
-        </g>
-
-        <!-- ===== 5. RIGHT LOWER PCB BUS ===== -->
-        <g>
-          <path d="M1920 792 H1735 L1675 732 H1495 L1445 782 H1345" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.24" stroke-width="1.3" />
-          <path d="M1920 792 H1735 L1675 732 H1495 L1445 782 H1345" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-rev" style="animation-delay: -2.9s;" />
-          <circle cx="1345" cy="782" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" />
-        </g>
-
-        <!-- ===== 6. CROSS-BOARD LOWER SIGNAL HIGHWAY (Right Node -> Left Node) ===== -->
-        <g>
-          <path d="M0 956 H430 L492 894 H1040 L1102 956 H1560 L1622 894 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.4" />
-          <path d="M0 956 H430 L492 894 H1040 L1102 956 H1560 L1622 894 H1920" stroke="var(--kx-circuit-secondary)" stroke-width="2.2" filter="url(#kxSigGlow)" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -4.2s;" />
-
-          <path d="M240 992 H520 L570 942 H980 L1030 992 H1420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.18" stroke-width="1.15" />
-          <path d="M240 992 H520 L570 942 H980 L1030 992 H1420" stroke="var(--kx-circuit-stroke)" stroke-width="1.9" class="signal-flow-med" style="animation-delay: -1.1s;" />
-          <circle cx="240" cy="992" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-          <circle cx="1420" cy="992" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        </g>
-
-        <!-- ===== 7. SUBTLE VERTICAL INTERCONNECT VIA BRIDGES ===== -->
-        <g>
-          <path d="M890 112 V186 L932 228 V292" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.15" />
-          <path d="M890 112 V186 L932 228 V292" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-fast" style="animation-delay: -3.8s;" />
-          <circle cx="932" cy="292" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-
-          <path d="M1010 894 V824 L1052 782 V720" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.2" stroke-width="1.15" />
-          <path d="M1010 894 V824 L1052 782 V720" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" class="signal-flow-rev" style="animation-delay: -2.2s;" />
-          <circle cx="1052" cy="720" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        </g>
-      </svg>
     </div>
 
-    <!-- FIXED FROSTED GLASS TOPBAR (Clean 3-Zone Contract, Full Uploaded Logo Only) -->
-    <header class="kx-header fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl">
-      <div class="klorix-container flex h-[74px] items-center justify-between gap-6">
-        <!-- Zone 1: Uploaded Complete KLORIX Logo Only (No separate TECH text!) -->
-        <a href="#/home" class="flex shrink-0 items-center whitespace-nowrap focus:outline-none" aria-label="KLORIX Home">
-          <img
-            id="site-header-logo"
-            src="./assets/aistudio/Logo_3bc2080d.png"
-            alt="KLORIX TECH"
-            onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='./public/assets/aistudio/Logo_3bc2080d.png';}else{this.style.display='none';document.getElementById('logo-text-fb').classList.remove('hidden');}"
-            class="h-9 w-auto max-w-[180px] object-contain sm:h-10"
-          />
-          <span id="logo-text-fb" class="hidden font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">KLORIX</span>
-        </a>
+    <!-- FIXED FROSTED GLASS TOPBAR (Balanced 3-Zone Flex Contract + Spaced Circuit Diagrams Around Logo & Top Bar Gaps) -->
+    <header class="kx-header fixed top-0 left-0 right-0 z-50 overflow-visible backdrop-blur-2xl">
+      <div class="klorix-container relative z-10 flex h-[74px] items-center justify-between gap-4">
+        <!-- Zone 1: Spaced Left Intake Circuit + Clean Unobstructed Logo -->
+        <div class="flex shrink-0 items-center">
+          <!-- Back/Left-Side Logo Intake Circuit (Always keeps 16px safe gap before logo) -->
+          <div class="kx-logo-circuit pointer-events-none hidden select-none items-center pr-4 xl:flex" aria-hidden="true">
+            <svg class="h-10 w-[56px] 2xl:w-[76px]" viewBox="0 0 76 40" fill="none">
+              <defs>
+                <linearGradient id="hdrLeadCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.1" />
+                  <stop offset="100%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.6" />
+                </linearGradient>
+                <linearGradient id="hdrLeadOrange" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.1" />
+                  <stop offset="100%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.55" />
+                </linearGradient>
+              </defs>
+              <!-- Upper trace flowing into logo -->
+              <circle cx="4" cy="8" r="2.1" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+              <path d="M7 8 H34 L44 15 H70" stroke="url(#hdrLeadCyan)" stroke-width="1.2" />
+              <path d="M7 8 H34 L44 15 H70" stroke="var(--kx-circuit-stroke)" stroke-width="1.7" class="logo-signal-out" />
+              <circle cx="72" cy="15" r="2.2" fill="var(--kx-circuit-stroke)" class="via-pulse" />
+              <!-- Lower trace flowing out/left -->
+              <circle cx="8" cy="32" r="2.1" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
+              <path d="M11 32 H38 L48 25 H70" stroke="url(#hdrLeadOrange)" stroke-width="1.15" />
+              <path d="M11 32 H38 L48 25 H70" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" class="logo-signal-in" style="animation-delay: -1.1s;" />
+              <circle cx="72" cy="25" r="2.2" fill="var(--kx-circuit-secondary)" class="via-pulse" />
+            </svg>
+          </div>
+
+          <a href="#/home" class="group flex shrink-0 items-center whitespace-nowrap py-1 focus:outline-none" aria-label="KLORIX Home">
+            <img
+              id="site-header-logo"
+              src="./assets/aistudio/Logo_3bc2080d.png"
+              alt="KLORIX TECH"
+              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='./public/assets/aistudio/Logo_3bc2080d.png';}else{this.style.display='none';document.getElementById('logo-text-fb').classList.remove('hidden');}"
+              class="h-9 w-auto max-w-[220px] object-contain transition-transform duration-200 group-hover:scale-[1.03] sm:h-10"
+            />
+            <span id="logo-text-fb" class="hidden font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">KLORIX</span>
+          </a>
+        </div>
+
+        <!-- Left-Mid Flexible Top Bar Circuit Bridge (Fills space between Logo & Nav cleanly — never touches either!) -->
+        <div class="kx-logo-circuit pointer-events-none hidden flex-1 select-none items-center justify-center px-3 xl:flex" aria-hidden="true">
+          <svg class="h-10 w-full max-w-[260px]" viewBox="0 0 260 40" preserveAspectRatio="xMidYMid meet" fill="none">
+            <defs>
+              <linearGradient id="hdrTrailCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.55" />
+                <stop offset="55%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.3" />
+                <stop offset="100%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.12" />
+              </linearGradient>
+              <linearGradient id="hdrTrailOrange" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.5" />
+                <stop offset="55%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.12" />
+              </linearGradient>
+            </defs>
+            <!-- Upper stepped signal rail -->
+            <circle cx="5" cy="14" r="2.2" fill="var(--kx-circuit-stroke)" class="via-pulse" />
+            <path d="M8 14 H76 L88 6 H178 L190 14 H252" stroke="url(#hdrTrailCyan)" stroke-width="1.2" />
+            <path d="M8 14 H76 L88 6 H178 L190 14 H252" stroke="var(--kx-circuit-stroke)" stroke-width="1.75" class="logo-signal-out" />
+            <circle cx="132" cy="6" r="2.1" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.2" />
+            <circle cx="255" cy="14" r="2.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+            <!-- Lower stepped return rail -->
+            <circle cx="5" cy="26" r="2.2" fill="var(--kx-circuit-secondary)" class="via-pulse" />
+            <path d="M8 26 H86 L98 34 H168 L180 26 H244" stroke="url(#hdrTrailOrange)" stroke-width="1.15" />
+            <path d="M8 26 H86 L98 34 H168 L180 26 H244" stroke="var(--kx-circuit-secondary)" stroke-width="1.65" class="logo-signal-in" style="animation-delay: -1.4s;" />
+            <circle cx="247" cy="26" r="2.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
+          </svg>
+        </div>
 
         <!-- Zone 2: Clean Single-Line Navigation -->
-        <nav class="hidden items-center gap-5 lg:flex xl:gap-7" aria-label="Primary Navigation">
+        <nav class="hidden shrink-0 items-center gap-5 lg:flex xl:gap-6" aria-label="Primary Navigation">
           <a href="#/home" data-nav-view="home" class="whitespace-nowrap shrink-0 text-sm font-semibold text-sky-600 dark:text-[#00D2FF] transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Home</a>
           <a href="#/dashboard" id="nav-link-dashboard" data-nav-view="dashboard" class="hidden whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Dashboard</a>
           <a href="#/services" data-nav-view="services" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Services</a>
@@ -602,6 +563,35 @@
           <a href="#/certificates" data-nav-view="certificates" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Certificates</a>
           <a href="#/settings" data-nav-view="settings" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Settings</a>
         </nav>
+
+        <!-- Right-Mid Flexible Top Bar Circuit Bridge (Fills space between Nav & Account/Cart cleanly!) -->
+        <div class="kx-logo-circuit pointer-events-none hidden flex-1 select-none items-center justify-center px-3 xl:flex" aria-hidden="true">
+          <svg class="h-10 w-full max-w-[260px]" viewBox="0 0 260 40" preserveAspectRatio="xMidYMid meet" fill="none">
+            <defs>
+              <linearGradient id="hdrRightCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.14" />
+                <stop offset="50%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="var(--kx-circuit-stroke)" stop-opacity="0.55" />
+              </linearGradient>
+              <linearGradient id="hdrRightOrange" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.14" />
+                <stop offset="50%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="var(--kx-circuit-secondary)" stop-opacity="0.5" />
+              </linearGradient>
+            </defs>
+            <!-- Upper mirrored signal rail -->
+            <circle cx="8" cy="14" r="2.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.3" />
+            <path d="M11 14 H70 L82 6 H172 L184 14 H252" stroke="url(#hdrRightOrange)" stroke-width="1.15" />
+            <path d="M11 14 H70 L82 6 H172 L184 14 H252" stroke="var(--kx-circuit-secondary)" stroke-width="1.65" class="logo-signal-out" style="animation-delay: -0.9s;" />
+            <circle cx="128" cy="6" r="2.1" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.2" />
+            <circle cx="255" cy="14" r="2.2" fill="var(--kx-circuit-secondary)" class="via-pulse" />
+            <!-- Lower mirrored return rail -->
+            <circle cx="16" cy="26" r="2.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.3" />
+            <path d="M19 26 H80 L92 34 H164 L176 26 H252" stroke="url(#hdrRightCyan)" stroke-width="1.2" />
+            <path d="M19 26 H80 L92 34 H164 L176 26 H252" stroke="var(--kx-circuit-stroke)" stroke-width="1.75" class="logo-signal-in" style="animation-delay: -2.1s;" />
+            <circle cx="255" cy="26" r="2.2" fill="var(--kx-circuit-stroke)" class="via-pulse" />
+          </svg>
+        </div>
 
         <!-- Zone 3: Cart + Sign In / Account -->
         <div class="flex shrink-0 items-center gap-2.5">
@@ -926,7 +916,7 @@
       </div>
     </div>
 
-    <!-- Modular Zero-Build Entry Script -->
-    <script type="module" src="./klorix-app.js"></script>
+    <!-- Modular Zero-Build Entry Script (Cache-busted so GitHub Pages & Vercel always sync cleanly) -->
+    <script type="module" src="./klorix-app.js?v=20261208c"></script>
   </body>
 </html>
