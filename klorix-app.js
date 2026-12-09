@@ -52,7 +52,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261208i';
+} from './klorix-firebase.js?v=20261208j';
 import {
   esc,
   renderCertificatesPage,
@@ -67,13 +67,13 @@ import {
   renderTermsPage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261208i';
+} from './klorix-views-public.js?v=20261208j';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261208i';
+} from './klorix-views-workspace.js?v=20261208j';
 
 function getInitialTheme() {
   try {
@@ -119,6 +119,42 @@ function persistCart(cart) {
   }
 }
 
+function loadCachedHeroMembers() {
+  try {
+    const raw = localStorage.getItem('klorix_hero_members_v1');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistHeroMembersCache(members) {
+  try {
+    const heroOnly = (members || [])
+      .filter((m) => m && m.featured === true && Boolean(String(m.heroPhotoUrl || m.avatarUrl || '').trim()))
+      .map((m) => ({
+        uid: m.uid,
+        portfolioSlug: m.portfolioSlug || '',
+        displayName: m.displayName || '',
+        roleTitle: m.roleTitle || '',
+        avatarUrl: m.avatarUrl || '',
+        heroPhotoUrl: m.heroPhotoUrl || '',
+        featured: true,
+        sortOrder: m.sortOrder ?? 10,
+        heroSlot: m.heroSlot || 'auto',
+        heroScale: m.heroScale ?? 100,
+        heroOffsetY: m.heroOffsetY ?? 0,
+        heroFlip: Boolean(m.heroFlip),
+        memberTier: m.memberTier || 'core',
+        status: 'approved',
+      }));
+    localStorage.setItem('klorix_hero_members_v1', JSON.stringify(heroOnly));
+  } catch {
+    // Ignore storage quota limits gracefully
+  }
+}
+
 const state = {
   view: 'home',
   theme: getInitialTheme(),
@@ -159,7 +195,7 @@ const state = {
   heroSlideIndex: 0,
   toolsBanner: { ...DEFAULT_TOOLS_BANNER },
   catalog: [...DEFAULT_CATALOG],
-  members: [],
+  members: loadCachedHeroMembers(),
   certificates: [...DEFAULT_CERTIFICATES],
   posts: [],
   adminData: null,
@@ -511,6 +547,7 @@ async function loadPublic() {
   state.toolsBanner = bundle.toolsBanner;
   state.catalog = bundle.catalog;
   state.members = bundle.members;
+  persistHeroMembersCache(bundle.members);
   state.certificates = bundle.certificates;
   state.posts = bundle.posts;
   render();

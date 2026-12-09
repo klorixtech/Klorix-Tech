@@ -439,47 +439,34 @@ function computeHeroSlotStyle(slotKey, occupiedKeys, totalCount, hasExplicitSlot
 // Dynamic Cutout PNG Squad Formation — Supports 1 to 12+ Members Cleanly With True Foreground Hover Highlight!
 function renderHeroSquadFormation(members) {
   const { activeList, hasExplicitSlot } = resolveHeroSquadSlots(members);
+  const photoList = activeList.filter(({ member: m }) => Boolean(String(m.heroPhotoUrl || m.avatarUrl || '').trim()));
 
-  if (activeList.length === 0) {
+  if (photoList.length === 0) {
     return `
-      <div class="relative flex h-[280px] w-full items-end justify-center overflow-visible sm:h-[420px] lg:h-[460px]">
-        <div class="pointer-events-none absolute bottom-6 left-1/2 h-24 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-sky-500/20 to-transparent blur-2xl"></div>
-        <div class="kx-section-circuit pointer-events-none absolute inset-0 flex items-center justify-center opacity-85">
-          <svg class="h-full w-full max-w-[540px]" viewBox="0 0 540 420" fill="none">
-            <path d="M18 118 H142 L182 78 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.3" />
-            <path d="M18 118 H142 L182 78 H238" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-fast" />
-            <circle cx="238" cy="78" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
-            <path d="M522 140 H396 L356 100 H304" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.3" />
-            <path d="M522 140 H396 L356 100 H304" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" class="signal-flow-med" style="animation-delay: -1.3s;" />
-            <circle cx="304" cy="100" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" />
+      <div class="relative -mx-2 flex h-[250px] w-[calc(100%+1rem)] items-end justify-center overflow-visible sm:mx-0 sm:h-[390px] sm:w-full lg:h-[510px] xl:h-[540px]">
+        <!-- Clean Airy Open-Ended Framing Traces While Portraits Load (Zero Odd Silhouettes!) -->
+        <div class="kx-section-circuit pointer-events-none absolute -inset-x-3 -top-6 bottom-0 flex items-center justify-center sm:-inset-x-6 sm:-top-8" style="opacity: calc(var(--kx-circuit-opacity) * 0.9);">
+          <svg class="h-full w-full" viewBox="0 0 840 500" preserveAspectRatio="xMidYMid meet" fill="none">
+            <path d="M12 104 H168 L216 56 H322" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+            <path d="M12 104 H168 L216 56 H322" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-med" />
+            <circle cx="322" cy="56" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
+            <path d="M828 114 H672 L624 66 H530" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+            <path d="M828 114 H672 L624 66 H530" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.6s;" />
+            <circle cx="530" cy="66" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.1s;" />
           </svg>
         </div>
-
-        <div class="relative z-10 flex h-full w-full items-end justify-center">
-          <div class="pointer-events-none absolute bottom-4 left-[6%] z-10 h-[74%] w-[30%] opacity-50">${silhouetteSvg('#0284c7')}</div>
-          <div class="pointer-events-none absolute bottom-2 left-[19%] z-20 h-[82%] w-[33%] opacity-72">${silhouetteSvg('#ea580c')}</div>
-          <div class="relative z-30 flex h-[93%] w-[40%] flex-col items-center justify-end">${silhouetteSvg('#0284c7')}</div>
-          <div class="pointer-events-none absolute bottom-2 right-[19%] z-20 h-[82%] w-[33%] opacity-72">${silhouetteSvg('#ea580c')}</div>
-          <div class="pointer-events-none absolute bottom-4 right-[6%] z-10 h-[74%] w-[30%] opacity-50">${silhouetteSvg('#0284c7')}</div>
-        </div>
-
-        <div class="kx-hero-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 z-30 h-28"></div>
-        <div class="absolute bottom-3 left-1/2 z-40 -translate-x-1/2 text-center">
-          <p class="text-xs font-medium kx-muted">Upload member portraits &amp; set positions in Admin Panel → Hero &amp; Branding</p>
-          <a href="#/members" class="mt-1 inline-block text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Members Directory →</a>
-        </div>
+        <div class="pointer-events-none absolute bottom-3 left-1/2 h-20 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/12 via-sky-500/20 to-orange-500/12 blur-3xl sm:bottom-4 sm:h-24"></div>
       </div>
     `;
   }
 
-  const totalCount = activeList.length;
-  const occupiedKeys = new Set(activeList.map((x) => x.slotKey));
+  const totalCount = photoList.length;
+  const occupiedKeys = new Set(photoList.map((x) => x.slotKey));
 
-  const figures = activeList
+  const figures = photoList
     .map(({ slotKey, member: m }) => {
       const slot = computeHeroSlotStyle(slotKey, occupiedKeys, totalCount, hasExplicitSlot);
       const heroPhoto = String(m.heroPhotoUrl || m.avatarUrl || '').trim();
-      const hasImg = Boolean(heroPhoto);
       const imgTransform = buildMemberImgTransform(m);
       const posStyle = `left:${slot.left}%; bottom:${slot.bottom}%; height:${slot.h}%; width:${slot.w}%; --kx-z:${slot.z};`;
       return `
@@ -490,17 +477,13 @@ function renderHeroSquadFormation(members) {
           class="hero-squad-member group absolute flex flex-col items-center justify-end focus:outline-none"
           aria-label="Open ${esc(m.displayName)}'s Portfolio"
         >
-          ${
-            hasImg
-              ? `<img
-                  src="${esc(heroPhoto)}"
-                  alt="${esc(m.displayName)}"
-                  referrerpolicy="no-referrer"
-                  ${imgTransform ? `style="${imgTransform}"` : ''}
-                  class="hero-member-visual png-cutout-fade h-full w-full object-contain object-bottom ${slot.dim} transition-all duration-300 drop-shadow-[0_12px_22px_rgba(15,23,42,0.2)] dark:drop-shadow-[0_16px_30px_rgba(0,0,0,0.82)]"
-                />`
-              : `<div class="hero-member-visual h-full w-full ${slot.dim} transition-all duration-300">${silhouetteSvg(slot.accent)}</div>`
-          }
+          <img
+            src="${esc(heroPhoto)}"
+            alt="${esc(m.displayName)}"
+            referrerpolicy="no-referrer"
+            ${imgTransform ? `style="${imgTransform}"` : ''}
+            class="hero-member-visual png-cutout-fade h-full w-full object-contain object-bottom ${slot.dim} transition-all duration-300 drop-shadow-[0_12px_22px_rgba(15,23,42,0.2)] dark:drop-shadow-[0_16px_30px_rgba(0,0,0,0.82)]"
+          />
           <span class="kx-card pointer-events-none absolute bottom-6 left-1/2 z-[70] -translate-x-1/2 translate-y-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-center opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:bottom-10 sm:px-3.5 sm:py-2">
             <span class="block font-display text-[11px] font-bold kx-text sm:text-xs">${esc(m.displayName)}</span>
             <span class="block text-[10px] font-medium text-sky-600 dark:text-[#00D2FF] sm:text-[11px]">${esc(m.roleTitle)}</span>
