@@ -213,7 +213,7 @@
         "canCustomize": { "type": "boolean" },
         "featured": { "type": "boolean" },
         "sortOrder": { "type": "number" },
-        "heroSlot": { "type": "string", "enum": ["auto", "center", "left-inner", "right-inner", "left-outer", "right-outer"] },
+        "heroSlot": { "type": "string", "enum": ["auto", "center", "left-inner", "right-inner", "left-outer", "right-outer", "left-edge", "right-edge", "left-far", "right-far"] },
         "heroScale": { "type": "number" },
         "heroOffsetY": { "type": "number" },
         "heroFlip": { "type": "boolean" },

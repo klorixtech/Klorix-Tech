@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208e';
-import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261208e';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208f';
+import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261208f';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1992,44 +1992,57 @@ export function renderAdminView(state) {
           </form>
         </div>
 
-        <!-- 2. HERO SQUAD PHOTO STUDIO (Interactive 5-Slot Stage, Side Picker, Serial Order, Scale, Offset & Flip!) -->
-        <div class="kx-card rounded-2xl p-6">
+        <!-- 2. HERO SQUAD PHOTO STUDIO (Interactive 5/7/9-Slot Stage, Side Picker, Serial Order, Scale, Offset & Flip!) -->
+        <div class="kx-card rounded-2xl p-5 sm:p-6">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
             <div>
               <h2 class="font-display text-xl font-bold kx-text">Hero Squad Photo Editor &amp; Position Studio</h2>
-              <p class="mt-1 text-xs kx-muted">Pick exactly which photo appears on which side (Far Left / Left Side / Center Front / Right Side / Far Right), set serial numbers, swap left/right, resize, shift up/down, or flip horizontally.</p>
+              <p class="mt-1 text-xs kx-muted">Show 5, 6, 7, 8, 9+ team members together in the Hero! Pick each photo's exact side, swap left/right, adjust serial order, resize, shift up/down, or flip horizontally.</p>
             </div>
             <span class="rounded-lg bg-sky-500/12 px-3 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-[#00D2FF]">${sortedMembers.length} Photo${sortedMembers.length === 1 ? '' : 's'}</span>
           </div>
 
-          <!-- LIVE 5-SLOT VISUAL HERO STAGE MAP (Left -> Right) -->
+          <!-- LIVE DYNAMIC VISUAL HERO STAGE MAP (Left -> Center -> Right, Automatically Expands for 6-9+ Members!) -->
           ${(() => {
             const { slots } = resolveHeroSquadSlots(sortedMembers);
+            const hasFar = Boolean(slots['left-far'] || slots['right-far'] || sortedMembers.length >= 8);
+            const hasEdge = Boolean(hasFar || slots['left-edge'] || slots['right-edge'] || sortedMembers.length >= 6);
+            const visibleSlots = hasFar
+              ? HERO_STAGE_SLOTS
+              : hasEdge
+                ? HERO_STAGE_SLOTS.filter((s) => s.key !== 'left-far' && s.key !== 'right-far')
+                : HERO_STAGE_SLOTS.filter((s) => !['left-far', 'right-far', 'left-edge', 'right-edge'].includes(s.key));
+            const gridColsCls =
+              visibleSlots.length >= 9
+                ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9'
+                : visibleSlots.length >= 7
+                  ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7'
+                  : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5';
             return `
               <div class="mt-5">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Visual Stage Placement (Left → Center → Right)</p>
-                <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                  ${HERO_STAGE_SLOTS.map((slot, sIdx) => {
+                <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Visual Stage Placement (Left → Center → Right · ${visibleSlots.length} Active Slots)</p>
+                <div class="mt-3 grid ${gridColsCls} gap-2.5 sm:gap-3">
+                  ${visibleSlots.map((slot, sIdx) => {
                     const occupant = slots[slot.key];
-                    const leftNeighbor = sIdx > 0 ? HERO_STAGE_SLOTS[sIdx - 1].key : '';
-                    const rightNeighbor = sIdx < HERO_STAGE_SLOTS.length - 1 ? HERO_STAGE_SLOTS[sIdx + 1].key : '';
+                    const leftNeighbor = sIdx > 0 ? visibleSlots[sIdx - 1].key : '';
+                    const rightNeighbor = sIdx < visibleSlots.length - 1 ? visibleSlots[sIdx + 1].key : '';
                     const scalePct = Number(occupant?.heroScale ?? 100);
                     const offY = Number(occupant?.heroOffsetY ?? 0);
                     const flip = occupant?.heroFlip ? -1 : 1;
                     const tfStyle = `transform: translateY(${Math.round(offY * 0.4)}px) scaleX(${flip}) scale(${scalePct / 100}); transform-origin: bottom center;`;
                     return `
-                      <div class="kx-card-alt flex flex-col justify-between rounded-xl border p-3 text-center ${slot.key === 'center' ? 'border-sky-500/60 ring-1 ring-sky-500/20' : 'kx-border'}">
+                      <div class="kx-card-alt flex flex-col justify-between rounded-xl border p-2.5 text-center ${slot.key === 'center' ? 'border-sky-500/60 ring-1 ring-sky-500/20' : 'kx-border'}">
                         <div>
-                          <span class="inline-block rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${slot.key === 'center' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' : 'bg-slate-500/15 kx-muted'}">
+                          <span class="inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${slot.key === 'center' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' : 'bg-slate-500/15 kx-muted'}">
                             ${esc(slot.short)}
                           </span>
-                          <div class="kx-card relative mt-2.5 flex h-28 items-end justify-center overflow-hidden rounded-lg border kx-border">
+                          <div class="kx-card relative mt-2 flex h-24 items-end justify-center overflow-hidden rounded-lg border kx-border sm:h-28">
                             ${
                               occupant?.avatarUrl
                                 ? `<img src="${esc(occupant.avatarUrl)}" alt="${esc(occupant.displayName)}" style="${tfStyle}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
                                 : occupant
-                                  ? `<span class="mb-9 font-display text-sm font-extrabold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(occupant.displayName))}</span>`
-                                  : `<span class="mb-10 text-[11px] kx-subtle">Empty Slot</span>`
+                                  ? `<span class="mb-8 font-display text-sm font-extrabold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(occupant.displayName))}</span>`
+                                  : `<span class="mb-9 text-[11px] kx-subtle">Empty</span>`
                             }
                           </div>
                           <p class="mt-2 truncate font-display text-xs font-bold kx-text">${occupant ? esc(occupant.displayName) : 'Unassigned'}</p>
@@ -2046,8 +2059,8 @@ export function renderAdminView(state) {
                               .join('')}
                           </select>
                           <div class="flex items-center justify-between gap-1">
-                            <button type="button" ${leftNeighbor ? `data-swap-hero-slots="${esc(slot.key)}|${esc(leftNeighbor)}"` : 'disabled'} class="kx-card flex-1 rounded-md py-1 text-[10px] font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Swap with Left">◀ Left</button>
-                            <button type="button" ${rightNeighbor ? `data-swap-hero-slots="${esc(slot.key)}|${esc(rightNeighbor)}"` : 'disabled'} class="kx-card flex-1 rounded-md py-1 text-[10px] font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Swap with Right">Right ▶</button>
+                            <button type="button" ${leftNeighbor ? `data-swap-hero-slots="${esc(slot.key)}|${esc(leftNeighbor)}"` : 'disabled'} class="kx-card flex-1 rounded-md py-1 text-[10px] font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Swap with Left">◀</button>
+                            <button type="button" ${rightNeighbor ? `data-swap-hero-slots="${esc(slot.key)}|${esc(rightNeighbor)}"` : 'disabled'} class="kx-card flex-1 rounded-md py-1 text-[10px] font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Swap with Right">▶</button>
                           </div>
                         </div>
                       </div>
@@ -2109,8 +2122,12 @@ export function renderAdminView(state) {
                                 <option value="center" ${curSlot === 'center' ? 'selected' : ''}>Center Front (মাঝখানে #1)</option>
                                 <option value="left-inner" ${curSlot === 'left-inner' ? 'selected' : ''}>Left Side (বাম পাশ #2)</option>
                                 <option value="right-inner" ${curSlot === 'right-inner' ? 'selected' : ''}>Right Side (ডান পাশ #3)</option>
-                                <option value="left-outer" ${curSlot === 'left-outer' ? 'selected' : ''}>Far Left (বাম শেষ #4)</option>
-                                <option value="right-outer" ${curSlot === 'right-outer' ? 'selected' : ''}>Far Right (ডান শেষ #5)</option>
+                                <option value="left-outer" ${curSlot === 'left-outer' ? 'selected' : ''}>Far Left (বাম ২য় #4)</option>
+                                <option value="right-outer" ${curSlot === 'right-outer' ? 'selected' : ''}>Far Right (ডান ২য় #5)</option>
+                                <option value="left-edge" ${curSlot === 'left-edge' ? 'selected' : ''}>Left Edge (বাম ৩য় #6)</option>
+                                <option value="right-edge" ${curSlot === 'right-edge' ? 'selected' : ''}>Right Edge (ডান ৩য় #7)</option>
+                                <option value="left-far" ${curSlot === 'left-far' ? 'selected' : ''}>Left Far Wing (বাম শেষ #8)</option>
+                                <option value="right-far" ${curSlot === 'right-far' ? 'selected' : ''}>Right Far Wing (ডান শেষ #9)</option>
                               </select>
                             </div>
 
@@ -2170,6 +2187,10 @@ export function renderAdminView(state) {
                 <option value="right-inner">Position: Right Side (#3)</option>
                 <option value="left-outer">Position: Far Left (#4)</option>
                 <option value="right-outer">Position: Far Right (#5)</option>
+                <option value="left-edge">Position: Left Edge (#6)</option>
+                <option value="right-edge">Position: Right Edge (#7)</option>
+                <option value="left-far">Position: Left Wing (#8)</option>
+                <option value="right-far">Position: Right Wing (#9)</option>
               </select>
               <input id="hm-order" type="number" min="1" max="999" value="${sortedMembers.length + 1}" title="Serial Order" placeholder="Serial #" class="kx-input rounded-lg px-2.5 py-2 font-mono text-xs sm:col-span-3" />
               <div class="sm:col-span-9">
@@ -2251,7 +2272,7 @@ export function renderAdminView(state) {
 
         <div id="admin-toast" class="sticky top-20 z-40 mt-4 hidden rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-800 shadow-lg backdrop-blur-md dark:text-emerald-200"></div>
 
-        <div class="kx-card mt-6 inline-flex flex-wrap gap-1 rounded-xl p-1">
+        <div class="kx-card mt-6 flex w-full gap-1 overflow-x-auto rounded-xl p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
           ${tabBtn('users', `Users & Members (${data.users.length})`)}
           ${tabBtn('wallets', `Payments & Orders (${data.orders.length}${pendingDepositsCount ? ` · ${pendingDepositsCount} New` : ''})`)}
           ${tabBtn('catalog', 'Services, Tools & Products')}

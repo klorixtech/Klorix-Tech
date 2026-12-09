@@ -1938,7 +1938,7 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     base.canCustomize = Boolean(input.canCustomize ?? existing?.canCustomize ?? true);
     base.featured = Boolean(input.featured ?? existing?.featured ?? (base.memberTier === 'core'));
     base.sortOrder = Math.max(0, Math.min(9999, Number(input.sortOrder ?? existing?.sortOrder ?? 10)));
-    const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer'];
+    const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far'];
     const slotVal = input.heroSlot ?? existing?.heroSlot ?? 'auto';
     base.heroSlot = validSlots.includes(slotVal) ? slotVal : 'auto';
     const rawScale = Number(input.heroScale ?? existing?.heroScale ?? 100);
@@ -2030,7 +2030,7 @@ export async function adminSaveMember(uid, input, existing = null) {
 
 export async function adminBatchUpdateMembers(updates = []) {
   if (!db || !Array.isArray(updates) || !updates.length) return;
-  const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer'];
+  const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far'];
   const batch = writeBatch(db);
   for (const u of updates) {
     if (!u?.uid) continue;

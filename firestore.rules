@@ -139,6 +139,7 @@ service cloud.firestore {
         'itemType', 'amountPaid', 'requirements', 'paymentMethod', 'transactionId',
         'assignedMemberUid', 'assignedMemberName',
         'deliveryCredentials', 'deliveryNote', 'deliveryImageUrl',
+        'deliveryFileUrl', 'deliveryFileName',
         'status', 'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.uid) &&
@@ -156,6 +157,8 @@ service cloud.firestore {
       (!('deliveryCredentials' in data) || (data.deliveryCredentials is string && data.deliveryCredentials.size() <= 1200)) &&
       (!('deliveryNote' in data) || (data.deliveryNote is string && data.deliveryNote.size() <= 1500)) &&
       (!('deliveryImageUrl' in data) || (data.deliveryImageUrl is string && data.deliveryImageUrl.size() <= 350000)) &&
+      (!('deliveryFileUrl' in data) || (data.deliveryFileUrl is string && data.deliveryFileUrl.size() <= 350000)) &&
+      (!('deliveryFileName' in data) || (data.deliveryFileName is string && data.deliveryFileName.size() <= 160)) &&
       data.status in ['pending', 'processing', 'delivered', 'cancelled'] &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
@@ -294,7 +297,7 @@ service cloud.firestore {
       data.canCustomize is bool &&
       data.featured is bool &&
       data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
-      (!('heroSlot' in data) || data.heroSlot in ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer']) &&
+      (!('heroSlot' in data) || data.heroSlot in ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far']) &&
       (!('heroScale' in data) || (data.heroScale is number && data.heroScale >= 60 && data.heroScale <= 140)) &&
       (!('heroOffsetY' in data) || (data.heroOffsetY is number && data.heroOffsetY >= -40 && data.heroOffsetY <= 40)) &&
       (!('heroFlip' in data) || data.heroFlip is bool) &&
