@@ -136,17 +136,17 @@ export function compressImageFile(file, opts = {}) {
             dataUrl = tryEncode(w, h, 'image/jpeg', quality);
           }
 
-          // Iteratively shrink if still above Firestore string limit
-          let scale = 0.85;
-          let q = quality - 0.1;
+          // Iteratively shrink if still above safe Firestore ceiling (280KB)
+          let scale = 0.82;
+          let q = quality - 0.08;
           let attempts = 0;
-          while (dataUrl.length > 325000 && attempts < 6) {
-            w = Math.max(240, Math.round(w * scale));
-            h = Math.max(240, Math.round(h * scale));
-            q = Math.max(0.45, q - 0.08);
+          while (dataUrl.length > 280000 && attempts < 10) {
+            w = Math.max(180, Math.round(w * scale));
+            h = Math.max(180, Math.round(h * scale));
+            q = Math.max(0.4, q - 0.06);
             const fallbackMime = dataUrl.startsWith('data:image/webp')
               ? 'image/webp'
-              : preserveAlpha
+              : preserveAlpha && attempts < 5
                 ? 'image/png'
                 : 'image/jpeg';
             dataUrl = tryEncode(w, h, fallbackMime, q);
@@ -2015,9 +2015,13 @@ export async function adminRevokeRole(uid) {
 }
 
 export async function adminSaveMember(uid, input, existing = null) {
+  if (!db) throw new Error('Database not ready.');
   const ref = doc(db, 'publicMembers', uid);
-  const payload = buildPublicMemberDoc(uid, input, existing, true);
-  if (existing) {
+  const snap = await getDoc(ref).catch(() => null);
+  const existsInDb = Boolean(snap && snap.exists());
+  const baseExisting = existsInDb ? { ...(snap.data() || {}), ...(existing || {}) } : existing;
+  const payload = buildPublicMemberDoc(uid, input, existsInDb ? baseExisting : null, true);
+  if (existsInDb) {
     await updateDoc(ref, payload);
   } else {
     await setDoc(ref, payload);
@@ -2034,6 +2038,7 @@ export async function adminBatchUpdateMembers(updates = []) {
     if (u.sortOrder !== undefined) patch.sortOrder = Math.max(0, Math.min(9999, Number(u.sortOrder)));
     if (u.heroSlot !== undefined && validSlots.includes(u.heroSlot)) patch.heroSlot = u.heroSlot;
     if (u.featured !== undefined) patch.featured = Boolean(u.featured);
+    if (u.memberTier !== undefined && ['core', 'community'].includes(u.memberTier)) patch.memberTier = u.memberTier;
     if (u.heroScale !== undefined) patch.heroScale = Math.max(60, Math.min(140, Math.round(Number(u.heroScale) || 100)));
     if (u.heroOffsetY !== undefined) patch.heroOffsetY = Math.max(-40, Math.min(40, Math.round(Number(u.heroOffsetY) || 0)));
     if (u.heroFlip !== undefined) patch.heroFlip = Boolean(u.heroFlip);
@@ -2229,7 +2234,8 @@ export async function adminSyncDefaultCatalog(existingIds = []) {
   return synced;
 }
 
-export async function adminSaveCatalogItem(item, existing = null, existsInFirestore = Boolean(existing)) {
+export async function adminSaveCatalogItem(item, existing = null, existsInFirestore = null) {
+  if (!db) throw new Error('Database not ready.');
   const id = existing?.id || item.id || makeValidDocId(item.itemType === 'digital-product' ? 'prod' : item.itemType === 'tool' ? 'tool' : 'svc', item.title);
   const ref = doc(db, 'services', id);
   const deliverables = Array.isArray(item.deliverables)
@@ -2242,9 +2248,9 @@ export async function adminSaveCatalogItem(item, existing = null, existsInFirest
   const payload = {
     order: Math.max(0, Math.min(999, Number(item.order || 1))),
     itemType: ['service', 'tool', 'digital-product'].includes(item.itemType) ? item.itemType : 'service',
-    title: clamp(item.title, 100),
+    title: clamp(item.title || 'KLORIX Item', 100),
     category: clamp(item.category || 'General', 60),
-    description: clamp(item.description, 420),
+    description: clamp(item.description || 'KLORIX Digital Service', 420),
     deliverables,
     price: Math.max(0, Math.min(10000000, Number(item.price || 0))),
     billingUnit: clamp(item.billingUnit || 'per project', 40),
@@ -2254,7 +2260,12 @@ export async function adminSaveCatalogItem(item, existing = null, existsInFirest
     isActive: item.isActive !== false,
     updatedAt: serverTimestamp(),
   };
-  if (existsInFirestore) {
+  let exists = existsInFirestore;
+  if (exists === null) {
+    const snap = await getDoc(ref).catch(() => null);
+    exists = Boolean(snap && snap.exists());
+  }
+  if (exists) {
     await updateDoc(ref, payload);
   } else {
     await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
@@ -2265,7 +2276,8 @@ export async function adminDeleteCatalogItem(id) {
   await deleteDoc(doc(db, 'services', id));
 }
 
-export async function adminSaveSlide(slideId, data, exists = false) {
+export async function adminSaveSlide(slideId, data, existsHint = null) {
+  if (!db) throw new Error('Database not ready.');
   const id = slideId || makeValidDocId('slide', data.headline || 'hero');
   const ref = doc(db, 'heroSlides', id);
   const payload = {
@@ -2281,6 +2293,8 @@ export async function adminSaveSlide(slideId, data, exists = false) {
     isActive: data.isActive !== false,
     updatedAt: serverTimestamp(),
   };
+  const snap = await getDoc(ref).catch(() => null);
+  const exists = snap ? snap.exists() : Boolean(existsHint);
   if (exists) {
     await updateDoc(ref, payload);
   } else {

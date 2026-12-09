@@ -8,6 +8,7 @@ import {
   DEFAULT_SITE_CONFIG,
   DEFAULT_TOOLS_BANNER,
   adminApproveDeposit,
+  adminBatchUpdateMembers,
   adminDeleteCatalogItem,
   adminDeleteCertificate,
   adminDeleteInquiry,
@@ -38,6 +39,7 @@ import {
   makeValidDocId,
   memberClaimOrder,
   placeOrderCheckout,
+  readDeliveryFile,
   replyToInquiry,
   saveOwnPortfolio,
   signInWithGoogle,
@@ -49,10 +51,11 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261208d';
+} from './klorix-firebase.js?v=20261208e';
 import {
   esc,
   renderCertificatesPage,
+  renderCheckoutPage,
   renderHomeView,
   renderMemberPortfolioView,
   renderMembersPage,
@@ -62,13 +65,14 @@ import {
   renderServicesPage,
   renderTermsPage,
   renderToolsPage,
-} from './klorix-views-public.js?v=20261208d';
+  resolveHeroSquadSlots,
+} from './klorix-views-public.js?v=20261208e';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261208d';
+} from './klorix-views-workspace.js?v=20261208e';
 
 function getInitialTheme() {
   try {
@@ -132,6 +136,9 @@ const state = {
   pendingCheckoutItems: [],
   dashTab: 'overview',
   adminTab: 'users',
+  adminEditCatalogId: null,
+  adminCatalogSearch: '',
+  adminCatalogFilter: 'all',
   certQuery: '',
   certVerifiedSubmitted: false,
   deleteConfirmOpen: false,
@@ -248,6 +255,7 @@ function parseRoute() {
     'services',
     'tools',
     'products',
+    'checkout',
     'members',
     'certificates',
     'dashboard',
@@ -392,6 +400,8 @@ function render() {
   } else if (state.view === 'product') {
     const foundItem = state.catalog.find((c) => c.id === state.productId) || null;
     root.innerHTML = renderProductDetailPage(state, foundItem);
+  } else if (state.view === 'checkout') {
+    root.innerHTML = renderCheckoutPage(state);
   } else if (state.view === 'members') {
     root.innerHTML = renderMembersPage(state);
   } else if (state.view === 'certificates') {
@@ -618,33 +628,16 @@ function openCheckoutForItems(items) {
     void handleSignIn();
     return;
   }
-  state.pendingCheckoutItems = items;
-  const total = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
+  state.pendingCheckoutItems = items.map((it) => ({
+    ...it,
+    qty: Math.max(1, Number(it.qty || 1)),
+  }));
+  const total = state.pendingCheckoutItems.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
   const bal = Number(state.wallet?.balance || 0);
 
   // Auto-select Direct bKash/Nagad mode if wallet doesn't cover the total, otherwise default to Wallet
   state.checkoutMode = bal >= total ? 'wallet' : 'direct';
-
-  const titleText = items.length === 1 ? items[0].title : `Cart Order (${items.length} Items)`;
-  const metaText =
-    items.length === 1
-      ? `${items[0].itemType.toUpperCase()} · ${items[0].category} · ${items[0].billingUnit || 'Standard'}`
-      : items.map((i) => `${i.title} ×${i.qty || 1}`).join(' · ');
-
-  document.getElementById('co-title').textContent = titleText;
-  document.getElementById('co-meta').textContent = metaText;
-  document.getElementById('co-price').textContent = total > 0 ? `৳${total.toLocaleString()}` : 'Free';
-  document.getElementById('co-balance').textContent = `৳${bal.toLocaleString()}`;
-
-  const reqEl = document.getElementById('co-req');
-  if (reqEl) reqEl.value = '';
-  const trxEl = document.getElementById('co-trx-id');
-  if (trxEl) trxEl.value = '';
-  const fb = document.getElementById('co-feedback');
-  if (fb) fb.classList.add('hidden');
-
-  syncCheckoutPaymentModeUI();
-  openModal('modal-checkout');
+  navigate('#/checkout');
 }
 
 function openCheckoutModal(itemId) {
@@ -674,7 +667,8 @@ function openOrderDetailModal(orderId) {
   const badge = document.getElementById('od-status-badge');
   if (badge) {
     const st = String(o.status || 'pending').toLowerCase();
-    badge.textContent = st.toUpperCase();
+    const label = st === 'delivered' ? 'COMPLETED' : st === 'processing' ? 'IN PROGRESS' : st === 'cancelled' ? 'CANCELLED' : 'PENDING';
+    badge.textContent = label;
     badge.className =
       st === 'delivered'
         ? 'rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300'
@@ -695,6 +689,8 @@ function openOrderDetailModal(orderId) {
   const creds = String(o.deliveryCredentials || '').trim();
   const note = String(o.deliveryNote || '').trim();
   const img = String(o.deliveryImageUrl || '').trim();
+  const fileUrl = String(o.deliveryFileUrl || '').trim();
+  const fileName = String(o.deliveryFileName || '').trim() || 'KLORIX-Delivery-File';
 
   const credsWrap = document.getElementById('od-credentials-wrap');
   const credsEl = document.getElementById('od-credentials');
@@ -719,9 +715,25 @@ function openOrderDetailModal(orderId) {
     imgDl.href = img || '#';
   }
 
+  const fileWrap = document.getElementById('od-file-wrap');
+  const fileNameEl = document.getElementById('od-file-name');
+  const fileDl = document.getElementById('od-file-download');
+  if (fileWrap && fileNameEl && fileDl) {
+    fileWrap.classList.toggle('hidden', !fileUrl);
+    fileNameEl.textContent = fileName;
+    fileDl.href = fileUrl || '#';
+    if (fileUrl.startsWith('data:')) {
+      fileDl.setAttribute('download', fileName);
+      fileDl.removeAttribute('target');
+    } else {
+      fileDl.removeAttribute('download');
+      fileDl.setAttribute('target', '_blank');
+    }
+  }
+
   const emptyNotice = document.getElementById('od-empty-delivery');
   if (emptyNotice) {
-    emptyNotice.classList.toggle('hidden', Boolean(creds || note || img));
+    emptyNotice.classList.toggle('hidden', Boolean(creds || note || img || fileUrl));
   }
 
   openModal('modal-order-detail');
@@ -949,7 +961,52 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Checkout Payment Mode Switch (Wallet vs Direct bKash/Nagad)
+  // Dedicated Checkout Page (#/checkout) Quantity & Payment Mode Controls
+  const coInc = target.closest('[data-co-inc]');
+  if (coInc) {
+    const id = coInc.getAttribute('data-co-inc');
+    const found = state.pendingCheckoutItems.find((c) => c.id === id);
+    if (found) {
+      found.qty = Math.min(20, Number(found.qty || 1) + 1);
+      render();
+    }
+    return;
+  }
+  const coDec = target.closest('[data-co-dec]');
+  if (coDec) {
+    const id = coDec.getAttribute('data-co-dec');
+    const idx = state.pendingCheckoutItems.findIndex((c) => c.id === id);
+    if (idx >= 0) {
+      if (Number(state.pendingCheckoutItems[idx].qty || 1) <= 1) state.pendingCheckoutItems.splice(idx, 1);
+      else state.pendingCheckoutItems[idx].qty -= 1;
+      render();
+    }
+    return;
+  }
+  const coRem = target.closest('[data-co-rem]');
+  if (coRem) {
+    const id = coRem.getAttribute('data-co-rem');
+    state.pendingCheckoutItems = state.pendingCheckoutItems.filter((c) => c.id !== id);
+    render();
+    return;
+  }
+  if (target.closest('#page-co-mode-wallet')) {
+    state.checkoutMode = 'wallet';
+    render();
+    return;
+  }
+  if (target.closest('#page-co-mode-direct')) {
+    state.checkoutMode = 'direct';
+    render();
+    return;
+  }
+  if (target.closest('#btn-pco-recharge')) {
+    state.dashTab = 'recharge';
+    navigate('#/dashboard');
+    return;
+  }
+
+  // Checkout Modal Payment Mode Switch (Wallet vs Direct bKash/Nagad)
   if (target.closest('#co-mode-wallet')) {
     state.checkoutMode = 'wallet';
     syncCheckoutPaymentModeUI();
@@ -1198,9 +1255,66 @@ document.addEventListener('click', async (e) => {
 
   const remMemUid = target.closest('[data-admin-remove-member]')?.getAttribute('data-admin-remove-member');
   if (remMemUid) {
-    await adminRemoveMember(remMemUid);
-    await refreshAdmin();
-    showAdminToast('Member removed from public directory.');
+    try {
+      await adminRemoveMember(remMemUid);
+      await refreshAdmin();
+      showAdminToast('Member removed from directory & Hero lineup.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not remove member.', true);
+    }
+    return;
+  }
+
+  // Admin Hero Photo Studio: Swap Left / Right Stage Slots
+  const swapSpec = target.closest('[data-swap-hero-slots]')?.getAttribute('data-swap-hero-slots');
+  if (swapSpec && state.isAdmin && state.adminData) {
+    const [slotA, slotB] = swapSpec.split('|');
+    if (slotA && slotB) {
+      try {
+        const sortedMembers = [...(state.adminData.members || [])].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+        const { slots } = resolveHeroSquadSlots(sortedMembers);
+        const memA = slots[slotA];
+        const memB = slots[slotB];
+        const updates = [];
+        if (memA) updates.push({ uid: memA.uid, heroSlot: slotB, featured: true, memberTier: 'core' });
+        if (memB) updates.push({ uid: memB.uid, heroSlot: slotA, featured: true, memberTier: 'core' });
+        if (updates.length) {
+          await adminBatchUpdateMembers(updates);
+          await refreshAdmin();
+          showAdminToast('Hero photo positions swapped live!');
+        }
+      } catch (err) {
+        showAdminToast(err?.message || 'Could not swap Hero slots.', true);
+      }
+    }
+    return;
+  }
+
+  // Admin Hero Photo Studio: Move Member Serial Up / Down
+  const moveSpec = target.closest('[data-member-move]')?.getAttribute('data-member-move');
+  if (moveSpec && state.isAdmin && state.adminData) {
+    const [uid, dir] = moveSpec.split('|');
+    const sorted = [...(state.adminData.members || [])].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+    const idx = sorted.findIndex((m) => m.uid === uid);
+    const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+    if (idx >= 0 && swapIdx >= 0 && swapIdx < sorted.length) {
+      try {
+        const a = sorted[idx];
+        const b = sorted[swapIdx];
+        const orderA = Number(a.sortOrder ?? idx + 1);
+        const orderB = Number(b.sortOrder ?? swapIdx + 1);
+        const nextA = orderA === orderB ? swapIdx + 1 : orderB;
+        const nextB = orderA === orderB ? idx + 1 : orderA;
+        await adminBatchUpdateMembers([
+          { uid: a.uid, sortOrder: nextA },
+          { uid: b.uid, sortOrder: nextB },
+        ]);
+        await refreshAdmin();
+        showAdminToast(`Updated serial order for ${a.displayName}.`);
+      } catch (err) {
+        showAdminToast(err?.message || 'Could not change serial order.', true);
+      }
+    }
     return;
   }
 
@@ -1208,41 +1322,78 @@ document.addEventListener('click', async (e) => {
   if (appTxId && state.adminData) {
     const tx = state.adminData.transactions.find((t) => t.id === appTxId);
     if (tx) {
-      const wal = state.adminData.wallets.find((w) => w.uid === tx.uid) || null;
-      await adminApproveDeposit(tx, wal, state.adminData.orders || []);
-      await refreshAdmin();
-      if (state.user) await loadUserContext(state.user);
-      const isDirect = String(tx.note || '').startsWith('Direct Order Payment:');
-      showAdminToast(
-        isDirect
-          ? `Verified ৳${tx.amount} TrxID & confirmed order for ${tx.userName}!`
-          : `Approved ৳${tx.amount} recharge & credited ${tx.userName}'s wallet.`,
-      );
+      try {
+        const wal = state.adminData.wallets.find((w) => w.uid === tx.uid) || null;
+        await adminApproveDeposit(tx, wal, state.adminData.orders || []);
+        await refreshAdmin();
+        if (state.user) await loadUserContext(state.user);
+        const isDirect = String(tx.note || '').startsWith('Direct Order Payment:');
+        showAdminToast(
+          isDirect
+            ? `Verified ৳${tx.amount} TrxID & confirmed order for ${tx.userName}!`
+            : `Approved ৳${tx.amount} recharge & credited ${tx.userName}'s wallet.`,
+        );
+      } catch (err) {
+        showAdminToast(err?.message || 'Could not approve payment.', true);
+      }
     }
     return;
   }
 
   const quickConfirmOrderId = target.closest('[data-quick-confirm-order]')?.getAttribute('data-quick-confirm-order');
   if (quickConfirmOrderId) {
-    await adminUpdateOrderStatus(quickConfirmOrderId, 'processing');
-    await refreshAdmin();
-    showAdminToast('Order confirmed & moved to PROCESSING!');
+    try {
+      await adminUpdateOrderStatus(quickConfirmOrderId, 'processing');
+      await refreshAdmin();
+      showAdminToast('Order confirmed & moved to IN PROGRESS!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not confirm order.', true);
+    }
     return;
   }
 
   const rejTxId = target.closest('[data-reject-tx]')?.getAttribute('data-reject-tx');
   if (rejTxId) {
-    await adminRejectDeposit(rejTxId);
-    await refreshAdmin();
-    showAdminToast('Payment request rejected.');
+    try {
+      await adminRejectDeposit(rejTxId);
+      await refreshAdmin();
+      showAdminToast('Payment request rejected.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not reject payment.', true);
+    }
+    return;
+  }
+
+  // Admin Catalog: Edit Any Product / Service / Tool, Cancel Edit, Filter
+  const editCatId = target.closest('[data-edit-catalog]')?.getAttribute('data-edit-catalog');
+  if (editCatId) {
+    state.adminEditCatalogId = editCatId;
+    render();
+    document.getElementById('admin-catalog-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (target.closest('#btn-cancel-edit-catalog')) {
+    state.adminEditCatalogId = null;
+    render();
+    return;
+  }
+  const adminCatFilterBtn = target.closest('[data-admin-cat-filter]');
+  if (adminCatFilterBtn) {
+    state.adminCatalogFilter = adminCatFilterBtn.getAttribute('data-admin-cat-filter') || 'all';
+    render();
     return;
   }
 
   const delCatId = target.closest('[data-del-catalog]')?.getAttribute('data-del-catalog');
   if (delCatId) {
-    await adminDeleteCatalogItem(delCatId);
-    await refreshAdmin();
-    showAdminToast('Item deleted.');
+    try {
+      await adminDeleteCatalogItem(delCatId);
+      if (state.adminEditCatalogId === delCatId) state.adminEditCatalogId = null;
+      await refreshAdmin();
+      showAdminToast('Item deleted.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not delete item.', true);
+    }
     return;
   }
 
@@ -1250,7 +1401,7 @@ document.addEventListener('click', async (e) => {
   if (syncCatBtn && state.isAdmin) {
     syncCatBtn.disabled = true;
     const orig = syncCatBtn.textContent;
-    syncCatBtn.textContent = 'Syncing 64 products...';
+    syncCatBtn.textContent = 'Syncing products...';
     try {
       const existingIds = (state.adminData?.services || []).map((s) => s.id);
       const count = await adminSyncDefaultCatalog(existingIds);
@@ -1266,40 +1417,60 @@ document.addEventListener('click', async (e) => {
 
   const delCertId = target.closest('[data-del-cert]')?.getAttribute('data-del-cert');
   if (delCertId) {
-    await adminDeleteCertificate(delCertId);
-    await refreshAdmin();
-    showAdminToast('Certificate deleted.');
+    try {
+      await adminDeleteCertificate(delCertId);
+      await refreshAdmin();
+      showAdminToast('Certificate deleted.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not delete certificate.', true);
+    }
     return;
   }
 
   const delPostId = target.closest('[data-del-post]')?.getAttribute('data-del-post');
   if (delPostId) {
-    await adminDeletePost(delPostId);
-    await refreshAdmin();
-    showAdminToast('Announcement deleted.');
+    try {
+      await adminDeletePost(delPostId);
+      await refreshAdmin();
+      showAdminToast('Announcement deleted.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not delete announcement.', true);
+    }
     return;
   }
 
   const delInqId = target.closest('[data-del-inq]')?.getAttribute('data-del-inq');
   if (delInqId) {
-    await adminDeleteInquiry(delInqId);
-    await refreshAdmin();
-    showAdminToast('Inquiry deleted.');
+    try {
+      await adminDeleteInquiry(delInqId);
+      await refreshAdmin();
+      showAdminToast('Inquiry deleted.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not delete inquiry.', true);
+    }
     return;
   }
 
   const delSlideId = target.closest('[data-del-slide]')?.getAttribute('data-del-slide');
   if (delSlideId) {
-    await adminDeleteSlide(delSlideId);
-    await refreshAdmin();
-    showAdminToast('Hero slide deleted.');
+    try {
+      await adminDeleteSlide(delSlideId);
+      await refreshAdmin();
+      showAdminToast('Hero slide deleted.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not delete Hero slide.', true);
+    }
     return;
   }
 
   if (target.closest('#btn-seed-hero-slides')) {
-    await Promise.all(DEFAULT_HERO_SLIDES.map((s) => adminSaveSlide(s.id, s, false)));
-    await refreshAdmin();
-    showAdminToast('Default 3 Hero Slides saved to Firestore — now editable live!');
+    try {
+      await Promise.all(DEFAULT_HERO_SLIDES.map((s) => adminSaveSlide(s.id, s)));
+      await refreshAdmin();
+      showAdminToast('Default 3 Hero Slides saved to Firestore — now editable live!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save default Hero slides.', true);
+    }
     return;
   }
 });
@@ -1349,27 +1520,82 @@ document.addEventListener('change', async (e) => {
     return;
   }
 
-  // 2. Checkout Payment Method Switch + Status Dropdown Changes
+  // 1b. Direct Order Delivery File Attachment Upload (<=240 KB Data URL + auto filename)
+  if (target instanceof HTMLInputElement && target.type === 'file' && target.hasAttribute('data-file-upload-target')) {
+    const file = target.files?.[0];
+    const urlTargetId = target.getAttribute('data-file-upload-target');
+    const nameTargetId = target.getAttribute('data-file-name-target');
+    const urlInput = urlTargetId ? document.getElementById(urlTargetId) : null;
+    const nameInput = nameTargetId ? document.getElementById(nameTargetId) : null;
+    if (!file || !urlInput) return;
+    try {
+      const { dataUrl, fileName } = await readDeliveryFile(file);
+      urlInput.value = dataUrl;
+      if (nameInput) nameInput.value = fileName;
+      showAdminToast(`Attached "${fileName}" (${Math.round(file.size / 1024)} KB) — click Save & Send Delivery!`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not attach file.', true);
+    }
+    target.value = '';
+    return;
+  }
+
+  // 2. Hero Stage Slot Assignment + Checkout Payment Method + Status Dropdown Changes
   if (!(target instanceof HTMLSelectElement)) return;
+  if (target.hasAttribute('data-assign-hero-slot') && state.isAdmin && state.adminData) {
+    const slotKey = target.getAttribute('data-assign-hero-slot');
+    const chosenUid = target.value;
+    try {
+      const members = state.adminData.members || [];
+      const updates = [];
+      // Clear any member currently locked into this slot
+      members
+        .filter((m) => m.heroSlot === slotKey && m.uid !== chosenUid)
+        .forEach((m) => updates.push({ uid: m.uid, heroSlot: 'auto' }));
+      if (chosenUid) {
+        updates.push({ uid: chosenUid, heroSlot: slotKey, featured: true, memberTier: 'core' });
+      }
+      if (updates.length) {
+        await adminBatchUpdateMembers(updates);
+        await refreshAdmin();
+        showAdminToast(chosenUid ? `Assigned photo to ${slotKey.toUpperCase()} slot!` : `Cleared ${slotKey.toUpperCase()} slot to Auto.`);
+      }
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not update Hero slot.', true);
+    }
+    return;
+  }
   if (target.id === 'co-pay-method') {
     syncCheckoutPaymentNumberUI();
     return;
   }
   if (target.hasAttribute('data-order-status')) {
     const oid = target.getAttribute('data-order-status');
-    await adminUpdateOrderStatus(oid, target.value);
-    await refreshAdmin();
-    showAdminToast('Order status updated.');
+    try {
+      await adminUpdateOrderStatus(oid, target.value);
+      await refreshAdmin();
+      showAdminToast('Order status updated.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not update order status.', true);
+    }
   } else if (target.hasAttribute('data-member-order-status') && state.user) {
     const oid = target.getAttribute('data-member-order-status');
-    await memberClaimOrder(state.user, state.ownMember, oid, target.value);
-    await loadUserContext(state.user);
-    showDashToast(`Order updated to ${target.value.toUpperCase()}.`);
+    try {
+      await memberClaimOrder(state.user, state.ownMember, oid, target.value);
+      await loadUserContext(state.user);
+      showDashToast(`Order updated to ${target.value.toUpperCase()}.`);
+    } catch (err) {
+      showDashToast(err?.message || 'Could not update order status.', true);
+    }
   } else if (target.hasAttribute('data-inq-status')) {
     const iid = target.getAttribute('data-inq-status');
-    await adminUpdateInquiryStatus(iid, target.value);
-    await refreshAdmin();
-    showAdminToast('Inquiry status updated.');
+    try {
+      await adminUpdateInquiryStatus(iid, target.value);
+      await refreshAdmin();
+      showAdminToast('Inquiry status updated.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not update inquiry status.', true);
+    }
   }
 });
 
@@ -1494,7 +1720,60 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 2. Dual-Payment Checkout Confirm (Wallet OR Direct bKash/Nagad TrxID) -> My Orders
+  // 2a. Dedicated Order Now / Checkout Page (#/checkout) Submission -> My Orders
+  if (form.id === 'page-checkout-form') {
+    e.preventDefault();
+    const items = state.pendingCheckoutItems;
+    const fb = document.getElementById('pco-feedback');
+    const submitBtn = document.getElementById('btn-pco-submit');
+    if (!items.length || !state.user) return;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting Order...';
+    }
+    try {
+      const rawReq = document.getElementById('pco-req')?.value?.trim() || '';
+      const senderNum = document.getElementById('pco-sender')?.value?.trim() || '';
+      const paymentMethod = document.getElementById('pco-method')?.value || 'bKash Personal';
+      const transactionId = document.getElementById('pco-trx')?.value?.trim() || '';
+      const requirements = senderNum ? `Sender: ${senderNum}${rawReq ? ` · ${rawReq}` : ''}` : rawReq;
+
+      await placeOrderCheckout(state.user, state.wallet, items, {
+        paymentMode: state.checkoutMode,
+        paymentMethod,
+        transactionId,
+        requirements,
+      });
+
+      const checkedIds = new Set(items.map((i) => i.id));
+      state.cart = state.cart.filter((c) => !checkedIds.has(c.id));
+      persistCart(state.cart);
+      updateCartBadge();
+      state.pendingCheckoutItems = [];
+
+      await loadUserContext(state.user);
+      state.dashTab = 'orders';
+      navigate('#/dashboard');
+      showDashToast(
+        state.checkoutMode === 'direct'
+          ? 'Order submitted with TrxID! Admin will verify your payment and deliver right here in My Orders.'
+          : 'Order confirmed & paid from KLORIX Wallet! Track your delivery in My Orders.',
+      );
+    } catch (err) {
+      if (fb) {
+        fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-200';
+        fb.textContent = err?.message || 'Could not submit order.';
+        fb.classList.remove('hidden');
+      }
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = state.checkoutMode === 'direct' ? 'Confirm & Submit Order' : 'Confirm & Pay from Wallet';
+      }
+    }
+    return;
+  }
+
+  // 2. Modal Dual-Payment Checkout Confirm (Wallet OR Direct bKash/Nagad TrxID) -> My Orders
   if (form.id === 'checkout-form') {
     e.preventDefault();
     const items = state.pendingCheckoutItems;
@@ -1699,26 +1978,41 @@ document.addEventListener('submit', async (e) => {
     const memberTier = String(fd.get('memberTier') || 'core') === 'community' ? 'community' : 'core';
     const canCustomizeInput = form.querySelector('input[name="canCustomize"]');
     const canCustomize = canCustomizeInput ? Boolean(canCustomizeInput.checked) : true;
-    await adminSaveMember(
-      uid,
-      {
-        displayName: existing?.displayName || form.getAttribute('data-name'),
-        publicEmail: existing?.publicEmail || form.getAttribute('data-email'),
-        memberTier,
-        roleTitle: fd.get('roleTitle'),
-        department: fd.get('department'),
-        avatarUrl: fd.get('avatarUrl'),
-        sortOrder: Number(fd.get('sortOrder') || 10),
-        status: 'approved',
-        canCustomize,
-        featured: memberTier === 'core',
-      },
-      existing,
-    );
-    await refreshAdmin();
-    showAdminToast(
-      `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network Community' : 'Official Core Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}).`,
-    );
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      await adminSaveMember(
+        uid,
+        {
+          displayName: existing?.displayName || form.getAttribute('data-name'),
+          publicEmail: existing?.publicEmail || form.getAttribute('data-email'),
+          memberTier,
+          roleTitle: fd.get('roleTitle'),
+          department: fd.get('department'),
+          avatarUrl: fd.get('avatarUrl'),
+          sortOrder: Number(fd.get('sortOrder') || 10),
+          status: 'approved',
+          canCustomize,
+          featured: memberTier === 'core',
+        },
+        existing,
+      );
+      await refreshAdmin();
+      showAdminToast(
+        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network Community' : 'Official Core Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}).`,
+      );
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save member.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 
@@ -1731,35 +2025,48 @@ document.addEventListener('submit', async (e) => {
     const u = state.adminData?.users.find((x) => x.uid === uid);
     const w = state.adminData?.wallets.find((x) => x.uid === uid) || null;
     if (u) {
-      await adminManualCredit(u, w, amt, note);
-      await refreshAdmin();
-      showAdminToast(`Credited ৳${amt} to ${u.displayName}.`);
-      form.reset();
+      try {
+        await adminManualCredit(u, w, amt, note);
+        await refreshAdmin();
+        showAdminToast(`Credited ৳${amt} to ${u.displayName}.`);
+        form.reset();
+      } catch (err) {
+        showAdminToast(err?.message || 'Could not credit wallet.', true);
+      }
     }
     return;
   }
 
-  // 7b. Admin: Save & Send Order Delivery (Status, Credentials, Note, Screenshot)
+  // 7b. Admin: Save & Send Order Delivery (Status, Credentials, Note, Screenshot, File Attachment)
   if (form.classList.contains('admin-order-delivery-form')) {
     e.preventDefault();
     const orderId = form.getAttribute('data-order-id');
     const fd = new FormData(form);
     const submitBtn = form.querySelector('button[type="submit"]');
-    if (submitBtn) submitBtn.disabled = true;
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
     try {
       await adminSaveOrderDelivery(orderId, {
         status: String(fd.get('status') || 'delivered'),
         deliveryCredentials: String(fd.get('deliveryCredentials') || ''),
         deliveryNote: String(fd.get('deliveryNote') || ''),
         deliveryImageUrl: String(fd.get('deliveryImageUrl') || ''),
+        deliveryFileUrl: String(fd.get('deliveryFileUrl') || ''),
+        deliveryFileName: String(fd.get('deliveryFileName') || ''),
       });
       await refreshAdmin();
       if (state.user) await loadUserContext(state.user);
-      showAdminToast('Order delivery & status saved! Client can now view it in Dashboard → My Orders.');
+      showAdminToast('Order delivery, file & status saved! Client can now view it in Dashboard → My Orders.');
     } catch (err) {
       showAdminToast(err?.message || 'Could not save order delivery.', true);
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
     }
     return;
   }
@@ -1767,10 +2074,14 @@ document.addEventListener('submit', async (e) => {
   // 8. Admin: Tools Page Banner
   if (form.id === 'admin-tools-banner-form') {
     e.preventDefault();
-    const exists = Boolean(state.adminData?.slides.find((s) => s.id === 'slide_tools_banner'));
-    await adminSaveSlide(
-      'slide_tools_banner',
-      {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      await adminSaveSlide('slide_tools_banner', {
         order: 99,
         kicker: document.getElementById('tb-kicker')?.value,
         headline: document.getElementById('tb-headline')?.value,
@@ -1779,68 +2090,108 @@ document.addEventListener('submit', async (e) => {
         ctaHref: '#/dashboard',
         primaryImageUrl: document.getElementById('tb-image')?.value,
         layoutStyle: 'full-feature',
-      },
-      exists,
-    );
-    await refreshAdmin();
-    showAdminToast('Tools page banner updated.');
+      });
+      await refreshAdmin();
+      showAdminToast('Tools page banner updated.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save Tools banner.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 
-  // 9. Admin: Add Service / Tool / Digital Product (with Thumbnail Image)
+  // 9. Admin: Add OR Edit Service / Tool / Digital Product (Cloud + Built-in!)
   if (form.id === 'admin-catalog-form') {
     e.preventDefault();
-    await adminSaveCatalogItem({
-      order: (state.adminData?.services.length || 0) + 1,
-      itemType: document.getElementById('cat-type')?.value,
-      title: document.getElementById('cat-title')?.value,
-      category: document.getElementById('cat-category')?.value,
-      price: Number(document.getElementById('cat-price')?.value || 0),
-      billingUnit: document.getElementById('cat-unit')?.value,
-      actionUrl: document.getElementById('cat-url')?.value,
-      imageUrl: document.getElementById('cat-img')?.value || '',
-      deliverables: document.getElementById('cat-deliv')?.value,
-      description: document.getElementById('cat-desc')?.value,
-      featured: true,
-      isActive: true,
-    });
-    await refreshAdmin();
-    form.reset();
-    showAdminToast('New offering published to catalog!');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      const editId = state.adminEditCatalogId;
+      const existingCloud = editId ? state.adminData?.services.find((s) => s.id === editId) || null : null;
+      const existingBuiltIn = editId && !existingCloud ? DEFAULT_CATALOG.find((d) => d.id === editId) || null : null;
+      const existing = existingCloud || existingBuiltIn;
+      const orderNum = Number(document.getElementById('cat-order')?.value || existing?.order || (state.adminData?.services.length || 0) + 1);
+
+      await adminSaveCatalogItem(
+        {
+          id: existing?.id,
+          order: orderNum,
+          itemType: document.getElementById('cat-type')?.value,
+          title: document.getElementById('cat-title')?.value,
+          category: document.getElementById('cat-category')?.value,
+          price: Number(document.getElementById('cat-price')?.value || 0),
+          billingUnit: document.getElementById('cat-unit')?.value,
+          actionUrl: document.getElementById('cat-url')?.value,
+          imageUrl: document.getElementById('cat-img')?.value || '',
+          deliverables: document.getElementById('cat-deliv')?.value,
+          description: document.getElementById('cat-desc')?.value,
+          featured: existing?.featured ?? true,
+          isActive: true,
+        },
+        existing,
+        null,
+      );
+      state.adminEditCatalogId = null;
+      await refreshAdmin();
+      showAdminToast(existing ? 'Product updated live in storefront!' : 'New offering published to catalog!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save product.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 
   // 10. Admin: Issue Certificate
   if (form.id === 'admin-cert-form') {
     e.preventDefault();
-    await adminSaveCertificate({
-      certificateCode: document.getElementById('cf-code')?.value,
-      studentName: document.getElementById('cf-student')?.value,
-      courseTitle: document.getElementById('cf-course')?.value,
-      instructorName: document.getElementById('cf-instructor')?.value,
-      issueDate: document.getElementById('cf-date')?.value,
-      grade: document.getElementById('cf-grade')?.value,
-    });
-    await refreshAdmin();
-    form.reset();
-    showAdminToast('Student ID & Certificate saved live.');
+    try {
+      await adminSaveCertificate({
+        certificateCode: document.getElementById('cf-code')?.value,
+        studentName: document.getElementById('cf-student')?.value,
+        courseTitle: document.getElementById('cf-course')?.value,
+        instructorName: document.getElementById('cf-instructor')?.value,
+        issueDate: document.getElementById('cf-date')?.value,
+        grade: document.getElementById('cf-grade')?.value,
+      });
+      await refreshAdmin();
+      form.reset();
+      showAdminToast('Student ID & Certificate saved live.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save certificate.', true);
+    }
     return;
   }
 
   // 11. Admin: Publish Announcement / Post (with Cover Image)
   if (form.id === 'admin-post-form') {
     e.preventDefault();
-    await adminSavePost({
-      title: document.getElementById('ps-title')?.value,
-      category: document.getElementById('ps-cat')?.value,
-      imageUrl: document.getElementById('ps-img')?.value || '',
-      content: document.getElementById('ps-content')?.value,
-      summary: document.getElementById('ps-content')?.value,
-      authorName: state.userAccount?.displayName || state.user?.displayName || 'KLORIX Admin',
-    });
-    await refreshAdmin();
-    form.reset();
-    showAdminToast('Announcement published live on Home page!');
+    try {
+      await adminSavePost({
+        title: document.getElementById('ps-title')?.value,
+        category: document.getElementById('ps-cat')?.value,
+        imageUrl: document.getElementById('ps-img')?.value || '',
+        content: document.getElementById('ps-content')?.value,
+        summary: document.getElementById('ps-content')?.value,
+        authorName: state.userAccount?.displayName || state.user?.displayName || 'KLORIX Admin',
+      });
+      await refreshAdmin();
+      form.reset();
+      showAdminToast('Announcement published live on Home page!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not publish announcement.', true);
+    }
     return;
   }
 
@@ -1858,11 +2209,15 @@ document.addEventListener('submit', async (e) => {
   if (form.classList.contains('admin-slide-edit-form')) {
     e.preventDefault();
     const slideId = form.getAttribute('data-slide-id');
-    const exists = form.getAttribute('data-exists') === '1';
     const fd = new FormData(form);
-    await adminSaveSlide(
-      slideId,
-      {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      await adminSaveSlide(slideId, {
         order: Number(fd.get('order') || 1),
         layoutStyle: String(fd.get('layoutStyle') || 'team-pyramid'),
         kicker: String(fd.get('kicker') || 'KLORIX TECH'),
@@ -1873,20 +2228,31 @@ document.addEventListener('submit', async (e) => {
         primaryImageUrl: String(fd.get('primaryImageUrl') || ''),
         secondaryImageUrl: String(fd.get('secondaryImageUrl') || ''),
         isActive: true,
-      },
-      exists,
-    );
-    await refreshAdmin();
-    showAdminToast('Hero slide saved live!');
+      });
+      await refreshAdmin();
+      showAdminToast('Hero slide saved live!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save Hero slide. If using a very large photo, try a smaller image.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 
   // 12b. Admin: Add New Hero Slide
   if (form.id === 'admin-add-slide-form') {
     e.preventDefault();
-    await adminSaveSlide(
-      null,
-      {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      await adminSaveSlide(null, {
         order: Number(document.getElementById('ns-order')?.value || 4),
         layoutStyle: document.getElementById('ns-layout')?.value || 'hex-split',
         kicker: document.getElementById('ns-kicker')?.value || 'KLORIX TECH',
@@ -1897,16 +2263,22 @@ document.addEventListener('submit', async (e) => {
         primaryImageUrl: document.getElementById('ns-img1')?.value || '',
         secondaryImageUrl: document.getElementById('ns-img2')?.value || '',
         isActive: true,
-      },
-      false,
-    );
-    await refreshAdmin();
-    form.reset();
-    showAdminToast('New Hero slide added!');
+      });
+      await refreshAdmin();
+      form.reset();
+      showAdminToast('New Hero slide added live!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not add Hero slide.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 
-  // 12c. Admin: Update Member Portrait Image & Hero Serial Order
+  // 12c. Admin: Hero Photo Studio — Update Portrait, Position Slot, Serial, Size, Offset & Flip
   if (form.classList.contains('admin-hero-member-form')) {
     e.preventDefault();
     const uid = form.getAttribute('data-member-id');
@@ -1914,65 +2286,140 @@ document.addEventListener('submit', async (e) => {
     if (!existing) return;
     const fd = new FormData(form);
     const featuredInput = form.querySelector('input[name="featured"]');
-    await adminSaveMember(
-      uid,
-      {
-        avatarUrl: String(fd.get('avatarUrl') || ''),
-        sortOrder: Number(fd.get('sortOrder') || existing.sortOrder || 10),
-        featured: Boolean(featuredInput?.checked),
-      },
-      existing,
-    );
-    await refreshAdmin();
-    showAdminToast(`Updated Hero portrait & serial # for ${existing.displayName}.`);
+    const flipInput = form.querySelector('input[name="heroFlip"]');
+    const chosenSlot = String(fd.get('heroSlot') || 'auto');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      // Clear any previous occupant explicitly pinned to chosenSlot so there are zero slot collisions
+      if (chosenSlot !== 'auto') {
+        const conflicting = (state.adminData?.members || []).filter((m) => m.uid !== uid && m.heroSlot === chosenSlot);
+        if (conflicting.length) {
+          await adminBatchUpdateMembers(conflicting.map((m) => ({ uid: m.uid, heroSlot: 'auto' })));
+        }
+      }
+      await adminSaveMember(
+        uid,
+        {
+          displayName: String(fd.get('displayName') || existing.displayName || 'KLORIX Member'),
+          roleTitle: String(fd.get('roleTitle') || existing.roleTitle || 'KLORIX Specialist'),
+          avatarUrl: String(fd.get('avatarUrl') || ''),
+          sortOrder: Number(fd.get('sortOrder') || existing.sortOrder || 10),
+          heroSlot: chosenSlot,
+          heroScale: Number(fd.get('heroScale') || 100),
+          heroOffsetY: Number(fd.get('heroOffsetY') || 0),
+          heroFlip: Boolean(flipInput?.checked),
+          featured: Boolean(featuredInput?.checked),
+          memberTier: Boolean(featuredInput?.checked) ? 'core' : existing.memberTier || 'core',
+        },
+        existing,
+      );
+      await refreshAdmin();
+      showAdminToast(`Saved Hero photo & position for ${String(fd.get('displayName') || existing.displayName)}!`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save Hero photo. Try uploading a smaller image or retrying.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 
-  // 12d. Admin: Quick Add Member Portrait Directly to Hero Lineup
+  // 12d. Admin: Quick Add Member Portrait Directly to Any Hero Side / Slot
   if (form.id === 'admin-hero-member-add-form') {
     e.preventDefault();
-    const name = document.getElementById('hm-name')?.value?.trim() || 'KLORIX Member';
-    const role = document.getElementById('hm-role')?.value?.trim() || 'KLORIX Specialist';
-    const avatarUrl = document.getElementById('hm-avatar')?.value?.trim() || '';
-    const sortOrder = Number(document.getElementById('hm-order')?.value || 1);
-    const docId = makeValidDocId('mem', name);
-    await adminSaveMember(
-      docId,
-      {
-        displayName: name,
-        roleTitle: role,
-        department: 'KLORIX Core Team',
-        avatarUrl,
-        sortOrder,
-        status: 'approved',
-        canCustomize: true,
-        featured: true,
-      },
-      null,
-    );
-    await refreshAdmin();
-    form.reset();
-    showAdminToast(`Added ${name} at Hero Serial #${sortOrder}!`);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      const name = document.getElementById('hm-name')?.value?.trim() || 'KLORIX Member';
+      const role = document.getElementById('hm-role')?.value?.trim() || 'KLORIX Specialist';
+      const avatarUrl = document.getElementById('hm-avatar')?.value?.trim() || '';
+      const sortOrder = Number(document.getElementById('hm-order')?.value || 1);
+      const heroSlot = document.getElementById('hm-slot')?.value || 'auto';
+      const docId = makeValidDocId('mem', name);
+
+      if (heroSlot !== 'auto') {
+        const conflicting = (state.adminData?.members || []).filter((m) => m.heroSlot === heroSlot);
+        if (conflicting.length) {
+          await adminBatchUpdateMembers(conflicting.map((m) => ({ uid: m.uid, heroSlot: 'auto' })));
+        }
+      }
+
+      await adminSaveMember(
+        docId,
+        {
+          displayName: name,
+          roleTitle: role,
+          department: 'KLORIX Core Team',
+          memberTier: 'core',
+          avatarUrl,
+          sortOrder,
+          heroSlot,
+          heroScale: 100,
+          heroOffsetY: 0,
+          heroFlip: false,
+          status: 'approved',
+          canCustomize: true,
+          featured: true,
+        },
+        null,
+      );
+      await refreshAdmin();
+      form.reset();
+      showAdminToast(`Added ${name} to Hero lineup (#${sortOrder})!`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not add Hero photo. Check image size or try again.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 
   // 13. Admin: Site Logo, Branding, Payment Numbers & Auto-Slide Settings
   if (form.id === 'admin-site-form') {
     e.preventDefault();
-    await adminSaveSiteConfig({
-      ...state.siteConfig,
-      domain: document.getElementById('sc-domain')?.value,
-      contactEmail: document.getElementById('sc-email')?.value,
-      logoUrl: document.getElementById('sc-logo')?.value,
-      contactLocation: document.getElementById('sc-loc')?.value,
-      bkashNumber: document.getElementById('sc-bkash')?.value,
-      nagadNumber: document.getElementById('sc-nagad')?.value,
-      rocketNumber: document.getElementById('sc-rocket')?.value,
-      paymentInstructions: document.getElementById('sc-pay-note')?.value,
-      heroAutoPlay: Boolean(document.getElementById('sc-autoplay')?.checked),
-    });
-    await refreshAdmin();
-    showAdminToast('Site branding, payment numbers (bKash/Nagad/Rocket) & Hero settings saved!');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        domain: document.getElementById('sc-domain')?.value,
+        contactEmail: document.getElementById('sc-email')?.value,
+        logoUrl: document.getElementById('sc-logo')?.value,
+        contactLocation: document.getElementById('sc-loc')?.value,
+        bkashNumber: document.getElementById('sc-bkash')?.value,
+        nagadNumber: document.getElementById('sc-nagad')?.value,
+        rocketNumber: document.getElementById('sc-rocket')?.value,
+        paymentInstructions: document.getElementById('sc-pay-note')?.value,
+        heroAutoPlay: Boolean(document.getElementById('sc-autoplay')?.checked),
+      });
+      await refreshAdmin();
+      showAdminToast('Site branding, payment numbers (bKash/Nagad/Rocket) & Hero settings saved!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save site settings.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
     return;
   }
 });
@@ -1997,16 +2444,21 @@ document.getElementById('btn-qr-generate')?.addEventListener('click', () => {
   },
 );
 
-// Live Digital Store Search Input (preserves focus & cursor across re-render)
+// Live Digital Store & Admin Catalog Search Inputs (preserves focus & cursor across re-render)
 document.addEventListener('input', (e) => {
   const target = e.target;
   if (!(target instanceof HTMLInputElement)) return;
-  if (target.id === 'products-search-input') {
+  if (target.id === 'products-search-input' || target.id === 'admin-catalog-search') {
+    const id = target.id;
     const pos = target.selectionStart ?? target.value.length;
-    state.productsSearch = target.value;
-    state.productsPage = 1;
+    if (id === 'products-search-input') {
+      state.productsSearch = target.value;
+      state.productsPage = 1;
+    } else {
+      state.adminCatalogSearch = target.value;
+    }
     render();
-    const fresh = document.getElementById('products-search-input');
+    const fresh = document.getElementById(id);
     if (fresh) {
       fresh.focus();
       try {

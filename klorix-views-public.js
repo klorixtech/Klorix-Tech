@@ -169,14 +169,68 @@ function silhouetteSvg(accent = '#0284c7') {
   `;
 }
 
-// Dynamic Non-Overlapping Cutout PNG Squad Formation (Guaranteed clear faces for 1, 2, 3, 4, or 5 Core Team members!)
-function renderHeroSquadFormation(members) {
-  const topFive = members
-    .filter((m) => m.featured !== false && m.memberTier !== 'community')
-    .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
-    .slice(0, 5);
+// Visual left-to-right Hero Stage slot definitions (shared with Admin Hero Photo Studio)
+export const HERO_STAGE_SLOTS = [
+  { key: 'left-outer', order: 4, label: 'Far Left', short: 'Far Left (#4)', side: 'Left Outer' },
+  { key: 'left-inner', order: 2, label: 'Left Side', short: 'Left Side (#2)', side: 'Left Inner' },
+  { key: 'center', order: 1, label: 'Center Front', short: 'Center (#1)', side: 'Center Front' },
+  { key: 'right-inner', order: 3, label: 'Right Side', short: 'Right Side (#3)', side: 'Right Inner' },
+  { key: 'right-outer', order: 5, label: 'Far Right', short: 'Far Right (#5)', side: 'Right Outer' },
+];
 
-  if (topFive.length === 0) {
+const HERO_SLOT_PRIORITY = ['center', 'left-inner', 'right-inner', 'left-outer', 'right-outer'];
+
+export function resolveHeroSquadSlots(members = []) {
+  const eligible = (members || [])
+    .filter((m) => m.featured !== false && m.memberTier !== 'community')
+    .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+
+  const slots = {
+    'left-outer': null,
+    'left-inner': null,
+    center: null,
+    'right-inner': null,
+    'right-outer': null,
+  };
+  const usedUids = new Set();
+  let hasExplicitSlot = false;
+
+  // Pass 1: Honor explicit slot choices set in Admin Hero Photo Studio
+  for (const m of eligible) {
+    const slotKey = m.heroSlot;
+    if (slotKey && slotKey !== 'auto' && slotKey in slots && !slots[slotKey]) {
+      slots[slotKey] = m;
+      usedUids.add(m.uid);
+      hasExplicitSlot = true;
+    }
+  }
+
+  // Pass 2: Auto-fill remaining slots in priority order (#1 Center -> #2 Left -> #3 Right -> #4 Far Left -> #5 Far Right)
+  for (const m of eligible) {
+    if (usedUids.has(m.uid)) continue;
+    const openKey = HERO_SLOT_PRIORITY.find((k) => !slots[k]);
+    if (!openKey) break;
+    slots[openKey] = m;
+    usedUids.add(m.uid);
+  }
+
+  const activeList = HERO_SLOT_PRIORITY.map((k) => ({ slotKey: k, member: slots[k] })).filter((x) => Boolean(x.member));
+  return { slots, activeList, hasExplicitSlot, eligible };
+}
+
+function buildMemberImgTransform(m) {
+  const scale = Math.max(60, Math.min(140, Number(m.heroScale ?? 100))) / 100;
+  const offY = Math.max(-40, Math.min(40, Number(m.heroOffsetY ?? 0)));
+  const flipX = m.heroFlip ? -1 : 1;
+  if (scale === 1 && offY === 0 && flipX === 1) return '';
+  return `transform: translateY(${offY}px) scaleX(${flipX}) scale(${scale}); transform-origin: bottom center;`;
+}
+
+// Dynamic Non-Overlapping Cutout PNG Squad Formation (Respects Admin Side/Slot, Serial Order, Scale, Offset & Flip!)
+function renderHeroSquadFormation(members) {
+  const { activeList, hasExplicitSlot } = resolveHeroSquadSlots(members);
+
+  if (activeList.length === 0) {
     return `
       <div class="relative flex h-[380px] w-full items-end justify-center overflow-visible sm:h-[460px]">
         <div class="pointer-events-none absolute bottom-6 left-1/2 h-24 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-sky-500/20 to-transparent blur-2xl"></div>
@@ -203,44 +257,45 @@ function renderHeroSquadFormation(members) {
 
         <div class="kx-hero-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 z-30 h-28"></div>
         <div class="absolute bottom-3 left-1/2 z-40 -translate-x-1/2 text-center">
-          <p class="text-xs font-medium kx-muted">Upload member portraits &amp; set serial order in Admin Panel → Hero &amp; Branding</p>
+          <p class="text-xs font-medium kx-muted">Upload member portraits &amp; set positions in Admin Panel → Hero &amp; Branding</p>
           <a href="#/members" class="mt-1 inline-block text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Members Directory →</a>
         </div>
       </div>
     `;
   }
 
-  // Spread slots dynamically based on count so NO member's shoulder ever blocks another member's face!
-  let slotStyles;
-  if (topFive.length === 1) {
-    slotStyles = [
-      { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[94%] w-[68%] sm:w-[60%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
-    ];
-  } else if (topFive.length === 2) {
-    slotStyles = [
-      { pos: 'right-[4%] bottom-0 z-30 h-[92%] w-[52%] sm:w-[50%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
-      { pos: 'left-[2%] bottom-4 z-20 h-[82%] w-[46%] sm:w-[44%]', scale: 'hover:scale-[1.04] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-    ];
-  } else if (topFive.length === 3) {
-    slotStyles = [
-      { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[92%] w-[44%] sm:w-[42%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
-      { pos: 'left-[0%] bottom-6 z-20 h-[78%] w-[36%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-      { pos: 'right-[0%] bottom-6 z-20 h-[78%] w-[36%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-    ];
-  } else {
-    slotStyles = [
-      { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[92%] w-[40%] sm:w-[38%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
-      { pos: 'left-[10%] bottom-7 z-20 h-[76%] w-[32%] sm:w-[31%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-      { pos: 'right-[10%] bottom-7 z-20 h-[76%] w-[32%] sm:w-[31%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-      { pos: '-left-[4%] bottom-12 z-10 h-[64%] w-[26%] sm:w-[25%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#0284c7' },
-      { pos: '-right-[4%] bottom-12 z-10 h-[64%] w-[26%] sm:w-[25%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#0284c7' },
-    ];
+  // Named slot geometry — ensures explicit side choices always land on the exact side Admin picked!
+  const namedStyles = {
+    center: { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[92%] w-[40%] sm:w-[38%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' },
+    'left-inner': { pos: 'left-[10%] bottom-7 z-20 h-[76%] w-[32%] sm:w-[31%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
+    'right-inner': { pos: 'right-[10%] bottom-7 z-20 h-[76%] w-[32%] sm:w-[31%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
+    'left-outer': { pos: '-left-[4%] bottom-12 z-10 h-[64%] w-[26%] sm:w-[25%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#0284c7' },
+    'right-outer': { pos: '-right-[4%] bottom-12 z-10 h-[64%] w-[26%] sm:w-[25%]', scale: 'hover:scale-[1.06] hover:z-40', dim: 'brightness-90 hover:brightness-105', accent: '#0284c7' },
+  };
+
+  // Compact auto-centered spacing when 1-3 members and no explicit outer/side slot overrides
+  let slotStyleFor = (slotKey) => namedStyles[slotKey] || namedStyles.center;
+  if (!hasExplicitSlot && activeList.length === 1) {
+    slotStyleFor = () => ({ pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[94%] w-[68%] sm:w-[60%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' });
+  } else if (!hasExplicitSlot && activeList.length === 2) {
+    slotStyleFor = (k) =>
+      k === 'center'
+        ? { pos: 'right-[4%] bottom-0 z-30 h-[92%] w-[52%] sm:w-[50%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' }
+        : { pos: 'left-[2%] bottom-4 z-20 h-[82%] w-[46%] sm:w-[44%]', scale: 'hover:scale-[1.04] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' };
+  } else if (!hasExplicitSlot && activeList.length === 3) {
+    slotStyleFor = (k) =>
+      k === 'center'
+        ? { pos: 'left-1/2 -translate-x-1/2 bottom-0 z-30 h-[92%] w-[44%] sm:w-[42%]', scale: 'hover:scale-[1.03]', dim: 'brightness-100', accent: '#0284c7' }
+        : k === 'left-inner'
+          ? { pos: 'left-[0%] bottom-6 z-20 h-[78%] w-[36%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' }
+          : { pos: 'right-[0%] bottom-6 z-20 h-[78%] w-[36%] sm:w-[35%]', scale: 'hover:scale-[1.05] hover:z-40', dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' };
   }
 
-  const figures = topFive
-    .map((m, idx) => {
-      const slot = slotStyles[idx];
+  const figures = activeList
+    .map(({ slotKey, member: m }) => {
+      const slot = slotStyleFor(slotKey);
       const hasImg = Boolean(m.avatarUrl && m.avatarUrl.trim());
+      const imgTransform = buildMemberImgTransform(m);
       return `
         <button
           type="button"
@@ -254,6 +309,7 @@ function renderHeroSquadFormation(members) {
                   src="${esc(m.avatarUrl)}"
                   alt="${esc(m.displayName)}"
                   referrerpolicy="no-referrer"
+                  ${imgTransform ? `style="${imgTransform}"` : ''}
                   class="png-cutout-fade h-full w-full object-contain object-bottom ${slot.dim} transition-all duration-300 drop-shadow-[0_14px_24px_rgba(15,23,42,0.22)] dark:drop-shadow-[0_18px_32px_rgba(0,0,0,0.85)]"
                 />`
               : `<div class="h-full w-full ${slot.dim} transition-all duration-300">${silhouetteSvg(slot.accent)}</div>`
@@ -784,33 +840,157 @@ export function renderOfferingCard(item) {
   `;
 }
 
-// Brand-Matched Crisp Cover Visual Generator for Digital Products (Zero third-party watermarks)
+// Brand-Matched Crisp Vector Cover Visual Generator for Digital Products (Zero third-party watermarks)
 function getProductBrandVisual(item) {
   const t = `${item.title || ''} ${item.category || ''}`.toLowerCase();
-  if (t.includes('canva')) return { bg: 'from-[#00C4CC] via-[#2D68FE] to-[#7D2AE8]', badge: 'Canva', label: 'Canva Pro' };
-  if (t.includes('chatgpt') || t.includes('codex')) return { bg: 'from-[#10A37F] via-[#0B7C60] to-[#064E3B]', badge: 'GPT', label: t.includes('codex') ? 'ChatGPT Codex' : 'ChatGPT Plus' };
-  if (t.includes('claude')) return { bg: 'from-[#D97757] via-[#B4533C] to-[#5C2A1E]', badge: 'AI', label: 'Claude API' };
-  if (t.includes('gemini')) return { bg: 'from-[#4285F4] via-[#6366F1] to-[#8B5CF6]', badge: '✦', label: 'Gemini Pro' };
-  if (t.includes('muse')) return { bg: 'from-[#7C3AED] via-[#5B21B6] to-[#2E1065]', badge: 'M', label: 'Muse AI' };
-  if (t.includes('elevenlabs')) return { bg: 'from-[#1E293B] via-[#334155] to-[#0F172A]', badge: 'II', label: 'ElevenLabs' };
-  if (t.includes('capcut')) return { bg: 'from-[#18181B] via-[#27272A] to-[#09090B]', badge: 'CC', label: 'CapCut Pro' };
-  if (t.includes('photoshop')) return { bg: 'from-[#001E36] via-[#0A3A63] to-[#001529]', badge: 'Ps', label: 'Photoshop CC' };
-  if (t.includes('adobe') || t.includes('creative cloud')) return { bg: 'from-[#DC2626] via-[#B91C1C] to-[#450A0A]', badge: 'Cc', label: 'Creative Cloud' };
-  if (t.includes('figma')) return { bg: 'from-[#27272A] via-[#3F3F46] to-[#18181B]', badge: 'Fg', label: 'Figma Pro' };
-  if (t.includes('notion')) return { bg: 'from-[#1F2937] via-[#374151] to-[#111827]', badge: 'N', label: 'Notion Business' };
-  if (t.includes('nordvpn') || t.includes('hma') || t.includes('vpn')) return { bg: 'from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A]', badge: 'VPN', label: t.includes('nord') ? 'NordVPN' : t.includes('hma') ? 'HMA VPN' : 'Premium VPN' };
-  if (t.includes('netflix')) return { bg: 'from-[#E50914] via-[#991B1B] to-[#18181B]', badge: 'N', label: 'Netflix 4K' };
-  if (t.includes('office') || t.includes('windows') || t.includes('bootbox')) return { bg: 'from-[#0284C7] via-[#0369A1] to-[#0C4A6E]', badge: 'Win', label: t.includes('office') ? 'Office 2021' : 'Windows Suite' };
-  if (t.includes('autocad') || t.includes('autodesk')) return { bg: 'from-[#0369A1] via-[#0284C7] to-[#0F172A]', badge: 'CAD', label: 'Autodesk Pro' };
-  if (t.includes('filmora')) return { bg: 'from-[#059669] via-[#047857] to-[#064E3B]', badge: 'F15', label: 'Filmora 15' };
-  if (t.includes('norton') || t.includes('iobit') || t.includes('download') || t.includes('activation')) return { bg: 'from-[#0EA5E9] via-[#0284C7] to-[#1E293B]', badge: 'PRO', label: 'Utility Suite' };
-  if (t.includes('react') || t.includes('wordpress') || t.includes('landing') || t.includes('website') || t.includes('portfolio')) return { bg: 'from-[#0284C7] via-[#0D9488] to-[#0F172A]', badge: '</>', label: 'Web & UI Kit' };
-  if (t.includes('course') || t.includes('ielts') || t.includes('python') || t.includes('ebook') || t.includes('lecture') || t.includes('tally') || t.includes('kids') || t.includes('graphic')) return { bg: 'from-[#D97706] via-[#B45309] to-[#451A03]', badge: 'EDU', label: 'Learning Pack' };
-  if (t.includes('earbuds') || t.includes('mouse') || t.includes('watch') || t.includes('usb') || t.includes('charging')) return { bg: 'from-[#EA580C] via-[#C2410C] to-[#431407]', badge: 'GEAR', label: 'Tech Gadget' };
-  return { bg: 'from-[#0284C7] via-[#1D4ED8] to-[#0F172A]', badge: 'KX', label: item.category || 'KLORIX Digital' };
+  if (t.includes('canva')) {
+    return {
+      bg: 'from-[#00C4CC] via-[#2D68FE] to-[#7D2AE8]',
+      label: 'Canva Pro',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><circle cx="18" cy="18" r="16" fill="#00C4CC"/><text x="18" y="23" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-style="italic" font-family="Georgia,serif">C</text></svg>`,
+    };
+  }
+  if (t.includes('chatgpt') || t.includes('codex')) {
+    return {
+      bg: 'from-[#10A37F] via-[#0B7C60] to-[#064E3B]',
+      label: t.includes('codex') ? 'ChatGPT Codex' : 'ChatGPT Plus',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7" fill="none" stroke="#10A37F" stroke-width="2.4"><circle cx="18" cy="18" r="6"/><circle cx="18" cy="9" r="5"/><circle cx="25.8" cy="13.5" r="5"/><circle cx="25.8" cy="22.5" r="5"/><circle cx="18" cy="27" r="5"/><circle cx="10.2" cy="22.5" r="5"/><circle cx="10.2" cy="13.5" r="5"/></svg>`,
+    };
+  }
+  if (t.includes('claude')) {
+    return {
+      bg: 'from-[#D97757] via-[#B4533C] to-[#5C2A1E]',
+      label: 'Claude API',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7" fill="none" stroke="#C2410C" stroke-width="2.6" stroke-linecap="round"><path d="M18 5v26M5 18h26M8.8 8.8l18.4 18.4M27.2 8.8L8.8 27.2"/></svg>`,
+    };
+  }
+  if (t.includes('gemini')) {
+    return {
+      bg: 'from-[#4285F4] via-[#6366F1] to-[#8B5CF6]',
+      label: 'Gemini Pro',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><path d="M18 3c1.5 9 6 13.5 15 15-9 1.5-13.5 6-15 15-1.5-9-6-13.5-15-15 9-1.5 13.5-6 15-15z" fill="#4F46E5"/></svg>`,
+    };
+  }
+  if (t.includes('elevenlabs')) {
+    return {
+      bg: 'from-[#1E293B] via-[#334155] to-[#0F172A]',
+      label: 'ElevenLabs',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><rect x="10" y="7" width="5.5" height="22" rx="1.5" fill="#0F172A"/><rect x="20.5" y="7" width="5.5" height="22" rx="1.5" fill="#0F172A"/></svg>`,
+    };
+  }
+  if (t.includes('capcut')) {
+    return {
+      bg: 'from-[#18181B] via-[#27272A] to-[#09090B]',
+      label: 'CapCut Pro',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7" fill="none" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l12 8-12 8"/><path d="M29 10l-12 8 12 8"/></svg>`,
+    };
+  }
+  if (t.includes('photoshop')) {
+    return {
+      bg: 'from-[#001E36] via-[#0A3A63] to-[#001529]',
+      label: 'Photoshop CC',
+      icon: `<span class="font-display text-base font-black text-[#001E36]">Ps</span>`,
+    };
+  }
+  if (t.includes('adobe') || t.includes('creative cloud')) {
+    return {
+      bg: 'from-[#DC2626] via-[#B91C1C] to-[#450A0A]',
+      label: 'Creative Cloud',
+      icon: `<span class="font-display text-base font-black text-[#DC2626]">Cc</span>`,
+    };
+  }
+  if (t.includes('figma')) {
+    return {
+      bg: 'from-[#27272A] via-[#3F3F46] to-[#18181B]',
+      label: 'Figma Pro',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><rect x="11" y="5" width="7" height="8" rx="3.5" fill="#F24E1E"/><rect x="18" y="5" width="7" height="8" rx="3.5" fill="#FF7262"/><rect x="11" y="13" width="7" height="8" rx="3.5" fill="#A259FF"/><circle cx="21.5" cy="17" r="3.8" fill="#1ABCFE"/><path d="M11 25a4 4 0 0 1 4-4h3v4a4 4 0 1 1-7 0z" fill="#0ACF83"/></svg>`,
+    };
+  }
+  if (t.includes('notion')) {
+    return {
+      bg: 'from-[#1F2937] via-[#374151] to-[#111827]',
+      label: 'Notion Business',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><rect x="6" y="6" width="24" height="24" rx="4" fill="#111827"/><text x="18" y="23" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" font-family="Georgia,serif">N</text></svg>`,
+    };
+  }
+  if (t.includes('nordvpn') || t.includes('hma') || t.includes('vpn')) {
+    return {
+      bg: 'from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A]',
+      label: t.includes('nord') ? 'NordVPN' : t.includes('hma') ? 'HMA VPN' : 'Premium VPN',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7" fill="none"><path d="M18 5L7 10v8c0 6.5 4.7 12.2 11 13.5C24.3 30.2 29 24.5 29 18v-8L18 5z" fill="#1D4ED8"/><path d="M12 22l4-6 3 4 2.5-3.5L24 22H12z" fill="#fff"/></svg>`,
+    };
+  }
+  if (t.includes('netflix')) {
+    return {
+      bg: 'from-[#E50914] via-[#991B1B] to-[#18181B]',
+      label: 'Netflix 4K',
+      icon: `<span class="font-display text-lg font-black text-[#E50914]">N</span>`,
+    };
+  }
+  if (t.includes('office') || t.includes('windows') || t.includes('bootbox')) {
+    return {
+      bg: 'from-[#0284C7] via-[#0369A1] to-[#0C4A6E]',
+      label: t.includes('office') ? 'MS Office' : 'Windows Suite',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><rect x="6" y="6" width="11" height="11" rx="1.5" fill="#F25022"/><rect x="19" y="6" width="11" height="11" rx="1.5" fill="#7FBA00"/><rect x="6" y="19" width="11" height="11" rx="1.5" fill="#00A4EF"/><rect x="19" y="19" width="11" height="11" rx="1.5" fill="#FFB900"/></svg>`,
+    };
+  }
+  if (t.includes('autocad') || t.includes('autodesk')) {
+    return {
+      bg: 'from-[#0369A1] via-[#0284C7] to-[#0F172A]',
+      label: 'Autodesk Pro',
+      icon: `<span class="font-display text-sm font-black text-[#0369A1]">CAD</span>`,
+    };
+  }
+  if (t.includes('filmora')) {
+    return {
+      bg: 'from-[#059669] via-[#047857] to-[#064E3B]',
+      label: 'Filmora 15',
+      icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><path d="M18 5l11 13-11 13L7 18z" fill="#059669"/><path d="M18 11l6 7-6 7-6-7z" fill="#A7F3D0"/></svg>`,
+    };
+  }
+  if (t.includes('react') || t.includes('wordpress') || t.includes('landing') || t.includes('website') || t.includes('portfolio')) {
+    return {
+      bg: 'from-[#0284C7] via-[#0D9488] to-[#0F172A]',
+      label: 'Web & UI Kit',
+      icon: `<span class="font-mono text-sm font-black text-[#0284C7]">&lt;/&gt;</span>`,
+    };
+  }
+  if (t.includes('muse')) {
+    return {
+      bg: 'from-[#7C3AED] via-[#5B21B6] to-[#2E1065]',
+      label: 'Muse AI',
+      icon: `<span class="font-display text-base font-black text-[#7C3AED]">M</span>`,
+    };
+  }
+  if (t.includes('norton') || t.includes('iobit') || t.includes('download') || t.includes('activation')) {
+    return {
+      bg: 'from-[#0EA5E9] via-[#0284C7] to-[#1E293B]',
+      label: 'Utility Suite',
+      icon: `<span class="font-display text-xs font-black text-[#0284C7]">PRO</span>`,
+    };
+  }
+  if (t.includes('course') || t.includes('ielts') || t.includes('python') || t.includes('ebook') || t.includes('lecture') || t.includes('tally') || t.includes('kids') || t.includes('graphic')) {
+    return {
+      bg: 'from-[#D97706] via-[#B45309] to-[#451A03]',
+      label: 'Learning Pack',
+      icon: `<span class="font-display text-xs font-black text-[#B45309]">EDU</span>`,
+    };
+  }
+  if (t.includes('earbuds') || t.includes('mouse') || t.includes('watch') || t.includes('usb') || t.includes('charging')) {
+    return {
+      bg: 'from-[#EA580C] via-[#C2410C] to-[#431407]',
+      label: 'Tech Gadget',
+      icon: `<span class="font-display text-xs font-black text-[#C2410C]">GEAR</span>`,
+    };
+  }
+  return {
+    bg: 'from-[#0284C7] via-[#1D4ED8] to-[#0F172A]',
+    label: item.category || 'KLORIX Digital',
+    icon: `<span class="font-display text-sm font-black text-[#0284C7]">KX</span>`,
+  };
 }
 
-// Compact Storefront Card for 4–5 per row Digital Products Grid (Clickable Detail + Add to Cart + Buy Now)
+// Compact Storefront Card for 4–5 per row Digital Products Grid (Clickable Detail + Add to Cart + Order Now)
 export function renderProductCompactCard(item) {
   const brand = getProductBrandVisual(item);
   const deliveryLabel = String(item.billingUnit || '').toLowerCase().includes('courier') ? 'Courier Delivery' : 'Instant Delivery';
@@ -823,8 +1003,8 @@ export function renderProductCompactCard(item) {
             item.imageUrl
               ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />`
               : `<div class="relative flex h-full w-full flex-col items-center justify-center bg-gradient-to-br ${brand.bg} p-4 text-center text-white">
-                  <div class="flex h-11 min-w-[44px] items-center justify-center rounded-xl bg-white/95 px-2.5 font-display text-sm font-extrabold text-slate-900 shadow-md transition-transform duration-300 group-hover:scale-105">
-                    ${esc(brand.badge)}
+                  <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/95 shadow-md transition-transform duration-300 group-hover:scale-105">
+                    ${brand.icon}
                   </div>
                   <p class="mt-2 font-display text-xs font-bold tracking-tight text-white drop-shadow-sm">${esc(brand.label)}</p>
                   <span class="mt-1 rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-sm">${esc(deliveryLabel)}</span>
@@ -854,7 +1034,7 @@ export function renderProductCompactCard(item) {
             + Cart
           </button>
           <button type="button" data-order-item="${esc(item.id)}" class="rounded-lg bg-sky-600 px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-            Buy Now
+            Order Now
           </button>
         </div>
       </div>
@@ -1239,8 +1419,8 @@ export function renderProductDetailPage(state, item) {
                 item.imageUrl
                   ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
                   : `<div class="relative flex h-full min-h-[300px] w-full flex-col items-center justify-center bg-gradient-to-br ${brand.bg} p-10 text-center text-white sm:min-h-[380px]">
-                      <div class="flex h-20 min-w-[80px] items-center justify-center rounded-2xl bg-white/95 px-4 font-display text-2xl font-extrabold text-slate-900 shadow-xl">
-                        ${esc(brand.badge)}
+                      <div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/95 shadow-xl">
+                        ${brand.icon}
                       </div>
                       <p class="mt-5 font-mono text-xs font-bold uppercase tracking-[0.22em] text-white/80">${esc(item.category)}</p>
                       <p class="mt-2 font-display text-2xl font-extrabold text-white">${esc(item.title)}</p>
@@ -1293,7 +1473,7 @@ export function renderProductDetailPage(state, item) {
                         <i data-lucide="external-link" class="h-4 w-4"></i>
                       </a>`
                     : `<button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-sky-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
-                        Buy Now (Wallet / bKash / Nagad)
+                        Order Now (bKash / Nagad / Wallet)
                       </button>
                       <button type="button" data-add-cart="${esc(item.id)}" class="kx-card-alt rounded-xl px-6 py-3.5 text-sm font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
                         + Add to Cart
@@ -1905,6 +2085,221 @@ export function renderTermsPage(state) {
               <h2 class="font-display text-lg font-bold kx-text">4. Support &amp; Disputes</h2>
               <p class="mt-2">For order assistance, contact our desk through your Dashboard Inbox, WhatsApp (+880 1838 403958), or <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a>.</p>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+// ==================== 8. DEDICATED ORDER NOW / CHECKOUT PAGE (#/checkout) ====================
+export function renderCheckoutPage(state) {
+  const { user, wallet, siteConfig, pendingCheckoutItems, checkoutMode } = state;
+  const items = Array.isArray(pendingCheckoutItems) ? pendingCheckoutItems : [];
+
+  if (!user) {
+    return `
+      <section class="pt-32 pb-24">
+        <div class="klorix-container max-w-xl text-center">
+          <div class="hud-frame rounded-2xl p-10">
+            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX CHECKOUT</p>
+            <h1 class="mt-2 font-display text-2xl font-bold kx-text">Sign In to Complete Your Order</h1>
+            <p class="mt-2 text-sm kx-muted">Sign in with Google so your order, bKash/Nagad payment verification, and delivered credentials appear safely in your Dashboard.</p>
+            <button type="button" data-action="signin" class="chamfer-btn mt-6 bg-sky-600 px-7 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+              Sign In with Google
+            </button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  if (!items.length) {
+    return `
+      <section class="pt-32 pb-24">
+        <div class="klorix-container max-w-xl text-center">
+          <div class="hud-frame rounded-2xl p-10">
+            <h1 class="font-display text-2xl font-bold kx-text">Your Checkout is Empty</h1>
+            <p class="mt-2 text-sm kx-muted">Select any Digital Product, Tool, or Agency Service and click Order Now to proceed to checkout.</p>
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+              <a href="#/products" class="chamfer-btn bg-sky-600 px-6 py-3 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Browse Digital Products</a>
+              <a href="#/services" class="kx-card-alt rounded-lg px-6 py-3 text-xs font-semibold kx-text">Explore Services</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  const total = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
+  const bal = Number(wallet?.balance || 0);
+  const isDirect = checkoutMode === 'direct';
+  const sufficient = bal >= total;
+  const bkash = siteConfig?.bkashNumber || '+880 1838 403958';
+  const nagad = siteConfig?.nagadNumber || '+880 1838 403958';
+  const rocket = siteConfig?.rocketNumber || '+880 1838 403958';
+  const payNote = siteConfig?.paymentInstructions || 'Send Money (Personal) to the number below and enter your Transaction ID (TrxID) to submit your order.';
+
+  return `
+    <section class="relative overflow-hidden pt-28 pb-24">
+      ${renderSectionCircuit('offerings')}
+      <div class="klorix-container relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-5">
+          <div>
+            <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">SECURE ORDER CHECKOUT</p>
+            <h1 class="mt-1 font-display text-3xl font-extrabold kx-text sm:text-4xl">Complete Your Order</h1>
+          </div>
+          <a href="#/products" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">← Continue Shopping</a>
+        </div>
+
+        <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <!-- Left: Order Items & Summary -->
+          <div class="space-y-4 lg:col-span-5">
+            <div class="kx-card rounded-2xl p-6">
+              <h2 class="font-display text-lg font-bold kx-text">Order Summary (${items.length} ${items.length === 1 ? 'Item' : 'Items'})</h2>
+              <div class="mt-4 space-y-3">
+                ${items
+                  .map((it) => {
+                    const brand = getProductBrandVisual(it);
+                    const sub = Number(it.price || 0) * Number(it.qty || 1);
+                    return `
+                      <div class="kx-card-alt flex items-center justify-between gap-3 rounded-xl p-3.5 text-xs">
+                        <div class="flex min-w-0 items-center gap-3">
+                          <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${brand.bg}">
+                            ${
+                              it.imageUrl
+                                ? `<img src="${esc(it.imageUrl)}" alt="${esc(it.title)}" class="h-full w-full object-cover" />`
+                                : `<div class="flex h-8 w-8 items-center justify-center rounded-md bg-white/95">${brand.icon}</div>`
+                            }
+                          </div>
+                          <div class="min-w-0">
+                            <p class="truncate font-display text-sm font-bold kx-text">${esc(it.title)}</p>
+                            <p class="mt-0.5 kx-subtle">${esc(it.category || 'Digital')} · ৳${Number(it.price || 0).toLocaleString()} / ${esc(it.billingUnit || 'unit')}</p>
+                          </div>
+                        </div>
+                        <div class="flex shrink-0 flex-col items-end gap-1.5">
+                          <span class="font-mono text-sm font-extrabold text-orange-600 dark:text-[#FF5500]">৳${sub.toLocaleString()}</span>
+                          <div class="flex items-center gap-1.5">
+                            <button type="button" data-co-dec="${esc(it.id)}" class="kx-card h-6 w-6 rounded font-bold kx-text">−</button>
+                            <span class="w-4 text-center font-mono font-bold kx-text">${Number(it.qty || 1)}</span>
+                            <button type="button" data-co-inc="${esc(it.id)}" class="kx-card h-6 w-6 rounded font-bold kx-text">+</button>
+                            <button type="button" data-co-rem="${esc(it.id)}" class="ml-1 text-rose-600 hover:underline dark:text-rose-400" title="Remove">✕</button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <div class="mt-5 space-y-2 border-t kx-border pt-4 text-sm">
+                <div class="flex items-center justify-between">
+                  <span class="kx-muted">Your KLORIX Wallet Balance</span>
+                  <span class="font-mono font-bold text-sky-600 dark:text-[#00D2FF]">৳${bal.toLocaleString()}</span>
+                </div>
+                <div class="flex items-center justify-between text-base">
+                  <span class="font-display font-bold kx-text">Total Payable</span>
+                  <span class="font-mono text-2xl font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">${total > 0 ? `৳${total.toLocaleString()}` : 'Free'}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Payment Numbers Card -->
+            <div class="hud-frame rounded-2xl p-6 text-xs">
+              <p class="font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Official KLORIX Payment Numbers</p>
+              <p class="mt-1 leading-relaxed kx-muted">${esc(payNote)}</p>
+              <div class="mt-4 space-y-2.5">
+                <div class="kx-card-alt flex items-center justify-between rounded-xl px-3.5 py-2.5">
+                  <div>
+                    <span class="block text-[10px] font-bold uppercase text-pink-600 dark:text-pink-400">bKash Personal</span>
+                    <span class="font-mono text-sm font-extrabold kx-text">${esc(bkash)}</span>
+                  </div>
+                  <button type="button" data-copy-text="${esc(bkash)}" class="kx-card rounded-lg px-3 py-1.5 text-[11px] font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy</button>
+                </div>
+                <div class="kx-card-alt flex items-center justify-between rounded-xl px-3.5 py-2.5">
+                  <div>
+                    <span class="block text-[10px] font-bold uppercase text-orange-600 dark:text-[#FF5500]">Nagad Personal</span>
+                    <span class="font-mono text-sm font-extrabold kx-text">${esc(nagad)}</span>
+                  </div>
+                  <button type="button" data-copy-text="${esc(nagad)}" class="kx-card rounded-lg px-3 py-1.5 text-[11px] font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy</button>
+                </div>
+                <div class="kx-card-alt flex items-center justify-between rounded-xl px-3.5 py-2.5">
+                  <div>
+                    <span class="block text-[10px] font-bold uppercase text-purple-600 dark:text-purple-400">Rocket Personal</span>
+                    <span class="font-mono text-sm font-extrabold kx-text">${esc(rocket)}</span>
+                  </div>
+                  <button type="button" data-copy-text="${esc(rocket)}" class="kx-card rounded-lg px-3 py-1.5 text-[11px] font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Payment Method & Order Submission Form -->
+          <div class="lg:col-span-7">
+            <form id="page-checkout-form" class="kx-card rounded-2xl p-6 sm:p-8">
+              <h2 class="font-display text-xl font-bold kx-text">Select Payment Method</h2>
+              <p class="mt-1 text-xs kx-muted">Pay directly via bKash / Nagad / Rocket TrxID, or pay instantly from your KLORIX Wallet balance.</p>
+
+              <div class="kx-card-alt mt-5 grid grid-cols-2 gap-2 rounded-xl p-1.5">
+                <button type="button" id="page-co-mode-direct" class="rounded-lg px-4 py-2.5 text-xs font-bold transition-colors ${isDirect ? 'bg-orange-600 text-white shadow-sm' : 'kx-muted hover:text-orange-600'}">
+                  bKash / Nagad / Rocket
+                </button>
+                <button type="button" id="page-co-mode-wallet" class="rounded-lg px-4 py-2.5 text-xs font-bold transition-colors ${!isDirect ? 'bg-sky-600 text-white shadow-sm dark:bg-[#00D2FF] dark:text-[#081024]' : 'kx-muted hover:text-sky-600'}">
+                  KLORIX Wallet (৳${bal.toLocaleString()})
+                </button>
+              </div>
+
+              ${
+                isDirect
+                  ? `<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label class="block text-xs font-medium kx-muted">Payment Method</label>
+                        <select id="pco-method" class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-semibold">
+                          <option value="bKash Personal">bKash Personal</option>
+                          <option value="Nagad Personal">Nagad Personal</option>
+                          <option value="Rocket Personal">Rocket Personal</option>
+                          <option value="Bank Transfer">Bank Transfer</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-medium kx-muted">Your Sender Number</label>
+                        <input id="pco-sender" type="text" maxlength="40" placeholder="01XXXXXXXXX" class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 font-mono text-sm" />
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium kx-muted">Transaction ID (TrxID) <span class="text-rose-500">*</span></label>
+                        <input id="pco-trx" type="text" ${total > 0 ? 'required' : ''} maxlength="120" placeholder="e.g. BK9X4T2M8Q" class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 font-mono text-sm" />
+                      </div>
+                    </div>`
+                  : `<div class="kx-card-alt mt-5 rounded-xl p-4 text-xs">
+                      <p class="font-bold ${sufficient ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                        ${sufficient ? 'Wallet balance is ready for instant checkout!' : `Insufficient wallet balance (Need ৳${(total - bal).toLocaleString()} more).`}
+                      </p>
+                      <p class="mt-1 kx-muted">
+                        ${sufficient ? `৳${total.toLocaleString()} will be deducted from your KLORIX Wallet immediately upon confirmation.` : 'Switch to bKash / Nagad / Rocket above OR add money to your wallet in Dashboard.'}
+                      </p>
+                    </div>`
+              }
+
+              <div class="mt-5">
+                <label class="block text-xs font-medium kx-muted">Delivery Email / Account Info / Instructions</label>
+                <textarea id="pco-req" rows="3" maxlength="1100" placeholder="Enter your Gmail for Canva/AI invite, WhatsApp number, or project instructions..." class="kx-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm">${esc(user.email || '')}</textarea>
+              </div>
+
+              <div id="pco-feedback" class="mt-4 hidden rounded-xl border px-4 py-3 text-xs font-semibold"></div>
+
+              <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-5">
+                <span class="text-xs kx-subtle">Track live status &amp; downloads inside Dashboard → My Orders.</span>
+                ${
+                  !isDirect && !sufficient
+                    ? `<button type="button" id="btn-pco-recharge" class="chamfer-btn bg-orange-600 px-7 py-3 text-sm font-bold text-white hover:bg-orange-500">
+                        Add Money to Wallet →
+                      </button>`
+                    : `<button type="submit" id="btn-pco-submit" class="chamfer-btn bg-sky-600 px-8 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                        ${isDirect ? 'Confirm & Submit Order' : 'Confirm & Pay from Wallet'}
+                      </button>`
+                }
+              </div>
+            </form>
           </div>
         </div>
       </div>

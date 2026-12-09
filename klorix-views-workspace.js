@@ -1,8 +1,16 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208d';
-import { esc, initialsOf } from './klorix-views-public.js?v=20261208d';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208e';
+import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261208e';
+
+function formatOrderStatusLabel(st) {
+  const s = String(st || 'pending').toLowerCase();
+  if (s === 'processing') return 'IN PROGRESS';
+  if (s === 'delivered') return 'COMPLETED';
+  if (s === 'cancelled') return 'CANCELLED';
+  return 'PENDING';
+}
 
 function statusTone(st) {
   if (st === 'approved' || st === 'completed' || st === 'delivered' || st === 'resolved') {
@@ -689,6 +697,7 @@ export function renderDashboardView(state) {
                       (o.deliveryCredentials && o.deliveryCredentials.trim()) ||
                         (o.deliveryNote && o.deliveryNote.trim()) ||
                         (o.deliveryImageUrl && o.deliveryImageUrl.trim()) ||
+                        (o.deliveryFileUrl && o.deliveryFileUrl.trim()) ||
                         o.status === 'delivered',
                     );
                     return `
@@ -720,14 +729,14 @@ export function renderDashboardView(state) {
                     <div class="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
                       <div class="text-left sm:text-right">
                         <p class="font-mono text-base font-bold tabular-nums kx-text">৳${Number(o.amountPaid || 0).toLocaleString()}</p>
-                        <p class="mt-0.5 font-mono text-xs font-bold uppercase ${statusTone(o.status)}">${esc(o.status)}</p>
+                        <p class="mt-0.5 font-mono text-xs font-bold uppercase ${statusTone(o.status)}">${esc(formatOrderStatusLabel(o.status))}</p>
                       </div>
                       <span class="rounded-lg px-3 py-1.5 text-[11px] font-bold ${
                         hasDelivery
                           ? 'bg-emerald-600 text-white group-hover:bg-emerald-500'
                           : 'kx-card text-sky-600 dark:text-[#00D2FF]'
                       }">
-                        ${hasDelivery ? 'Open Delivery & Credentials →' : 'View Details →'}
+                        ${hasDelivery ? 'Open Delivery & Files →' : 'View Details →'}
                       </span>
                     </div>
                   </div>
@@ -1499,17 +1508,24 @@ export function renderAdminView(state) {
           </div>
         </form>
 
-        <!-- Service, Tool & Product Orders (With Full Credential, Note & Image Delivery) -->
+        <!-- Service, Tool & Product Orders (With Full Credential, Note, File & Image Delivery + Email Client) -->
         <div class="kx-card rounded-2xl p-6">
           <h3 class="font-display text-lg font-bold kx-text">All Client Orders &amp; Delivery Desk (${data.orders.length})</h3>
-          <p class="mt-1 text-xs kx-muted">Send email/password credentials, license keys, delivery notes, or delivery screenshots directly to the client's Dashboard → My Orders.</p>
+          <p class="mt-1 text-xs kx-muted">Set status (Pending / In Progress / Completed), send username/password, license keys, setup notes, files, or delivery screenshots directly to the client's Dashboard → My Orders.</p>
           <div class="mt-4 space-y-4">
             ${
               data.orders.length
                 ? data.orders
                     .map((o) => {
-                      const imgFieldId = `odimg_${o.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`;
-                      const hasDel = Boolean(o.deliveryCredentials || o.deliveryNote || o.deliveryImageUrl);
+                      const safeKey = o.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
+                      const imgFieldId = `odimg_${safeKey}`;
+                      const fileUrlId = `odfile_${safeKey}`;
+                      const fileNameId = `odfname_${safeKey}`;
+                      const hasDel = Boolean(o.deliveryCredentials || o.deliveryNote || o.deliveryImageUrl || o.deliveryFileUrl);
+                      const mailSubject = encodeURIComponent(`KLORIX TECH Order Delivery: ${o.serviceTitle || 'Your Order'}`);
+                      const mailBody = encodeURIComponent(
+                        `Hello ${o.userName || 'Client'},\n\nYour KLORIX TECH order "${o.serviceTitle}" is ${formatOrderStatusLabel(o.status)}.\n\n${o.deliveryCredentials ? `Credentials / Access:\n${o.deliveryCredentials}\n\n` : ''}${o.deliveryNote ? `Instructions:\n${o.deliveryNote}\n\n` : ''}You can also view your delivery & attachments anytime inside your KLORIX Dashboard → My Orders.\n\n— KLORIX TECH Team`,
+                      );
                       return `
                   <div class="kx-card-alt rounded-xl p-4 text-xs">
                     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -1517,6 +1533,7 @@ export function renderAdminView(state) {
                         <p class="font-bold kx-text">
                           ${esc(o.serviceTitle)}
                           <span class="text-sky-600 dark:text-[#00D2FF]">(${esc(o.itemType)})</span>
+                          <span class="ml-1.5 font-mono text-[10px] font-bold uppercase ${statusTone(o.status)}">[${esc(formatOrderStatusLabel(o.status))}]</span>
                           ${hasDel ? '<span class="ml-1.5 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">DELIVERY SENT</span>' : ''}
                         </p>
                         <p class="mt-0.5 kx-muted">${esc(o.userName)} (${esc(o.userEmail)}) · Paid: <span class="font-mono font-semibold kx-text">৳${Number(o.amountPaid || 0).toLocaleString()}</span> · ${esc(o.paymentMethod || 'Wallet')}${o.transactionId ? ` (Trx: <span class="font-mono">${esc(o.transactionId)}</span>)` : ''}</p>
@@ -1525,6 +1542,7 @@ export function renderAdminView(state) {
                       </div>
                       <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <button type="button" data-open-order="${esc(o.id)}" class="kx-card rounded-lg px-3 py-1.5 text-[11px] font-semibold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Preview Delivery</button>
+                        <a href="mailto:${esc(o.userEmail)}?subject=${mailSubject}&body=${mailBody}" class="kx-card rounded-lg px-3 py-1.5 text-[11px] font-semibold text-orange-600 hover:border-orange-500 dark:text-[#FF5500]">Email Client ✉</a>
                         ${
                           o.status === 'pending'
                             ? `<button type="button" data-quick-confirm-order="${esc(o.id)}" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-500">Quick Confirm</button>`
@@ -1537,24 +1555,40 @@ export function renderAdminView(state) {
                       <div class="md:col-span-3">
                         <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Order Status</label>
                         <select name="status" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs font-semibold">
-                          ${['pending', 'processing', 'delivered', 'cancelled']
-                            .map((st) => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st.toUpperCase()}</option>`)
-                            .join('')}
+                          <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>PENDING</option>
+                          <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>IN PROGRESS</option>
+                          <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>COMPLETED</option>
+                          <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>CANCELLED</option>
                         </select>
                       </div>
                       <div class="md:col-span-9">
-                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Delivery Message / Setup Note</label>
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Delivery Message / Setup Instructions</label>
                         <input name="deliveryNote" type="text" maxlength="1500" value="${esc(o.deliveryNote || '')}" placeholder="e.g. Login via browser, change recovery settings or invite sent to your Gmail..." class="kx-input w-full rounded-lg px-3 py-2 text-xs" />
                       </div>
-                      <div class="md:col-span-7">
-                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Account Email / Password / License Key / Access Link</label>
-                        <textarea name="deliveryCredentials" rows="2" maxlength="1200" placeholder="Email: ...&#10;Password / Key / Invite Link: ..." class="kx-input w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(o.deliveryCredentials || '')}</textarea>
+                      <div class="md:col-span-6">
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Username / Password / License Key / Access Text</label>
+                        <textarea name="deliveryCredentials" rows="2" maxlength="1200" placeholder="Email / Username: ...&#10;Password / Key / Invite Link: ..." class="kx-input w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(o.deliveryCredentials || '')}</textarea>
                       </div>
-                      <div class="md:col-span-5 flex flex-col justify-between gap-2">
-                        <div>
-                          <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Delivery Image / Screenshot (Upload or URL)</label>
-                          ${renderImageField({ id: imgFieldId, name: 'deliveryImageUrl', value: o.deliveryImageUrl || '', placeholder: 'Paste screenshot URL or Upload', alpha: false, compact: true })}
+                      <div class="md:col-span-6">
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Delivery Screenshot / Image (Upload or URL)</label>
+                        ${renderImageField({ id: imgFieldId, name: 'deliveryImageUrl', value: o.deliveryImageUrl || '', placeholder: 'Paste screenshot URL or Upload', alpha: false, compact: true })}
+                      </div>
+                      <div class="md:col-span-5">
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Attach File (Upload <=240KB or Google Drive Link)</label>
+                        <div class="flex items-center gap-1.5">
+                          <input id="${fileUrlId}" name="deliveryFileUrl" type="text" value="${esc(o.deliveryFileUrl || '')}" placeholder="Paste Drive/file URL or Upload file" class="kx-input w-full min-w-0 rounded-lg px-2.5 py-2 text-xs" />
+                          <label class="kx-card inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-[11px] font-semibold text-orange-600 hover:border-orange-500 dark:text-[#FF5500]" title="Upload PDF, TXT, ZIP, DOCX (max 240KB)">
+                            <i data-lucide="paperclip" class="h-3.5 w-3.5"></i>
+                            <span class="hidden sm:inline">File</span>
+                            <input type="file" data-file-upload-target="${fileUrlId}" data-file-name-target="${fileNameId}" class="hidden" />
+                          </label>
                         </div>
+                      </div>
+                      <div class="md:col-span-4">
+                        <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">File Label / Filename</label>
+                        <input id="${fileNameId}" name="deliveryFileName" type="text" maxlength="160" value="${esc(o.deliveryFileName || '')}" placeholder="e.g. License-Guide.pdf or Course-Pack.zip" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs" />
+                      </div>
+                      <div class="md:col-span-3 flex items-end">
                         <button type="submit" class="w-full rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
                           Save &amp; Send Delivery
                         </button>
@@ -1571,6 +1605,21 @@ export function renderAdminView(state) {
       </div>
     `;
   } else if (tab === 'catalog') {
+    const cloudMap = new Map((data.services || []).map((s) => [s.id, s]));
+    const mergedCatalog = [
+      ...(data.services || []).map((s) => ({ ...s, _inCloud: true })),
+      ...DEFAULT_CATALOG.filter((d) => !cloudMap.has(d.id)).map((d) => ({ ...d, _inCloud: false })),
+    ].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+
+    const editItem = state.adminEditCatalogId ? mergedCatalog.find((c) => c.id === state.adminEditCatalogId) || null : null;
+    const catFilter = state.adminCatalogFilter || 'all';
+    const catQuery = String(state.adminCatalogSearch || '').trim().toLowerCase();
+    const filteredCatalog = mergedCatalog.filter((s) => {
+      if (catFilter !== 'all' && s.itemType !== catFilter) return false;
+      if (catQuery && !`${s.title} ${s.category} ${s.description}`.toLowerCase().includes(catQuery)) return false;
+      return true;
+    });
+
     panelHtml = `
       <div class="space-y-6">
         <!-- Tools Banner Editor -->
@@ -1588,70 +1637,130 @@ export function renderAdminView(state) {
           <button type="submit" class="mt-3 rounded-lg bg-sky-600 px-5 py-2 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Save Tools Banner</button>
         </form>
 
-        <!-- Add Service / Tool / Digital Product (With Image Upload!) -->
-        <form id="admin-catalog-form" class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-lg font-bold kx-text">Add New Service, Tool, or Digital Product</h2>
-          <p class="mt-1 text-xs kx-muted">Upload a product/service thumbnail image or paste an image URL. Set Tool Category to "External Premium" (separate domain) or "In-House Tool" (Wallet/bKash).</p>
-          <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-            <select id="cat-type" class="kx-input rounded-lg px-3 py-2.5 text-xs">
-              <option value="digital-product">Digital Product (Canva / AI Pro / Software)</option>
-              <option value="service">Agency Service</option>
-              <option value="tool">Tool (External or In-House)</option>
-            </select>
-            <input id="cat-title" type="text" required placeholder="Title (e.g. Canva Pro Team Access)" class="kx-input rounded-lg px-3 py-2.5 text-xs" />
-            <input id="cat-category" type="text" required placeholder="Category (Canva / AI Pro / Software / External Premium / In-House Tool)" class="kx-input rounded-lg px-3 py-2.5 text-xs" />
-            <input id="cat-price" type="number" min="0" value="0" placeholder="Price ৳ (0 for external)" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs" />
-            <input id="cat-unit" type="text" placeholder="Duration / Unit (e.g. 1 Month, 30 Days, per project)" class="kx-input rounded-lg px-3 py-2.5 text-xs" />
-            <input id="cat-url" type="text" placeholder="Tool Launch URL (https://... or builtin:cv / builtin:qr)" class="kx-input rounded-lg px-3 py-2.5 text-xs" />
-            <div class="md:col-span-3">
-              <label class="mb-1 block text-[11px] kx-subtle">Product / Service Thumbnail Image (Upload File OR Paste URL)</label>
-              ${renderImageField({ id: 'cat-img', value: '', placeholder: 'https://.../product-cover.jpg or click Upload', alpha: false })}
+        <!-- Add OR Edit Service / Tool / Digital Product (With Image Upload & Serial Order!) -->
+        <form id="admin-catalog-form" class="kx-card rounded-2xl p-6 ${editItem ? 'border-orange-500/60 ring-1 ring-orange-500/25' : ''}">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">
+                ${editItem ? `Editing Product: ${esc(editItem.title)}` : 'Add New Service, Tool, or Digital Product'}
+              </h2>
+              <p class="mt-1 text-xs kx-muted">
+                ${editItem ? 'Update image, title, description, price, or serial order below and click Update Product.' : 'Upload a product/service thumbnail image or paste an image URL, set price & details, and publish live.'}
+              </p>
             </div>
-            <input id="cat-deliv" type="text" placeholder="Deliverables / Features (comma separated, max 6)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-3" />
-            <textarea id="cat-desc" rows="2" required placeholder="Description..." class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-3"></textarea>
+            ${
+              editItem
+                ? `<button type="button" id="btn-cancel-edit-catalog" class="kx-card-alt rounded-lg px-3.5 py-2 text-xs font-semibold kx-text hover:border-rose-500">Cancel Edit ✕</button>`
+                : ''
+            }
           </div>
-          <button type="submit" class="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Publish Item</button>
+          <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-6">
+            <select id="cat-type" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2">
+              <option value="digital-product" ${(editItem?.itemType || 'digital-product') === 'digital-product' ? 'selected' : ''}>Digital Product (Canva / AI Pro / Software)</option>
+              <option value="service" ${editItem?.itemType === 'service' ? 'selected' : ''}>Agency Service</option>
+              <option value="tool" ${editItem?.itemType === 'tool' ? 'selected' : ''}>Tool (External or In-House)</option>
+            </select>
+            <input id="cat-title" type="text" required value="${esc(editItem?.title || '')}" placeholder="Title (e.g. Canva Pro Team Access)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
+            <input id="cat-category" type="text" required value="${esc(editItem?.category || '')}" placeholder="Category (AI Pro / Canva / Software / Courses)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
+            <input id="cat-price" type="number" min="0" value="${esc(editItem?.price ?? 0)}" placeholder="Price ৳" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs md:col-span-2" />
+            <input id="cat-unit" type="text" value="${esc(editItem?.billingUnit || '')}" placeholder="Validity / Unit (e.g. 1 Month, Lifetime)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
+            <input id="cat-order" type="number" min="1" max="999" value="${esc(editItem?.order ?? mergedCatalog.length + 1)}" placeholder="Order #" title="Display Serial Order" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs" />
+            <input id="cat-url" type="text" value="${esc(editItem?.actionUrl || '')}" placeholder="Optional Launch URL" class="kx-input rounded-lg px-3 py-2.5 text-xs" />
+            <div class="md:col-span-6">
+              <label class="mb-1 block text-[11px] kx-subtle">Product / Service Thumbnail Image (Upload File OR Paste URL)</label>
+              ${renderImageField({ id: 'cat-img', value: editItem?.imageUrl || '', placeholder: 'https://.../product-cover.jpg or click Upload', alpha: false })}
+            </div>
+            <input id="cat-deliv" type="text" value="${esc(Array.isArray(editItem?.deliverables) ? editItem.deliverables.join(', ') : '')}" placeholder="Deliverables / Features (comma separated, max 6)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6" />
+            <textarea id="cat-desc" rows="2" required placeholder="Description..." class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6">${esc(editItem?.description || '')}</textarea>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button type="submit" class="rounded-lg bg-orange-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-orange-500">
+              ${editItem ? 'Update Product Live' : 'Publish New Product'}
+            </button>
+            ${editItem ? '<span class="text-xs kx-subtle">Edits are saved to Firestore Cloud and update the live storefront immediately.</span>' : ''}
+          </div>
         </form>
 
-        <!-- Existing Firestore Catalog Items -->
+        <!-- All Products, Services & Tools (Cloud + Built-in — Every Single Item Editable!) -->
         <div class="kx-card rounded-2xl p-6">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="font-display text-lg font-bold kx-text">Published Firestore Items (${data.services.length})</h3>
-              <p class="mt-0.5 text-xs kx-muted">All 64 built-in KLORIX Digital Store products are live automatically. Sync them to Firestore to edit or delete individually.</p>
+              <h3 class="font-display text-lg font-bold kx-text">All Store Products, Services &amp; Tools (${mergedCatalog.length})</h3>
+              <p class="mt-0.5 text-xs kx-muted">Click <strong>Edit</strong> on any product below to change its photo, price, title, description, or display order.</p>
             </div>
             ${
               data.services.length < DEFAULT_CATALOG.length
                 ? `<button type="button" id="btn-sync-default-catalog" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-                    Sync All 64 Store Products to Cloud
+                    Sync All Built-in Products to Cloud
                   </button>`
                 : ''
             }
           </div>
-          <div class="mt-4 space-y-2.5">
+
+          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                ['all', `All (${mergedCatalog.length})`],
+                ['digital-product', `Digital Products (${mergedCatalog.filter((x) => x.itemType === 'digital-product').length})`],
+                ['service', `Services (${mergedCatalog.filter((x) => x.itemType === 'service').length})`],
+                ['tool', `Tools (${mergedCatalog.filter((x) => x.itemType === 'tool').length})`],
+              ]
+                .map(
+                  ([key, label]) => `
+                <button type="button" data-admin-cat-filter="${key}" class="rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                  catFilter === key
+                    ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+                    : 'kx-card-alt kx-text hover:border-sky-500'
+                }">${label}</button>
+              `,
+                )
+                .join('')}
+            </div>
+            <input
+              id="admin-catalog-search"
+              type="search"
+              value="${esc(state.adminCatalogSearch || '')}"
+              placeholder="Search products to edit..."
+              class="kx-input w-full rounded-lg px-3 py-2 text-xs sm:w-64"
+            />
+          </div>
+
+          <div class="mt-4 max-h-[560px] space-y-2.5 overflow-y-auto pr-1">
             ${
-              data.services.length
-                ? data.services
+              filteredCatalog.length
+                ? filteredCatalog
                     .map(
                       (s) => `
-                  <div class="kx-card-alt flex flex-wrap items-center justify-between gap-3 rounded-xl p-3.5 text-xs">
-                    <div class="flex items-center gap-3">
+                  <div class="kx-card-alt flex flex-wrap items-center justify-between gap-3 rounded-xl p-3.5 text-xs ${state.adminEditCatalogId === s.id ? 'border-orange-500/60 bg-orange-500/5' : ''}">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <span class="font-mono text-[11px] font-bold kx-subtle">#${esc(s.order ?? '—')}</span>
                       ${
                         s.imageUrl
-                          ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.title)}" class="h-10 w-10 rounded-lg object-cover border kx-border" />`
-                          : ''
+                          ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.title)}" class="h-10 w-10 shrink-0 rounded-lg object-cover border kx-border" />`
+                          : `<div class="kx-card flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-[10px] font-bold text-sky-600 dark:text-[#00D2FF]">${esc((s.category || 'KX').slice(0, 3).toUpperCase())}</div>`
                       }
-                      <div>
-                        <span class="font-mono font-semibold uppercase text-sky-600 dark:text-[#00D2FF]">${esc(s.itemType)}</span> · <span class="kx-subtle">${esc(s.category)}</span>
-                        <p class="mt-0.5 font-bold kx-text">${esc(s.title)} — ৳${Number(s.price || 0).toLocaleString()} / ${esc(s.billingUnit || 'unit')}</p>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="font-mono font-semibold uppercase text-sky-600 dark:text-[#00D2FF]">${esc(s.itemType)}</span>
+                          <span class="kx-subtle">· ${esc(s.category)}</span>
+                          <span class="rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${s._inCloud ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/15 kx-subtle'}">${s._inCloud ? 'Cloud' : 'Built-in'}</span>
+                        </div>
+                        <p class="mt-0.5 truncate font-bold kx-text">${esc(s.title)} — <span class="font-mono text-orange-600 dark:text-[#FF5500]">৳${Number(s.price || 0).toLocaleString()}</span> / ${esc(s.billingUnit || 'unit')}</p>
                       </div>
                     </div>
-                    <button type="button" data-del-catalog="${esc(s.id)}" class="rounded-lg border border-rose-500/40 px-3 py-1.5 font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Delete</button>
+                    <div class="flex shrink-0 items-center gap-2">
+                      <button type="button" data-edit-catalog="${esc(s.id)}" class="rounded-lg bg-sky-600 px-3 py-1.5 font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Edit</button>
+                      ${
+                        s._inCloud
+                          ? `<button type="button" data-del-catalog="${esc(s.id)}" class="rounded-lg border border-rose-500/40 px-3 py-1.5 font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Delete</button>`
+                          : ''
+                      }
+                    </div>
                   </div>
                 `,
                     )
                     .join('')
-                : '<p class="text-xs kx-muted">Default starter catalog is active until you publish custom Firestore items above.</p>'
+                : '<p class="py-6 text-center text-xs kx-muted">No matching products found.</p>'
             }
           </div>
         </div>
@@ -1883,50 +1992,161 @@ export function renderAdminView(state) {
           </form>
         </div>
 
-        <!-- 2. HERO SQUAD MEMBER IMAGES & SERIAL ORDER MANAGER (Upload OR URL!) -->
+        <!-- 2. HERO SQUAD PHOTO STUDIO (Interactive 5-Slot Stage, Side Picker, Serial Order, Scale, Offset & Flip!) -->
         <div class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-xl font-bold kx-text">Hero Section Member Images &amp; Serial Order</h2>
-          <p class="mt-1 text-xs kx-muted">Upload transparent PNG member portraits directly or paste links. Set serial order (#1 Center-Front → #2 Left → #3 Right → #4 Far Left → #5 Far Right).</p>
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
+            <div>
+              <h2 class="font-display text-xl font-bold kx-text">Hero Squad Photo Editor &amp; Position Studio</h2>
+              <p class="mt-1 text-xs kx-muted">Pick exactly which photo appears on which side (Far Left / Left Side / Center Front / Right Side / Far Right), set serial numbers, swap left/right, resize, shift up/down, or flip horizontally.</p>
+            </div>
+            <span class="rounded-lg bg-sky-500/12 px-3 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-[#00D2FF]">${sortedMembers.length} Photo${sortedMembers.length === 1 ? '' : 's'}</span>
+          </div>
 
-          <div class="mt-5 space-y-3">
+          <!-- LIVE 5-SLOT VISUAL HERO STAGE MAP (Left -> Right) -->
+          ${(() => {
+            const { slots } = resolveHeroSquadSlots(sortedMembers);
+            return `
+              <div class="mt-5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Visual Stage Placement (Left → Center → Right)</p>
+                <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  ${HERO_STAGE_SLOTS.map((slot, sIdx) => {
+                    const occupant = slots[slot.key];
+                    const leftNeighbor = sIdx > 0 ? HERO_STAGE_SLOTS[sIdx - 1].key : '';
+                    const rightNeighbor = sIdx < HERO_STAGE_SLOTS.length - 1 ? HERO_STAGE_SLOTS[sIdx + 1].key : '';
+                    const scalePct = Number(occupant?.heroScale ?? 100);
+                    const offY = Number(occupant?.heroOffsetY ?? 0);
+                    const flip = occupant?.heroFlip ? -1 : 1;
+                    const tfStyle = `transform: translateY(${Math.round(offY * 0.4)}px) scaleX(${flip}) scale(${scalePct / 100}); transform-origin: bottom center;`;
+                    return `
+                      <div class="kx-card-alt flex flex-col justify-between rounded-xl border p-3 text-center ${slot.key === 'center' ? 'border-sky-500/60 ring-1 ring-sky-500/20' : 'kx-border'}">
+                        <div>
+                          <span class="inline-block rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${slot.key === 'center' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' : 'bg-slate-500/15 kx-muted'}">
+                            ${esc(slot.short)}
+                          </span>
+                          <div class="kx-card relative mt-2.5 flex h-28 items-end justify-center overflow-hidden rounded-lg border kx-border">
+                            ${
+                              occupant?.avatarUrl
+                                ? `<img src="${esc(occupant.avatarUrl)}" alt="${esc(occupant.displayName)}" style="${tfStyle}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
+                                : occupant
+                                  ? `<span class="mb-9 font-display text-sm font-extrabold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(occupant.displayName))}</span>`
+                                  : `<span class="mb-10 text-[11px] kx-subtle">Empty Slot</span>`
+                            }
+                          </div>
+                          <p class="mt-2 truncate font-display text-xs font-bold kx-text">${occupant ? esc(occupant.displayName) : 'Unassigned'}</p>
+                          <p class="truncate text-[10px] kx-subtle">${occupant ? esc(occupant.roleTitle) : 'Choose below'}</p>
+                        </div>
+
+                        <div class="mt-2.5 space-y-1.5">
+                          <select data-assign-hero-slot="${esc(slot.key)}" class="kx-input w-full rounded-lg px-2 py-1.5 text-[11px] font-semibold">
+                            <option value="">— Empty / Auto —</option>
+                            ${sortedMembers
+                              .map(
+                                (m) => `<option value="${esc(m.uid)}" ${occupant?.uid === m.uid ? 'selected' : ''}>#${esc(m.sortOrder ?? 10)} ${esc(m.displayName)}</option>`,
+                              )
+                              .join('')}
+                          </select>
+                          <div class="flex items-center justify-between gap-1">
+                            <button type="button" ${leftNeighbor ? `data-swap-hero-slots="${esc(slot.key)}|${esc(leftNeighbor)}"` : 'disabled'} class="kx-card flex-1 rounded-md py-1 text-[10px] font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Swap with Left">◀ Left</button>
+                            <button type="button" ${rightNeighbor ? `data-swap-hero-slots="${esc(slot.key)}|${esc(rightNeighbor)}"` : 'disabled'} class="kx-card flex-1 rounded-md py-1 text-[10px] font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Swap with Right">Right ▶</button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          })()}
+
+          <!-- INDIVIDUAL PHOTO FULL EDITOR CARDS -->
+          <div class="mt-6 space-y-3">
             ${
               sortedMembers.length
                 ? sortedMembers
                     .map((m, idx) => {
-                      const posHint = slotLabels[idx] || `Roster #${idx + 1}`;
-                      const inpId = `hm_av_${m.uid.slice(0, 10)}`;
+                      const inpId = `hm_av_${m.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`;
+                      const curSlot = m.heroSlot || 'auto';
+                      const curScale = Number(m.heroScale ?? 100);
+                      const curOffY = Number(m.heroOffsetY ?? 0);
+                      const curFlip = Boolean(m.heroFlip);
                       return `
-                      <form class="admin-hero-member-form kx-card-alt flex flex-col gap-3 rounded-xl p-4 lg:flex-row lg:items-center" data-member-id="${esc(m.uid)}">
-                        <div class="flex shrink-0 items-center gap-3 lg:w-64">
-                          <div class="kx-card flex h-14 w-14 shrink-0 items-end justify-center overflow-hidden rounded-xl">
-                            ${
-                              m.avatarUrl
-                                ? `<img src="${esc(m.avatarUrl)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
-                                : `<span class="mb-3 font-mono text-xs font-bold text-sky-600 dark:text-[#00D2FF]">#${esc(m.sortOrder)}</span>`
-                            }
+                      <form class="admin-hero-member-form kx-card-alt rounded-xl p-4" data-member-id="${esc(m.uid)}">
+                        <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+                          <!-- Preview Thumbnail + Reorder Up/Down -->
+                          <div class="flex shrink-0 items-center gap-3 lg:w-56">
+                            <div class="flex flex-col gap-1">
+                              <button type="button" data-member-move="${esc(m.uid)}|up" ${idx === 0 ? 'disabled' : ''} class="kx-card flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Move Serial Up">▲</button>
+                              <button type="button" data-member-move="${esc(m.uid)}|down" ${idx === sortedMembers.length - 1 ? 'disabled' : ''} class="kx-card flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Move Serial Down">▼</button>
+                            </div>
+                            <div class="kx-card flex h-16 w-16 shrink-0 items-end justify-center overflow-hidden rounded-xl border kx-border">
+                              ${
+                                m.avatarUrl
+                                  ? `<img src="${esc(m.avatarUrl)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" style="transform: scaleX(${curFlip ? -1 : 1});" class="h-full w-full object-contain object-bottom" />`
+                                  : `<span class="mb-4 font-mono text-xs font-bold text-sky-600 dark:text-[#00D2FF]">#${esc(m.sortOrder)}</span>`
+                              }
+                            </div>
+                            <div class="min-w-0">
+                              <p class="truncate font-display text-sm font-bold kx-text">${esc(m.displayName)}</p>
+                              <p class="truncate text-[11px] font-medium text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</p>
+                              <p class="font-mono text-[10px] kx-subtle">Serial #${esc(m.sortOrder ?? idx + 1)} · ${m.featured !== false ? esc(curSlot.toUpperCase()) : 'HIDDEN'}</p>
+                            </div>
                           </div>
-                          <div class="min-w-0">
-                            <p class="truncate font-display text-sm font-bold kx-text">${esc(m.displayName)}</p>
-                            <p class="truncate text-[11px] font-medium text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</p>
-                            <p class="font-mono text-[10px] kx-subtle">${m.featured !== false ? posHint : 'Hidden from Hero'}</p>
-                          </div>
-                        </div>
 
-                        <div class="grid flex-1 grid-cols-1 items-center gap-2.5 sm:grid-cols-12">
-                          <div class="sm:col-span-6">
-                            ${renderImageField({ id: inpId, name: 'avatarUrl', value: m.avatarUrl || '', placeholder: 'Cutout PNG URL or Upload', alpha: true, compact: true })}
-                          </div>
-                          <div class="flex items-center gap-1.5 sm:col-span-2">
-                            <span class="text-[11px] kx-subtle">Serial</span>
-                            <input name="sortOrder" type="number" min="1" max="999" value="${esc(m.sortOrder ?? idx + 1)}" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
-                          </div>
-                          <label class="flex cursor-pointer items-center gap-1.5 text-xs kx-text sm:col-span-2">
-                            <input name="featured" type="checkbox" ${m.featured !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
-                            <span>In Hero</span>
-                          </label>
-                          <div class="flex items-center justify-end gap-1.5 sm:col-span-2">
-                            <button type="submit" class="rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Save</button>
-                            <button type="button" data-admin-remove-member="${esc(m.uid)}" class="rounded-lg border border-rose-500/40 px-2.5 py-2 text-xs text-rose-600 dark:text-rose-300" title="Remove">✕</button>
+                          <!-- Full Photo & Position Edit Fields -->
+                          <div class="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-12">
+                            <div class="sm:col-span-4">
+                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Display Name</label>
+                              <input name="displayName" type="text" required maxlength="80" value="${esc(m.displayName)}" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs" />
+                            </div>
+                            <div class="sm:col-span-4">
+                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Role / Post</label>
+                              <input name="roleTitle" type="text" required maxlength="100" value="${esc(m.roleTitle)}" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs" />
+                            </div>
+                            <div class="sm:col-span-4">
+                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Side / Hero Position</label>
+                              <select name="heroSlot" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs font-semibold">
+                                <option value="auto" ${curSlot === 'auto' ? 'selected' : ''}>Auto (By Serial #)</option>
+                                <option value="center" ${curSlot === 'center' ? 'selected' : ''}>Center Front (মাঝখানে #1)</option>
+                                <option value="left-inner" ${curSlot === 'left-inner' ? 'selected' : ''}>Left Side (বাম পাশ #2)</option>
+                                <option value="right-inner" ${curSlot === 'right-inner' ? 'selected' : ''}>Right Side (ডান পাশ #3)</option>
+                                <option value="left-outer" ${curSlot === 'left-outer' ? 'selected' : ''}>Far Left (বাম শেষ #4)</option>
+                                <option value="right-outer" ${curSlot === 'right-outer' ? 'selected' : ''}>Far Right (ডান শেষ #5)</option>
+                              </select>
+                            </div>
+
+                            <div class="sm:col-span-6">
+                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Photo (Upload PNG/JPG or Paste URL)</label>
+                              ${renderImageField({ id: inpId, name: 'avatarUrl', value: m.avatarUrl || '', placeholder: 'Cutout PNG URL or Upload', alpha: true, compact: true })}
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Serial #</label>
+                              <input name="sortOrder" type="number" min="1" max="999" value="${esc(m.sortOrder ?? idx + 1)}" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Size %</label>
+                              <input name="heroScale" type="number" min="60" max="140" step="5" value="${esc(curScale)}" title="60% to 140%" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Up/Down px</label>
+                              <input name="heroOffsetY" type="number" min="-40" max="40" step="4" value="${esc(curOffY)}" title="-40 (up) to +40 (down)" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 sm:col-span-12">
+                              <div class="flex flex-wrap items-center gap-4 text-xs">
+                                <label class="flex cursor-pointer items-center gap-1.5 kx-text">
+                                  <input name="featured" type="checkbox" ${m.featured !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                                  <span>Show in Hero</span>
+                                </label>
+                                <label class="flex cursor-pointer items-center gap-1.5 kx-text">
+                                  <input name="heroFlip" type="checkbox" ${curFlip ? 'checked' : ''} class="h-4 w-4 accent-orange-600" />
+                                  <span>Flip Left / Right</span>
+                                </label>
+                              </div>
+                              <div class="flex items-center gap-2">
+                                <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Save Photo</button>
+                                <button type="button" data-admin-remove-member="${esc(m.uid)}" class="rounded-lg border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300" title="Remove">Remove</button>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </form>
@@ -1937,17 +2157,25 @@ export function renderAdminView(state) {
             }
           </div>
 
-          <!-- Quick Add Member Portrait Directly -->
+          <!-- Quick Add Member Portrait Directly to Any Side/Slot -->
           <form id="admin-hero-member-add-form" class="kx-card-alt mt-5 rounded-xl border-sky-500/35 p-4">
-            <h3 class="font-display text-sm font-bold kx-text">+ Add Member Portrait Directly to Hero Lineup</h3>
+            <h3 class="font-display text-sm font-bold kx-text">+ Add New Photo Directly to Hero Lineup</h3>
             <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
               <input id="hm-name" type="text" required placeholder="Member Name" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
-              <input id="hm-role" type="text" required placeholder="Official Post (e.g. Python & AI Engineer)" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
-              <div class="sm:col-span-4">
-                ${renderImageField({ id: 'hm-avatar', value: '', placeholder: 'Cutout PNG URL or Upload', alpha: true, compact: true })}
+              <input id="hm-role" type="text" required placeholder="Official Post (e.g. Digital Marketer)" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
+              <select id="hm-slot" class="kx-input rounded-lg px-2.5 py-2 text-xs font-semibold sm:col-span-3">
+                <option value="auto">Position: Auto (By Serial #)</option>
+                <option value="center">Position: Center Front (#1)</option>
+                <option value="left-inner">Position: Left Side (#2)</option>
+                <option value="right-inner">Position: Right Side (#3)</option>
+                <option value="left-outer">Position: Far Left (#4)</option>
+                <option value="right-outer">Position: Far Right (#5)</option>
+              </select>
+              <input id="hm-order" type="number" min="1" max="999" value="${sortedMembers.length + 1}" title="Serial Order" placeholder="Serial #" class="kx-input rounded-lg px-2.5 py-2 font-mono text-xs sm:col-span-3" />
+              <div class="sm:col-span-9">
+                ${renderImageField({ id: 'hm-avatar', value: '', placeholder: 'Cutout PNG URL or Click Upload', alpha: true, compact: true })}
               </div>
-              <input id="hm-order" type="number" min="1" max="999" value="${sortedMembers.length + 1}" title="Serial Order" class="kx-input rounded-lg px-2.5 py-2 font-mono text-xs sm:col-span-1" />
-              <button type="submit" class="rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold text-white hover:bg-orange-500 sm:col-span-1">Add</button>
+              <button type="submit" class="rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500 sm:col-span-3">Add &amp; Save Photo</button>
             </div>
           </form>
         </div>
@@ -2021,7 +2249,7 @@ export function renderAdminView(state) {
           <button type="button" id="btn-admin-refresh" class="kx-card rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">Refresh Live Data</button>
         </div>
 
-        <div id="admin-toast" class="mt-4 hidden rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200"></div>
+        <div id="admin-toast" class="sticky top-20 z-40 mt-4 hidden rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-800 shadow-lg backdrop-blur-md dark:text-emerald-200"></div>
 
         <div class="kx-card mt-6 inline-flex flex-wrap gap-1 rounded-xl p-1">
           ${tabBtn('users', `Users & Members (${data.users.length})`)}
