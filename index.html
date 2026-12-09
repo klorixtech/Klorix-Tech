@@ -91,7 +91,7 @@
         --kx-hero-fade-mid: rgba(246, 249, 252, 0.78);
         --kx-circuit-stroke: #0284c7;
         --kx-circuit-secondary: #ea580c;
-        --kx-circuit-opacity: 0.78;
+        --kx-circuit-opacity: 0.72;
       }
 
       html.dark {
@@ -116,7 +116,7 @@
         --kx-hero-fade-mid: rgba(11, 19, 43, 0.8);
         --kx-circuit-stroke: #00d2ff;
         --kx-circuit-secondary: #ff5500;
-        --kx-circuit-opacity: 0.86;
+        --kx-circuit-opacity: 0.82;
       }
 
       /* Account Customization: Accent Color Presets */
@@ -262,6 +262,26 @@
       .png-cutout-fade {
         -webkit-mask-image: linear-gradient(to bottom, #000000 66%, rgba(0, 0, 0, 0.55) 84%, transparent 100%);
         mask-image: linear-gradient(to bottom, #000000 66%, rgba(0, 0, 0, 0.55) 84%, transparent 100%);
+      }
+
+      /* Hero Squad Member Layering & True Foreground Hover Highlight (Never Trapped Behind Inline z-index) */
+      .hero-squad-member {
+        z-index: var(--kx-z, 20);
+        transform: translateX(-50%);
+        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease;
+      }
+      .hero-squad-member:hover,
+      .hero-squad-member:focus-visible {
+        z-index: 65 !important;
+        transform: translateX(-50%) translateY(-6px) scale(1.06);
+      }
+      .hero-squad-member:hover .hero-member-visual,
+      .hero-squad-member:focus-visible .hero-member-visual {
+        filter: brightness(1.07) drop-shadow(0 18px 34px rgba(2, 132, 199, 0.32));
+      }
+      html.dark .hero-squad-member:hover .hero-member-visual,
+      html.dark .hero-squad-member:focus-visible .hero-member-visual {
+        filter: brightness(1.09) drop-shadow(0 20px 38px rgba(0, 210, 255, 0.38));
       }
 
       /* Chamfered Futuristic Buttons & Corner-Notched HUD Frames */
@@ -952,6 +972,6 @@
     </div>
 
     <!-- Modular Zero-Build Entry Script (Cache-busted so GitHub Pages & Vercel always sync cleanly) -->
-    <script type="module" src="./klorix-app.js?v=20261208f"></script>
+    <script type="module" src="./klorix-app.js?v=20261208g"></script>
   </body>
 </html>

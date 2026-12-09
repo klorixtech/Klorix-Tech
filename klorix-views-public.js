@@ -16,162 +16,159 @@ export function initialsOf(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-// Per-Section Patterned Medium-Intensity PCB Circuit Traces (Explicitly Routed Around Text Zones — Crisp on Both Desktop & Mobile)
+// Per-Section Clean Open-Ended PCB Circuit Traces
+// Each trace originates cleanly from one edge (left, top, right, or bottom), takes 1–2 crisp 45° bends, and terminates cleanly at an open circular pad — ZERO crossings, ZERO clutter, ZERO text overlap!
 function renderSectionCircuit(variant = 'hero') {
   const templates = {
     hero: `
-      <!-- DESKTOP HERO PATTERNED PCB LAYER (Left Text Corridor x=72..930, y=92..650 Stays 100% Clear!) -->
+      <!-- DESKTOP HERO OPEN-ENDED PCB TRACES (Balanced on BOTH Left/Top-Left & Right/Bottom — Text Zone 100% Clear!) -->
       <svg class="hidden h-full w-full lg:block" style="opacity: var(--kx-circuit-opacity);" viewBox="0 0 1920 760" preserveAspectRatio="xMidYMid slice" fill="none">
-        <!-- 1. Top Perimeter Dual Patterned Bus (Above Headline & Portraits) -->
-        <path d="M0 24 H240 L272 56 H680 L712 24 H1310 L1342 56 H1740 L1772 24 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
-        <path d="M0 24 H240 L272 56 H680 L712 24 H1310 L1342 56 H1740 L1772 24 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.88" stroke-width="1.8" class="signal-flow-long" />
+        <!-- TOP-LEFT Trace 1: Enters from Left Edge Above Headline & Terminates Cleanly -->
+        <path d="M0 54 H210 L246 90 H470" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M0 54 H210 L246 90 H470" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.88" stroke-width="1.8" class="signal-flow-med" />
+        <circle cx="470" cy="90" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" />
 
-        <path d="M0 44 H206 L238 76 H638 L670 44 H1270 L1302 76 H1704 L1736 44 H1920" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.24" stroke-width="1.05" />
-        <path d="M0 44 H206 L238 76 H638 L670 44 H1270 L1302 76 H1704 L1736 44 H1920" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.72" stroke-width="1.5" class="signal-flow-rev" style="animation-delay: -1.8s;" />
+        <!-- TOP-LEFT Trace 2: Enters From Top Edge Into Open Space Above Headline & Ends Cleanly -->
+        <path d="M680 0 V46 L724 90 H910" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
+        <path d="M680 0 V46 L724 90 H910" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.65" class="signal-flow-fast" style="animation-delay: -1.4s;" />
+        <circle cx="910" cy="90" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" />
 
-        <circle cx="272" cy="56" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" />
-        <circle cx="680" cy="56" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-        <circle cx="1342" cy="56" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" class="via-pulse" style="animation-delay: -1.1s;" />
-        <circle cx="1740" cy="56" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
+        <!-- CENTER-TOP Open-Ended Dropper (In the Clean Whitespace Between Headline & Portraits) -->
+        <path d="M980 0 V74 L946 108 V168" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.15" />
+        <path d="M980 0 V74 L946 108 V168" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.8" stroke-width="1.6" class="signal-flow-med" style="animation-delay: -2.2s;" />
+        <circle cx="946" cy="168" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" style="animation-delay: -1.1s;" />
 
-        <!-- 2. Outer Far-Left Margin Rail (Strictly Outside Left Text Column) -->
-        <path d="M18 68 V210 L42 234 V490 L18 514 V684" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.2" />
-        <path d="M18 68 V210 L42 234 V490 L18 514 V684" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -0.9s;" />
-        <circle cx="42" cy="234" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
-        <circle cx="42" cy="490" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
+        <!-- BOTTOM-LEFT Trace 1: Enters From Left Edge Below Buttons & Ends Cleanly -->
+        <path d="M0 644 H168 L208 684 H520" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M0 644 H168 L208 684 H520" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-fast" style="animation-delay: -0.7s;" />
+        <circle cx="520" cy="684" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" style="animation-delay: -0.6s;" />
 
-        <!-- 3. Right-Half Structured PCB Matrix Behind Portrait Stage (x=960..1920) -->
-        <path d="M978 134 H1148 L1194 88 H1654 L1700 134 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M978 134 H1148 L1194 88 H1654 L1700 134 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.85" class="signal-flow-fast" />
-        <circle cx="978" cy="134" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" />
-        <circle cx="1654" cy="88" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
+        <!-- BOTTOM-LEFT Trace 2: Shorter Secondary Accent Entering From Bottom-Left -->
+        <path d="M64 760 V716 L98 682 H290" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.15" />
+        <path d="M64 760 V716 L98 682 H290" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -2.8s;" />
+        <circle cx="290" cy="682" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
 
-        <path d="M1012 292 H1164 L1206 250 H1644 L1686 292 H1920" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.26" stroke-width="1.15" />
-        <path d="M1012 292 H1164 L1206 250 H1644 L1686 292 H1920" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.78" stroke-width="1.65" class="signal-flow-rev" style="animation-delay: -2.4s;" />
-        <circle cx="1012" cy="292" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
+        <!-- TOP-RIGHT Open-Ended Trace (Above Right Portraits — Clean & Airy) -->
+        <path d="M1920 56 H1690 L1652 94 H1470" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+        <path d="M1920 56 H1690 L1652 94 H1470" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.9s;" />
+        <circle cx="1470" cy="94" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.5s;" />
 
-        <path d="M986 520 H1144 L1182 482 H1682 L1720 520 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.15" />
-        <path d="M986 520 H1144 L1182 482 H1682 L1720 520 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.7" class="signal-flow-med" style="animation-delay: -3.1s;" />
-        <circle cx="986" cy="520" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" style="animation-delay: -1.6s;" />
+        <!-- BOTTOM-RIGHT Open-Ended Trace (Below Portraits — Never Crosses Any Other Line!) -->
+        <path d="M1920 688 H1570 L1532 650 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M1920 688 H1570 L1532 650 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-med" style="animation-delay: -3.0s;" />
+        <circle cx="1260" cy="650" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
 
-        <!-- Right-Edge Vertical Connector Rail -->
-        <path d="M1896 64 V246 L1874 268 V492 L1896 514 V686" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
-        <path d="M1896 64 V246 L1874 268 V492 L1896 514 V686" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.78" stroke-width="1.65" class="signal-flow-fast" style="animation-delay: -1.4s;" />
-
-        <!-- 4. Bottom Horizon Dual Patterned Bus (Below Buttons & Portraits) -->
-        <path d="M0 716 H290 L328 678 H830 L868 716 H1480 L1518 678 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
-        <path d="M0 716 H290 L328 678 H830 L868 716 H1480 L1518 678 H1920" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.8" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -2.2s;" />
-
-        <path d="M0 736 H252 L288 700 H794 L830 736 H1538 L1574 700 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.22" stroke-width="1.05" />
-        <path d="M0 736 H252 L288 700 H794 L830 736 H1538 L1574 700 H1920" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.74" stroke-width="1.5" class="signal-flow-long" style="animation-delay: -4.1s;" />
-
-        <circle cx="328" cy="678" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" style="animation-delay: -0.6s;" />
-        <circle cx="830" cy="678" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-        <circle cx="1518" cy="678" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" style="animation-delay: -2.0s;" />
+        <!-- BOTTOM-CENTER Open-Ended Accent -->
+        <path d="M880 760 V712 L918 674 H1080" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.26" stroke-width="1.15" />
+        <path d="M880 760 V712 L918 674 H1080" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.78" stroke-width="1.6" class="signal-flow-fast" style="animation-delay: -3.5s;" />
+        <circle cx="1080" cy="674" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" style="animation-delay: -0.9s;" />
       </svg>
 
-      <!-- MOBILE & TABLET HERO PATTERNED PCB LAYER (Headline y=48..154 & Body/Buttons y=396..672 Stay 100% Clear!) -->
-      <svg class="block h-full w-full lg:hidden" style="opacity: calc(var(--kx-circuit-opacity) * 0.96);" viewBox="0 0 420 740" preserveAspectRatio="none" fill="none">
-        <!-- Top Perimeter Patterned Bus (Above Kicker & Headline) -->
-        <path d="M0 16 H94 L114 36 H306 L326 16 H420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.38" stroke-width="1.35" />
-        <path d="M0 16 H94 L114 36 H306 L326 16 H420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.9" stroke-width="2" class="signal-flow-fast" />
-        <circle cx="114" cy="36" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
-        <circle cx="306" cy="36" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" style="animation-delay: -1.4s;" />
+      <!-- MOBILE & TABLET HERO OPEN-ENDED PCB TRACES (Clean Unconnected Terminals on Both Left & Right — Zero Text Overlap!) -->
+      <svg class="block h-full w-full lg:hidden" style="opacity: calc(var(--kx-circuit-opacity) * 0.94);" viewBox="0 0 420 740" preserveAspectRatio="none" fill="none">
+        <!-- Top-Left Open-Ended Trace (Above Headline) -->
+        <path d="M0 18 H88 L108 38 H186" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.36" stroke-width="1.3" />
+        <path d="M0 18 H88 L108 38 H186" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.88" stroke-width="1.9" class="signal-flow-fast" />
+        <circle cx="186" cy="38" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
 
-        <!-- Outer Edge Micro-Rails Framing Mobile Viewport (Never Cross Text!) -->
-        <path d="M8 46 V176 L18 186 V362 L8 372 V688" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.15" />
-        <path d="M8 46 V176 L18 186 V362 L8 372 V688" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.78" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -0.8s;" />
-        <path d="M412 46 V176 L402 186 V362 L412 372 V688" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.26" stroke-width="1.15" />
-        <path d="M412 46 V176 L402 186 V362 L412 372 V688" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.76" stroke-width="1.65" class="signal-flow-rev" style="animation-delay: -2.1s;" />
+        <!-- Top-Right Open-Ended Trace (Above Headline) -->
+        <path d="M420 26 H328 L308 46 H244" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M420 26 H328 L308 46 H244" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.8" class="signal-flow-med" style="animation-delay: -1.4s;" />
+        <circle cx="244" cy="46" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" />
 
-        <!-- Mid Portrait-Zone Patterned Traces (Behind Team Photos Only) -->
-        <path d="M0 206 H78 L104 180 H316 L342 206 H420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
-        <path d="M0 206 H78 L104 180 H316 L342 206 H420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-med" />
-        <path d="M0 326 H86 L112 300 H308 L334 326 H420" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
-        <path d="M0 326 H86 L112 300 H308 L334 326 H420" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.7" class="signal-flow-rev" style="animation-delay: -1.5s;" />
-        <circle cx="78" cy="206" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
-        <circle cx="342" cy="206" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" />
+        <!-- Mid-Left Open-Ended Trace (Enters Left Behind Portraits Only) -->
+        <path d="M0 218 H64 L86 196 H148" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M0 218 H64 L86 196 H148" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -0.9s;" />
+        <circle cx="148" cy="196" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
 
-        <!-- Bottom Perimeter Patterned Bus (Below Buttons) -->
-        <path d="M0 718 H92 L114 696 H306 L328 718 H420" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.36" stroke-width="1.35" />
-        <path d="M0 718 H92 L114 696 H306 L328 718 H420" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.85" stroke-width="1.9" class="signal-flow-rev" style="animation-delay: -0.9s;" />
-        <circle cx="114" cy="696" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" />
-        <circle cx="306" cy="696" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" />
+        <!-- Mid-Right Open-Ended Trace (Enters Right Behind Portraits Only) -->
+        <path d="M420 232 H356 L334 210 H272" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
+        <path d="M420 232 H356 L334 210 H272" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.7" class="signal-flow-fast" style="animation-delay: -2.0s;" />
+        <circle cx="272" cy="210" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" class="via-pulse" style="animation-delay: -1.2s;" />
+
+        <!-- Bottom-Left Open-Ended Trace (Below CTA Buttons) -->
+        <path d="M0 714 H84 L106 692 H192" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.34" stroke-width="1.3" />
+        <path d="M0 714 H84 L106 692 H192" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.86" stroke-width="1.85" class="signal-flow-med" style="animation-delay: -1.8s;" />
+        <circle cx="192" cy="692" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" />
+
+        <!-- Bottom-Right Open-Ended Trace (Below CTA Buttons) -->
+        <path d="M420 706 H334 L312 726 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.3" />
+        <path d="M420 706 H334 L312 726 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.85" class="signal-flow-fast" style="animation-delay: -0.6s;" />
+        <circle cx="238" cy="726" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
       </svg>
     `,
     philosophy: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1920 460" preserveAspectRatio="none" fill="none">
-        <!-- Top Right-to-Left Edge Bus (Above Cards) -->
-        <path d="M1920 24 H1420 L1384 60 H980" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M1920 24 H1420 L1384 60 H980" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" />
-        <circle cx="980" cy="60" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 460" preserveAspectRatio="none" fill="none">
+        <!-- Top-Right Open-Ended Trace -->
+        <path d="M1920 26 H1480 L1444 62 H1120" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M1920 26 H1480 L1444 62 H1120" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" />
+        <circle cx="1120" cy="62" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
 
-        <!-- Bottom Left-to-Right Edge Bus (Below Cards) -->
-        <path d="M0 434 H460 L496 398 H940" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M0 434 H460 L496 398 H940" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.7" class="signal-flow-rev" style="animation-delay: -1.4s;" />
-        <circle cx="940" cy="398" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.6s;" />
+        <!-- Bottom-Left Open-Ended Trace -->
+        <path d="M0 434 H420 L456 398 H780" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+        <path d="M0 434 H420 L456 398 H780" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.4s;" />
+        <circle cx="780" cy="398" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.6s;" />
       </svg>
     `,
     offerings: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.72);" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none">
-        <!-- Outer Left & Right Stepped PCB Bus Rails (Zero Collision With Cards or Text) -->
-        <path d="M18 0 V360 L40 382 V880 L18 902 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.35" />
-        <path d="M18 0 V360 L40 382 V880 L18 902 V1400" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.85" class="signal-flow-long" />
-        <circle cx="40" cy="382" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
-        <circle cx="40" cy="880" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.74);" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none">
+        <!-- Top-Left Open-Ended Trace -->
+        <path d="M0 28 H320 L356 64 H580" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.25" />
+        <path d="M0 28 H320 L356 64 H580" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" />
+        <circle cx="580" cy="64" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
 
-        <path d="M1902 0 V460 L1880 482 V980 L1902 1002 V1400" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.35" />
-        <path d="M1902 0 V460 L1880 482 V980 L1902 1002 V1400" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.85" class="signal-flow-long" style="animation-direction: reverse; animation-delay: -2.6s;" />
-        <circle cx="1880" cy="482" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" style="animation-delay: -1.1s;" />
-        <circle cx="1880" cy="980" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" />
+        <!-- Mid-Right Open-Ended Margin Trace -->
+        <path d="M1920 520 H1882 L1862 540 V760" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+        <path d="M1920 520 H1882 L1862 540 V760" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.2s;" />
+        <circle cx="1862" cy="760" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
 
-        <!-- Top Perimeter Subtle Bus -->
-        <path d="M0 24 H340 L374 58 H640" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.2" />
-        <path d="M0 24 H340 L374 58 H640" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.78" stroke-width="1.65" class="signal-flow-fast" />
-        <circle cx="640" cy="58" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
+        <!-- Bottom-Left Open-Ended Margin Trace -->
+        <path d="M0 1080 H34 L54 1100 V1290" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.25" />
+        <path d="M0 1080 H34 L54 1100 V1290" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.8" stroke-width="1.7" class="signal-flow-med" style="animation-delay: -2.4s;" />
+        <circle cx="54" cy="1290" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
       </svg>
     `,
     members: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1920 620" preserveAspectRatio="none" fill="none">
-        <path d="M0 28 H360 L396 64 H760" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M0 28 H360 L396 64 H760" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" />
-        <circle cx="760" cy="64" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 620" preserveAspectRatio="none" fill="none">
+        <path d="M0 28 H340 L376 64 H680" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M0 28 H340 L376 64 H680" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" />
+        <circle cx="680" cy="64" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
 
-        <path d="M1920 588 H1520 L1484 552 H1120" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M1920 588 H1520 L1484 552 H1120" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.75" class="signal-flow-rev" style="animation-delay: -1.7s;" />
-        <circle cx="1120" cy="552" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.2s;" />
+        <path d="M1920 588 H1560 L1524 552 H1220" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+        <path d="M1920 588 H1560 L1524 552 H1220" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.7s;" />
+        <circle cx="1220" cy="552" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.2s;" />
       </svg>
     `,
     announcements: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.75);" viewBox="0 0 1920 520" preserveAspectRatio="none" fill="none">
-        <path d="M1920 32 H1540 L1504 68 H1180" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M1920 32 H1540 L1504 68 H1180" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" />
-        <circle cx="1180" cy="68" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1920 520" preserveAspectRatio="none" fill="none">
+        <path d="M1920 32 H1560 L1524 68 H1240" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M1920 32 H1560 L1524 68 H1240" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" />
+        <circle cx="1240" cy="68" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
 
-        <path d="M0 486 H320 L356 450 H640" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
-        <path d="M0 486 H320 L356 450 H640" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.76" stroke-width="1.65" class="signal-flow-rev" />
-        <circle cx="640" cy="450" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
+        <path d="M0 486 H300 L336 450 H580" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
+        <path d="M0 486 H300 L336 450 H580" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.78" stroke-width="1.65" class="signal-flow-fast" />
+        <circle cx="580" cy="450" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
       </svg>
     `,
     contact: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1920 620" preserveAspectRatio="none" fill="none">
-        <path d="M1920 34 H1560 L1522 72 H1220" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M1920 34 H1560 L1522 72 H1220" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" />
-        <circle cx="1220" cy="72" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 620" preserveAspectRatio="none" fill="none">
+        <path d="M1920 34 H1580 L1542 72 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M1920 34 H1580 L1542 72 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" />
+        <circle cx="1260" cy="72" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
 
-        <path d="M0 584 H340 L378 546 H720" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M0 584 H340 L378 546 H720" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.75" class="signal-flow-rev" style="animation-delay: -1.3s;" />
-        <circle cx="720" cy="546" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -0.9s;" />
+        <path d="M0 584 H320 L358 546 H660" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+        <path d="M0 584 H320 L358 546 H660" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.3s;" />
+        <circle cx="660" cy="546" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -0.9s;" />
       </svg>
     `,
     banner: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1200 280" preserveAspectRatio="xMaxYMid slice" fill="none">
+      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1200 280" preserveAspectRatio="xMaxYMid slice" fill="none">
         <path d="M1200 34 H960 L922 72 H760" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
         <path d="M1200 34 H960 L922 72 H760" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" />
         <circle cx="760" cy="72" r="3.4" fill="var(--kx-surface)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
 
         <path d="M1200 218 H1010 L974 182 H830" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
-        <path d="M1200 218 H1010 L974 182 H830" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-rev" style="animation-delay: -1.2s;" />
+        <path d="M1200 218 H1010 L974 182 H830" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -1.2s;" />
         <circle cx="830" cy="182" r="3.4" fill="var(--kx-surface)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
       </svg>
     `,
@@ -352,81 +349,99 @@ function buildMemberImgTransform(m) {
   return `transform: translateY(${offY}px) scaleX(${flipX}) scale(${scale}); transform-origin: bottom center;`;
 }
 
-// Viewport-Safe Dynamic Slot Geometry — Scales Effortlessly From 1 Member to 6, 7, 8, 9+ Members on Both Mobile & Desktop!
-function computeHeroSlotStyle(slotKey, totalCount, hasExplicitSlot) {
+// Tight, Cohesive Executive-Team Slot Geometry — Keeps Portraits Proportional, Close Together & Never Buries #6+ in the Back!
+function computeHeroSlotStyle(slotKey, occupiedKeys, totalCount, hasExplicitSlot) {
   // Compact centered layouts for 1–3 auto-placed members
   if (!hasExplicitSlot && totalCount === 1) {
     return { left: 50, bottom: 0, h: 94, w: 62, z: 40, dim: 'brightness-100', accent: '#0284c7' };
   }
   if (!hasExplicitSlot && totalCount === 2) {
     return slotKey === 'center'
-      ? { left: 64, bottom: 0, h: 92, w: 50, z: 40, dim: 'brightness-100', accent: '#0284c7' }
-      : { left: 34, bottom: 4, h: 82, w: 44, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' };
+      ? { left: 63, bottom: 0, h: 92, w: 50, z: 40, dim: 'brightness-100', accent: '#0284c7' }
+      : { left: 35, bottom: 2, h: 84, w: 44, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' };
   }
   if (!hasExplicitSlot && totalCount === 3) {
-    if (slotKey === 'center') return { left: 50, bottom: 0, h: 92, w: 43, z: 40, dim: 'brightness-100', accent: '#0284c7' };
+    if (slotKey === 'center') return { left: 50, bottom: 0, h: 93, w: 44, z: 40, dim: 'brightness-100', accent: '#0284c7' };
     return slotKey === 'left-inner'
-      ? { left: 21, bottom: 6, h: 78, w: 36, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' }
-      : { left: 79, bottom: 6, h: 78, w: 36, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' };
+      ? { left: 24, bottom: 3, h: 82, w: 37, z: 28, dim: 'brightness-[0.97]', accent: '#ea580c' }
+      : { left: 76, bottom: 3, h: 82, w: 37, z: 28, dim: 'brightness-[0.97]', accent: '#ea580c' };
   }
 
-  // Dedicated balanced 6-member stage (3 Left + Center + 2 Right — cleanly fills 9%..89% with zero clipping!)
-  if (totalCount === 6 && !hasExplicitSlot) {
-    const map6 = {
-      'left-edge': { left: 10, bottom: 13, h: 61, w: 26, z: 12, dim: 'brightness-90 hover:brightness-105', accent: '#ea580c' },
-      'left-outer': { left: 24, bottom: 9, h: 69, w: 29, z: 20, dim: 'brightness-92 hover:brightness-105', accent: '#0284c7' },
-      'left-inner': { left: 39, bottom: 5, h: 79, w: 33, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-      center: { left: 55, bottom: 0, h: 92, w: 38, z: 40, dim: 'brightness-100', accent: '#0284c7' },
-      'right-inner': { left: 72, bottom: 5, h: 79, w: 33, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-      'right-outer': { left: 88, bottom: 10, h: 68, w: 28, z: 18, dim: 'brightness-92 hover:brightness-105', accent: '#0284c7' },
+  const hasLeftFar = occupiedKeys.has('left-far');
+  const hasRightFar = occupiedKeys.has('right-far');
+  const hasLeftEdge = occupiedKeys.has('left-edge');
+  const hasRightEdge = occupiedKeys.has('right-edge');
+
+  // 8–9+ Member Full Wing Formation (Uniformly Distributed, Cohesive Heights, Zero Buried Portraits!)
+  if (hasLeftFar || hasRightFar || totalCount >= 8) {
+    const map9 = {
+      'left-far': { left: 9, bottom: 5, h: 68, w: 25, z: 10, dim: 'brightness-[0.94]', accent: '#0284c7' },
+      'left-edge': { left: 19, bottom: 4, h: 73, w: 27, z: 16, dim: 'brightness-[0.95]', accent: '#ea580c' },
+      'left-outer': { left: 29, bottom: 3, h: 78, w: 29, z: 22, dim: 'brightness-[0.96]', accent: '#0284c7' },
+      'left-inner': { left: 39.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      center: { left: 50, bottom: 0, h: 93, w: 36, z: 40, dim: 'brightness-100', accent: '#0284c7' },
+      'right-inner': { left: 60.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      'right-outer': { left: 71, bottom: 3, h: 78, w: 29, z: 22, dim: 'brightness-[0.96]', accent: '#0284c7' },
+      'right-edge': { left: 81, bottom: 4, h: 73, w: 27, z: 16, dim: 'brightness-[0.95]', accent: '#ea580c' },
+      'right-far': { left: 91, bottom: 5, h: 68, w: 25, z: 10, dim: 'brightness-[0.94]', accent: '#0284c7' },
     };
-    if (map6[slotKey]) return map6[slotKey];
+    if (map9[slotKey]) return map9[slotKey];
   }
 
-  // 7-member symmetric pyramid
-  if (totalCount === 7 && !hasExplicitSlot) {
+  // 7-Member Symmetric Studio Lineup (Applies Whenever Both Left & Right Edges Are Active)
+  if ((hasLeftEdge && hasRightEdge) || totalCount === 7) {
     const map7 = {
-      'left-edge': { left: 9, bottom: 14, h: 59, w: 25, z: 12, dim: 'brightness-90 hover:brightness-105', accent: '#ea580c' },
-      'left-outer': { left: 22, bottom: 10, h: 68, w: 28, z: 20, dim: 'brightness-92 hover:brightness-105', accent: '#0284c7' },
-      'left-inner': { left: 35.5, bottom: 5, h: 78, w: 32, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-      center: { left: 50, bottom: 0, h: 92, w: 37, z: 40, dim: 'brightness-100', accent: '#0284c7' },
-      'right-inner': { left: 64.5, bottom: 5, h: 78, w: 32, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-      'right-outer': { left: 78, bottom: 10, h: 68, w: 28, z: 20, dim: 'brightness-92 hover:brightness-105', accent: '#0284c7' },
-      'right-edge': { left: 91, bottom: 14, h: 59, w: 25, z: 12, dim: 'brightness-90 hover:brightness-105', accent: '#ea580c' },
+      'left-edge': { left: 11, bottom: 4.5, h: 72, w: 27, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
+      'left-outer': { left: 23.5, bottom: 3, h: 78, w: 29, z: 20, dim: 'brightness-[0.96]', accent: '#0284c7' },
+      'left-inner': { left: 36.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      center: { left: 50, bottom: 0, h: 93, w: 37, z: 40, dim: 'brightness-100', accent: '#0284c7' },
+      'right-inner': { left: 63.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      'right-outer': { left: 76.5, bottom: 3, h: 78, w: 29, z: 20, dim: 'brightness-[0.96]', accent: '#0284c7' },
+      'right-edge': { left: 89, bottom: 4.5, h: 72, w: 27, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
     };
     if (map7[slotKey]) return map7[slotKey];
   }
 
-  // Full 9-slot (and 8/9+ / explicit slot) geometry — viewport-safe inside 7%..93%
-  const isDense = totalCount >= 8;
-  const fullMap = {
-    'left-far': { left: 7, bottom: 17, h: 53, w: 23, z: 8, dim: 'brightness-85 hover:brightness-105', accent: '#0284c7' },
-    'left-edge': { left: isDense ? 16.5 : 10, bottom: 14, h: isDense ? 60 : 61, w: isDense ? 25 : 26, z: 14, dim: 'brightness-90 hover:brightness-105', accent: '#ea580c' },
-    'left-outer': { left: isDense ? 27 : 14, bottom: 10, h: isDense ? 68 : 68, w: isDense ? 27 : 29, z: 20, dim: 'brightness-92 hover:brightness-105', accent: '#0284c7' },
-    'left-inner': { left: isDense ? 38 : 30, bottom: 5, h: 78, w: isDense ? 31 : 33, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-    center: { left: 50, bottom: 0, h: 92, w: isDense ? 36 : 39, z: 40, dim: 'brightness-100', accent: '#0284c7' },
-    'right-inner': { left: isDense ? 62 : 70, bottom: 5, h: 78, w: isDense ? 31 : 33, z: 30, dim: 'brightness-95 hover:brightness-105', accent: '#ea580c' },
-    'right-outer': { left: isDense ? 73 : 86, bottom: 10, h: isDense ? 68 : 68, w: isDense ? 27 : 29, z: 20, dim: 'brightness-92 hover:brightness-105', accent: '#0284c7' },
-    'right-edge': { left: isDense ? 83.5 : 90, bottom: 14, h: isDense ? 60 : 61, w: isDense ? 25 : 26, z: 14, dim: 'brightness-90 hover:brightness-105', accent: '#ea580c' },
-    'right-far': { left: 93, bottom: 17, h: 53, w: 23, z: 8, dim: 'brightness-85 hover:brightness-105', accent: '#0284c7' },
+  // 6-Member Tight Balanced Lineup (Works Identically Whether Auto OR Explicitly Assigned — Zero Overlap!)
+  if (hasLeftEdge || hasRightEdge || totalCount === 6) {
+    const shiftRight = hasLeftEdge && !hasRightEdge ? 4.5 : !hasLeftEdge && hasRightEdge ? -4.5 : 0;
+    const map6 = {
+      'left-edge': { left: 11 + shiftRight * 0.2, bottom: 4, h: 74, w: 28, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
+      'left-outer': { left: 24 + shiftRight * 0.4, bottom: 2.5, h: 79, w: 30, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'left-inner': { left: 37.5 + shiftRight * 0.7, bottom: 1.2, h: 85, w: 33, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      center: { left: 51 + shiftRight, bottom: 0, h: 93, w: 38, z: 40, dim: 'brightness-100', accent: '#0284c7' },
+      'right-inner': { left: 66 + shiftRight * 0.9, bottom: 1.2, h: 85, w: 33, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      'right-outer': { left: 80.5 + shiftRight * 0.9, bottom: 2.5, h: 79, w: 30, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'right-edge': { left: 89 + shiftRight * 0.2, bottom: 4, h: 74, w: 28, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
+    };
+    if (map6[slotKey]) return map6[slotKey];
+  }
+
+  // Classic Tight 4–5 Member Studio Pyramid (Shoulder-to-Shoulder, Crisp Proportions)
+  const map5 = {
+    'left-outer': { left: 15.5, bottom: 3.5, h: 76, w: 31, z: 16, dim: 'brightness-[0.96]', accent: '#0284c7' },
+    'left-inner': { left: 32, bottom: 1.5, h: 84, w: 34, z: 28, dim: 'brightness-[0.98]', accent: '#ea580c' },
+    center: { left: 50, bottom: 0, h: 93, w: 39, z: 40, dim: 'brightness-100', accent: '#0284c7' },
+    'right-inner': { left: 68, bottom: 1.5, h: 84, w: 34, z: 28, dim: 'brightness-[0.98]', accent: '#ea580c' },
+    'right-outer': { left: 84.5, bottom: 3.5, h: 76, w: 31, z: 16, dim: 'brightness-[0.96]', accent: '#0284c7' },
   };
-  if (fullMap[slotKey]) return fullMap[slotKey];
+  if (map5[slotKey]) return map5[slotKey];
 
   // Overflow 10th+ wing members
   const isLeftExtra = String(slotKey).startsWith('extra-left');
   const step = Number(String(slotKey).split('-').pop()) || 1;
   return {
     left: isLeftExtra ? Math.max(5, 8 - step * 1.5) : Math.min(95, 92 + step * 1.5),
-    bottom: Math.min(22, 18 + step * 2),
-    h: Math.max(46, 52 - step * 3),
-    w: 21,
-    z: Math.max(2, 6 - step),
-    dim: 'brightness-85 hover:brightness-105',
+    bottom: Math.min(10, 6 + step * 1.2),
+    h: Math.max(60, 66 - step * 2),
+    w: 22,
+    z: Math.max(4, 9 - step),
+    dim: 'brightness-[0.93]',
     accent: isLeftExtra ? '#0284c7' : '#ea580c',
   };
 }
 
-// Dynamic Cutout PNG Squad Formation — Supports 1 to 12+ Members Cleanly on Mobile & Desktop!
+// Dynamic Cutout PNG Squad Formation — Supports 1 to 12+ Members Cleanly With True Foreground Hover Highlight!
 function renderHeroSquadFormation(members) {
   const { activeList, hasExplicitSlot } = resolveHeroSquadSlots(members);
 
@@ -436,23 +451,21 @@ function renderHeroSquadFormation(members) {
         <div class="pointer-events-none absolute bottom-6 left-1/2 h-24 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-sky-500/20 to-transparent blur-2xl"></div>
         <div class="kx-section-circuit pointer-events-none absolute inset-0 flex items-center justify-center opacity-85">
           <svg class="h-full w-full max-w-[540px]" viewBox="0 0 540 420" fill="none">
-            <path d="M24 120 H130 L176 74 H364 L410 120 H516" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.4" />
-            <path d="M24 120 H130 L176 74 H364 L410 120 H516" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="signal-flow-fast" />
-            <path d="M40 245 H148 L192 201 H348 L392 245 H500" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.3" />
-            <path d="M40 245 H148 L192 201 H348 L392 245 H500" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="signal-flow-rev" />
-            <circle cx="24" cy="120" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" />
-            <circle cx="516" cy="120" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-            <circle cx="40" cy="245" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" />
-            <circle cx="500" cy="245" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.6" class="via-pulse" />
+            <path d="M18 118 H142 L182 78 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.3" />
+            <path d="M18 118 H142 L182 78 H238" stroke="var(--kx-circuit-stroke)" stroke-width="1.8" class="signal-flow-fast" />
+            <circle cx="238" cy="78" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
+            <path d="M522 140 H396 L356 100 H304" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.3" />
+            <path d="M522 140 H396 L356 100 H304" stroke="var(--kx-circuit-secondary)" stroke-width="1.8" class="signal-flow-med" style="animation-delay: -1.3s;" />
+            <circle cx="304" cy="100" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" />
           </svg>
         </div>
 
         <div class="relative z-10 flex h-full w-full items-end justify-center">
-          <div class="pointer-events-none absolute bottom-6 left-[2%] z-10 h-[66%] w-[32%] opacity-45">${silhouetteSvg('#0284c7')}</div>
-          <div class="pointer-events-none absolute bottom-4 left-[15%] z-20 h-[78%] w-[34%] opacity-70">${silhouetteSvg('#ea580c')}</div>
-          <div class="relative z-30 flex h-[92%] w-[42%] flex-col items-center justify-end">${silhouetteSvg('#0284c7')}</div>
-          <div class="pointer-events-none absolute bottom-4 right-[15%] z-20 h-[78%] w-[34%] opacity-70">${silhouetteSvg('#ea580c')}</div>
-          <div class="pointer-events-none absolute bottom-6 right-[2%] z-10 h-[66%] w-[32%] opacity-45">${silhouetteSvg('#0284c7')}</div>
+          <div class="pointer-events-none absolute bottom-4 left-[6%] z-10 h-[74%] w-[30%] opacity-50">${silhouetteSvg('#0284c7')}</div>
+          <div class="pointer-events-none absolute bottom-2 left-[19%] z-20 h-[82%] w-[33%] opacity-72">${silhouetteSvg('#ea580c')}</div>
+          <div class="relative z-30 flex h-[93%] w-[40%] flex-col items-center justify-end">${silhouetteSvg('#0284c7')}</div>
+          <div class="pointer-events-none absolute bottom-2 right-[19%] z-20 h-[82%] w-[33%] opacity-72">${silhouetteSvg('#ea580c')}</div>
+          <div class="pointer-events-none absolute bottom-4 right-[6%] z-10 h-[74%] w-[30%] opacity-50">${silhouetteSvg('#0284c7')}</div>
         </div>
 
         <div class="kx-hero-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 z-30 h-28"></div>
@@ -465,18 +478,20 @@ function renderHeroSquadFormation(members) {
   }
 
   const totalCount = activeList.length;
+  const occupiedKeys = new Set(activeList.map((x) => x.slotKey));
+
   const figures = activeList
     .map(({ slotKey, member: m }) => {
-      const slot = computeHeroSlotStyle(slotKey, totalCount, hasExplicitSlot);
+      const slot = computeHeroSlotStyle(slotKey, occupiedKeys, totalCount, hasExplicitSlot);
       const hasImg = Boolean(m.avatarUrl && m.avatarUrl.trim());
       const imgTransform = buildMemberImgTransform(m);
-      const posStyle = `left:${slot.left}%; bottom:${slot.bottom}%; height:${slot.h}%; width:${slot.w}%; z-index:${slot.z};`;
+      const posStyle = `left:${slot.left}%; bottom:${slot.bottom}%; height:${slot.h}%; width:${slot.w}%; --kx-z:${slot.z};`;
       return `
         <button
           type="button"
           data-open-portfolio="${esc(m.portfolioSlug)}"
           style="${posStyle}"
-          class="group absolute -translate-x-1/2 flex flex-col items-center justify-end transition-all duration-300 hover:z-50 hover:scale-[1.05] focus:z-50 focus:outline-none"
+          class="hero-squad-member group absolute flex flex-col items-center justify-end focus:outline-none"
           aria-label="Open ${esc(m.displayName)}'s Portfolio"
         >
           ${
@@ -486,11 +501,11 @@ function renderHeroSquadFormation(members) {
                   alt="${esc(m.displayName)}"
                   referrerpolicy="no-referrer"
                   ${imgTransform ? `style="${imgTransform}"` : ''}
-                  class="png-cutout-fade h-full w-full object-contain object-bottom ${slot.dim} transition-all duration-300 drop-shadow-[0_12px_22px_rgba(15,23,42,0.22)] dark:drop-shadow-[0_16px_30px_rgba(0,0,0,0.85)]"
+                  class="hero-member-visual png-cutout-fade h-full w-full object-contain object-bottom ${slot.dim} transition-all duration-300 drop-shadow-[0_12px_22px_rgba(15,23,42,0.2)] dark:drop-shadow-[0_16px_30px_rgba(0,0,0,0.82)]"
                 />`
-              : `<div class="h-full w-full ${slot.dim} transition-all duration-300">${silhouetteSvg(slot.accent)}</div>`
+              : `<div class="hero-member-visual h-full w-full ${slot.dim} transition-all duration-300">${silhouetteSvg(slot.accent)}</div>`
           }
-          <span class="kx-card pointer-events-none absolute bottom-6 left-1/2 z-50 -translate-x-1/2 translate-y-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-center opacity-0 shadow-xl backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 sm:bottom-10 sm:px-3.5 sm:py-2">
+          <span class="kx-card pointer-events-none absolute bottom-6 left-1/2 z-[70] -translate-x-1/2 translate-y-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-center opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:bottom-10 sm:px-3.5 sm:py-2">
             <span class="block font-display text-[11px] font-bold kx-text sm:text-xs">${esc(m.displayName)}</span>
             <span class="block text-[10px] font-medium text-sky-600 dark:text-[#00D2FF] sm:text-[11px]">${esc(m.roleTitle)}</span>
           </span>
@@ -500,45 +515,19 @@ function renderHeroSquadFormation(members) {
     .join('');
 
   return `
-    <div class="relative -mx-2 flex h-[245px] w-[calc(100%+1rem)] items-end justify-center overflow-visible sm:mx-0 sm:h-[385px] sm:w-full lg:h-[510px] xl:h-[540px]">
-      <!-- Patterned Medium-Intensity Symmetrical Circuit Diagram Behind Squad Portraits -->
-      <div class="kx-section-circuit pointer-events-none absolute -inset-x-3 -top-3 bottom-0 flex items-center justify-center sm:-inset-x-6 sm:-top-4" style="opacity: var(--kx-circuit-opacity);">
+    <div class="relative -mx-2 flex h-[250px] w-[calc(100%+1rem)] items-end justify-center overflow-visible sm:mx-0 sm:h-[390px] sm:w-full lg:h-[510px] xl:h-[540px]">
+      <!-- Minimal Airy Open-Ended Framing Traces Behind Portraits (Only 2 Clean Non-Crossing Lines — Never Cluttered!) -->
+      <div class="kx-section-circuit pointer-events-none absolute -inset-x-3 -top-3 bottom-0 flex items-center justify-center sm:-inset-x-6 sm:-top-4" style="opacity: calc(var(--kx-circuit-opacity) * 0.92);">
         <svg class="h-full w-full" viewBox="0 0 840 500" preserveAspectRatio="xMidYMid meet" fill="none">
-          <!-- Upper Arch Patterned PCB Rail -->
-          <path d="M56 126 H208 L266 68 H574 L632 126 H784" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.35" />
-          <path d="M56 126 H208 L266 68 H574 L632 126 H784" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.88" stroke-width="1.95" class="signal-flow-fast" />
-          <circle cx="56" cy="126" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" />
-          <circle cx="784" cy="126" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" style="animation-delay: -1.4s;" />
+          <!-- Left Upper Open-Ended Trace Ending Cleanly Above Left Shoulders -->
+          <path d="M10 132 H164 L214 82 H316" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+          <path d="M10 132 H164 L214 82 H316" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-med" />
+          <circle cx="316" cy="82" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
 
-          <!-- Secondary Parallel Top Trace -->
-          <path d="M98 148 H218 L272 94 H568 L622 148 H742" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.26" stroke-width="1.15" />
-          <path d="M98 148 H218 L272 94 H568 L622 148 H742" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-rev" style="animation-delay: -0.9s;" />
-
-          <!-- Top-Center Vertical Pin Nodes -->
-          <path d="M266 68 V34" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
-          <circle cx="266" cy="34" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
-          <path d="M420 68 V24" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.2" />
-          <circle cx="420" cy="24" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" />
-          <path d="M574 68 V34" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.36" stroke-width="1.25" />
-          <circle cx="574" cy="34" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.8s;" />
-
-          <!-- Mid-Shoulder Wide Patterned Bus -->
-          <path d="M18 228 H172 L228 172 H612 L668 228 H822" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.25" />
-          <path d="M18 228 H172 L228 172 H612 L668 228 H822" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.8" class="signal-flow-rev" style="animation-delay: -2.1s;" />
-          <circle cx="18" cy="228" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" />
-          <circle cx="822" cy="228" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" style="animation-delay: -0.7s;" />
-
-          <!-- Lower Framing Bus Behind Outer Wings -->
-          <path d="M32 326 H162 L204 284 H636 L678 326 H808" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.2" />
-          <path d="M32 326 H162 L204 284 H636 L678 326 H808" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.8" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.5s;" />
-          <circle cx="32" cy="326" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" />
-          <circle cx="808" cy="326" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
-
-          <!-- Corner Accent Micro-Traces -->
-          <path d="M44 58 H134" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.2" />
-          <circle cx="134" cy="58" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
-          <path d="M706 58 H796" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.38" stroke-width="1.2" />
-          <circle cx="706" cy="58" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" />
+          <!-- Right Upper Open-Ended Trace Ending Cleanly Above Right Shoulders -->
+          <path d="M830 148 H668 L618 98 H528" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+          <path d="M830 148 H668 L618 98 H528" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.6s;" />
+          <circle cx="528" cy="98" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.1s;" />
         </svg>
       </div>
       <div class="pointer-events-none absolute bottom-3 left-1/2 h-20 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/12 via-sky-500/20 to-orange-500/12 blur-3xl sm:bottom-4 sm:h-24"></div>

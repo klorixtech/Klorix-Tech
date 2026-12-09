@@ -51,7 +51,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261208f';
+} from './klorix-firebase.js?v=20261208g';
 import {
   esc,
   renderCertificatesPage,
@@ -66,13 +66,13 @@ import {
   renderTermsPage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261208f';
+} from './klorix-views-public.js?v=20261208g';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261208f';
+} from './klorix-views-workspace.js?v=20261208g';
 
 function getInitialTheme() {
   try {
