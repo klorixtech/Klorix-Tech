@@ -256,7 +256,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'uid', 'portfolioSlug', 'displayName', 'roleTitle', 'department', 'bio',
-        'avatarUrl', 'coverAccent', 'skills', 'publicEmail', 'publicPhone',
+        'avatarUrl', 'heroPhotoUrl', 'coverAccent', 'skills', 'publicEmail', 'publicPhone',
         'location', 'birthDate', 'bloodGroup', 'languages', 'portfolioUrl',
         'githubUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl', 'behanceUrl',
         'fiverrUrl', 'upworkUrl', 'portfolioStats', 'portfolioProjects',
@@ -271,6 +271,7 @@ service cloud.firestore {
       data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
       data.bio is string && data.bio.size() <= 800 &&
       data.avatarUrl is string && data.avatarUrl.size() <= 350000 &&
+      (!('heroPhotoUrl' in data) || (data.heroPhotoUrl is string && data.heroPhotoUrl.size() <= 350000)) &&
       data.coverAccent in ['cyan', 'orange', 'blue'] &&
       isValidBoundedList(data.skills, 12) &&
       data.publicEmail is string && data.publicEmail.size() <= 160 &&
@@ -608,6 +609,7 @@ service cloud.firestore {
             memberId == request.auth.uid &&
             incoming().uid == request.auth.uid &&
             incoming().featured == false &&
+            (!('heroPhotoUrl' in incoming()) || incoming().heroPhotoUrl == '') &&
             incoming().isAdminMember == false && (
               (incoming().status == 'pending' && incoming().canCustomize == false) ||
               (incoming().status == 'approved' && incoming().canCustomize == true && isAutoApproveEnabled())
@@ -619,7 +621,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'portfolioSlug', 'displayName', 'roleTitle', 'department', 'bio', 'avatarUrl',
+            'portfolioSlug', 'displayName', 'roleTitle', 'department', 'bio', 'avatarUrl', 'heroPhotoUrl',
             'coverAccent', 'skills', 'publicEmail', 'publicPhone', 'location', 'birthDate',
             'bloodGroup', 'languages', 'portfolioUrl', 'githubUrl', 'linkedinUrl',
             'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',

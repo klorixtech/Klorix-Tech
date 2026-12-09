@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208h';
-import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261208h';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208i';
+import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261208i';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1173,10 +1173,11 @@ export function renderStudioView(state) {
                 <input id="st-role" type="text" ${isAdmin ? '' : 'readonly'} value="${esc(m.roleTitle)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm opacity-90" />
               </div>
               <div class="md:col-span-2">
-                <label class="block text-xs font-medium kx-muted">Portrait / Profile Photo (Upload File OR Paste URL)</label>
+                <label class="block text-xs font-medium kx-muted">Portfolio Profile Photo (Upload File OR Paste URL)</label>
                 <div class="mt-1">
                   ${renderImageField({ id: 'st-avatar', value: m.avatarUrl || '', placeholder: 'https://.../your-portrait.png or click Upload', alpha: true })}
                 </div>
+                <p class="mt-1 text-[11px] kx-subtle">Updates your Portfolio page &amp; Members card. Home Hero Section cutout photos &amp; positions are managed exclusively by Admin.</p>
               </div>
               <div>
                 <label class="block text-xs font-medium kx-muted">Department / Specialty</label>
@@ -1364,10 +1365,12 @@ export function renderAdminView(state) {
 
         <div class="kx-card rounded-2xl p-6">
           <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Core &amp; Network Community (${data.members.length})</h2>
-          <p class="mt-1 text-xs kx-muted">Assign any user as an <strong>Official Core Member</strong> (Team Roster, Hero &amp; Work Desk) OR add them to the <strong>KLORIX Network Community</strong>, and toggle Portfolio Studio access per person.</p>
+          <p class="mt-1 text-xs kx-muted">Approving a user here does <strong>not</strong> auto-add them to the Home Hero Section (only Admin controls Hero photos &amp; placement in <strong>Hero &amp; Branding</strong>). If you already added a member's photo in Hero Studio, use <strong>Connect &amp; Merge Existing Profile</strong> below so there are zero duplicates.</p>
           <div class="mt-5 space-y-4">
-            ${
-              data.users.length
+            ${(() => {
+              const userByUid = new Map(data.users.map((x) => [x.uid, x]));
+              const standaloneProfiles = data.members.filter((m) => !userByUid.has(m.uid));
+              return data.users.length
                 ? data.users
                     .map((u) => {
                       const isPrim = String(u.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
@@ -1377,7 +1380,8 @@ export function renderAdminView(state) {
                       const fieldId = `uav_${u.uid.slice(0, 10)}`;
                       const isComm = mem?.memberTier === 'community';
                       const canPf = mem ? mem.canCustomize !== false : true;
-                      const previewPic = mem?.avatarUrl || u.photoUrl || '';
+                      const isInHero = mem?.featured === true;
+                      const previewPic = mem?.avatarUrl || mem?.heroPhotoUrl || u.photoUrl || '';
                       return `
                       <div class="kx-card-alt rounded-xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1401,8 +1405,15 @@ export function renderAdminView(state) {
                                     : '<span class="ml-2 font-mono text-[11px] kx-subtle">CLIENT</span>'
                                 }
                                 ${mem && canPf ? '<span class="ml-2 font-mono text-[10px] text-sky-600 dark:text-[#00D2FF]">· PORTFOLIO ON</span>' : ''}
+                                ${
+                                  mem
+                                    ? isInHero
+                                      ? '<span class="ml-2 rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]">IN HERO</span>'
+                                      : '<span class="ml-2 rounded bg-slate-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold kx-subtle">NOT IN HERO</span>'
+                                    : ''
+                                }
                               </p>
-                              <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span></p>
+                              <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span>${mem ? ` · Slug: <span class="font-mono">${esc(mem.portfolioSlug)}</span>` : ''}</p>
                             </div>
                           </div>
                           <div class="flex flex-wrap gap-2">
@@ -1429,7 +1440,7 @@ export function renderAdminView(state) {
                           <input name="roleTitle" type="text" required value="${esc(mem?.roleTitle || 'KLORIX Specialist')}" placeholder="Official Post / Title" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
                           <input name="department" type="text" value="${esc(mem?.department || 'Digital Marketing')}" placeholder="Department / Specialty" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-2" />
                           <div class="sm:col-span-4">
-                            ${renderImageField({ id: fieldId, name: 'avatarUrl', value: mem?.avatarUrl || u.photoUrl || '', placeholder: 'Portrait URL or Upload', alpha: true, compact: true })}
+                            ${renderImageField({ id: fieldId, name: 'avatarUrl', value: mem?.avatarUrl || u.photoUrl || '', placeholder: 'Portfolio Photo URL or Upload', alpha: true, compact: true })}
                           </div>
                           <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-12">
                             <div class="flex flex-wrap items-center gap-4 text-xs">
@@ -1447,12 +1458,39 @@ export function renderAdminView(state) {
                             </button>
                           </div>
                         </form>
+
+                        ${
+                          standaloneProfiles.length
+                            ? `
+                          <form class="admin-link-profile-form mt-3 flex flex-col gap-2 rounded-lg border border-orange-500/30 bg-orange-500/5 p-3 sm:flex-row sm:items-center" data-target-uid="${esc(u.uid)}" data-user-name="${esc(u.displayName)}" data-user-email="${esc(u.email)}" data-user-photo="${esc(u.photoUrl || '')}">
+                            <div class="min-w-0 flex-1">
+                              <p class="text-[11px] font-bold text-orange-600 dark:text-[#FF5500]">Connect / Merge Existing Hero or Member Profile (No Duplicate)</p>
+                              <p class="text-[11px] kx-muted">Link this Gmail account directly to an existing Hero Studio photo so clicking the Hero opens their Portfolio Studio — and removes any duplicate automatically.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+                              <select name="sourceMemberId" required class="kx-input rounded-lg px-2.5 py-2 text-xs font-semibold">
+                                <option value="">— Select Existing Profile —</option>
+                                ${standaloneProfiles
+                                  .map(
+                                    (pm) =>
+                                      `<option value="${esc(pm.uid)}">#${esc(pm.sortOrder ?? 10)} ${esc(pm.displayName)} — ${esc(pm.roleTitle)}${pm.featured === true ? ' (In Hero)' : ''}</option>`,
+                                  )
+                                  .join('')}
+                              </select>
+                              <button type="submit" class="rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-orange-500">
+                                Connect Profile
+                              </button>
+                            </div>
+                          </form>
+                        `
+                            : ''
+                        }
                       </div>
                     `;
                     })
                     .join('')
-                : '<p class="text-sm kx-muted">No users registered yet.</p>'
-            }
+                : '<p class="text-sm kx-muted">No users registered yet.</p>';
+            })()}
           </div>
         </div>
       </div>
@@ -1992,21 +2030,14 @@ export function renderAdminView(state) {
           </form>
         </div>
 
-        <!-- 2. HERO SQUAD PHOTO STUDIO (Interactive 5/7/9-Slot Stage, Side Picker, Serial Order, Scale, Offset & Flip!) -->
+        <!-- 2. HERO SQUAD PHOTO STUDIO (Admin-Only Hero Cutout Photos, Slot Picker & Account Linking!) -->
         <div class="kx-card rounded-2xl p-5 sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
-            <div>
-              <h2 class="font-display text-xl font-bold kx-text">Hero Squad Photo Editor &amp; Position Studio</h2>
-              <p class="mt-1 text-xs kx-muted">Show 5, 6, 7, 8, 9+ team members together in the Hero! Pick each photo's exact side, swap left/right, adjust serial order, resize, shift up/down, or flip horizontally.</p>
-            </div>
-            <span class="rounded-lg bg-sky-500/12 px-3 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-[#00D2FF]">${sortedMembers.length} Photo${sortedMembers.length === 1 ? '' : 's'}</span>
-          </div>
-
-          <!-- LIVE DYNAMIC VISUAL HERO STAGE MAP (Left -> Center -> Right, Automatically Expands for 6-9+ Members!) -->
           ${(() => {
+            const userByUid = new Map(data.users.map((u) => [u.uid, u]));
+            const heroActiveCount = sortedMembers.filter((m) => m.featured === true).length;
             const { slots } = resolveHeroSquadSlots(sortedMembers);
-            const hasFar = Boolean(slots['left-far'] || slots['right-far'] || sortedMembers.length >= 8);
-            const hasEdge = Boolean(hasFar || slots['left-edge'] || slots['right-edge'] || sortedMembers.length >= 6);
+            const hasFar = Boolean(slots['left-far'] || slots['right-far'] || heroActiveCount >= 8);
+            const hasEdge = Boolean(hasFar || slots['left-edge'] || slots['right-edge'] || heroActiveCount >= 6);
             const visibleSlots = hasFar
               ? HERO_STAGE_SLOTS
               : hasEdge
@@ -2019,11 +2050,21 @@ export function renderAdminView(state) {
                   ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7'
                   : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5';
             return `
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
+                <div>
+                  <h2 class="font-display text-xl font-bold kx-text">Hero Squad Photo Editor &amp; Position Studio (Admin Only)</h2>
+                  <p class="mt-1 text-xs kx-muted">Only profiles checked <strong>"Show in Hero"</strong> appear on the Home Hero Section. Members can edit their own Portfolio Studio, but <strong>only Admin</strong> can edit Hero cutout photos, visibility, or stage positions.</p>
+                </div>
+                <span class="rounded-lg bg-sky-500/12 px-3 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-[#00D2FF]">${heroActiveCount} In Hero · ${sortedMembers.length} Total</span>
+              </div>
+
+              <!-- LIVE DYNAMIC VISUAL HERO STAGE MAP (Left -> Center -> Right, Automatically Expands for 6-9+ Members!) -->
               <div class="mt-5">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Visual Stage Placement (Left → Center → Right · ${visibleSlots.length} Active Slots)</p>
                 <div class="mt-3 grid ${gridColsCls} gap-2.5 sm:gap-3">
                   ${visibleSlots.map((slot, sIdx) => {
                     const occupant = slots[slot.key];
+                    const occupantHeroPic = occupant ? occupant.heroPhotoUrl || occupant.avatarUrl || '' : '';
                     const leftNeighbor = sIdx > 0 ? visibleSlots[sIdx - 1].key : '';
                     const rightNeighbor = sIdx < visibleSlots.length - 1 ? visibleSlots[sIdx + 1].key : '';
                     const scalePct = Number(occupant?.heroScale ?? 100);
@@ -2038,8 +2079,8 @@ export function renderAdminView(state) {
                           </span>
                           <div class="kx-card relative mt-2 flex h-24 items-end justify-center overflow-hidden rounded-lg border kx-border sm:h-28">
                             ${
-                              occupant?.avatarUrl
-                                ? `<img src="${esc(occupant.avatarUrl)}" alt="${esc(occupant.displayName)}" style="${tfStyle}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
+                              occupantHeroPic
+                                ? `<img src="${esc(occupantHeroPic)}" alt="${esc(occupant.displayName)}" style="${tfStyle}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
                                 : occupant
                                   ? `<span class="mb-8 font-display text-sm font-extrabold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(occupant.displayName))}</span>`
                                   : `<span class="mb-9 text-[11px] kx-subtle">Empty</span>`
@@ -2054,7 +2095,7 @@ export function renderAdminView(state) {
                             <option value="">— Empty / Auto —</option>
                             ${sortedMembers
                               .map(
-                                (m) => `<option value="${esc(m.uid)}" ${occupant?.uid === m.uid ? 'selected' : ''}>#${esc(m.sortOrder ?? 10)} ${esc(m.displayName)}</option>`,
+                                (m) => `<option value="${esc(m.uid)}" ${occupant?.uid === m.uid ? 'selected' : ''}>#${esc(m.sortOrder ?? 10)} ${esc(m.displayName)}${m.featured === true ? '' : ' (Hidden)'}</option>`,
                               )
                               .join('')}
                           </select>
@@ -2068,111 +2109,138 @@ export function renderAdminView(state) {
                   }).join('')}
                 </div>
               </div>
+
+              <!-- INDIVIDUAL PHOTO FULL EDITOR CARDS -->
+              <div class="mt-6 space-y-3">
+                ${
+                  sortedMembers.length
+                    ? sortedMembers
+                        .map((m, idx) => {
+                          const inpId = `hm_av_${m.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`;
+                          const heroPhoto = m.heroPhotoUrl || m.avatarUrl || '';
+                          const isShownInHero = m.featured === true;
+                          const curSlot = m.heroSlot || 'auto';
+                          const curScale = Number(m.heroScale ?? 100);
+                          const curOffY = Number(m.heroOffsetY ?? 0);
+                          const curFlip = Boolean(m.heroFlip);
+                          const linkedUser = userByUid.get(m.uid) || null;
+                          return `
+                          <form class="admin-hero-member-form kx-card-alt rounded-xl p-4" data-member-id="${esc(m.uid)}">
+                            <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+                              <!-- Preview Thumbnail + Reorder Up/Down -->
+                              <div class="flex shrink-0 items-center gap-3 lg:w-60">
+                                <div class="flex flex-col gap-1">
+                                  <button type="button" data-member-move="${esc(m.uid)}|up" ${idx === 0 ? 'disabled' : ''} class="kx-card flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Move Serial Up">▲</button>
+                                  <button type="button" data-member-move="${esc(m.uid)}|down" ${idx === sortedMembers.length - 1 ? 'disabled' : ''} class="kx-card flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Move Serial Down">▼</button>
+                                </div>
+                                <div class="kx-card flex h-16 w-16 shrink-0 items-end justify-center overflow-hidden rounded-xl border kx-border">
+                                  ${
+                                    heroPhoto
+                                      ? `<img src="${esc(heroPhoto)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" style="transform: scaleX(${curFlip ? -1 : 1});" class="h-full w-full object-contain object-bottom" />`
+                                      : `<span class="mb-4 font-mono text-xs font-bold text-sky-600 dark:text-[#00D2FF]">#${esc(m.sortOrder)}</span>`
+                                  }
+                                </div>
+                                <div class="min-w-0">
+                                  <p class="truncate font-display text-sm font-bold kx-text">${esc(m.displayName)}</p>
+                                  <p class="truncate text-[11px] font-medium text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</p>
+                                  <p class="font-mono text-[10px] ${isShownInHero ? 'text-emerald-600 dark:text-emerald-400' : 'kx-subtle'}">Serial #${esc(m.sortOrder ?? idx + 1)} · ${isShownInHero ? esc(curSlot.toUpperCase()) : 'NOT IN HERO'}</p>
+                                  ${
+                                    linkedUser
+                                      ? `<p class="mt-0.5 truncate font-mono text-[10px] text-emerald-600 dark:text-emerald-400" title="${esc(linkedUser.email)}">✓ Linked: ${esc(linkedUser.email)}</p>`
+                                      : `<p class="mt-0.5 font-mono text-[10px] text-orange-600 dark:text-[#FF5500]">Not linked to any account</p>`
+                                  }
+                                </div>
+                              </div>
+
+                              <!-- Full Photo & Position Edit Fields -->
+                              <div class="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-12">
+                                <div class="sm:col-span-4">
+                                  <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Display Name</label>
+                                  <input name="displayName" type="text" required maxlength="80" value="${esc(m.displayName)}" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs" />
+                                </div>
+                                <div class="sm:col-span-4">
+                                  <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Role / Post</label>
+                                  <input name="roleTitle" type="text" required maxlength="100" value="${esc(m.roleTitle)}" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs" />
+                                </div>
+                                <div class="sm:col-span-4">
+                                  <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Side / Hero Position</label>
+                                  <select name="heroSlot" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs font-semibold">
+                                    <option value="auto" ${curSlot === 'auto' ? 'selected' : ''}>Auto (By Serial #)</option>
+                                    <option value="center" ${curSlot === 'center' ? 'selected' : ''}>Center Front (মাঝখানে #1)</option>
+                                    <option value="left-inner" ${curSlot === 'left-inner' ? 'selected' : ''}>Left Side (বাম পাশ #2)</option>
+                                    <option value="right-inner" ${curSlot === 'right-inner' ? 'selected' : ''}>Right Side (ডান পাশ #3)</option>
+                                    <option value="left-outer" ${curSlot === 'left-outer' ? 'selected' : ''}>Far Left (বাম ২য় #4)</option>
+                                    <option value="right-outer" ${curSlot === 'right-outer' ? 'selected' : ''}>Far Right (ডান ২য় #5)</option>
+                                    <option value="left-edge" ${curSlot === 'left-edge' ? 'selected' : ''}>Left Edge (বাম ৩য় #6)</option>
+                                    <option value="right-edge" ${curSlot === 'right-edge' ? 'selected' : ''}>Right Edge (ডান ৩য় #7)</option>
+                                    <option value="left-far" ${curSlot === 'left-far' ? 'selected' : ''}>Left Far Wing (বাম শেষ #8)</option>
+                                    <option value="right-far" ${curSlot === 'right-far' ? 'selected' : ''}>Right Far Wing (ডান শেষ #9)</option>
+                                  </select>
+                                </div>
+
+                                <div class="sm:col-span-6">
+                                  <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Hero Cutout Photo (Admin Only — Members Cannot Change)</label>
+                                  ${renderImageField({ id: inpId, name: 'heroPhotoUrl', value: heroPhoto, placeholder: 'Cutout PNG URL or Upload', alpha: true, compact: true })}
+                                </div>
+                                <div class="sm:col-span-2">
+                                  <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Serial #</label>
+                                  <input name="sortOrder" type="number" min="1" max="999" value="${esc(m.sortOrder ?? idx + 1)}" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                  <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Size %</label>
+                                  <input name="heroScale" type="number" min="60" max="140" step="5" value="${esc(curScale)}" title="60% to 140%" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                  <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Up/Down px</label>
+                                  <input name="heroOffsetY" type="number" min="-40" max="40" step="4" value="${esc(curOffY)}" title="-40 (up) to +40 (down)" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-3 pt-1 sm:col-span-12">
+                                  <div class="flex flex-wrap items-center gap-4 text-xs">
+                                    <label class="flex cursor-pointer items-center gap-1.5 kx-text">
+                                      <input name="featured" type="checkbox" ${isShownInHero ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                                      <span>Show in Hero</span>
+                                    </label>
+                                    <label class="flex cursor-pointer items-center gap-1.5 kx-text">
+                                      <input name="heroFlip" type="checkbox" ${curFlip ? 'checked' : ''} class="h-4 w-4 accent-orange-600" />
+                                      <span>Flip Left / Right</span>
+                                    </label>
+                                  </div>
+                                  <div class="flex items-center gap-2">
+                                    <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Save Photo</button>
+                                    <button type="button" data-admin-remove-member="${esc(m.uid)}" class="rounded-lg border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300" title="Remove">Remove</button>
+                                  </div>
+                                </div>
+
+                                ${
+                                  !linkedUser && data.users.length
+                                    ? `
+                                  <div class="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/25 bg-sky-500/5 px-3 py-2 sm:col-span-12">
+                                    <span class="text-[11px] font-semibold kx-muted">Connect this Hero photo to a registered member account (links their Portfolio Studio &amp; removes duplicates):</span>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                      <select data-hero-link-select="${esc(m.uid)}" class="kx-input rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                                        <option value="">— Choose Registered Account —</option>
+                                        ${data.users
+                                          .map((u) => `<option value="${esc(u.uid)}">${esc(u.displayName)} (${esc(u.email)})</option>`)
+                                          .join('')}
+                                      </select>
+                                      <button type="button" data-link-hero-to-user="${esc(m.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">Connect Account</button>
+                                    </div>
+                                  </div>
+                                `
+                                    : ''
+                                }
+                              </div>
+                            </div>
+                          </form>
+                        `;
+                        })
+                        .join('')
+                    : '<p class="text-xs kx-muted">No members in Hero lineup yet. Add a member portrait below or promote a registered user from Users &amp; Members.</p>'
+                }
+              </div>
             `;
           })()}
-
-          <!-- INDIVIDUAL PHOTO FULL EDITOR CARDS -->
-          <div class="mt-6 space-y-3">
-            ${
-              sortedMembers.length
-                ? sortedMembers
-                    .map((m, idx) => {
-                      const inpId = `hm_av_${m.uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`;
-                      const curSlot = m.heroSlot || 'auto';
-                      const curScale = Number(m.heroScale ?? 100);
-                      const curOffY = Number(m.heroOffsetY ?? 0);
-                      const curFlip = Boolean(m.heroFlip);
-                      return `
-                      <form class="admin-hero-member-form kx-card-alt rounded-xl p-4" data-member-id="${esc(m.uid)}">
-                        <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
-                          <!-- Preview Thumbnail + Reorder Up/Down -->
-                          <div class="flex shrink-0 items-center gap-3 lg:w-56">
-                            <div class="flex flex-col gap-1">
-                              <button type="button" data-member-move="${esc(m.uid)}|up" ${idx === 0 ? 'disabled' : ''} class="kx-card flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Move Serial Up">▲</button>
-                              <button type="button" data-member-move="${esc(m.uid)}|down" ${idx === sortedMembers.length - 1 ? 'disabled' : ''} class="kx-card flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold kx-text hover:border-sky-500 disabled:opacity-30" title="Move Serial Down">▼</button>
-                            </div>
-                            <div class="kx-card flex h-16 w-16 shrink-0 items-end justify-center overflow-hidden rounded-xl border kx-border">
-                              ${
-                                m.avatarUrl
-                                  ? `<img src="${esc(m.avatarUrl)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" style="transform: scaleX(${curFlip ? -1 : 1});" class="h-full w-full object-contain object-bottom" />`
-                                  : `<span class="mb-4 font-mono text-xs font-bold text-sky-600 dark:text-[#00D2FF]">#${esc(m.sortOrder)}</span>`
-                              }
-                            </div>
-                            <div class="min-w-0">
-                              <p class="truncate font-display text-sm font-bold kx-text">${esc(m.displayName)}</p>
-                              <p class="truncate text-[11px] font-medium text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</p>
-                              <p class="font-mono text-[10px] kx-subtle">Serial #${esc(m.sortOrder ?? idx + 1)} · ${m.featured !== false ? esc(curSlot.toUpperCase()) : 'HIDDEN'}</p>
-                            </div>
-                          </div>
-
-                          <!-- Full Photo & Position Edit Fields -->
-                          <div class="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-12">
-                            <div class="sm:col-span-4">
-                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Display Name</label>
-                              <input name="displayName" type="text" required maxlength="80" value="${esc(m.displayName)}" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs" />
-                            </div>
-                            <div class="sm:col-span-4">
-                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Role / Post</label>
-                              <input name="roleTitle" type="text" required maxlength="100" value="${esc(m.roleTitle)}" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs" />
-                            </div>
-                            <div class="sm:col-span-4">
-                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Side / Hero Position</label>
-                              <select name="heroSlot" class="kx-input w-full rounded-lg px-2.5 py-2 text-xs font-semibold">
-                                <option value="auto" ${curSlot === 'auto' ? 'selected' : ''}>Auto (By Serial #)</option>
-                                <option value="center" ${curSlot === 'center' ? 'selected' : ''}>Center Front (মাঝখানে #1)</option>
-                                <option value="left-inner" ${curSlot === 'left-inner' ? 'selected' : ''}>Left Side (বাম পাশ #2)</option>
-                                <option value="right-inner" ${curSlot === 'right-inner' ? 'selected' : ''}>Right Side (ডান পাশ #3)</option>
-                                <option value="left-outer" ${curSlot === 'left-outer' ? 'selected' : ''}>Far Left (বাম ২য় #4)</option>
-                                <option value="right-outer" ${curSlot === 'right-outer' ? 'selected' : ''}>Far Right (ডান ২য় #5)</option>
-                                <option value="left-edge" ${curSlot === 'left-edge' ? 'selected' : ''}>Left Edge (বাম ৩য় #6)</option>
-                                <option value="right-edge" ${curSlot === 'right-edge' ? 'selected' : ''}>Right Edge (ডান ৩য় #7)</option>
-                                <option value="left-far" ${curSlot === 'left-far' ? 'selected' : ''}>Left Far Wing (বাম শেষ #8)</option>
-                                <option value="right-far" ${curSlot === 'right-far' ? 'selected' : ''}>Right Far Wing (ডান শেষ #9)</option>
-                              </select>
-                            </div>
-
-                            <div class="sm:col-span-6">
-                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Photo (Upload PNG/JPG or Paste URL)</label>
-                              ${renderImageField({ id: inpId, name: 'avatarUrl', value: m.avatarUrl || '', placeholder: 'Cutout PNG URL or Upload', alpha: true, compact: true })}
-                            </div>
-                            <div class="sm:col-span-2">
-                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Serial #</label>
-                              <input name="sortOrder" type="number" min="1" max="999" value="${esc(m.sortOrder ?? idx + 1)}" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
-                            </div>
-                            <div class="sm:col-span-2">
-                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Size %</label>
-                              <input name="heroScale" type="number" min="60" max="140" step="5" value="${esc(curScale)}" title="60% to 140%" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
-                            </div>
-                            <div class="sm:col-span-2">
-                              <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider kx-subtle">Up/Down px</label>
-                              <input name="heroOffsetY" type="number" min="-40" max="40" step="4" value="${esc(curOffY)}" title="-40 (up) to +40 (down)" class="kx-input w-full rounded-lg px-2.5 py-2 font-mono text-xs" />
-                            </div>
-
-                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 sm:col-span-12">
-                              <div class="flex flex-wrap items-center gap-4 text-xs">
-                                <label class="flex cursor-pointer items-center gap-1.5 kx-text">
-                                  <input name="featured" type="checkbox" ${m.featured !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
-                                  <span>Show in Hero</span>
-                                </label>
-                                <label class="flex cursor-pointer items-center gap-1.5 kx-text">
-                                  <input name="heroFlip" type="checkbox" ${curFlip ? 'checked' : ''} class="h-4 w-4 accent-orange-600" />
-                                  <span>Flip Left / Right</span>
-                                </label>
-                              </div>
-                              <div class="flex items-center gap-2">
-                                <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Save Photo</button>
-                                <button type="button" data-admin-remove-member="${esc(m.uid)}" class="rounded-lg border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300" title="Remove">Remove</button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </form>
-                    `;
-                    })
-                    .join('')
-                : '<p class="text-xs kx-muted">No members in Hero lineup yet. Add a member portrait below or promote a registered user from Users &amp; Members.</p>'
-            }
-          </div>
 
           <!-- Quick Add Member Portrait Directly to Any Side/Slot -->
           <form id="admin-hero-member-add-form" class="kx-card-alt mt-5 rounded-xl border-sky-500/35 p-4">

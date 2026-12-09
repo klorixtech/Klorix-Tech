@@ -1932,11 +1932,15 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
   };
 
   if (isAdminOp || !existing) {
+    if (isAdminOp) {
+      base.heroPhotoUrl = clamp(input.heroPhotoUrl ?? existing?.heroPhotoUrl ?? '', MAX_IMAGE_DATA_LEN);
+    }
     base.isAdminMember = Boolean(input.isAdminMember ?? existing?.isAdminMember ?? false);
     base.memberTier = ['core', 'community'].includes(input.memberTier) ? input.memberTier : (existing?.memberTier || 'core');
     base.status = ['pending', 'approved', 'suspended'].includes(input.status) ? input.status : (existing?.status || 'approved');
     base.canCustomize = Boolean(input.canCustomize ?? existing?.canCustomize ?? true);
-    base.featured = Boolean(input.featured ?? existing?.featured ?? (base.memberTier === 'core'));
+    // Hero Section visibility is strictly opt-in via Admin Hero Studio (never auto-enabled for newly approved members)
+    base.featured = Boolean(input.featured ?? existing?.featured ?? false);
     base.sortOrder = Math.max(0, Math.min(9999, Number(input.sortOrder ?? existing?.sortOrder ?? 10)));
     const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far'];
     const slotVal = input.heroSlot ?? existing?.heroSlot ?? 'auto';
@@ -1958,7 +1962,8 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
 export async function saveOwnPortfolio(user, existing, input, isAdminUser = false) {
   if (!db || !user) throw new Error('Sign in required');
   const ref = doc(db, 'publicMembers', user.uid);
-  const payload = buildPublicMemberDoc(user.uid, input, existing, isAdminUser);
+  // Portfolio Studio only edits portfolio fields — never overwrites Admin-only Hero photo, slot, or Hero visibility!
+  const payload = buildPublicMemberDoc(user.uid, input, existing, existing ? false : isAdminUser);
   if (existing) {
     await updateDoc(ref, payload);
   } else {
@@ -2028,6 +2033,90 @@ export async function adminSaveMember(uid, input, existing = null) {
   }
 }
 
+// Atomically connects/merges an existing standalone Hero or Member profile into a registered user's UID
+// so there is ZERO duplicate profile, Hero click opens the live portfolio, and Admin keeps full control of Hero photo & slot.
+export async function adminLinkAccountToMemberProfile({ targetUid, sourceMemberId, userEmail = '', userName = '', userPhotoUrl = '' }) {
+  if (!db) throw new Error('Database not ready.');
+  if (!targetUid || !sourceMemberId) throw new Error('Please choose both a registered account and a profile to connect.');
+  if (targetUid === sourceMemberId) throw new Error('This account is already connected to that profile.');
+
+  const sourceRef = doc(db, 'publicMembers', sourceMemberId);
+  const targetRef = doc(db, 'publicMembers', targetUid);
+  const [sourceSnap, targetSnap] = await Promise.all([getDoc(sourceRef), getDoc(targetRef)]);
+  if (!sourceSnap.exists()) {
+    throw new Error('The selected Hero / Member profile no longer exists. Refresh and try again.');
+  }
+
+  const src = sourceSnap.data() || {};
+  const tgt = targetSnap.exists() ? targetSnap.data() || {} : null;
+
+  const isDefaultGooglePic = (url) => String(url || '').includes('googleusercontent.com');
+  const heroPhotoUrl = clamp(src.heroPhotoUrl || src.avatarUrl || tgt?.heroPhotoUrl || '', MAX_IMAGE_DATA_LEN);
+  const preferredAvatar =
+    tgt?.avatarUrl && !isDefaultGooglePic(tgt.avatarUrl)
+      ? tgt.avatarUrl
+      : src.avatarUrl || src.heroPhotoUrl || tgt?.avatarUrl || userPhotoUrl || '';
+
+  const pickArr = (a, b) => (Array.isArray(a) && a.length > 0 ? a : Array.isArray(b) ? b : []);
+  const pickStr = (a, b, fallback = '') => (String(a || '').trim() ? String(a).trim() : String(b || '').trim() || fallback);
+
+  const mergedInput = {
+    displayName: pickStr(src.displayName, tgt?.displayName, userName || 'KLORIX Member'),
+    portfolioSlug: pickStr(src.portfolioSlug, tgt?.portfolioSlug, slugify(src.displayName || userName || 'member')),
+    roleTitle: pickStr(src.roleTitle, tgt?.roleTitle, 'KLORIX Specialist'),
+    department: pickStr(src.department, tgt?.department, 'KLORIX Core Team'),
+    bio: pickStr(tgt?.bio, src.bio, ''),
+    avatarUrl: clamp(preferredAvatar, MAX_IMAGE_DATA_LEN),
+    heroPhotoUrl,
+    coverAccent: tgt?.coverAccent || src.coverAccent || 'cyan',
+    skills: pickArr(tgt?.skills, src.skills),
+    publicEmail: pickStr(src.publicEmail, tgt?.publicEmail, userEmail),
+    publicPhone: pickStr(tgt?.publicPhone, src.publicPhone, ''),
+    location: pickStr(tgt?.location, src.location, 'Bangladesh'),
+    birthDate: pickStr(tgt?.birthDate, src.birthDate, ''),
+    bloodGroup: pickStr(tgt?.bloodGroup, src.bloodGroup, ''),
+    languages: pickArr(tgt?.languages, src.languages),
+    portfolioUrl: pickStr(tgt?.portfolioUrl, src.portfolioUrl, ''),
+    githubUrl: pickStr(tgt?.githubUrl, src.githubUrl, ''),
+    linkedinUrl: pickStr(tgt?.linkedinUrl, src.linkedinUrl, ''),
+    facebookUrl: pickStr(tgt?.facebookUrl, src.facebookUrl, ''),
+    instagramUrl: pickStr(tgt?.instagramUrl, src.instagramUrl, ''),
+    behanceUrl: pickStr(tgt?.behanceUrl, src.behanceUrl, ''),
+    fiverrUrl: pickStr(tgt?.fiverrUrl, src.fiverrUrl, ''),
+    upworkUrl: pickStr(tgt?.upworkUrl, src.upworkUrl, ''),
+    portfolioStats: pickArr(tgt?.portfolioStats, src.portfolioStats),
+    portfolioProjects: pickArr(tgt?.portfolioProjects, src.portfolioProjects),
+    portfolioTimeline: pickArr(tgt?.portfolioTimeline, src.portfolioTimeline),
+    portfolioCerts: pickArr(tgt?.portfolioCerts, src.portfolioCerts),
+    isAdminMember: Boolean(src.isAdminMember || tgt?.isAdminMember),
+    memberTier: src.memberTier || tgt?.memberTier || 'core',
+    status: 'approved',
+    canCustomize: true,
+    featured: Boolean(src.featured === true),
+    sortOrder: src.sortOrder ?? tgt?.sortOrder ?? 10,
+    heroSlot: src.heroSlot || 'auto',
+    heroScale: src.heroScale ?? 100,
+    heroOffsetY: src.heroOffsetY ?? 0,
+    heroFlip: Boolean(src.heroFlip),
+  };
+
+  const payload = buildPublicMemberDoc(targetUid, mergedInput, tgt ? tgt : null, true);
+  const batch = writeBatch(db);
+  if (tgt) {
+    batch.update(targetRef, payload);
+  } else {
+    batch.set(targetRef, payload);
+  }
+  batch.delete(sourceRef);
+  await batch.commit();
+
+  return {
+    displayName: mergedInput.displayName,
+    portfolioSlug: mergedInput.portfolioSlug,
+    featured: mergedInput.featured,
+  };
+}
+
 export async function adminBatchUpdateMembers(updates = []) {
   if (!db || !Array.isArray(updates) || !updates.length) return;
   const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far'];
@@ -2042,6 +2131,7 @@ export async function adminBatchUpdateMembers(updates = []) {
     if (u.heroScale !== undefined) patch.heroScale = Math.max(60, Math.min(140, Math.round(Number(u.heroScale) || 100)));
     if (u.heroOffsetY !== undefined) patch.heroOffsetY = Math.max(-40, Math.min(40, Math.round(Number(u.heroOffsetY) || 0)));
     if (u.heroFlip !== undefined) patch.heroFlip = Boolean(u.heroFlip);
+    if (u.heroPhotoUrl !== undefined) patch.heroPhotoUrl = clamp(u.heroPhotoUrl, MAX_IMAGE_DATA_LEN);
     batch.update(doc(db, 'publicMembers', u.uid), patch);
   }
   await batch.commit();

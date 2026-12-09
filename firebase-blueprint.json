@@ -187,6 +187,7 @@
         "department": { "type": "string", "maxLength": 60 },
         "bio": { "type": "string", "maxLength": 800 },
         "avatarUrl": { "type": "string", "maxLength": 350000 },
+        "heroPhotoUrl": { "type": "string", "maxLength": 350000 },
         "coverAccent": { "type": "string", "enum": ["cyan", "orange", "blue"] },
         "skills": { "type": "array" },
         "publicEmail": { "type": "string", "maxLength": 160 },

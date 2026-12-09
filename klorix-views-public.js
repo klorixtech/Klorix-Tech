@@ -285,7 +285,7 @@ const HERO_SLOT_PRIORITY = [
 
 export function resolveHeroSquadSlots(members = []) {
   const eligible = (members || [])
-    .filter((m) => m.featured !== false && m.memberTier !== 'community')
+    .filter((m) => m.featured === true)
     .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
 
   const slots = {
@@ -478,7 +478,8 @@ function renderHeroSquadFormation(members) {
   const figures = activeList
     .map(({ slotKey, member: m }) => {
       const slot = computeHeroSlotStyle(slotKey, occupiedKeys, totalCount, hasExplicitSlot);
-      const hasImg = Boolean(m.avatarUrl && m.avatarUrl.trim());
+      const heroPhoto = String(m.heroPhotoUrl || m.avatarUrl || '').trim();
+      const hasImg = Boolean(heroPhoto);
       const imgTransform = buildMemberImgTransform(m);
       const posStyle = `left:${slot.left}%; bottom:${slot.bottom}%; height:${slot.h}%; width:${slot.w}%; --kx-z:${slot.z};`;
       return `
@@ -492,7 +493,7 @@ function renderHeroSquadFormation(members) {
           ${
             hasImg
               ? `<img
-                  src="${esc(m.avatarUrl)}"
+                  src="${esc(heroPhoto)}"
                   alt="${esc(m.displayName)}"
                   referrerpolicy="no-referrer"
                   ${imgTransform ? `style="${imgTransform}"` : ''}

@@ -15,6 +15,7 @@ import {
   adminDeletePost,
   adminDeleteSlide,
   adminGrantRole,
+  adminLinkAccountToMemberProfile,
   adminManualCredit,
   adminRejectDeposit,
   adminRemoveMember,
@@ -51,7 +52,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261208h';
+} from './klorix-firebase.js?v=20261208i';
 import {
   esc,
   renderCertificatesPage,
@@ -66,13 +67,13 @@ import {
   renderTermsPage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261208h';
+} from './klorix-views-public.js?v=20261208i';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261208h';
+} from './klorix-views-workspace.js?v=20261208i';
 
 function getInitialTheme() {
   try {
@@ -1265,6 +1266,44 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  // Admin Hero Photo Studio: Connect Standalone Hero Profile Directly to a Registered Account (Merges Duplicates!)
+  const linkHeroBtn = target.closest('[data-link-hero-to-user]');
+  if (linkHeroBtn && state.isAdmin && state.adminData) {
+    const sourceMemberId = linkHeroBtn.getAttribute('data-link-hero-to-user');
+    const selectEl = document.querySelector(`[data-hero-link-select="${sourceMemberId}"]`);
+    const targetUid = selectEl instanceof HTMLSelectElement ? selectEl.value : '';
+    if (!targetUid) {
+      showAdminToast('Please choose a registered account from the dropdown first.', true);
+      return;
+    }
+    const targetUser = (state.adminData.users || []).find((u) => u.uid === targetUid);
+    if (!targetUser) {
+      showAdminToast('Selected user account was not found.', true);
+      return;
+    }
+    const origText = linkHeroBtn.textContent || 'Connect Account';
+    linkHeroBtn.disabled = true;
+    linkHeroBtn.textContent = 'Connecting...';
+    try {
+      const linked = await adminLinkAccountToMemberProfile({
+        targetUid,
+        sourceMemberId,
+        userEmail: targetUser.email || '',
+        userName: targetUser.displayName || '',
+        userPhotoUrl: targetUser.photoUrl || '',
+      });
+      await refreshAdmin();
+      if (state.user) await loadUserContext(state.user);
+      showAdminToast(`Connected "${linked.displayName}" to ${targetUser.email}! Duplicate removed & Portfolio Studio linked.`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not connect account to Hero profile.', true);
+    } finally {
+      linkHeroBtn.disabled = false;
+      linkHeroBtn.textContent = origText;
+    }
+    return;
+  }
+
   // Admin Hero Photo Studio: Swap Left / Right Stage Slots
   const swapSpec = target.closest('[data-swap-hero-slots]')?.getAttribute('data-swap-hero-slots');
   if (swapSpec && state.isAdmin && state.adminData) {
@@ -1969,7 +2008,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 6. Admin: Assign User as Core Member OR Network Community + Portfolio Access
+  // 6. Admin: Assign User as Core Member OR Network Community + Portfolio Access (Strictly does NOT auto-add to Hero!)
   if (form.classList.contains('admin-member-form')) {
     e.preventDefault();
     const uid = form.getAttribute('data-uid');
@@ -1997,16 +2036,58 @@ document.addEventListener('submit', async (e) => {
           sortOrder: Number(fd.get('sortOrder') || 10),
           status: 'approved',
           canCustomize,
-          featured: memberTier === 'core',
+          // Preserve existing Hero visibility if already in Hero, otherwise keep OFF (Admin-only via Hero & Branding!)
+          featured: existing ? Boolean(existing.featured === true) : false,
         },
         existing,
       );
       await refreshAdmin();
       showAdminToast(
-        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network Community' : 'Official Core Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}).`,
+        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network Community' : 'Official Core Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}${existing?.featured === true ? '' : ' · Not added to Hero'}).`,
       );
     } catch (err) {
       showAdminToast(err?.message || 'Could not save member.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
+    return;
+  }
+
+  // 6b. Admin: Connect / Merge Registered Account to Existing Hero or Member Profile (Zero Duplicates!)
+  if (form.classList.contains('admin-link-profile-form')) {
+    e.preventDefault();
+    const targetUid = form.getAttribute('data-target-uid');
+    const userName = form.getAttribute('data-user-name') || '';
+    const userEmail = form.getAttribute('data-user-email') || '';
+    const userPhotoUrl = form.getAttribute('data-user-photo') || '';
+    const fd = new FormData(form);
+    const sourceMemberId = String(fd.get('sourceMemberId') || '').trim();
+    if (!sourceMemberId) {
+      showAdminToast('Please choose an existing Hero or Member profile first.', true);
+      return;
+    }
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || 'Connect Profile';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Connecting...';
+    }
+    try {
+      const linked = await adminLinkAccountToMemberProfile({
+        targetUid,
+        sourceMemberId,
+        userEmail,
+        userName,
+        userPhotoUrl,
+      });
+      await refreshAdmin();
+      if (state.user) await loadUserContext(state.user);
+      showAdminToast(`Connected ${userEmail} to "${linked.displayName}"! Any duplicate was merged cleanly — Hero photo stays Admin-only.`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not connect profile.', true);
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -2302,12 +2383,15 @@ document.addEventListener('submit', async (e) => {
           await adminBatchUpdateMembers(conflicting.map((m) => ({ uid: m.uid, heroSlot: 'auto' })));
         }
       }
+      const nextHeroPhotoUrl = String(fd.get('heroPhotoUrl') || '').trim();
+      const shouldSyncAvatar = !existing.avatarUrl || existing.avatarUrl === existing.heroPhotoUrl;
       await adminSaveMember(
         uid,
         {
           displayName: String(fd.get('displayName') || existing.displayName || 'KLORIX Member'),
           roleTitle: String(fd.get('roleTitle') || existing.roleTitle || 'KLORIX Specialist'),
-          avatarUrl: String(fd.get('avatarUrl') || ''),
+          heroPhotoUrl: nextHeroPhotoUrl,
+          avatarUrl: shouldSyncAvatar ? nextHeroPhotoUrl : existing.avatarUrl,
           sortOrder: Number(fd.get('sortOrder') || existing.sortOrder || 10),
           heroSlot: chosenSlot,
           heroScale: Number(fd.get('heroScale') || 100),
@@ -2343,7 +2427,7 @@ document.addEventListener('submit', async (e) => {
     try {
       const name = document.getElementById('hm-name')?.value?.trim() || 'KLORIX Member';
       const role = document.getElementById('hm-role')?.value?.trim() || 'KLORIX Specialist';
-      const avatarUrl = document.getElementById('hm-avatar')?.value?.trim() || '';
+      const photoUrl = document.getElementById('hm-avatar')?.value?.trim() || '';
       const sortOrder = Number(document.getElementById('hm-order')?.value || 1);
       const heroSlot = document.getElementById('hm-slot')?.value || 'auto';
       const docId = makeValidDocId('mem', name);
@@ -2362,7 +2446,8 @@ document.addEventListener('submit', async (e) => {
           roleTitle: role,
           department: 'KLORIX Core Team',
           memberTier: 'core',
-          avatarUrl,
+          avatarUrl: photoUrl,
+          heroPhotoUrl: photoUrl,
           sortOrder,
           heroSlot,
           heroScale: 100,
