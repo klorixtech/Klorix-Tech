@@ -38,30 +38,25 @@ function renderSectionCircuit(variant = 'hero') {
         <path d="M980 0 V74 L946 108 V168" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.8" stroke-width="1.6" class="signal-flow-med" style="animation-delay: -2.2s;" />
         <circle cx="946" cy="168" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" style="animation-delay: -1.1s;" />
 
-        <!-- BOTTOM-LEFT Trace 1: Enters From Left Edge Below Buttons & Ends Cleanly -->
-        <path d="M0 644 H168 L208 684 H520" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M0 644 H168 L208 684 H520" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-fast" style="animation-delay: -0.7s;" />
-        <circle cx="520" cy="684" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" style="animation-delay: -0.6s;" />
+        <!-- BOTTOM-LEFT Trace 1 (Blue): Cleanly Higher Below Buttons -->
+        <path d="M0 618 H158 L196 656 H488" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M0 618 H158 L196 656 H488" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-fast" style="animation-delay: -0.7s;" />
+        <circle cx="488" cy="656" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" style="animation-delay: -0.6s;" />
 
-        <!-- BOTTOM-LEFT Trace 2: Shorter Secondary Accent Entering From Bottom-Left -->
-        <path d="M64 760 V716 L98 682 H290" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.15" />
-        <path d="M64 760 V716 L98 682 H290" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -2.8s;" />
-        <circle cx="290" cy="682" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
+        <!-- BOTTOM-LEFT Trace 2 (Orange): Cleanly Lower — 42px Below Blue Trace, Zero Overlap! -->
+        <path d="M58 760 V726 L86 698 H286" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
+        <path d="M58 760 V726 L86 698 H286" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -2.8s;" />
+        <circle cx="286" cy="698" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
 
-        <!-- TOP-RIGHT Open-Ended Trace (Above Right Portraits — Clean & Airy) -->
-        <path d="M1920 56 H1690 L1652 94 H1470" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M1920 56 H1690 L1652 94 H1470" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.9s;" />
-        <circle cx="1470" cy="94" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.5s;" />
+        <!-- TOP-RIGHT Open-Ended Trace (High Above Portraits — Clean & Airy) -->
+        <path d="M1920 48 H1690 L1652 86 H1480" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+        <path d="M1920 48 H1690 L1652 86 H1480" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.9s;" />
+        <circle cx="1480" cy="86" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.5s;" />
 
-        <!-- BOTTOM-RIGHT Open-Ended Trace (Below Portraits — Never Crosses Any Other Line!) -->
-        <path d="M1920 688 H1570 L1532 650 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M1920 688 H1570 L1532 650 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-med" style="animation-delay: -3.0s;" />
-        <circle cx="1260" cy="650" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" />
-
-        <!-- BOTTOM-CENTER Open-Ended Accent -->
-        <path d="M880 760 V712 L918 674 H1080" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.26" stroke-width="1.15" />
-        <path d="M880 760 V712 L918 674 H1080" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.78" stroke-width="1.6" class="signal-flow-fast" style="animation-delay: -3.5s;" />
-        <circle cx="1080" cy="674" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" style="animation-delay: -0.9s;" />
+        <!-- BOTTOM-CENTER Open-Ended Accent (Strictly in Open Whitespace Left of Portraits — Zero Lines Under Photos!) -->
+        <path d="M770 760 V716 L806 680 H958" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
+        <path d="M770 760 V716 L806 680 H958" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-fast" style="animation-delay: -3.5s;" />
+        <circle cx="958" cy="680" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" style="animation-delay: -0.9s;" />
       </svg>
 
       <!-- MOBILE & TABLET HERO OPEN-ENDED PCB TRACES (Clean Unconnected Terminals on Both Left & Right — Zero Text Overlap!) -->
@@ -372,47 +367,47 @@ function computeHeroSlotStyle(slotKey, occupiedKeys, totalCount, hasExplicitSlot
   const hasLeftEdge = occupiedKeys.has('left-edge');
   const hasRightEdge = occupiedKeys.has('right-edge');
 
-  // 8–9+ Member Full Wing Formation (Uniformly Distributed, Cohesive Heights, Zero Buried Portraits!)
+  // 8–9+ Member Full Wing Formation (Uniformly Distributed, Cohesive Heights, Clear Faces!)
   if (hasLeftFar || hasRightFar || totalCount >= 8) {
     const map9 = {
-      'left-far': { left: 9, bottom: 5, h: 68, w: 25, z: 10, dim: 'brightness-[0.94]', accent: '#0284c7' },
-      'left-edge': { left: 19, bottom: 4, h: 73, w: 27, z: 16, dim: 'brightness-[0.95]', accent: '#ea580c' },
-      'left-outer': { left: 29, bottom: 3, h: 78, w: 29, z: 22, dim: 'brightness-[0.96]', accent: '#0284c7' },
-      'left-inner': { left: 39.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
-      center: { left: 50, bottom: 0, h: 93, w: 36, z: 40, dim: 'brightness-100', accent: '#0284c7' },
-      'right-inner': { left: 60.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
-      'right-outer': { left: 71, bottom: 3, h: 78, w: 29, z: 22, dim: 'brightness-[0.96]', accent: '#0284c7' },
-      'right-edge': { left: 81, bottom: 4, h: 73, w: 27, z: 16, dim: 'brightness-[0.95]', accent: '#ea580c' },
-      'right-far': { left: 91, bottom: 5, h: 68, w: 25, z: 10, dim: 'brightness-[0.94]', accent: '#0284c7' },
+      'left-far': { left: 6.5, bottom: 5, h: 68, w: 22, z: 10, dim: 'brightness-[0.95]', accent: '#0284c7' },
+      'left-edge': { left: 17, bottom: 4, h: 73, w: 24, z: 16, dim: 'brightness-[0.96]', accent: '#ea580c' },
+      'left-outer': { left: 27.5, bottom: 3, h: 78, w: 26, z: 22, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'left-inner': { left: 38.5, bottom: 1.5, h: 84, w: 28, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      center: { left: 50, bottom: 0, h: 91, w: 32, z: 40, dim: 'brightness-100', accent: '#0284c7' },
+      'right-inner': { left: 61.5, bottom: 1.5, h: 84, w: 28, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      'right-outer': { left: 72.5, bottom: 3, h: 78, w: 26, z: 22, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'right-edge': { left: 83, bottom: 4, h: 73, w: 24, z: 16, dim: 'brightness-[0.96]', accent: '#ea580c' },
+      'right-far': { left: 93.5, bottom: 5, h: 68, w: 22, z: 10, dim: 'brightness-[0.95]', accent: '#0284c7' },
     };
     if (map9[slotKey]) return map9[slotKey];
   }
 
-  // 7-Member Symmetric Studio Lineup (Applies Whenever Both Left & Right Edges Are Active)
+  // 7-Member Symmetric Studio Lineup (Generous Breathing Room Around Center So Every Face & Shoulder Is Crystal Clear!)
   if ((hasLeftEdge && hasRightEdge) || totalCount === 7) {
     const map7 = {
-      'left-edge': { left: 11, bottom: 4.5, h: 72, w: 27, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
-      'left-outer': { left: 23.5, bottom: 3, h: 78, w: 29, z: 20, dim: 'brightness-[0.96]', accent: '#0284c7' },
-      'left-inner': { left: 36.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
-      center: { left: 50, bottom: 0, h: 93, w: 37, z: 40, dim: 'brightness-100', accent: '#0284c7' },
-      'right-inner': { left: 63.5, bottom: 1.5, h: 84, w: 32, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
-      'right-outer': { left: 76.5, bottom: 3, h: 78, w: 29, z: 20, dim: 'brightness-[0.96]', accent: '#0284c7' },
-      'right-edge': { left: 89, bottom: 4.5, h: 72, w: 27, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
+      'left-edge': { left: 7.5, bottom: 4.5, h: 73, w: 24, z: 14, dim: 'brightness-[0.96]', accent: '#ea580c' },
+      'left-outer': { left: 20.5, bottom: 3, h: 78, w: 26, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'left-inner': { left: 34.5, bottom: 1.5, h: 84, w: 29, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      center: { left: 50, bottom: 0, h: 91, w: 33, z: 40, dim: 'brightness-100', accent: '#0284c7' },
+      'right-inner': { left: 65.5, bottom: 1.5, h: 84, w: 29, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      'right-outer': { left: 79.5, bottom: 3, h: 78, w: 26, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'right-edge': { left: 92.5, bottom: 4.5, h: 73, w: 24, z: 14, dim: 'brightness-[0.96]', accent: '#ea580c' },
     };
     if (map7[slotKey]) return map7[slotKey];
   }
 
-  // 6-Member Tight Balanced Lineup (Works Identically Whether Auto OR Explicitly Assigned — Zero Overlap!)
+  // 6-Member Balanced Lineup (Clear Breathing Room Around Center — Zero Crowding!)
   if (hasLeftEdge || hasRightEdge || totalCount === 6) {
     const shiftRight = hasLeftEdge && !hasRightEdge ? 4.5 : !hasLeftEdge && hasRightEdge ? -4.5 : 0;
     const map6 = {
-      'left-edge': { left: 11 + shiftRight * 0.2, bottom: 4, h: 74, w: 28, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
-      'left-outer': { left: 24 + shiftRight * 0.4, bottom: 2.5, h: 79, w: 30, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
-      'left-inner': { left: 37.5 + shiftRight * 0.7, bottom: 1.2, h: 85, w: 33, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
-      center: { left: 51 + shiftRight, bottom: 0, h: 93, w: 38, z: 40, dim: 'brightness-100', accent: '#0284c7' },
-      'right-inner': { left: 66 + shiftRight * 0.9, bottom: 1.2, h: 85, w: 33, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
-      'right-outer': { left: 80.5 + shiftRight * 0.9, bottom: 2.5, h: 79, w: 30, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
-      'right-edge': { left: 89 + shiftRight * 0.2, bottom: 4, h: 74, w: 28, z: 14, dim: 'brightness-[0.95]', accent: '#ea580c' },
+      'left-edge': { left: 8.5 + shiftRight * 0.2, bottom: 4, h: 74, w: 25, z: 14, dim: 'brightness-[0.96]', accent: '#ea580c' },
+      'left-outer': { left: 22 + shiftRight * 0.4, bottom: 2.5, h: 79, w: 28, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'left-inner': { left: 36 + shiftRight * 0.7, bottom: 1.2, h: 85, w: 30, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      center: { left: 51 + shiftRight, bottom: 0, h: 91, w: 35, z: 40, dim: 'brightness-100', accent: '#0284c7' },
+      'right-inner': { left: 67.5 + shiftRight * 0.85, bottom: 1.2, h: 85, w: 30, z: 30, dim: 'brightness-[0.98]', accent: '#ea580c' },
+      'right-outer': { left: 83 + shiftRight * 0.85, bottom: 2.5, h: 79, w: 28, z: 20, dim: 'brightness-[0.97]', accent: '#0284c7' },
+      'right-edge': { left: 91.5 + shiftRight * 0.2, bottom: 4, h: 74, w: 25, z: 14, dim: 'brightness-[0.96]', accent: '#ea580c' },
     };
     if (map6[slotKey]) return map6[slotKey];
   }
@@ -516,18 +511,18 @@ function renderHeroSquadFormation(members) {
 
   return `
     <div class="relative -mx-2 flex h-[250px] w-[calc(100%+1rem)] items-end justify-center overflow-visible sm:mx-0 sm:h-[390px] sm:w-full lg:h-[510px] xl:h-[540px]">
-      <!-- Minimal Airy Open-Ended Framing Traces Behind Portraits (Only 2 Clean Non-Crossing Lines — Never Cluttered!) -->
-      <div class="kx-section-circuit pointer-events-none absolute -inset-x-3 -top-3 bottom-0 flex items-center justify-center sm:-inset-x-6 sm:-top-4" style="opacity: calc(var(--kx-circuit-opacity) * 0.92);">
+      <!-- Minimal Airy Open-Ended Framing Traces High Above Portraits (Zero Lines Behind/Under Faces or Bottom Fade!) -->
+      <div class="kx-section-circuit pointer-events-none absolute -inset-x-3 -top-6 bottom-0 flex items-center justify-center sm:-inset-x-6 sm:-top-8" style="opacity: calc(var(--kx-circuit-opacity) * 0.9);">
         <svg class="h-full w-full" viewBox="0 0 840 500" preserveAspectRatio="xMidYMid meet" fill="none">
-          <!-- Left Upper Open-Ended Trace Ending Cleanly Above Left Shoulders -->
-          <path d="M10 132 H164 L214 82 H316" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-          <path d="M10 132 H164 L214 82 H316" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-med" />
-          <circle cx="316" cy="82" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
+          <!-- Left Upper Open-Ended Trace High Above Left Portraits -->
+          <path d="M12 104 H168 L216 56 H322" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+          <path d="M12 104 H168 L216 56 H322" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-med" />
+          <circle cx="322" cy="56" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
 
-          <!-- Right Upper Open-Ended Trace Ending Cleanly Above Right Shoulders -->
-          <path d="M830 148 H668 L618 98 H528" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-          <path d="M830 148 H668 L618 98 H528" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.6s;" />
-          <circle cx="528" cy="98" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.1s;" />
+          <!-- Right Upper Open-Ended Trace High Above Right Portraits -->
+          <path d="M828 114 H672 L624 66 H530" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
+          <path d="M828 114 H672 L624 66 H530" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.6s;" />
+          <circle cx="530" cy="66" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.1s;" />
         </svg>
       </div>
       <div class="pointer-events-none absolute bottom-3 left-1/2 h-20 w-[86%] -translate-x-1/2 rounded-full bg-gradient-to-r from-sky-500/12 via-sky-500/20 to-orange-500/12 blur-3xl sm:bottom-4 sm:h-24"></div>
@@ -631,13 +626,13 @@ export function renderHomeView(state) {
     <section id="hero-slider-section" class="relative overflow-hidden border-b kx-border pt-20 pb-10 sm:pt-28 sm:pb-14 lg:pt-36 lg:pb-20">
       ${renderSectionCircuit('hero')}
       <div class="klorix-container relative z-10">
-        <div class="grid grid-cols-1 items-center gap-y-5 sm:gap-y-6 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-5">
+        <div class="grid grid-cols-1 items-center gap-y-5 sm:gap-y-6 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-5 xl:gap-x-10">
           <!-- Block 1: Eyebrow + Headline (Mobile Top, Desktop Left-Top) -->
-          <div class="lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end">
+          <div class="lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end xl:col-span-5">
             <p class="mb-2.5 text-[11px] font-semibold tracking-[0.18em] text-sky-600 dark:text-[#00D2FF] sm:mb-3 sm:text-xs sm:tracking-[0.22em]">
               ${esc(activeSlide.kicker || 'KLORIX TECH · DIGITAL AGENCY & INNOVATION LAB')}
             </p>
-            <h1 class="font-display font-extrabold leading-[1.06] tracking-tight kx-text" style="font-size: clamp(1.9rem, 4.35vw, 4.35rem); text-wrap: balance;">
+            <h1 class="font-display font-extrabold leading-[1.06] tracking-tight kx-text" style="font-size: clamp(1.9rem, 4.1vw, 4.15rem); text-wrap: balance;">
               ${esc(headMain)}
               <span class="bg-gradient-to-r from-sky-600 via-sky-500 to-orange-500 bg-clip-text text-transparent dark:from-[#00D2FF] dark:via-[#38BDF8] dark:to-[#FF5500]">
                 ${esc(headAccent)}
@@ -645,13 +640,13 @@ export function renderHomeView(state) {
             </h1>
           </div>
 
-          <!-- Block 2: Squad Portraits / Active Visual (Mobile Right Below Headline, Desktop Right Spanning Both Rows) -->
-          <div class="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-center">
+          <!-- Block 2: Squad Portraits / Active Visual (Mobile Right Below Headline, Wide Desktop Right Stage) -->
+          <div class="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:self-center xl:col-span-7 xl:col-start-6">
             ${renderHeroSlideVisual(activeSlide, members)}
           </div>
 
           <!-- Block 3: Description + Action Buttons (Mobile Below Portraits, Desktop Left-Bottom) -->
-          <div class="lg:col-span-6 lg:col-start-1 lg:row-start-2 lg:self-start">
+          <div class="lg:col-span-6 lg:col-start-1 lg:row-start-2 lg:self-start xl:col-span-5">
             <p class="max-w-2xl text-[13.5px] leading-relaxed kx-muted sm:text-base lg:text-lg">
               ${esc(activeSlide.description)}
             </p>
