@@ -184,10 +184,167 @@ export const DEFAULT_SITE_CONFIG = {
   nagadNumber: '+880 1838 403958',
   rocketNumber: '+880 1838 403958',
   paymentInstructions: 'Send Money (Personal) to the number above and enter your Transaction ID (TrxID) below. Admin will verify and confirm your order.',
+  seoTitle: 'KLORIX TECH | Klorix — Digital Agency, AI Tools & Innovation Lab',
+  seoDescription: 'KLORIX TECH (klorixtech.sites.bd) — Official Klorix digital agency & innovation lab for Digital Marketing, Graphic Design, Video Editing, AI Tools, Canva Pro & Software.',
+  seoKeywords: 'Klorix, Klorix Tech, KLORIX TECH, ক্লোরিক্স, ক্লোরিক্স টেক, klorixtech.sites.bd, Digital Marketing, Graphic Design, Video Editing, Canva Pro, AI Pro Tools',
+  youtubeUrl: 'https://www.youtube.com/@KlorixTech',
+  facebookUrl: 'https://www.facebook.com/KlorixTech',
+  googleVerification: '',
   heroAutoPlay: true,
   autoApproveMembers: false,
   showDefaultRoster: false,
 };
+
+// Dynamic Portrait Color Extractor — extracts harmonious primary & secondary brand accents directly from a member's photo
+// Skips stark white, stark black, neutral gray, and muddy skin tones so the portfolio matches clothing/subject colors cleanly!
+function rgbToHsl(r, g, b) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h *= 60;
+  }
+  return [h, s, l];
+}
+
+function hslToHex(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = Math.max(0, Math.min(1, s));
+  const lig = Math.max(0, Math.min(1, l));
+  const c = (1 - Math.abs(2 * lig - 1)) * sat;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lig - c / 2;
+  let r1 = 0;
+  let g1 = 0;
+  let b1 = 0;
+  if (hue < 60) [r1, g1, b1] = [c, x, 0];
+  else if (hue < 120) [r1, g1, b1] = [x, c, 0];
+  else if (hue < 180) [r1, g1, b1] = [0, c, x];
+  else if (hue < 240) [r1, g1, b1] = [0, x, c];
+  else if (hue < 300) [r1, g1, b1] = [x, 0, c];
+  else [r1, g1, b1] = [c, 0, x];
+  const toHex = (v) =>
+    Math.round((v + m) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+}
+
+export function extractPaletteFromImage(imageUrl) {
+  return new Promise((resolve) => {
+    const src = String(imageUrl || '').trim();
+    if (!src) {
+      resolve(null);
+      return;
+    }
+    try {
+      const img = new Image();
+      if (!src.startsWith('data:')) {
+        img.crossOrigin = 'anonymous';
+      }
+      const timer = window.setTimeout(() => resolve(null), 4500);
+      img.onerror = () => {
+        window.clearTimeout(timer);
+        resolve(null);
+      };
+      img.onload = () => {
+        window.clearTimeout(timer);
+        try {
+          const canvas = document.createElement('canvas');
+          const size = 72;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) {
+            resolve(null);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, size, size);
+          const { data } = ctx.getImageData(0, 0, size, size);
+
+          // 24 hue buckets (15 degrees each) to find dominant clothing/subject accents
+          const buckets = Array.from({ length: 24 }, () => ({ weight: 0, hSum: 0, sSum: 0, lSum: 0, count: 0 }));
+
+          for (let i = 0; i < data.length; i += 4) {
+            const a = data[i + 3];
+            if (a < 150) continue; // skip transparent cutout pixels
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const [h, s, l] = rgbToHsl(r, g, b);
+
+            // Skip near-white, near-black, and neutral gray pixels
+            if (l < 0.14 || l > 0.88 || s < 0.14) continue;
+
+            // Gently de-prioritize raw warm skin/orange hues (8..34 deg) so clothing/brand colors win unless strongly dominant
+            let skinPenalty = 1;
+            if (h >= 8 && h <= 36 && l > 0.35 && l < 0.78 && s < 0.65) {
+              skinPenalty = 0.22;
+            }
+            const bucketIdx = Math.floor(h / 15) % 24;
+            const weight = (0.4 + s * 1.4) * (1 - Math.abs(l - 0.54) * 0.7) * skinPenalty;
+            const bkt = buckets[bucketIdx];
+            bkt.weight += weight;
+            bkt.hSum += h * weight;
+            bkt.sSum += s * weight;
+            bkt.lSum += l * weight;
+            bkt.count += 1;
+          }
+
+          const ranked = buckets
+            .map((b, idx) => ({ ...b, idx }))
+            .filter((b) => b.count >= 4 && b.weight > 0)
+            .sort((a, b) => b.weight - a.weight);
+
+          if (!ranked.length) {
+            resolve(null);
+            return;
+          }
+
+          const top = ranked[0];
+          const primaryH = top.hSum / top.weight;
+          const primaryS = Math.max(0.46, Math.min(0.76, (top.sSum / top.weight) * 1.08));
+          const primaryL = Math.max(0.46, Math.min(0.64, top.lSum / top.weight));
+          const primary = hslToHex(primaryH, primaryS, primaryL);
+
+          // Pick a distinct secondary color from photo (>= 40 deg hue separation), or compute harmonious analogous complement
+          const secondCandidate = ranked.find((b) => {
+            const h2 = b.hSum / b.weight;
+            const diff = Math.min(Math.abs(h2 - primaryH), 360 - Math.abs(h2 - primaryH));
+            return diff >= 40 && b.weight >= top.weight * 0.16;
+          });
+
+          let secondary;
+          if (secondCandidate) {
+            const secH = secondCandidate.hSum / secondCandidate.weight;
+            const secS = Math.max(0.44, Math.min(0.72, secondCandidate.sSum / secondCandidate.weight));
+            const secL = Math.max(0.46, Math.min(0.64, secondCandidate.lSum / secondCandidate.weight));
+            secondary = hslToHex(secH, secS, secL);
+          } else {
+            secondary = hslToHex((primaryH + 46) % 360, Math.max(0.46, primaryS * 0.92), Math.min(0.62, primaryL + 0.04));
+          }
+
+          resolve({ primary, secondary });
+        } catch {
+          resolve(null);
+        }
+      };
+      img.src = src;
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 export const DEFAULT_HERO_SLIDES = [
   {
@@ -1928,6 +2085,15 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     portfolioProjects: Array.isArray(input.portfolioProjects) ? input.portfolioProjects.slice(0, 12) : (existing?.portfolioProjects || []),
     portfolioTimeline: Array.isArray(input.portfolioTimeline) ? input.portfolioTimeline.slice(0, 8) : (existing?.portfolioTimeline || []),
     portfolioCerts: Array.isArray(input.portfolioCerts) ? input.portfolioCerts.slice(0, 8) : (existing?.portfolioCerts || []),
+    portfolioPrimaryColor: clamp(input.portfolioPrimaryColor ?? existing?.portfolioPrimaryColor ?? '', 20),
+    portfolioSecondaryColor: clamp(input.portfolioSecondaryColor ?? existing?.portfolioSecondaryColor ?? '', 20),
+    portfolioThemeMode: ['auto', 'dark', 'light'].includes(input.portfolioThemeMode)
+      ? input.portfolioThemeMode
+      : (existing?.portfolioThemeMode || 'auto'),
+    portfolioAutoColor:
+      input.portfolioAutoColor !== undefined ? Boolean(input.portfolioAutoColor) : (existing?.portfolioAutoColor !== false),
+    portfolioShowCircuit:
+      input.portfolioShowCircuit !== undefined ? Boolean(input.portfolioShowCircuit) : (existing?.portfolioShowCircuit !== false),
     updatedAt: serverTimestamp(),
   };
 
@@ -2088,6 +2254,11 @@ export async function adminLinkAccountToMemberProfile({ targetUid, sourceMemberI
     portfolioProjects: pickArr(tgt?.portfolioProjects, src.portfolioProjects),
     portfolioTimeline: pickArr(tgt?.portfolioTimeline, src.portfolioTimeline),
     portfolioCerts: pickArr(tgt?.portfolioCerts, src.portfolioCerts),
+    portfolioPrimaryColor: pickStr(tgt?.portfolioPrimaryColor, src.portfolioPrimaryColor, ''),
+    portfolioSecondaryColor: pickStr(tgt?.portfolioSecondaryColor, src.portfolioSecondaryColor, ''),
+    portfolioThemeMode: tgt?.portfolioThemeMode || src.portfolioThemeMode || 'auto',
+    portfolioAutoColor: tgt?.portfolioAutoColor !== undefined ? Boolean(tgt.portfolioAutoColor) : (src.portfolioAutoColor !== false),
+    portfolioShowCircuit: tgt?.portfolioShowCircuit !== undefined ? Boolean(tgt.portfolioShowCircuit) : (src.portfolioShowCircuit !== false),
     isAdminMember: Boolean(src.isAdminMember || tgt?.isAdminMember),
     memberTier: src.memberTier || tgt?.memberTier || 'core',
     status: 'approved',
@@ -2470,6 +2641,12 @@ export async function adminSaveSiteConfig(cfg) {
     nagadNumber: clamp(cfg.nagadNumber || DEFAULT_SITE_CONFIG.nagadNumber, 40),
     rocketNumber: clamp(cfg.rocketNumber || DEFAULT_SITE_CONFIG.rocketNumber, 40),
     paymentInstructions: clamp(cfg.paymentInstructions || DEFAULT_SITE_CONFIG.paymentInstructions, 300),
+    seoTitle: clamp(cfg.seoTitle ?? DEFAULT_SITE_CONFIG.seoTitle, 120),
+    seoDescription: clamp(cfg.seoDescription ?? DEFAULT_SITE_CONFIG.seoDescription, 320),
+    seoKeywords: clamp(cfg.seoKeywords ?? DEFAULT_SITE_CONFIG.seoKeywords, 360),
+    youtubeUrl: clamp(cfg.youtubeUrl ?? DEFAULT_SITE_CONFIG.youtubeUrl, 300),
+    facebookUrl: clamp(cfg.facebookUrl ?? DEFAULT_SITE_CONFIG.facebookUrl, 300),
+    googleVerification: clamp(cfg.googleVerification ?? '', 120),
     heroAutoPlay: cfg.heroAutoPlay !== false,
     autoApproveMembers: Boolean(cfg.autoApproveMembers),
     showDefaultRoster: false,

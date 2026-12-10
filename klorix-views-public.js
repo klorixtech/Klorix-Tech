@@ -16,155 +16,112 @@ export function initialsOf(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-// Per-Section Clean Open-Ended PCB Circuit Traces
-// Each trace originates cleanly from one edge (left, top, right, or bottom), takes 1–2 crisp 45° bends, and terminates cleanly at an open circular pad — ZERO crossings, ZERO clutter, ZERO text overlap!
+// Per-Section Crisp Aspect-Preserving Open-Ended PCB Circuit Traces
+// Uses corner-pinned fixed-aspect SVGs (preserveAspectRatio="x*Y* meet") so solder-via circles stay 100% round
+// and 45° corners never warp or squish on ANY viewport height/width, while keeping all headings 100% clear!
 function renderSectionCircuit(variant = 'hero') {
+  const topRightCorner = (fillVar = 'var(--kx-bg)', primaryVar = 'var(--kx-circuit-stroke)') => `
+    <svg class="pointer-events-none absolute top-0 right-0 h-[84px] w-[260px] sm:h-[108px] sm:w-[390px] lg:h-[120px] lg:w-[460px]" style="opacity: calc(var(--kx-circuit-opacity) * 0.82);" viewBox="0 0 460 120" preserveAspectRatio="xMaxYMin meet" fill="none">
+      <path d="M460 22 H256 L224 54 H72" stroke="${primaryVar}" stroke-opacity="0.32" stroke-width="1.25" />
+      <path d="M460 22 H256 L224 54 H72" stroke="${primaryVar}" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" />
+      <circle cx="72" cy="54" r="3.5" fill="${fillVar}" stroke="${primaryVar}" stroke-width="1.55" class="via-pulse" />
+
+      <path d="M460 66 H344 L318 92 H214" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.26" stroke-width="1.15" />
+      <path d="M460 66 H344 L318 92 H214" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.76" stroke-width="1.55" class="signal-flow-fast" style="animation-delay: -1.8s;" />
+      <circle cx="214" cy="92" r="3.2" fill="${fillVar}" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" />
+    </svg>
+  `;
+
+  const bottomLeftCorner = (fillVar = 'var(--kx-bg)', strokeVar = 'var(--kx-circuit-secondary)') => `
+    <svg class="pointer-events-none absolute bottom-0 left-0 h-[76px] w-[240px] sm:h-[96px] sm:w-[360px] lg:h-[110px] lg:w-[430px]" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 430 110" preserveAspectRatio="xMinYMax meet" fill="none">
+      <path d="M0 84 H186 L218 52 H356" stroke="${strokeVar}" stroke-opacity="0.3" stroke-width="1.25" />
+      <path d="M0 84 H186 L218 52 H356" stroke="${strokeVar}" stroke-opacity="0.82" stroke-width="1.7" class="signal-flow-fast" style="animation-delay: -1.2s;" />
+      <circle cx="356" cy="52" r="3.4" fill="${fillVar}" stroke="${strokeVar}" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.1s;" />
+    </svg>
+  `;
+
+  const bottomRightCorner = (fillVar = 'var(--kx-bg)', strokeVar = 'var(--kx-circuit-secondary)') => `
+    <svg class="pointer-events-none absolute right-0 bottom-0 h-[76px] w-[240px] sm:h-[96px] sm:w-[360px] lg:h-[110px] lg:w-[430px]" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 430 110" preserveAspectRatio="xMaxYMax meet" fill="none">
+      <path d="M430 84 H244 L212 52 H74" stroke="${strokeVar}" stroke-opacity="0.3" stroke-width="1.25" />
+      <path d="M430 84 H244 L212 52 H74" stroke="${strokeVar}" stroke-opacity="0.82" stroke-width="1.7" class="signal-flow-med" style="animation-delay: -1.6s;" />
+      <circle cx="74" cy="52" r="3.4" fill="${fillVar}" stroke="${strokeVar}" stroke-width="1.55" class="via-pulse" style="animation-delay: -0.9s;" />
+    </svg>
+  `;
+
   const templates = {
     hero: `
-      <!-- DESKTOP HERO OPEN-ENDED PCB TRACES (Balanced on BOTH Left/Top-Left & Right/Bottom — Text Zone 100% Clear!) -->
+      <!-- DESKTOP HERO OPEN-ENDED PCB TRACES (Balanced on BOTH Left/Top & Right/Bottom — Text & Portrait Zones Clear!) -->
       <svg class="hidden h-full w-full lg:block" style="opacity: var(--kx-circuit-opacity);" viewBox="0 0 1920 760" preserveAspectRatio="xMidYMid slice" fill="none">
-        <!-- TOP-LEFT Trace 1: Enters from Left Edge Above Headline & Terminates Cleanly -->
+        <!-- TOP-LEFT Trace 1 -->
         <path d="M0 54 H210 L246 90 H470" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
         <path d="M0 54 H210 L246 90 H470" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.88" stroke-width="1.8" class="signal-flow-med" />
         <circle cx="470" cy="90" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" />
 
-        <!-- TOP-LEFT Trace 2: Enters From Top Edge Into Open Space Above Headline & Ends Cleanly -->
+        <!-- TOP-LEFT Trace 2 -->
         <path d="M680 0 V46 L724 90 H910" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
         <path d="M680 0 V46 L724 90 H910" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.65" class="signal-flow-fast" style="animation-delay: -1.4s;" />
         <circle cx="910" cy="90" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" />
 
-        <!-- CENTER-TOP Open-Ended Dropper (In the Clean Whitespace Between Headline & Portraits) -->
+        <!-- CENTER-TOP Open-Ended Dropper -->
         <path d="M980 0 V74 L946 108 V168" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.26" stroke-width="1.15" />
         <path d="M980 0 V74 L946 108 V168" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.8" stroke-width="1.6" class="signal-flow-med" style="animation-delay: -2.2s;" />
         <circle cx="946" cy="168" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" style="animation-delay: -1.1s;" />
 
-        <!-- BOTTOM-LEFT Trace 1 (Blue): Cleanly Higher Below Buttons -->
+        <!-- BOTTOM-LEFT Trace 1 (Blue) -->
         <path d="M0 618 H158 L196 656 H488" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
         <path d="M0 618 H158 L196 656 H488" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.8" class="signal-flow-fast" style="animation-delay: -0.7s;" />
         <circle cx="488" cy="656" r="3.6" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.6" class="via-pulse" style="animation-delay: -0.6s;" />
 
-        <!-- BOTTOM-LEFT Trace 2 (Orange): Cleanly Lower — 42px Below Blue Trace, Zero Overlap! -->
+        <!-- BOTTOM-LEFT Trace 2 (Orange — 42px Below Blue Trace, Zero Overlap) -->
         <path d="M58 760 V726 L86 698 H286" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
         <path d="M58 760 V726 L86 698 H286" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -2.8s;" />
         <circle cx="286" cy="698" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
 
-        <!-- TOP-RIGHT Open-Ended Trace (High Above Portraits — Clean & Airy) -->
+        <!-- TOP-RIGHT Open-Ended Trace -->
         <path d="M1920 48 H1690 L1652 86 H1480" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
         <path d="M1920 48 H1690 L1652 86 H1480" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.9s;" />
         <circle cx="1480" cy="86" r="3.5" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.5s;" />
 
-        <!-- BOTTOM-CENTER Open-Ended Accent (Strictly in Open Whitespace Left of Portraits — Zero Lines Under Photos!) -->
+        <!-- BOTTOM-CENTER Open-Ended Accent -->
         <path d="M770 760 V716 L806 680 H958" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
         <path d="M770 760 V716 L806 680 H958" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-fast" style="animation-delay: -3.5s;" />
         <circle cx="958" cy="680" r="3.3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" style="animation-delay: -0.9s;" />
       </svg>
 
-      <!-- MOBILE & TABLET HERO OPEN-ENDED PCB TRACES (Clean Unconnected Terminals on Both Left & Right — Zero Text Overlap!) -->
-      <svg class="block h-full w-full lg:hidden" style="opacity: calc(var(--kx-circuit-opacity) * 0.94);" viewBox="0 0 420 740" preserveAspectRatio="none" fill="none">
-        <!-- Top-Left Open-Ended Trace (Above Headline) -->
-        <path d="M0 18 H88 L108 38 H186" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.36" stroke-width="1.3" />
-        <path d="M0 18 H88 L108 38 H186" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.88" stroke-width="1.9" class="signal-flow-fast" />
-        <circle cx="186" cy="38" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
+      <!-- MOBILE & TABLET HERO TRACES (Aspect-Preserving Top & Bottom Strips — Zero Stretching!) -->
+      <svg class="pointer-events-none absolute top-0 left-0 block h-[78px] w-full lg:hidden" style="opacity: calc(var(--kx-circuit-opacity) * 0.9);" viewBox="0 0 420 78" preserveAspectRatio="xMidYMin meet" fill="none">
+        <path d="M0 18 H84 L106 40 H184" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
+        <path d="M0 18 H84 L106 40 H184" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.75" class="signal-flow-fast" />
+        <circle cx="184" cy="40" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
 
-        <!-- Top-Right Open-Ended Trace (Above Headline) -->
-        <path d="M420 26 H328 L308 46 H244" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M420 26 H328 L308 46 H244" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.8" class="signal-flow-med" style="animation-delay: -1.4s;" />
-        <circle cx="244" cy="46" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" />
+        <path d="M420 24 H332 L310 46 H242" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.2" />
+        <path d="M420 24 H332 L310 46 H242" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.7" class="signal-flow-med" style="animation-delay: -1.4s;" />
+        <circle cx="242" cy="46" r="3.1" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" />
+      </svg>
+      <svg class="pointer-events-none absolute bottom-0 left-0 block h-[74px] w-full lg:hidden" style="opacity: calc(var(--kx-circuit-opacity) * 0.88);" viewBox="0 0 420 74" preserveAspectRatio="xMidYMax meet" fill="none">
+        <path d="M0 54 H84 L106 32 H188" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M0 54 H84 L106 32 H188" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.8s;" />
+        <circle cx="188" cy="32" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" />
 
-        <!-- Mid-Left Open-Ended Trace (Enters Left Behind Portraits Only) -->
-        <path d="M0 218 H64 L86 196 H148" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M0 218 H64 L86 196 H148" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -0.9s;" />
-        <circle cx="148" cy="196" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
-
-        <!-- Mid-Right Open-Ended Trace (Enters Right Behind Portraits Only) -->
-        <path d="M420 232 H356 L334 210 H272" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
-        <path d="M420 232 H356 L334 210 H272" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.7" class="signal-flow-fast" style="animation-delay: -2.0s;" />
-        <circle cx="272" cy="210" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.45" class="via-pulse" style="animation-delay: -1.2s;" />
-
-        <!-- Bottom-Left Open-Ended Trace (Below CTA Buttons) -->
-        <path d="M0 714 H84 L106 692 H192" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.34" stroke-width="1.3" />
-        <path d="M0 714 H84 L106 692 H192" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.86" stroke-width="1.85" class="signal-flow-med" style="animation-delay: -1.8s;" />
-        <circle cx="192" cy="692" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" class="via-pulse" />
-
-        <!-- Bottom-Right Open-Ended Trace (Below CTA Buttons) -->
-        <path d="M420 706 H334 L312 726 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.3" />
-        <path d="M420 706 H334 L312 726 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.86" stroke-width="1.85" class="signal-flow-fast" style="animation-delay: -0.6s;" />
-        <circle cx="238" cy="726" r="3" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
+        <path d="M420 44 H334 L312 62 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M420 44 H334 L312 62 H238" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -0.6s;" />
+        <circle cx="238" cy="62" r="3.1" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.45" />
       </svg>
     `,
-    philosophy: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 460" preserveAspectRatio="none" fill="none">
-        <!-- Top-Right Open-Ended Trace -->
-        <path d="M1920 26 H1480 L1444 62 H1120" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M1920 26 H1480 L1444 62 H1120" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" />
-        <circle cx="1120" cy="62" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
-
-        <!-- Bottom-Left Open-Ended Trace -->
-        <path d="M0 434 H420 L456 398 H780" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M0 434 H420 L456 398 H780" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -1.4s;" />
-        <circle cx="780" cy="398" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.6s;" />
-      </svg>
-    `,
-    offerings: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.74);" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none">
-        <!-- Top-Left Open-Ended Trace -->
-        <path d="M0 28 H320 L356 64 H580" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M0 28 H320 L356 64 H580" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-fast" />
-        <circle cx="580" cy="64" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
-
-        <!-- Mid-Right Open-Ended Margin Trace -->
-        <path d="M1920 520 H1882 L1862 540 V760" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M1920 520 H1882 L1862 540 V760" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.2s;" />
-        <circle cx="1862" cy="760" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
-
-        <!-- Bottom-Left Open-Ended Margin Trace -->
-        <path d="M0 1080 H34 L54 1100 V1290" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.28" stroke-width="1.25" />
-        <path d="M0 1080 H34 L54 1100 V1290" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.8" stroke-width="1.7" class="signal-flow-med" style="animation-delay: -2.4s;" />
-        <circle cx="54" cy="1290" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
-      </svg>
-    `,
-    members: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 620" preserveAspectRatio="none" fill="none">
-        <path d="M0 28 H340 L376 64 H680" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M0 28 H340 L376 64 H680" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" />
-        <circle cx="680" cy="64" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
-
-        <path d="M1920 588 H1560 L1524 552 H1220" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M1920 588 H1560 L1524 552 H1220" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.7s;" />
-        <circle cx="1220" cy="552" r="3.4" fill="var(--kx-bg-band)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -1.2s;" />
-      </svg>
-    `,
-    announcements: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.78);" viewBox="0 0 1920 520" preserveAspectRatio="none" fill="none">
-        <path d="M1920 32 H1560 L1524 68 H1240" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M1920 32 H1560 L1524 68 H1240" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-med" />
-        <circle cx="1240" cy="68" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
-
-        <path d="M0 486 H300 L336 450 H580" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.28" stroke-width="1.2" />
-        <path d="M0 486 H300 L336 450 H580" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.78" stroke-width="1.65" class="signal-flow-fast" />
-        <circle cx="580" cy="450" r="3.2" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
-      </svg>
-    `,
-    contact: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1920 620" preserveAspectRatio="none" fill="none">
-        <path d="M1920 34 H1580 L1542 72 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.32" stroke-width="1.25" />
-        <path d="M1920 34 H1580 L1542 72 H1260" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" />
-        <circle cx="1260" cy="72" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-stroke)" stroke-width="1.55" class="via-pulse" />
-
-        <path d="M0 584 H320 L358 546 H660" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.25" />
-        <path d="M0 584 H320 L358 546 H660" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.82" stroke-width="1.75" class="signal-flow-med" style="animation-delay: -1.3s;" />
-        <circle cx="660" cy="546" r="3.4" fill="var(--kx-bg)" stroke="var(--kx-circuit-secondary)" stroke-width="1.55" class="via-pulse" style="animation-delay: -0.9s;" />
-      </svg>
-    `,
+    philosophy: `${topRightCorner('var(--kx-bg-band)', 'var(--kx-circuit-stroke)')}${bottomLeftCorner('var(--kx-bg-band)', 'var(--kx-circuit-secondary)')}`,
+    offerings: `${topRightCorner('var(--kx-bg)', 'var(--kx-circuit-stroke)')}${bottomLeftCorner('var(--kx-bg)', 'var(--kx-circuit-secondary)')}`,
+    members: `${topRightCorner('var(--kx-bg-band)', 'var(--kx-circuit-stroke)')}${bottomRightCorner('var(--kx-bg-band)', 'var(--kx-circuit-secondary)')}`,
+    announcements: `${topRightCorner('var(--kx-bg)', 'var(--kx-circuit-stroke)')}${bottomLeftCorner('var(--kx-bg)', 'var(--kx-circuit-secondary)')}`,
+    contact: `${topRightCorner('var(--kx-bg)', 'var(--kx-circuit-stroke)')}${bottomLeftCorner('var(--kx-bg)', 'var(--kx-circuit-secondary)')}`,
     banner: `
-      <svg class="h-full w-full" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 1200 280" preserveAspectRatio="xMaxYMid slice" fill="none">
-        <path d="M1200 34 H960 L922 72 H760" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
-        <path d="M1200 34 H960 L922 72 H760" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" />
-        <circle cx="760" cy="72" r="3.4" fill="var(--kx-surface)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
+      <svg class="pointer-events-none absolute top-0 right-0 h-full w-[380px] sm:w-[480px]" style="opacity: calc(var(--kx-circuit-opacity) * 0.8);" viewBox="0 0 480 280" preserveAspectRatio="xMaxYMid meet" fill="none">
+        <path d="M480 34 H260 L222 72 H72" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.34" stroke-width="1.25" />
+        <path d="M480 34 H260 L222 72 H72" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.84" stroke-width="1.75" class="signal-flow-fast" />
+        <circle cx="72" cy="72" r="3.4" fill="var(--kx-surface)" stroke="var(--kx-circuit-stroke)" stroke-width="1.5" class="via-pulse" />
 
-        <path d="M1200 218 H1010 L974 182 H830" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
-        <path d="M1200 218 H1010 L974 182 H830" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -1.2s;" />
-        <circle cx="830" cy="182" r="3.4" fill="var(--kx-surface)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
+        <path d="M480 218 H292 L256 182 H130" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.3" stroke-width="1.2" />
+        <path d="M480 218 H292 L256 182 H130" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.8" stroke-width="1.65" class="signal-flow-med" style="animation-delay: -1.2s;" />
+        <circle cx="130" cy="182" r="3.4" fill="var(--kx-surface)" stroke="var(--kx-circuit-secondary)" stroke-width="1.5" />
       </svg>
     `,
   };
@@ -887,6 +844,24 @@ export function renderHomeView(state) {
               <p><span class="kx-subtle">Domain:</span> <span class="font-medium kx-text">${esc(siteConfig.domain)}</span></p>
               <p><span class="kx-subtle">Email:</span> <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a></p>
               <p><span class="kx-subtle">WhatsApp:</span> <a href="https://wa.me/8801838403958" target="_blank" rel="noopener noreferrer" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">+880 1838 403958</a></p>
+              <div class="flex flex-wrap items-center gap-2.5 pt-2">
+                ${
+                  siteConfig.youtubeUrl
+                    ? `<a href="${esc(siteConfig.youtubeUrl)}" target="_blank" rel="noopener noreferrer me" class="kx-card-alt inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold kx-text transition-colors hover:border-red-500/60 hover:text-red-600 dark:hover:text-red-400">
+                        <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14C4.5 20.5 12 20.5 12 20.5s7.5 0 9.38-.56a3.02 3.02 0 0 0 2.12-2.14A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.27 3.6-6.27 3.6z"/></svg>
+                        <span>YouTube</span>
+                      </a>`
+                    : ''
+                }
+                ${
+                  siteConfig.facebookUrl
+                    ? `<a href="${esc(siteConfig.facebookUrl)}" target="_blank" rel="noopener noreferrer me" class="kx-card-alt inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold kx-text transition-colors hover:border-sky-500/60 hover:text-sky-600 dark:hover:text-[#00D2FF]">
+                        <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.675 0H1.325C.593 0 0 .593 0 1.325v21.351C0 23.407.593 24 1.325 24h11.495v-9.294H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.323-.593 1.323-1.325V1.325C24 .593 23.407 0 22.675 0z"/></svg>
+                        <span>Facebook</span>
+                      </a>`
+                    : ''
+                }
+              </div>
             </div>
           </div>
 
@@ -1836,22 +1811,114 @@ export function renderCertificatesPage(state) {
   `;
 }
 
-// ==================== 7. FULL-SCALE MEMBER PORTFOLIO PAGE (1:1 Match with tahasinahammed.sites.bd) ====================
+// ==================== 7. DYNAMIC COLOR MEMBER PORTFOLIO PAGE (Photo-Matched Palette, Centered Layout, Circuit Art & Works Showcase) ====================
+function isValidHexColor(val) {
+  return /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.test(String(val || '').trim());
+}
+
+function normalizeHex(val, fallback) {
+  const s = String(val || '').trim();
+  if (!isValidHexColor(s)) return fallback;
+  if (s.length === 4) return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`;
+  return s.toLowerCase();
+}
+
+function hexToRgba(hex, alpha = 1) {
+  const clean = normalizeHex(hex, '#6366f1').slice(1);
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function getDefaultPaletteForMember(member) {
+  const presets = [
+    { primary: '#6366f1', secondary: '#0ea5e9' }, // Indigo & Ocean Sky
+    { primary: '#8b5cf6', secondary: '#ec4899' }, // Soft Lavender Violet & Rose
+    { primary: '#0ea5e9', secondary: '#14b8a6' }, // Sky Blue & Emerald Teal
+    { primary: '#10b981', secondary: '#3b82f6' }, // Emerald & Royal Blue
+    { primary: '#a855f7', secondary: '#38bdf8' }, // Amethyst & Cyan
+    { primary: '#0284c7', secondary: '#6366f1' }, // Deep Azure & Indigo
+  ];
+  const seed = String(member?.displayName || member?.uid || 'klorix');
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 997;
+  }
+  return presets[hash % presets.length];
+}
+
+function renderPortfolioCircuit(primary, secondary, fillBg) {
+  return `
+    <div class="kx-section-circuit pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+      <!-- Top-Right Aspect-Preserving Dynamic Circuit Trace -->
+      <svg class="pointer-events-none absolute top-0 right-0 h-[94px] w-[260px] sm:h-[120px] sm:w-[400px] lg:h-[136px] lg:w-[480px]" style="opacity: 0.78;" viewBox="0 0 480 136" preserveAspectRatio="xMaxYMin meet" fill="none">
+        <path d="M480 26 H276 L240 62 H76" stroke="${primary}" stroke-opacity="0.34" stroke-width="1.25" />
+        <path d="M480 26 H276 L240 62 H76" stroke="${primary}" stroke-opacity="0.9" stroke-width="1.85" class="signal-flow-med" style="filter: drop-shadow(0 0 3px ${primary});" />
+        <circle cx="76" cy="62" r="3.6" fill="${fillBg}" stroke="${primary}" stroke-width="1.6" class="via-pulse" />
+
+        <path d="M480 76 H358 L328 106 H210" stroke="${secondary}" stroke-opacity="0.3" stroke-width="1.15" />
+        <path d="M480 76 H358 L328 106 H210" stroke="${secondary}" stroke-opacity="0.84" stroke-width="1.65" class="signal-flow-fast" style="animation-delay: -1.5s; filter: drop-shadow(0 0 3px ${secondary});" />
+        <circle cx="210" cy="106" r="3.2" fill="${fillBg}" stroke="${secondary}" stroke-width="1.5" />
+      </svg>
+
+      <!-- Bottom-Left Aspect-Preserving Dynamic Circuit Trace -->
+      <svg class="pointer-events-none absolute bottom-0 left-0 h-[86px] w-[240px] sm:h-[112px] sm:w-[370px] lg:h-[124px] lg:w-[440px]" style="opacity: 0.76;" viewBox="0 0 440 124" preserveAspectRatio="xMinYMax meet" fill="none">
+        <path d="M0 94 H192 L228 58 H366" stroke="${secondary}" stroke-opacity="0.32" stroke-width="1.25" />
+        <path d="M0 94 H192 L228 58 H366" stroke="${secondary}" stroke-opacity="0.86" stroke-width="1.75" class="signal-flow-fast" style="animation-delay: -0.9s; filter: drop-shadow(0 0 3px ${secondary});" />
+        <circle cx="366" cy="58" r="3.5" fill="${fillBg}" stroke="${secondary}" stroke-width="1.55" class="via-pulse" style="animation-delay: -0.8s;" />
+
+        <path d="M0 44 H98 L126 16 H224" stroke="${primary}" stroke-opacity="0.25" stroke-width="1.1" />
+        <path d="M0 44 H98 L126 16 H224" stroke="${primary}" stroke-opacity="0.74" stroke-width="1.5" class="signal-flow-med" style="animation-delay: -2.4s; filter: drop-shadow(0 0 3px ${primary});" />
+        <circle cx="224" cy="16" r="3" fill="${fillBg}" stroke="${primary}" stroke-width="1.45" />
+      </svg>
+    </div>
+  `;
+}
+
 export function renderMemberPortfolioView(state, member) {
-  const { user, isAdmin, portfolioTheme } = state;
-  const isLight = portfolioTheme === 'light';
+  const { user, isAdmin, portfolioTheme, portfolioThemeOverride, portfolioColorCache } = state;
+
+  // Respect member's chosen portfolio default mode unless viewer manually toggled Light/Dark preview
+  const resolvedMode = portfolioThemeOverride
+    ? portfolioTheme
+    : member.portfolioThemeMode === 'light'
+      ? 'light'
+      : member.portfolioThemeMode === 'dark'
+        ? 'dark'
+        : state.theme || 'dark';
+  const isLight = resolvedMode === 'light';
   const canEdit = Boolean(user && (user.uid === member.uid || isAdmin));
-  const nameParts = String(member.displayName || 'KLORIX Member').trim().split(' ');
+  const nameParts = String(member.displayName || 'KLORIX Member').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Member';
   const restName = nameParts.slice(1).join(' ');
   const shareUrl = `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(member.portfolioSlug)}`;
 
-  const bg = isLight ? '#f5f0eb' : '#080808';
-  const surface = isLight ? '#ffffff' : '#111111';
-  const surface2 = isLight ? '#ede8e2' : '#181818';
-  const text = isLight ? '#0f0f0f' : '#f0ece4';
-  const dim = isLight ? '#555555' : '#949494';
-  const border = isLight ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.09)';
+  // Resolve Dynamic Color Palette (Manual Custom Colors -> Auto-Extracted Photo Colors -> Tasteful Non-Orange Fallback)
+  const fallbackPalette = getDefaultPaletteForMember(member);
+  const extracted = portfolioColorCache?.[member.uid] || null;
+  const useAuto = member.portfolioAutoColor !== false;
+  const primary = isValidHexColor(member.portfolioPrimaryColor)
+    ? normalizeHex(member.portfolioPrimaryColor, fallbackPalette.primary)
+    : useAuto && extracted?.primary
+      ? normalizeHex(extracted.primary, fallbackPalette.primary)
+      : fallbackPalette.primary;
+  const secondary = isValidHexColor(member.portfolioSecondaryColor)
+    ? normalizeHex(member.portfolioSecondaryColor, fallbackPalette.secondary)
+    : useAuto && extracted?.secondary
+      ? normalizeHex(extracted.secondary, fallbackPalette.secondary)
+      : fallbackPalette.secondary;
+
+  // Balanced, refined background surfaces (tinted gently with member's palette — never stark pure black/white glare)
+  const bg = isLight ? '#f4f6fb' : '#0c111e';
+  const surface = isLight ? '#ffffff' : '#121a2d';
+  const surface2 = isLight ? '#edf1f8' : '#18233c';
+  const text = isLight ? '#111827' : '#edf2fa';
+  const dim = isLight ? '#4b5563' : '#9aa6bf';
+  const border = isLight ? hexToRgba(primary, 0.16) : hexToRgba(primary, 0.22);
+  const softPrimaryBg = hexToRgba(primary, isLight ? 0.09 : 0.14);
+  const softSecondaryBg = hexToRgba(secondary, isLight ? 0.09 : 0.14);
+  const showCircuit = member.portfolioShowCircuit !== false;
 
   const stats =
     Array.isArray(member.portfolioStats) && member.portfolioStats.length
@@ -1879,56 +1946,70 @@ export function renderMemberPortfolioView(state, member) {
   ].filter(([, url]) => Boolean(url && String(url).trim()));
 
   const badge1 = stats[0] || { value: '15+', label: 'Projects Done' };
-  const badge2 = stats[1] || { value: '95%', label: 'Accuracy' };
+  const badge2 = stats[1] || { value: '95%', label: 'Client Satisfaction' };
 
   return `
-    <div id="member-portfolio-root" style="background:${bg}; color:${text}; min-height:100vh;" class="pt-[74px] transition-colors duration-300">
+    <div
+      id="member-portfolio-root"
+      style="background:${bg}; color:${text}; min-height:100vh; --pf-primary:${primary}; --pf-secondary:${secondary};"
+      class="pt-[64px] transition-colors duration-300 sm:pt-[74px]"
+    >
       <!-- Portfolio Sub-Toolbar -->
-      <div style="background:${surface}; border-bottom:1px solid ${border};" class="sticky top-[74px] z-30">
-        <div class="klorix-container flex flex-wrap items-center justify-between gap-3 py-3">
-          <div class="flex items-center gap-4">
-            <a href="#/members" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold hover:text-[#ff5500]">
+      <div style="background:${isLight ? 'rgba(255,255,255,0.88)' : 'rgba(18,26,45,0.88)'}; border-bottom:1px solid ${border};" class="sticky top-[64px] z-30 backdrop-blur-xl sm:top-[74px]">
+        <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
+          <div class="flex items-center gap-3.5">
+            <a href="#/members" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80">
               <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> Back to Members
             </a>
             <span style="color:${dim};" class="hidden font-mono text-xs sm:inline">/portfolio/${esc(member.portfolioSlug)}</span>
           </div>
-          <div class="flex items-center gap-2.5">
-            <button type="button" id="btn-copy-portfolio-url" data-copy-url="${esc(shareUrl)}" style="border:1px solid ${border}; color:${text};" class="rounded-lg px-3 py-1.5 text-xs font-semibold hover:border-[#ff5500]">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-copy-portfolio-url" data-copy-url="${esc(shareUrl)}" style="border:1px solid ${border}; color:${text}; background:${surface};" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-opacity hover:opacity-85">
               Copy Portfolio URL
             </button>
-            <button type="button" id="btn-toggle-portfolio-theme" style="border:1px solid ${border}; color:${text};" class="rounded-lg px-3 py-1.5 text-xs font-semibold hover:border-[#ff5500]">
+            <button type="button" id="btn-toggle-portfolio-theme" style="border:1px solid ${border}; color:${text}; background:${surface};" class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-opacity hover:opacity-85">
               ${isLight ? 'Dark Mode' : 'Light Mode'}
             </button>
             ${
               canEdit
-                ? `<a href="#/studio" class="rounded-lg bg-[#ff5500] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90">Edit My Portfolio</a>`
+                ? `<a href="#/studio" style="background:${primary};" class="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90">Edit My Portfolio</a>`
                 : ''
             }
           </div>
         </div>
       </div>
 
-      <!-- FULL-SCALE HERO (1:1 Viewport Scale Match with tahasinahammed.sites.bd) -->
-      <section class="relative flex min-h-[calc(100vh-126px)] items-center overflow-hidden py-10 lg:py-12">
-        <div class="klorix-container">
-          <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            <div class="lg:col-span-6">
-              <p class="mb-4 font-mono text-xs font-semibold uppercase tracking-[0.24em] text-[#ff5500]">
-                KLORIX TECH MEMBER · ${esc(member.department)}
-              </p>
-              <h1 style="font-family:'Syne','Outfit',sans-serif; font-size:clamp(3.1rem, 6.8vw, 5.8rem); line-height:0.93; letter-spacing:-0.03em;" class="font-extrabold">
-                ${esc(firstName)}<br/>
-                <span class="text-[#ff5500]">${esc(restName)}</span>
+      <!-- BALANCED CENTERED DYNAMIC-COLOR HERO (Zero Awkward Gap, Photo-Matched Colors & Crisp Circuit Art) -->
+      <section class="relative overflow-hidden py-10 sm:py-14 lg:py-16">
+        <!-- Soft Photo-Matched Ambient Gradient Wash -->
+        <div
+          class="pointer-events-none absolute inset-0 z-0"
+          style="background: radial-gradient(circle at 75% 45%, ${hexToRgba(primary, isLight ? 0.14 : 0.2)} 0%, transparent 52%), radial-gradient(circle at 18% 82%, ${hexToRgba(secondary, isLight ? 0.1 : 0.14)} 0%, transparent 48%);"
+        ></div>
+        ${showCircuit ? renderPortfolioCircuit(primary, secondary, bg) : ''}
+
+        <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-8">
+          <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            <div class="order-2 lg:order-1 lg:col-span-6">
+              <div class="inline-flex items-center gap-2 rounded-lg px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em]" style="background:${softPrimaryBg}; color:${primary}; border:1px solid ${border};">
+                <span class="h-1.5 w-1.5 rounded-full" style="background:${primary};"></span>
+                <span>KLORIX MEMBER · ${esc(member.department)}</span>
+              </div>
+
+              <h1 style="font-family:'Syne','Outfit',sans-serif; font-size:clamp(2.5rem, 5.4vw, 4.7rem); line-height:0.96; letter-spacing:-0.03em;" class="mt-4 font-extrabold">
+                <span>${esc(firstName)}</span>${restName ? `<br/><span style="color:${primary};">${esc(restName)}</span>` : ''}
               </h1>
-              <p class="mt-5 font-display text-xl font-semibold sm:text-2xl" style="color:${dim};">
+
+              <p class="mt-4 font-display text-lg font-semibold sm:text-2xl" style="color:${dim};">
                 ${esc(member.roleTitle)}
               </p>
-              <p class="mt-6 max-w-xl text-sm leading-relaxed sm:text-base" style="color:${dim}; border-left:2px solid #ff5500; padding-left:16px;">
+
+              <p class="mt-5 max-w-lg text-sm leading-relaxed sm:text-base" style="color:${dim}; border-left:3px solid ${primary}; padding-left:16px;">
                 ${esc(member.bio || `${member.displayName} is an official specialist at KLORIX TECH.`)}
               </p>
 
               <!-- Personal Quick Info Strip -->
-              <div class="mt-8 flex flex-wrap gap-x-8 gap-y-4">
+              <div class="mt-7 flex flex-wrap gap-x-7 gap-y-3.5">
                 <div>
                   <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Location</span>
                   <span class="font-display text-sm font-bold">${esc(member.location || 'Bangladesh')}</span>
@@ -1945,41 +2026,54 @@ export function renderMemberPortfolioView(state, member) {
                 }
                 <div>
                   <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Official Post</span>
-                  <span class="font-display text-sm font-bold text-[#ff5500]">${esc(member.roleTitle)}</span>
+                  <span class="font-display text-sm font-bold" style="color:${primary};">${esc(member.roleTitle)}</span>
                 </div>
               </div>
 
-              <div class="mt-9 flex flex-wrap gap-3.5">
-                <a href="#pf-projects" class="chamfer-btn bg-[#ff5500] px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:opacity-90">View My Work</a>
+              <div class="mt-8 flex flex-wrap gap-3">
+                <a href="#pf-projects" style="background:linear-gradient(135deg, ${primary}, ${secondary});" class="chamfer-btn px-6 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-lg transition-opacity hover:opacity-90">
+                  View My Works
+                </a>
                 ${
                   member.publicEmail
-                    ? `<a href="mailto:${esc(member.publicEmail)}" style="border:1px solid ${border}; color:${text};" class="px-7 py-3.5 text-xs font-bold uppercase tracking-wider hover:border-[#ff5500] hover:text-[#ff5500]">Contact Me</a>`
+                    ? `<a href="mailto:${esc(member.publicEmail)}" style="border:1px solid ${border}; color:${text}; background:${surface};" class="rounded-lg px-6 py-3 text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-85">Contact Me</a>`
                     : ''
                 }
               </div>
             </div>
 
-            <!-- LARGE HEROIC CUTOUT PNG PORTRAIT + FLOATING STAT CARDS (Matches tahasinahammed.sites.bd) -->
-            <div class="flex justify-center lg:col-span-6 lg:justify-end">
-              <div class="relative flex h-[460px] w-full max-w-[540px] items-end justify-center sm:h-[580px] lg:h-[650px]">
-                <!-- Radial Ambient Orange Halo -->
-                <div class="pointer-events-none absolute top-1/2 left-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff5500]/20 blur-[110px] sm:h-[440px] sm:w-[440px]"></div>
+            <!-- CENTERED TIGHT PORTRAIT FRAME + DYNAMIC FLOATING STAT BADGES -->
+            <div class="order-1 flex justify-center lg:order-2 lg:col-span-6 lg:justify-center">
+              <div class="relative flex h-[340px] w-full max-w-[440px] items-end justify-center sm:h-[450px] lg:h-[520px]">
+                <!-- Photo-Matched Radial Glow Halo -->
+                <div
+                  class="pointer-events-none absolute top-1/2 left-1/2 h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[90px] sm:h-[340px] sm:w-[340px]"
+                  style="background: radial-gradient(circle, ${hexToRgba(primary, isLight ? 0.28 : 0.34)} 0%, ${hexToRgba(secondary, 0.12)} 60%, transparent 100%);"
+                ></div>
+
+                <!-- Subtle Geometric Tech Frame Behind Portrait -->
+                <div
+                  class="pointer-events-none absolute inset-x-10 top-10 bottom-4 rounded-3xl"
+                  style="border:1px solid ${hexToRgba(primary, isLight ? 0.22 : 0.28)}; background:linear-gradient(160deg, ${hexToRgba(primary, isLight ? 0.06 : 0.08)}, ${hexToRgba(secondary, isLight ? 0.03 : 0.05)});"
+                ></div>
 
                 ${
                   member.avatarUrl
-                    ? `<img src="${esc(member.avatarUrl)}" alt="${esc(member.displayName)}" referrerpolicy="no-referrer" class="png-cutout-fade relative z-10 h-full w-full object-contain object-bottom drop-shadow-[0_24px_40px_rgba(0,0,0,0.45)]" />`
-                    : `<div class="relative z-10 h-full w-[85%]">${silhouetteSvg('#ff5500')}</div>`
+                    ? `<img src="${esc(member.avatarUrl)}" alt="${esc(member.displayName)}" referrerpolicy="no-referrer" class="png-cutout-fade relative z-10 h-full w-full object-contain object-bottom drop-shadow-[0_22px_36px_rgba(0,0,0,0.34)]" />`
+                    : `<div class="relative z-10 flex h-full w-[78%] items-center justify-center rounded-3xl" style="background:${softPrimaryBg}; border:1px solid ${border};">
+                        <span class="font-display text-6xl font-extrabold" style="color:${primary};">${esc(initialsOf(member.displayName))}</span>
+                      </div>`
                 }
 
                 <!-- Floating Stat Badge 1 (Top-Left of Portrait) -->
-                <div style="background:${isLight ? 'rgba(255,255,255,0.92)' : 'rgba(17,17,17,0.88)'}; border:1px solid ${border};" class="absolute top-12 left-0 z-20 rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md sm:top-16 sm:left-2">
-                  <span class="block font-display text-2xl font-extrabold text-[#ff5500] tabular-nums">${esc(badge1.value)}</span>
+                <div style="background:${isLight ? 'rgba(255,255,255,0.94)' : 'rgba(18,26,45,0.9)'}; border:1px solid ${border};" class="absolute top-6 left-1 z-20 rounded-xl px-3.5 py-2.5 shadow-xl backdrop-blur-md sm:top-10 sm:left-0 sm:px-4 sm:py-3">
+                  <span class="block font-display text-xl font-extrabold tabular-nums sm:text-2xl" style="color:${primary};">${esc(badge1.value)}</span>
                   <span class="block font-mono text-[10px] uppercase tracking-wider" style="color:${dim};">${esc(badge1.label)}</span>
                 </div>
 
                 <!-- Floating Stat Badge 2 (Bottom-Right of Portrait) -->
-                <div style="background:${isLight ? 'rgba(255,255,255,0.92)' : 'rgba(17,17,17,0.88)'}; border:1px solid ${border};" class="absolute right-0 bottom-14 z-20 rounded-xl px-4 py-3 shadow-2xl backdrop-blur-md sm:right-2 sm:bottom-20">
-                  <span class="block font-display text-2xl font-extrabold text-[#ff5500] tabular-nums">${esc(badge2.value)}</span>
+                <div style="background:${isLight ? 'rgba(255,255,255,0.94)' : 'rgba(18,26,45,0.9)'}; border:1px solid ${hexToRgba(secondary, 0.28)};" class="absolute right-1 bottom-6 z-20 rounded-xl px-3.5 py-2.5 shadow-xl backdrop-blur-md sm:right-0 sm:bottom-12 sm:px-4 sm:py-3">
+                  <span class="block font-display text-xl font-extrabold tabular-nums sm:text-2xl" style="color:${secondary};">${esc(badge2.value)}</span>
                   <span class="block font-mono text-[10px] uppercase tracking-wider" style="color:${dim};">${esc(badge2.label)}</span>
                 </div>
               </div>
@@ -1990,12 +2084,12 @@ export function renderMemberPortfolioView(state, member) {
 
       <!-- STATS COUNTER BAR -->
       <div style="background:${surface}; border-top:1px solid ${border}; border-bottom:1px solid ${border};">
-        <div class="klorix-container grid grid-cols-2 md:grid-cols-${Math.min(4, Math.max(2, stats.length))}">
+        <div class="mx-auto grid w-full max-w-6xl grid-cols-2 px-4 sm:px-8 md:grid-cols-${Math.min(4, Math.max(2, stats.length))}">
           ${stats
             .map(
-              (s) => `
-            <div style="border-right:1px solid ${border};" class="py-6 text-center last:border-r-0">
-              <span class="block font-display text-3xl font-extrabold text-[#ff5500] tabular-nums">${esc(s.value)}</span>
+              (s, idx) => `
+            <div style="border-right:1px solid ${border};" class="py-5 text-center last:border-r-0">
+              <span class="block font-display text-2xl font-extrabold tabular-nums sm:text-3xl" style="color:${idx % 2 === 0 ? primary : secondary};">${esc(s.value)}</span>
               <span class="mt-1 block font-mono text-[11px] uppercase tracking-widest" style="color:${dim};">${esc(s.label)}</span>
             </div>
           `,
@@ -2004,51 +2098,121 @@ export function renderMemberPortfolioView(state, member) {
         </div>
       </div>
 
-      <!-- SKILLS MARQUEE STRIP -->
-      <div class="overflow-hidden bg-[#ff5500] py-3.5 text-white">
-        <div class="klorix-container flex flex-wrap items-center justify-center gap-x-8 gap-y-2 font-display text-xs font-bold uppercase tracking-[0.2em]">
+      <!-- DYNAMIC GRADIENT SKILLS MARQUEE STRIP -->
+      <div class="overflow-hidden py-3.5 text-white" style="background:linear-gradient(90deg, ${primary}, ${secondary});">
+        <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-7 gap-y-2 px-4 font-display text-xs font-bold uppercase tracking-[0.2em] sm:px-8">
           ${skills.map((s) => `<span>★ ${esc(s)}</span>`).join('')}
         </div>
       </div>
 
-      <!-- ABOUT & INFO GRID -->
-      <section class="py-16 lg:py-20">
-        <div class="klorix-container grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <!-- ABOUT & PROFILE DETAILS -->
+      <section class="py-14 lg:py-18">
+        <div class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 px-4 sm:px-8 lg:grid-cols-12">
           <div class="lg:col-span-6">
-            <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#ff5500]">About &amp; Profile</p>
+            <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">About &amp; Profile</p>
             <h2 class="mt-2 font-display text-3xl font-extrabold">Background &amp; Expertise</h2>
             <p class="mt-4 text-sm leading-relaxed sm:text-base" style="color:${dim};">
               ${esc(member.bio || `${member.displayName} specializes in ${member.department} at KLORIX TECH.`)}
             </p>
             <div class="mt-6 flex flex-wrap gap-2">
-              ${langs.map((l) => `<span style="border:1px solid ${border}; color:${dim};" class="px-3.5 py-1.5 text-xs">${esc(l)}</span>`).join('')}
+              ${langs.map((l) => `<span style="background:${softPrimaryBg}; border:1px solid ${border}; color:${text};" class="rounded-lg px-3.5 py-1.5 text-xs font-medium">${esc(l)}</span>`).join('')}
             </div>
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-6">
-            <div style="background:${surface}; border:1px solid ${border};" class="p-4">
+            <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
               <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Email</span>
               <p class="mt-1 break-all font-display text-sm font-bold">${esc(member.publicEmail || 'klorixtech@gmail.com')}</p>
             </div>
-            <div style="background:${surface}; border:1px solid ${border};" class="p-4">
+            <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
               <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Phone</span>
               <p class="mt-1 font-display text-sm font-bold">${esc(member.publicPhone || 'Available on request')}</p>
             </div>
-            <div style="background:${surface}; border:1px solid ${border};" class="p-4">
+            <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
               <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Location</span>
               <p class="mt-1 font-display text-sm font-bold">${esc(member.location || 'Bangladesh')}</p>
             </div>
-            <div style="background:${surface}; border:1px solid ${border};" class="p-4">
+            <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
               <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">KLORIX Department</span>
-              <p class="mt-1 font-display text-sm font-bold text-[#ff5500]">${esc(member.department)}</p>
+              <p class="mt-1 font-display text-sm font-bold" style="color:${primary};">${esc(member.department)}</p>
             </div>
           </div>
         </div>
       </section>
 
+      <!-- SELECTED WORKS & PROJECTS SHOWCASE (Prominent & Dynamic) -->
+      <section id="pf-projects" class="relative overflow-hidden py-14 lg:py-18" style="background:${surface}; border-top:1px solid ${border}; border-bottom:1px solid ${border};">
+        ${showCircuit ? renderPortfolioCircuit(secondary, primary, surface) : ''}
+        <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-8">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">Portfolio Showcase</p>
+              <h2 class="mt-2 font-display text-3xl font-extrabold">Selected Works &amp; Projects</h2>
+            </div>
+            ${
+              canEdit
+                ? `<a href="#/studio" style="border:1px solid ${border}; color:${primary}; background:${softPrimaryBg};" class="rounded-lg px-4 py-2 text-xs font-bold transition-opacity hover:opacity-85">+ Add / Edit My Works</a>`
+                : ''
+            }
+          </div>
+
+          ${
+            projects.length
+              ? `<div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  ${projects
+                    .map(
+                      (p) => `
+                    <article style="background:${surface2}; border:1px solid ${border};" class="flex flex-col justify-between overflow-hidden rounded-2xl transition-transform duration-200 hover:-translate-y-1">
+                      <div>
+                        ${
+                          p.imageUrl && String(p.imageUrl).trim()
+                            ? `<div class="h-44 w-full overflow-hidden border-b" style="border-color:${border};">
+                                <img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />
+                              </div>`
+                            : `<div class="h-1.5 w-full" style="background:linear-gradient(90deg, ${primary}, ${secondary});"></div>`
+                        }
+                        <div class="p-6">
+                          <span class="inline-block rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest" style="background:${softPrimaryBg}; color:${primary};">${esc(p.category || member.department)}</span>
+                          <h3 class="mt-3 font-display text-lg font-bold">${esc(p.title)}</h3>
+                          <p class="mt-2 text-xs leading-relaxed sm:text-sm" style="color:${dim};">${esc(p.description)}</p>
+                        </div>
+                      </div>
+                      ${
+                        p.link
+                          ? `<div class="border-t px-6 py-3.5" style="border-color:${border};">
+                              <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider hover:underline" style="color:${primary};">
+                                View Project ↗
+                              </a>
+                            </div>`
+                          : ''
+                      }
+                    </article>
+                  `,
+                    )
+                    .join('')}
+                </div>`
+              : `<div style="background:${surface2}; border:1px dashed ${border};" class="mt-8 rounded-2xl p-8 text-center">
+                  <p class="font-display text-base font-bold">Work Samples Coming Soon</p>
+                  <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed" style="color:${dim};">
+                    ${
+                      canEdit
+                        ? 'Open Portfolio Studio to add your completed works, case studies, project links, and sample thumbnails.'
+                        : `${esc(member.displayName)} has not published individual project cards yet.`
+                    }
+                  </p>
+                  ${
+                    canEdit
+                      ? `<a href="#/studio" style="background:${primary};" class="chamfer-btn mt-4 inline-block px-5 py-2.5 text-xs font-bold text-white hover:opacity-90">Add My Works in Studio →</a>`
+                      : ''
+                  }
+                </div>`
+          }
+        </div>
+      </section>
+
       <!-- SKILLS BARS -->
-      <section style="background:${surface}; border-top:1px solid ${border}; border-bottom:1px solid ${border};" class="py-16 lg:py-20">
-        <div class="klorix-container">
-          <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#ff5500]">Technical Stack</p>
+      <section class="py-14 lg:py-18">
+        <div class="mx-auto w-full max-w-6xl px-4 sm:px-8">
+          <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${secondary};">Technical Stack</p>
           <h2 class="mt-2 font-display text-3xl font-extrabold">Core Skills</h2>
           <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
             ${skills
@@ -2058,10 +2222,10 @@ export function renderMemberPortfolioView(state, member) {
                   <div>
                     <div class="mb-2 flex justify-between text-sm font-semibold">
                       <span>${esc(sk)}</span>
-                      <span class="font-mono text-[#ff5500]">${pct}%</span>
+                      <span class="font-mono" style="color:${idx % 2 === 0 ? primary : secondary};">${pct}%</span>
                     </div>
-                    <div style="background:${border};" class="h-[3px] w-full overflow-hidden">
-                      <div style="width:${pct}%; background:#ff5500;" class="h-full"></div>
+                    <div style="background:${border};" class="h-1.5 w-full overflow-hidden rounded-full">
+                      <div style="width:${pct}%; background:linear-gradient(90deg, ${primary}, ${secondary});" class="h-full rounded-full"></div>
                     </div>
                   </div>
                 `;
@@ -2071,53 +2235,21 @@ export function renderMemberPortfolioView(state, member) {
         </div>
       </section>
 
-      <!-- PROJECTS -->
-      ${
-        projects.length
-          ? `
-        <section id="pf-projects" class="py-16 lg:py-20">
-          <div class="klorix-container">
-            <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#ff5500]">Portfolio</p>
-            <h2 class="mt-2 font-display text-3xl font-extrabold">Selected Works</h2>
-            <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-              ${projects
-                .map(
-                  (p) => `
-                <article style="background:${surface}; border:1px solid ${border};" class="p-6 transition-transform hover:-translate-y-1">
-                  <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#ff5500]">${esc(p.category || member.department)}</span>
-                  <h3 class="mt-2 font-display text-lg font-bold">${esc(p.title)}</h3>
-                  <p class="mt-2 text-xs leading-relaxed" style="color:${dim};">${esc(p.description)}</p>
-                  ${
-                    p.link
-                      ? `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" class="mt-4 inline-block font-mono text-xs font-bold uppercase tracking-wider text-[#ff5500] hover:underline">View Project →</a>`
-                      : ''
-                  }
-                </article>
-              `,
-                )
-                .join('')}
-            </div>
-          </div>
-        </section>
-      `
-          : ''
-      }
-
       <!-- TIMELINE & CERTIFICATIONS -->
       ${
         timeline.length || certs.length
           ? `
-        <section style="background:${surface}; border-top:1px solid ${border}; border-bottom:1px solid ${border};" class="py-16 lg:py-20">
-          <div class="klorix-container grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <section style="background:${surface}; border-top:1px solid ${border}; border-bottom:1px solid ${border};" class="py-14 lg:py-18">
+          <div class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 sm:px-8 lg:grid-cols-12">
             <div class="lg:col-span-7">
-              <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#ff5500]">Journey</p>
+              <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">Journey</p>
               <h2 class="mt-2 font-display text-3xl font-extrabold">Career Timeline</h2>
-              <div class="mt-8 space-y-6 border-l pl-6" style="border-color:${border};">
+              <div class="mt-8 space-y-6 border-l-2 pl-6" style="border-color:${hexToRgba(primary, 0.35)};">
                 ${timeline
                   .map(
                     (t) => `
                   <div>
-                    <span class="font-mono text-xs font-bold text-[#ff5500]">${esc(t.year)}</span>
+                    <span class="font-mono text-xs font-bold" style="color:${primary};">${esc(t.year)}</span>
                     <h3 class="mt-1 font-display text-lg font-bold">${esc(t.title)}</h3>
                     <p class="text-xs font-medium" style="color:${dim};">${esc(t.org)}</p>
                     ${t.description ? `<p class="mt-1.5 text-xs leading-relaxed" style="color:${dim};">${esc(t.description)}</p>` : ''}
@@ -2128,18 +2260,18 @@ export function renderMemberPortfolioView(state, member) {
               </div>
             </div>
             <div class="lg:col-span-5">
-              <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#ff5500]">Achievements</p>
+              <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${secondary};">Achievements</p>
               <h2 class="mt-2 font-display text-3xl font-extrabold">Certifications</h2>
               <div class="mt-8 space-y-3">
                 ${certs
                   .map(
                     (c) => `
-                  <div style="background:${surface2}; border:1px solid ${border};" class="flex items-start justify-between gap-4 p-4">
+                  <div style="background:${surface2}; border:1px solid ${border};" class="flex items-start justify-between gap-4 rounded-xl p-4">
                     <div>
                       <h4 class="font-display text-sm font-bold">${esc(c.title)}</h4>
                       <p class="mt-0.5 text-xs" style="color:${dim};">${esc(c.issuer)}</p>
                     </div>
-                    <span class="font-mono text-xs font-bold text-[#ff5500]">${esc(c.year)}</span>
+                    <span class="shrink-0 font-mono text-xs font-bold" style="color:${secondary};">${esc(c.year)}</span>
                   </div>
                 `,
                   )
@@ -2156,17 +2288,17 @@ export function renderMemberPortfolioView(state, member) {
       ${
         socials.length
           ? `
-        <section class="py-16">
-          <div class="klorix-container">
-            <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#ff5500]">Online Presence</p>
+        <section class="py-14">
+          <div class="mx-auto w-full max-w-6xl px-4 sm:px-8">
+            <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">Online Presence</p>
             <h2 class="mt-2 font-display text-3xl font-extrabold">Connect Online</h2>
             <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               ${socials
                 .map(
                   ([label, url]) => `
-                <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="background:${surface}; border:1px solid ${border};" class="p-5 text-center transition-colors hover:border-[#ff5500]">
+                <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-5 text-center transition-transform hover:-translate-y-0.5">
                   <span class="block font-display text-sm font-bold">${esc(label)}</span>
-                  <span class="mt-1 block truncate font-mono text-[11px] text-[#ff5500]">Open Profile ↗</span>
+                  <span class="mt-1 block truncate font-mono text-[11px] font-semibold" style="color:${primary};">Open Profile ↗</span>
                 </a>
               `,
                 )

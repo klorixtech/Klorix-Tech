@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261208j';
-import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261208j';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261210a';
+import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261210a';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1125,6 +1125,11 @@ export function renderStudioView(state) {
     fiverrUrl: '',
     upworkUrl: '',
     portfolioUrl: '',
+    portfolioPrimaryColor: '',
+    portfolioSecondaryColor: '',
+    portfolioThemeMode: 'auto',
+    portfolioAutoColor: true,
+    portfolioShowCircuit: true,
   };
 
   const isCommunity = m.memberTier === 'community';
@@ -1132,9 +1137,17 @@ export function renderStudioView(state) {
   const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.sites.bd'}/#/portfolio/${m.portfolioSlug}`;
 
   const statsText = (m.portfolioStats || []).map((s) => `${s.value} | ${s.label}`).join('\n');
-  const projectsText = (m.portfolioProjects || []).map((p) => `${p.category || 'Project'} | ${p.title} | ${p.description} | ${p.link || ''}`).join('\n');
+  const projectsText = (m.portfolioProjects || [])
+    .map((p) =>
+      p.imageUrl
+        ? `${p.category || 'Project'} | ${p.title} | ${p.description} | ${p.link || ''} | ${p.imageUrl}`
+        : `${p.category || 'Project'} | ${p.title} | ${p.description} | ${p.link || ''}`,
+    )
+    .join('\n');
   const timelineText = (m.portfolioTimeline || []).map((t) => `${t.year} | ${t.title} | ${t.org} | ${t.description || ''}`).join('\n');
   const certsText = (m.portfolioCerts || []).map((c) => `${c.year} | ${c.title} | ${c.issuer}`).join('\n');
+  const primaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioPrimaryColor || '')) ? m.portfolioPrimaryColor : '#7c3aed';
+  const secondaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioSecondaryColor || '')) ? m.portfolioSecondaryColor : '#0ea5e9';
 
   return `
     <section class="pt-28 pb-24">
@@ -1199,11 +1212,111 @@ export function renderStudioView(state) {
               <div class="md:col-span-3"><label class="block text-xs font-medium kx-muted">Core Skills (comma separated — powers Skills Marquee &amp; Progress Bars)</label><input id="st-skills" type="text" value="${esc((m.skills || []).join(', '))}" placeholder="Digital Marketing, Graphic Design, Video Editing, React, Python" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
             </div>
 
+            <!-- DYNAMIC PORTFOLIO COLORS, THEME & CIRCUIT CUSTOMIZER -->
+            <div class="kx-card rounded-2xl p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="font-display text-base font-bold kx-text">Dynamic Portfolio Colors &amp; Circuit Style</h2>
+                  <p class="mt-0.5 text-xs kx-muted">Automatically extract harmonious colors from your portrait photo, or pick any custom color palette you love.</p>
+                </div>
+                <button
+                  type="button"
+                  id="btn-studio-extract-colors"
+                  class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]"
+                >
+                  Auto-Detect Colors from Photo
+                </button>
+              </div>
+
+              <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label class="block text-xs font-medium kx-muted">Primary Accent Color</label>
+                  <div class="mt-1.5 flex items-center gap-2">
+                    <input id="st-color-primary-picker" type="color" value="${esc(primaryHex)}" class="h-10 w-12 cursor-pointer rounded-lg border kx-border bg-transparent p-0.5" />
+                    <input id="st-color-primary" type="text" maxlength="20" value="${esc(m.portfolioPrimaryColor || '')}" placeholder="Auto from photo (e.g. #7c3aed)" class="kx-input w-full rounded-lg px-3 py-2 font-mono text-xs" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium kx-muted">Secondary Accent Color</label>
+                  <div class="mt-1.5 flex items-center gap-2">
+                    <input id="st-color-secondary-picker" type="color" value="${esc(secondaryHex)}" class="h-10 w-12 cursor-pointer rounded-lg border kx-border bg-transparent p-0.5" />
+                    <input id="st-color-secondary" type="text" maxlength="20" value="${esc(m.portfolioSecondaryColor || '')}" placeholder="Auto from photo (e.g. #0ea5e9)" class="kx-input w-full rounded-lg px-3 py-2 font-mono text-xs" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium kx-muted">Default Portfolio Mode</label>
+                  <select id="st-theme-mode" class="kx-input mt-1.5 w-full rounded-lg px-3 py-2.5 text-xs font-semibold">
+                    <option value="auto" ${m.portfolioThemeMode === 'auto' || !m.portfolioThemeMode ? 'selected' : ''}>Match Viewer Theme (Auto)</option>
+                    <option value="dark" ${m.portfolioThemeMode === 'dark' ? 'selected' : ''}>Dark Portfolio</option>
+                    <option value="light" ${m.portfolioThemeMode === 'light' ? 'selected' : ''}>Light Portfolio</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Quick Curated Non-Orange Swatch Presets -->
+              <div class="mt-4 flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-semibold kx-subtle">Quick Palettes:</span>
+                ${[
+                  ['Lavender & Rose', '#8b5cf6', '#ec4899'],
+                  ['Ocean & Teal', '#0284c7', '#14b8a6'],
+                  ['Royal Indigo', '#6366f1', '#38bdf8'],
+                  ['Emerald Mint', '#10b981', '#0ea5e9'],
+                  ['Plum & Violet', '#a855f7', '#6366f1'],
+                  ['Auto Photo Match', '', ''],
+                ]
+                  .map(
+                    ([label, pHex, sHex]) => `
+                  <button
+                    type="button"
+                    data-studio-swatch-p="${esc(pHex)}"
+                    data-studio-swatch-s="${esc(sHex)}"
+                    class="kx-card-alt inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500"
+                  >
+                    ${
+                      pHex
+                        ? `<span class="h-3 w-3 rounded-full" style="background:linear-gradient(135deg, ${pHex}, ${sHex});"></span>`
+                        : `<i data-lucide="sparkles" class="h-3 w-3 text-sky-600 dark:text-[#00D2FF]"></i>`
+                    }
+                    <span>${esc(label)}</span>
+                  </button>
+                `,
+                  )
+                  .join('')}
+              </div>
+
+              <div class="mt-4 flex flex-wrap items-center gap-5 text-xs kx-text">
+                <label class="inline-flex cursor-pointer items-center gap-2">
+                  <input id="st-auto-color" type="checkbox" ${m.portfolioAutoColor !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                  <span>Auto-extract colors from my portrait photo when custom colors are blank</span>
+                </label>
+                <label class="inline-flex cursor-pointer items-center gap-2">
+                  <input id="st-show-circuit" type="checkbox" ${m.portfolioShowCircuit !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                  <span>Show matching circuit design in my portfolio</span>
+                </label>
+              </div>
+              <p id="st-color-status" class="mt-2 hidden text-[11px] font-semibold text-sky-600 dark:text-[#00D2FF]"></p>
+            </div>
+
             <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-2">
               <div class="md:col-span-2">
-                <label class="block text-xs font-bold kx-text">Work &amp; Projects Showcase (One project per line)</label>
-                <p class="mt-0.5 text-[11px] kx-subtle">Format: <span class="font-mono">Category | Project Title | Short Work Details | Live URL (optional)</span></p>
-                <textarea id="st-projects" rows="5" placeholder="Graphic Design | Brand Identity for NovaCafe | Complete logo, packaging & social kit | https://behance.net/...&#10;Video Editing | 30-Day Reels Campaign | High-retention motion edits reaching 2M+ views | https://youtube.com/..." class="kx-input mt-1.5 w-full rounded-lg px-3 py-2.5 font-mono text-xs">${esc(projectsText)}</textarea>
+                <label class="block text-xs font-bold kx-text">Work &amp; Projects Showcase</label>
+                <p class="mt-0.5 text-[11px] kx-subtle">Use the quick form below to add any completed work or edit lines directly (<span class="font-mono">Category | Title | Description | URL | Optional Image URL</span>).</p>
+
+                <!-- Intuitive Quick Work Item Adder -->
+                <div class="kx-card-alt mt-3 grid grid-cols-1 gap-2.5 rounded-xl p-3.5 sm:grid-cols-12">
+                  <input id="st-work-cat" type="text" placeholder="Category (e.g. Graphic Design)" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-4" />
+                  <input id="st-work-title" type="text" placeholder="Project / Work Title" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-4" />
+                  <input id="st-work-link" type="url" placeholder="Live Link / Behance / YouTube (optional)" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-4" />
+                  <input id="st-work-desc" type="text" placeholder="Short description of what you built or delivered..." class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-6" />
+                  <div class="sm:col-span-4">
+                    ${renderImageField({ id: 'st-work-img', value: '', placeholder: 'Optional Work Thumbnail URL / Upload', compact: true })}
+                  </div>
+                  <button type="button" id="btn-studio-add-work" class="rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] sm:col-span-2">
+                    + Add Work
+                  </button>
+                </div>
+
+                <textarea id="st-projects" rows="5" placeholder="Graphic Design | Brand Identity for NovaCafe | Complete logo, packaging & social kit | https://behance.net/...&#10;Video Editing | 30-Day Reels Campaign | High-retention motion edits reaching 2M+ views | https://youtube.com/..." class="kx-input mt-2.5 w-full rounded-lg px-3 py-2.5 font-mono text-xs">${esc(projectsText)}</textarea>
               </div>
               <div>
                 <label class="block text-xs font-medium kx-muted">Key Stats (One per line: Value | Label)</label>
@@ -2269,10 +2382,10 @@ export function renderAdminView(state) {
           </form>
         </div>
 
-        <!-- 3. SITE LOGO, BRANDING & EDITABLE PAYMENT NUMBERS (bKash / Nagad / Rocket) -->
+        <!-- 3. SITE LOGO, FAVICON, SEO, SOCIAL LINKS & EDITABLE PAYMENT NUMBERS -->
         <form id="admin-site-form" class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-lg font-bold kx-text">Site Logo, Branding &amp; Payment Numbers</h2>
-          <p class="mt-1 text-xs kx-muted">Upload your brand logo and customize your live bKash, Nagad, and Rocket numbers shown in Checkout and Wallet Recharge.</p>
+          <h2 class="font-display text-lg font-bold kx-text">Site Logo, Favicon, SEO &amp; Payment Numbers</h2>
+          <p class="mt-1 text-xs kx-muted">Upload your brand logo and browser favicon, configure Google SEO &amp; official YouTube/Facebook links, and update bKash/Nagad/Rocket numbers.</p>
           <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
               <label class="mb-1 block text-[11px] kx-subtle">Domain</label>
@@ -2287,8 +2400,55 @@ export function renderAdminView(state) {
               ${renderImageField({ id: 'sc-logo', value: siteConfig.logoUrl, placeholder: './assets/... or click Upload', alpha: true })}
             </div>
             <div>
+              <label class="mb-1 flex items-center gap-2 text-[11px] kx-subtle">
+                <span>Website Favicon / Browser Tab Icon (PNG / ICO)</span>
+                ${
+                  siteConfig.faviconUrl
+                    ? `<img src="${esc(siteConfig.faviconUrl)}" alt="Favicon" class="h-4 w-4 rounded object-contain" />`
+                    : ''
+                }
+              </label>
+              ${renderImageField({ id: 'sc-favicon', value: siteConfig.faviconUrl || '', placeholder: './assets/aistudio/KLogo_8b62477f.png or Upload', alpha: true })}
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] kx-subtle">Social Share / OpenGraph Cover Image (1200×630 recommended)</label>
+              ${renderImageField({ id: 'sc-cover', value: siteConfig.coverImageUrl || '', placeholder: 'Optional share preview image URL or Upload' })}
+            </div>
+            <div>
               <label class="mb-1 block text-[11px] kx-subtle">Location</label>
               <input id="sc-loc" type="text" value="${esc(siteConfig.contactLocation)}" placeholder="Location" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+          </div>
+
+          <!-- SEO & OFFICIAL SOCIAL LINKS -->
+          <div class="mt-6 border-t kx-border pt-5">
+            <h3 class="font-display text-sm font-bold text-sky-600 dark:text-[#00D2FF]">Google SEO &amp; Official Social Channels</h3>
+            <p class="mt-0.5 text-xs kx-muted">Helps Google connect <strong>KLORIX TECH / ক্লোরিক্স</strong> with your domain, YouTube channel, and Facebook page.</p>
+            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">Official YouTube Channel URL</label>
+                <input id="sc-youtube" type="url" maxlength="300" value="${esc(siteConfig.youtubeUrl || 'https://www.youtube.com/@KlorixTech')}" placeholder="https://www.youtube.com/@KlorixTech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">Official Facebook Page URL</label>
+                <input id="sc-facebook" type="url" maxlength="300" value="${esc(siteConfig.facebookUrl || 'https://www.facebook.com/KlorixTech')}" placeholder="https://www.facebook.com/KlorixTech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="mb-1 block text-[11px] kx-subtle">SEO Title Tag (Shown in Google Search Results)</label>
+                <input id="sc-seo-title" type="text" maxlength="120" value="${esc(siteConfig.seoTitle || 'KLORIX TECH | Klorix — Digital Agency, AI Tools & Innovation Lab')}" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="mb-1 block text-[11px] kx-subtle">SEO Meta Description (120–160 chars ideal)</label>
+                <textarea id="sc-seo-desc" rows="2" maxlength="320" class="kx-input w-full rounded-lg px-3 py-2 text-xs">${esc(siteConfig.seoDescription || '')}</textarea>
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">Target Search Keywords (English + Bengali)</label>
+                <input id="sc-seo-keywords" type="text" maxlength="360" value="${esc(siteConfig.seoKeywords || 'Klorix, Klorix Tech, KLORIX TECH, ক্লোরিক্স, ক্লোরিক্স টেক')}" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">Google Search Console Verification Code (Optional)</label>
+                <input id="sc-gsc-verify" type="text" maxlength="120" value="${esc(siteConfig.googleVerification || '')}" placeholder="Paste meta content token from Search Console" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+              </div>
             </div>
           </div>
 
@@ -2320,7 +2480,7 @@ export function renderAdminView(state) {
             <span>Enable automatic Hero slide rotation (every 6 seconds)</span>
           </label>
           <div>
-            <button type="submit" class="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save Site &amp; Payment Settings</button>
+            <button type="submit" class="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save Site, Favicon, SEO &amp; Payment Settings</button>
           </div>
         </form>
       </div>

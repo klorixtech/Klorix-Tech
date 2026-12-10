@@ -33,6 +33,7 @@ import {
   checkIsAdmin,
   compressImageFile,
   deleteOwnAccount,
+  extractPaletteFromImage,
   fetchAdminBundle,
   fetchOrInitWallet,
   fetchPublicBundle,
@@ -52,7 +53,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261208j';
+} from './klorix-firebase.js?v=20261210a';
 import {
   esc,
   renderCertificatesPage,
@@ -67,13 +68,13 @@ import {
   renderTermsPage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261208j';
+} from './klorix-views-public.js?v=20261210a';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261208j';
+} from './klorix-views-workspace.js?v=20261210a';
 
 function getInitialTheme() {
   try {
@@ -163,6 +164,8 @@ const state = {
   settingsTab: 'profile',
   portfolioSlug: null,
   portfolioTheme: 'dark',
+  portfolioThemeOverride: false,
+  portfolioColorCache: {},
   productId: null,
   productsPage: 1,
   productsCategory: 'All',
@@ -276,8 +279,12 @@ function parseRoute() {
   const [route, param] = hash.split('/');
   const clean = (route || 'home').toLowerCase();
   if (clean === 'portfolio' && param) {
+    const nextSlug = decodeURIComponent(param);
+    if (state.portfolioSlug !== nextSlug) {
+      state.portfolioThemeOverride = false;
+    }
     state.view = 'portfolio';
-    state.portfolioSlug = decodeURIComponent(param);
+    state.portfolioSlug = nextSlug;
     state.productId = null;
     return;
   }
@@ -317,12 +324,131 @@ function navigate(hash) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+const pendingPaletteExtractions = new Set();
+
+function ensurePortfolioPalette(member) {
+  if (!member || !member.uid || !member.avatarUrl) return;
+  if (member.portfolioAutoColor === false) return;
+  if (String(member.portfolioPrimaryColor || '').trim()) return;
+  const cached = state.portfolioColorCache[member.uid];
+  if (cached && cached.avatarUrl === member.avatarUrl) return;
+  const key = `${member.uid}::${member.avatarUrl}`;
+  if (pendingPaletteExtractions.has(key)) return;
+  pendingPaletteExtractions.add(key);
+
+  extractPaletteFromImage(member.avatarUrl)
+    .then((palette) => {
+      pendingPaletteExtractions.delete(key);
+      state.portfolioColorCache[member.uid] = {
+        primary: palette.primary,
+        secondary: palette.secondary,
+        avatarUrl: member.avatarUrl,
+      };
+      if (
+        state.view === 'portfolio' &&
+        String(member.portfolioSlug || '').toLowerCase() === String(state.portfolioSlug || '').toLowerCase()
+      ) {
+        render();
+      }
+    })
+    .catch(() => {
+      pendingPaletteExtractions.delete(key);
+    });
+}
+
+function syncDynamicSeoAndSocial(activeMember = null) {
+  const cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
+  const baseTitle = cfg.seoTitle || DEFAULT_SITE_CONFIG.seoTitle;
+  const baseDesc = cfg.seoDescription || DEFAULT_SITE_CONFIG.seoDescription;
+  const baseKeywords = cfg.seoKeywords || DEFAULT_SITE_CONFIG.seoKeywords;
+  const domain = cfg.domain || DEFAULT_SITE_CONFIG.domain || 'klorixtech.sites.bd';
+  const originUrl = `https://${domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}/`;
+  const yt = cfg.youtubeUrl || DEFAULT_SITE_CONFIG.youtubeUrl;
+  const fb = cfg.facebookUrl || DEFAULT_SITE_CONFIG.facebookUrl;
+  const email = cfg.contactEmail || DEFAULT_SITE_CONFIG.contactEmail;
+  const ogImg = cfg.coverImageUrl || DEFAULT_SITE_CONFIG.coverImageUrl;
+
+  let pageTitle = baseTitle;
+  let pageDesc = baseDesc;
+  if (state.view === 'portfolio' && activeMember) {
+    pageTitle = `${activeMember.displayName} — ${activeMember.roleTitle || 'Member'} | KLORIX TECH`;
+    pageDesc = activeMember.bio || `${activeMember.displayName} — Official ${activeMember.roleTitle || 'Specialist'} at KLORIX TECH (${domain}).`;
+  } else if (state.view === 'services') {
+    pageTitle = `Services | ${baseTitle}`;
+  } else if (state.view === 'tools') {
+    pageTitle = `Free & Pro Tools | ${baseTitle}`;
+  } else if (state.view === 'products') {
+    pageTitle = `Digital Store | ${baseTitle}`;
+  } else if (state.view === 'members') {
+    pageTitle = `Team & Network Community | ${baseTitle}`;
+  } else if (state.view === 'certificates') {
+    pageTitle = `Verify Certificates | ${baseTitle}`;
+  }
+
+  if (document.title !== pageTitle) document.title = pageTitle;
+
+  const setMeta = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && value && el.getAttribute('content') !== value) {
+      el.setAttribute('content', value);
+    }
+  };
+  setMeta('meta-description', pageDesc);
+  setMeta('meta-keywords', baseKeywords);
+  setMeta('og-title', pageTitle);
+  setMeta('og-description', pageDesc);
+  setMeta('tw-title', pageTitle);
+  setMeta('tw-description', pageDesc);
+  if (ogImg && !ogImg.startsWith('data:')) {
+    setMeta('og-image', ogImg);
+    setMeta('tw-image', ogImg);
+  }
+  const gscEl = document.getElementById('google-site-verification');
+  if (gscEl && cfg.googleVerification) {
+    gscEl.setAttribute('content', String(cfg.googleVerification).trim());
+  }
+
+  const ytLink = document.getElementById('footer-youtube-link');
+  if (ytLink && yt) ytLink.href = yt;
+  const fbLink = document.getElementById('footer-facebook-link');
+  if (fbLink && fb) fbLink.href = fb;
+  const emailLink = document.getElementById('footer-email-link');
+  if (emailLink && email) {
+    emailLink.href = `mailto:${email}`;
+    emailLink.textContent = email;
+  }
+
+  const jsonLdEl = document.getElementById('klorix-jsonld');
+  if (jsonLdEl) {
+    try {
+      const parsed = JSON.parse(jsonLdEl.textContent || '{}');
+      if (Array.isArray(parsed['@graph'])) {
+        const sameAs = [yt, fb].filter(Boolean);
+        parsed['@graph'].forEach((node) => {
+          if (node['@type'] === 'Organization' || node['@type'] === 'ProfessionalService') {
+            node.url = originUrl;
+            node.sameAs = sameAs;
+            if (email) node.email = email;
+          } else if (node['@type'] === 'WebSite') {
+            node.url = originUrl;
+          }
+        });
+        jsonLdEl.textContent = JSON.stringify(parsed);
+      }
+    } catch {
+      // Preserve initial static JSON-LD if parse fails
+    }
+  }
+}
+
 function syncBrandLogos() {
   const logo = state.siteConfig.logoUrl || DEFAULT_SITE_CONFIG.logoUrl;
   const fav = state.siteConfig.faviconUrl || DEFAULT_SITE_CONFIG.faviconUrl;
   const headerLogo = document.getElementById('site-header-logo');
   const footerLogo = document.getElementById('site-footer-logo');
   const favLink = document.getElementById('site-favicon');
+  const shortcutFav = document.getElementById('site-shortcut-icon');
+  const appleFav = document.getElementById('site-apple-icon');
   const fbText = document.getElementById('logo-text-fb');
 
   if (headerLogo && logo && headerLogo.getAttribute('src') !== logo) {
@@ -336,8 +462,10 @@ function syncBrandLogos() {
     footerLogo.dataset.fb = '';
     footerLogo.src = logo;
   }
-  if (favLink && fav && favLink.getAttribute('href') !== fav) {
-    favLink.href = fav;
+  if (fav) {
+    if (favLink && favLink.getAttribute('href') !== fav) favLink.href = fav;
+    if (shortcutFav && shortcutFav.getAttribute('href') !== fav) shortcutFav.href = fav;
+    if (appleFav && appleFav.getAttribute('href') !== fav) appleFav.href = fav;
   }
 }
 
@@ -362,15 +490,6 @@ function updateNavbarUI() {
   const navName = document.getElementById('nav-user-first');
   const menuStudio = document.getElementById('menu-studio-link');
   const menuAdmin = document.getElementById('menu-admin-link');
-
-  // Sync compact header theme toggle icon (sun in dark mode, moon in light mode)
-  const themeBtn = document.getElementById('nav-theme-toggle');
-  if (themeBtn) {
-    themeBtn.innerHTML =
-      state.theme === 'dark'
-        ? '<i data-lucide="sun" class="h-4 w-4 text-amber-300"></i>'
-        : '<i data-lucide="moon" class="h-4 w-4"></i>';
-  }
 
   if (state.user) {
     signInBtn?.classList.add('hidden');
@@ -428,6 +547,8 @@ function render() {
 
   updateNavbarUI();
 
+  let activePortfolioMember = null;
+
   if (state.view === 'services') {
     root.innerHTML = renderServicesPage(state);
   } else if (state.view === 'tools') {
@@ -460,11 +581,14 @@ function render() {
     const found =
       all.find((m) => String(m.portfolioSlug || '').toLowerCase() === String(state.portfolioSlug || '').toLowerCase()) ||
       all[0];
+    activePortfolioMember = found || null;
+    if (found) ensurePortfolioPalette(found);
     root.innerHTML = found ? renderMemberPortfolioView(state, found) : renderMembersPage(state);
   } else {
     root.innerHTML = renderHomeView(state);
   }
 
+  syncDynamicSeoAndSocial(activePortfolioMember);
   refreshIcons();
   syncHeroAutoPlay();
 }
@@ -842,30 +966,37 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Quick Light/Dark Toggle Button (Header & Mobile Drawer)
-  if (target.closest('[data-toggle-theme]')) {
-    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
-    render();
-    return;
-  }
-
-  // Theme, Accent, Circuit & Settings Hub Tabs
+  // Theme, Accent, Circuit & Settings Hub Tabs (Persisted per account in Firestore!)
   const themeBtn = target.closest('[data-set-theme]');
   if (themeBtn) {
-    const next = themeBtn.getAttribute('data-set-theme') || 'light';
+    const next = themeBtn.getAttribute('data-set-theme') === 'dark' ? 'dark' : 'light';
     applyTheme(next);
+    if (state.user) {
+      if (state.userAccount) state.userAccount.themePref = next;
+      updateUserAccountSettings(state.user, { themePref: next }).catch(() => {});
+    }
     render();
     return;
   }
   const accentBtn = target.closest('[data-set-accent]');
   if (accentBtn) {
-    applyAccentColor(accentBtn.getAttribute('data-set-accent') || 'cyan');
+    const nextAcc = accentBtn.getAttribute('data-set-accent') || 'cyan';
+    applyAccentColor(nextAcc);
+    if (state.user) {
+      if (state.userAccount) state.userAccount.accentColor = nextAcc;
+      updateUserAccountSettings(state.user, { accentColor: nextAcc }).catch(() => {});
+    }
     render();
     return;
   }
   const circuitBtn = target.closest('[data-set-circuit]');
   if (circuitBtn) {
-    applyCircuitMode(circuitBtn.getAttribute('data-set-circuit') || 'animated');
+    const nextCircuit = circuitBtn.getAttribute('data-set-circuit') || 'animated';
+    applyCircuitMode(nextCircuit);
+    if (state.user) {
+      if (state.userAccount) state.userAccount.circuitMode = nextCircuit;
+      updateUserAccountSettings(state.user, { circuitMode: nextCircuit }).catch(() => {});
+    }
     render();
     return;
   }
@@ -1123,10 +1254,102 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Toggle Portfolio Theme
+  // Toggle Portfolio Theme (Live Preview Override)
   if (target.closest('#btn-toggle-portfolio-theme')) {
-    state.portfolioTheme = state.portfolioTheme === 'dark' ? 'light' : 'dark';
+    const all = [...state.members, ...(state.ownMember ? [state.ownMember] : [])];
+    const active = all.find(
+      (m) => String(m.portfolioSlug || '').toLowerCase() === String(state.portfolioSlug || '').toLowerCase(),
+    );
+    const currentEffective = state.portfolioThemeOverride
+      ? state.portfolioTheme
+      : active?.portfolioThemeMode === 'light'
+        ? 'light'
+        : active?.portfolioThemeMode === 'dark'
+          ? 'dark'
+          : 'dark';
+    state.portfolioTheme = currentEffective === 'dark' ? 'light' : 'dark';
+    state.portfolioThemeOverride = true;
     render();
+    return;
+  }
+
+  // Portfolio Studio: Extract Matching Colors From Portrait Photo
+  if (target.closest('#btn-studio-extract-colors')) {
+    const avatarVal = String(document.getElementById('st-avatar')?.value || '').trim();
+    const statusEl = document.getElementById('st-color-status');
+    if (!avatarVal) {
+      if (statusEl) statusEl.textContent = 'Upload or paste a portrait photo URL first to extract colors.';
+      return;
+    }
+    if (statusEl) statusEl.textContent = 'Analyzing portrait colors...';
+    const pal = await extractPaletteFromImage(avatarVal);
+    const pHex = document.getElementById('st-color-primary');
+    const pPick = document.getElementById('st-color-primary-picker');
+    const sHex = document.getElementById('st-color-secondary');
+    const sPick = document.getElementById('st-color-secondary-picker');
+    if (pHex) pHex.value = pal.primary;
+    if (pPick) pPick.value = pal.primary;
+    if (sHex) sHex.value = pal.secondary;
+    if (sPick) sPick.value = pal.secondary;
+    if (statusEl) {
+      statusEl.textContent = `Extracted photo colors: ${pal.primary} & ${pal.secondary} — click "Save & Publish Portfolio" to apply!`;
+    }
+    return;
+  }
+
+  // Portfolio Studio: Preset Swatch Buttons (Including Auto Photo Match)
+  const swatchBtn = target.closest('[data-studio-swatch-p]');
+  if (swatchBtn) {
+    const p = swatchBtn.getAttribute('data-studio-swatch-p') || '';
+    const s = swatchBtn.getAttribute('data-studio-swatch-s') || '';
+    const pHex = document.getElementById('st-color-primary');
+    const pPick = document.getElementById('st-color-primary-picker');
+    const sHex = document.getElementById('st-color-secondary');
+    const sPick = document.getElementById('st-color-secondary-picker');
+    const autoCheck = document.getElementById('st-auto-color');
+    const statusEl = document.getElementById('st-color-status');
+    if (pHex) pHex.value = p;
+    if (sHex) sHex.value = s;
+    if (pPick && /^#[0-9a-f]{6}$/i.test(p)) pPick.value = p;
+    if (sPick && /^#[0-9a-f]{6}$/i.test(s)) sPick.value = s;
+    if (autoCheck && !p) autoCheck.checked = true;
+    if (statusEl) {
+      statusEl.textContent = p
+        ? `Selected custom palette (${p} & ${s}) — click "Save & Publish Portfolio" to save!`
+        : 'Auto Photo Match enabled — portfolio will dynamically match your portrait photo colors!';
+    }
+    return;
+  }
+
+  // Portfolio Studio: Quick Add Completed Work / Project
+  const addWorkBtn = target.closest('#btn-studio-add-work');
+  if (addWorkBtn) {
+    const cat = String(document.getElementById('st-work-cat')?.value || 'Project').trim().replace(/\|/g, '/');
+    const title = String(document.getElementById('st-work-title')?.value || '').trim().replace(/\|/g, '/');
+    const desc = String(document.getElementById('st-work-desc')?.value || '').trim().replace(/\|/g, '/');
+    const link = String(document.getElementById('st-work-link')?.value || '').trim().replace(/\|/g, '');
+    const img = String(document.getElementById('st-work-img')?.value || '').trim().replace(/\|/g, '');
+    const projBox = document.getElementById('st-projects');
+    if (!title || !projBox) {
+      addWorkBtn.textContent = 'Enter a Work Title First';
+      window.setTimeout(() => {
+        addWorkBtn.textContent = '+ Add to Portfolio Works List';
+      }, 1800);
+      return;
+    }
+    const lineParts = [cat || 'Project', title, desc || 'Featured client work.', link || ''];
+    if (img) lineParts.push(img);
+    const newLine = lineParts.join(' | ');
+    const cur = String(projBox.value || '').trim();
+    projBox.value = cur ? `${cur}\n${newLine}` : newLine;
+    ['st-work-cat', 'st-work-title', 'st-work-desc', 'st-work-link', 'st-work-img'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    addWorkBtn.textContent = 'Added ✓ — Remember to Save Portfolio';
+    window.setTimeout(() => {
+      addWorkBtn.textContent = '+ Add to Portfolio Works List';
+    }, 2200);
     return;
   }
 
@@ -1573,6 +1796,24 @@ document.addEventListener('change', async (e) => {
       });
       urlInput.value = dataUrl;
       urlInput.placeholder = prevPlaceholder;
+      if (targetId === 'st-avatar') {
+        const autoEl = document.getElementById('st-auto-color');
+        const pHex = document.getElementById('st-color-primary');
+        if (autoEl?.checked && pHex && !pHex.value.trim()) {
+          extractPaletteFromImage(dataUrl)
+            .then((pal) => {
+              const pPick = document.getElementById('st-color-primary-picker');
+              const sPick = document.getElementById('st-color-secondary-picker');
+              const statusEl = document.getElementById('st-color-status');
+              if (pPick) pPick.value = pal.primary;
+              if (sPick) sPick.value = pal.secondary;
+              if (statusEl) {
+                statusEl.textContent = `Auto-matched portrait palette: ${pal.primary} & ${pal.secondary} — save portfolio to publish!`;
+              }
+            })
+            .catch(() => {});
+        }
+      }
       if (state.view === 'admin') {
         showAdminToast(`Uploaded "${file.name}" (${Math.round(dataUrl.length / 1024)} KB) — click Save to publish!`);
       } else if (state.view === 'dashboard') {
@@ -1998,11 +2239,12 @@ document.addEventListener('submit', async (e) => {
       languages: String(document.getElementById('st-langs')?.value || '').split(',').map((s) => s.trim()).filter(Boolean),
       skills: String(document.getElementById('st-skills')?.value || '').split(',').map((s) => s.trim()).filter(Boolean),
       portfolioStats: parseLines('st-stats', ([value, label]) => ({ value: value || '1+', label: label || 'Metric' })),
-      portfolioProjects: parseLines('st-projects', ([category, title, description, link]) => ({
+      portfolioProjects: parseLines('st-projects', ([category, title, description, link, imageUrl]) => ({
         category: category || 'Project',
         title: title || 'Featured Project',
         description: description || '',
         link: link || '',
+        imageUrl: imageUrl || '',
       })),
       portfolioTimeline: parseLines('st-timeline', ([year, title, org, description]) => ({
         year: year || '2026',
@@ -2015,6 +2257,11 @@ document.addEventListener('submit', async (e) => {
         title: title || 'Certification',
         issuer: issuer || 'KLORIX',
       })),
+      portfolioPrimaryColor: String(document.getElementById('st-color-primary')?.value || '').trim(),
+      portfolioSecondaryColor: String(document.getElementById('st-color-secondary')?.value || '').trim(),
+      portfolioThemeMode: document.getElementById('st-theme-mode')?.value || 'auto',
+      portfolioAutoColor: Boolean(document.getElementById('st-auto-color')?.checked),
+      portfolioShowCircuit: Boolean(document.getElementById('st-show-circuit')?.checked),
       githubUrl: document.getElementById('st-github')?.value,
       linkedinUrl: document.getElementById('st-linkedin')?.value,
       facebookUrl: document.getElementById('st-facebook')?.value,
@@ -2027,6 +2274,8 @@ document.addEventListener('submit', async (e) => {
 
     try {
       await saveOwnPortfolio(state.user, state.ownMember, input, state.isAdmin);
+      if (state.user?.uid) delete state.portfolioColorCache[state.user.uid];
+      state.portfolioThemeOverride = false;
       await loadUserContext(state.user);
       await loadPublic();
       const fbAfter = document.getElementById('studio-feedback');
@@ -2525,7 +2774,15 @@ document.addEventListener('submit', async (e) => {
         domain: document.getElementById('sc-domain')?.value,
         contactEmail: document.getElementById('sc-email')?.value,
         logoUrl: document.getElementById('sc-logo')?.value,
+        faviconUrl: document.getElementById('sc-favicon')?.value,
+        coverImageUrl: document.getElementById('sc-cover')?.value,
         contactLocation: document.getElementById('sc-loc')?.value,
+        youtubeUrl: document.getElementById('sc-youtube')?.value,
+        facebookUrl: document.getElementById('sc-facebook')?.value,
+        seoTitle: document.getElementById('sc-seo-title')?.value,
+        seoDescription: document.getElementById('sc-seo-desc')?.value,
+        seoKeywords: document.getElementById('sc-seo-keywords')?.value,
+        googleVerification: document.getElementById('sc-gsc-verify')?.value,
         bkashNumber: document.getElementById('sc-bkash')?.value,
         nagadNumber: document.getElementById('sc-nagad')?.value,
         rocketNumber: document.getElementById('sc-rocket')?.value,
@@ -2533,7 +2790,7 @@ document.addEventListener('submit', async (e) => {
         heroAutoPlay: Boolean(document.getElementById('sc-autoplay')?.checked),
       });
       await refreshAdmin();
-      showAdminToast('Site branding, payment numbers (bKash/Nagad/Rocket) & Hero settings saved!');
+      showAdminToast('Site branding, favicon, SEO, YouTube/Facebook & payment settings saved live!');
     } catch (err) {
       showAdminToast(err?.message || 'Could not save site settings.', true);
     } finally {
@@ -2566,10 +2823,32 @@ document.getElementById('btn-qr-generate')?.addEventListener('click', () => {
   },
 );
 
-// Live Digital Store & Admin Catalog Search Inputs (preserves focus & cursor across re-render)
+// Live Digital Store, Admin Catalog Search & Portfolio Color Picker Sync
 document.addEventListener('input', (e) => {
   const target = e.target;
   if (!(target instanceof HTMLInputElement)) return;
+
+  if (target.id === 'st-color-primary-picker') {
+    const hex = document.getElementById('st-color-primary');
+    if (hex) hex.value = target.value;
+    return;
+  }
+  if (target.id === 'st-color-secondary-picker') {
+    const hex = document.getElementById('st-color-secondary');
+    if (hex) hex.value = target.value;
+    return;
+  }
+  if (target.id === 'st-color-primary' && /^#[0-9a-f]{6}$/i.test(target.value.trim())) {
+    const pick = document.getElementById('st-color-primary-picker');
+    if (pick) pick.value = target.value.trim();
+    return;
+  }
+  if (target.id === 'st-color-secondary' && /^#[0-9a-f]{6}$/i.test(target.value.trim())) {
+    const pick = document.getElementById('st-color-secondary-picker');
+    if (pick) pick.value = target.value.trim();
+    return;
+  }
+
   if (target.id === 'products-search-input' || target.id === 'admin-catalog-search') {
     const id = target.id;
     const pos = target.selectionStart ?? target.value.length;

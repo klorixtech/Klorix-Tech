@@ -262,6 +262,7 @@ service cloud.firestore {
         'fiverrUrl', 'upworkUrl', 'portfolioStats', 'portfolioProjects',
         'portfolioTimeline', 'portfolioCerts', 'isAdminMember', 'memberTier', 'status',
         'canCustomize', 'featured', 'sortOrder', 'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
+        'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
         'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.uid) &&
@@ -302,6 +303,11 @@ service cloud.firestore {
       (!('heroScale' in data) || (data.heroScale is number && data.heroScale >= 60 && data.heroScale <= 140)) &&
       (!('heroOffsetY' in data) || (data.heroOffsetY is number && data.heroOffsetY >= -40 && data.heroOffsetY <= 40)) &&
       (!('heroFlip' in data) || data.heroFlip is bool) &&
+      (!('portfolioPrimaryColor' in data) || (data.portfolioPrimaryColor is string && data.portfolioPrimaryColor.size() <= 20)) &&
+      (!('portfolioSecondaryColor' in data) || (data.portfolioSecondaryColor is string && data.portfolioSecondaryColor.size() <= 20)) &&
+      (!('portfolioThemeMode' in data) || data.portfolioThemeMode in ['auto', 'dark', 'light']) &&
+      (!('portfolioAutoColor' in data) || data.portfolioAutoColor is bool) &&
+      (!('portfolioShowCircuit' in data) || data.portfolioShowCircuit is bool) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -370,6 +376,7 @@ service cloud.firestore {
         'brandName', 'domain', 'tagline', 'mission', 'logoUrl', 'faviconUrl',
         'coverImageUrl', 'contactEmail', 'contactLocation',
         'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
+        'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl', 'googleVerification',
         'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
@@ -385,6 +392,12 @@ service cloud.firestore {
       (!('nagadNumber' in data) || (data.nagadNumber is string && data.nagadNumber.size() <= 40)) &&
       (!('rocketNumber' in data) || (data.rocketNumber is string && data.rocketNumber.size() <= 40)) &&
       (!('paymentInstructions' in data) || (data.paymentInstructions is string && data.paymentInstructions.size() <= 300)) &&
+      (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 120)) &&
+      (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320)) &&
+      (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 360)) &&
+      (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300)) &&
+      (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 300)) &&
+      (!('googleVerification' in data) || (data.googleVerification is string && data.googleVerification.size() <= 120)) &&
       data.heroAutoPlay is bool &&
       data.autoApproveMembers is bool &&
       data.showDefaultRoster is bool &&
@@ -627,7 +640,9 @@ service cloud.firestore {
             'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
             'portfolioStats', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
             'isAdminMember', 'memberTier', 'status', 'canCustomize', 'featured', 'sortOrder',
-            'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip', 'updatedAt'
+            'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
+            'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
+            'updatedAt'
           ])) ||
           (
             isVerified() &&
@@ -641,6 +656,7 @@ service cloud.firestore {
               'bloodGroup', 'languages', 'portfolioUrl', 'githubUrl', 'linkedinUrl',
               'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
               'portfolioStats', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
+              'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
               'updatedAt'
             ])
           )
@@ -728,6 +744,7 @@ service cloud.firestore {
           'brandName', 'domain', 'tagline', 'mission', 'logoUrl', 'faviconUrl',
           'coverImageUrl', 'contactEmail', 'contactLocation',
           'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
+          'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl', 'googleVerification',
           'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
         isAdmin();
