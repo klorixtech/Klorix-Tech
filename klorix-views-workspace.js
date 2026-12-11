@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261211a';
-import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261211a';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261211b';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261211b';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -638,11 +638,13 @@ export function renderDashboardView(state) {
                     const matched = catalog.find((c) => c.id === o.serviceId);
                     const url = matched?.actionUrl || '';
                     const launchBtn =
-                      url === 'builtin:cv' || url === 'builtin:qr'
-                        ? `<button type="button" data-launch-builtin="${esc(url)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool</button>`
-                        : url && url.startsWith('http')
-                          ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Open Tool ↗</a>`
-                          : `<span class="text-xs font-semibold uppercase ${statusTone(o.status)}">${esc(o.status)}</span>`;
+                      matched && isInteractiveInHouseTool(matched)
+                        ? `<a href="#/tool/${esc(matched.id)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool →</a>`
+                        : url === 'builtin:cv' || url === 'builtin:qr'
+                          ? `<button type="button" data-launch-builtin="${esc(url)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool</button>`
+                          : url && url.startsWith('http')
+                            ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Open Tool ↗</a>`
+                            : `<span class="text-xs font-semibold uppercase ${statusTone(o.status)}">${esc(o.status)}</span>`;
                     return `
                       <div class="kx-card-alt flex items-center justify-between gap-4 rounded-xl p-4">
                         <div>
@@ -1076,7 +1078,7 @@ export function renderDashboardView(state) {
   `;
 }
 
-// ==================== 2. PORTFOLIO STUDIO (For Core Members, Network Community & Admin-Granted Users) ====================
+// ==================== 2. PORTFOLIO STUDIO (For Core Members, Network Community & Full Admin Editing of ANY Member) ====================
 export function renderStudioView(state) {
   const { user, isAdmin, ownMember, siteConfig } = state;
   const canCustomizePortfolio = Boolean(user && (isAdmin || (ownMember && ownMember.status === 'approved' && ownMember.canCustomize !== false)));
@@ -1098,17 +1100,33 @@ export function renderStudioView(state) {
     `;
   }
 
-  const m = ownMember || {
-    displayName: state.userAccount?.displayName || user.displayName || 'KLORIX Member',
-    portfolioSlug: (state.userAccount?.displayName || user.displayName || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  const adminMembers = Array.isArray(state.adminData?.members) ? state.adminData.members : [];
+  const adminUsers = Array.isArray(state.adminData?.users) ? state.adminData.users : [];
+  const allKnownMembersMap = new Map();
+  [...(state.members || []), ...adminMembers, ...(ownMember ? [ownMember] : [])].forEach((mem) => {
+    if (mem && mem.uid) allKnownMembersMap.set(mem.uid, mem);
+  });
+  const allKnownMembers = Array.from(allKnownMembersMap.values()).sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+
+  const targetUid = isAdmin && state.adminEditMemberUid ? String(state.adminEditMemberUid) : user.uid;
+  const isEditingOther = Boolean(isAdmin && targetUid !== user.uid);
+  const existingTargetMember = allKnownMembersMap.get(targetUid) || (targetUid === user.uid ? ownMember : null);
+  const targetUserAccount = isEditingOther ? adminUsers.find((u) => u.uid === targetUid) || null : state.userAccount;
+
+  const fallbackName = targetUserAccount?.displayName || (isEditingOther ? 'KLORIX Member' : user.displayName || 'KLORIX Member');
+  const m = existingTargetMember || {
+    uid: targetUid,
+    displayName: fallbackName,
+    portfolioSlug: fallbackName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'member',
     roleTitle: 'KLORIX Specialist',
     department: 'Digital Marketing',
     memberTier: 'core',
     bio: '',
-    avatarUrl: state.userAccount?.photoUrl || '',
-    publicEmail: user.email || '',
-    publicPhone: state.userAccount?.phone || '',
-    location: state.userAccount?.location || 'Bangladesh',
+    avatarUrl: targetUserAccount?.photoUrl || '',
+    heroPhotoUrl: '',
+    publicEmail: targetUserAccount?.email || (isEditingOther ? '' : user.email || ''),
+    publicPhone: targetUserAccount?.phone || '',
+    location: targetUserAccount?.location || 'Bangladesh',
     birthDate: '',
     bloodGroup: '',
     languages: ['Bengali (Native)', 'English'],
@@ -1133,6 +1151,7 @@ export function renderStudioView(state) {
   };
 
   const isCommunity = m.memberTier === 'community';
+  const hasPublishedProfile = Boolean(existingTargetMember);
   const liveShareUrl = `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(m.portfolioSlug)}`;
   const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.sites.bd'}/#/portfolio/${m.portfolioSlug}`;
 
@@ -1149,29 +1168,82 @@ export function renderStudioView(state) {
   const primaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioPrimaryColor || '')) ? m.portfolioPrimaryColor : '#7c3aed';
   const secondaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioSecondaryColor || '')) ? m.portfolioSecondaryColor : '#0ea5e9';
 
+  // Admin Profile Switcher Options (Every Member + Every Registered User)
+  const switcherOptions = [];
+  const seenSwitchUids = new Set();
+  allKnownMembers.forEach((mem) => {
+    seenSwitchUids.add(mem.uid);
+    switcherOptions.push({
+      uid: mem.uid,
+      label: `#${mem.sortOrder ?? 10} ${mem.displayName} — ${mem.roleTitle}${mem.uid === user.uid ? ' (My Profile)' : ''}`,
+    });
+  });
+  adminUsers.forEach((u) => {
+    if (!seenSwitchUids.has(u.uid)) {
+      seenSwitchUids.add(u.uid);
+      switcherOptions.push({
+        uid: u.uid,
+        label: `${u.displayName} (${u.email}) — Client Account${u.uid === user.uid ? ' (My Account)' : ''}`,
+      });
+    }
+  });
+
   return `
     <section class="pt-28 pb-24">
       <div class="klorix-container">
+        ${
+          isAdmin
+            ? `
+          <!-- ADMIN FULL PROFILE & PORTFOLIO SWITCHER BAR -->
+          <div class="kx-card mb-6 flex flex-col gap-3 rounded-2xl border-orange-500/45 bg-orange-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-orange-600 dark:text-[#FF5500]">
+                ADMIN FULL MEMBER ACCESS ${isEditingOther ? '· EDITING MEMBER PROFILE' : '· EDITING OWN PROFILE'}
+              </p>
+              <p class="mt-0.5 text-xs kx-muted">
+                Switch to any member or registered user below to update their profile photo, bio, skills, colors, or portfolio instantly.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+              <select id="admin-studio-target-select" class="kx-input max-w-xs rounded-lg px-3 py-2 text-xs font-semibold">
+                ${switcherOptions
+                  .map((opt) => `<option value="${esc(opt.uid)}" ${opt.uid === targetUid ? 'selected' : ''}>${esc(opt.label)}</option>`)
+                  .join('')}
+              </select>
+              ${
+                isEditingOther
+                  ? `<button type="button" id="btn-studio-edit-own" class="kx-card-alt rounded-lg px-3 py-2 text-xs font-semibold kx-text hover:border-sky-500">My Own Profile</button>`
+                  : ''
+              }
+              <a href="#/admin" class="rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-orange-500">← Admin Panel</a>
+            </div>
+          </div>
+        `
+            : ''
+        }
+
         <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
             <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">
-              ${isCommunity ? 'NETWORK COMMUNITY PORTFOLIO STUDIO' : 'MEMBER PORTFOLIO STUDIO'}
+              ${isEditingOther ? 'ADMIN EDITING MEMBER PROFILE & PORTFOLIO' : isCommunity ? 'NETWORK COMMUNITY PORTFOLIO STUDIO' : 'MEMBER PORTFOLIO STUDIO'}
             </p>
-            <h1 class="mt-1 font-display text-3xl font-extrabold kx-text">Build &amp; Share Your Portfolio</h1>
+            <h1 class="mt-1 font-display text-3xl font-extrabold kx-text">
+              ${isEditingOther ? `Edit Profile: ${esc(m.displayName)}` : 'Build &amp; Share Your Portfolio'}
+            </h1>
             <p class="mt-1 text-xs kx-muted">
-              Role: <strong class="text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</strong> · Add your photo, bio, skills, and project work details, then share your live link with clients.
+              Role: <strong class="text-sky-600 dark:text-[#00D2FF]">${esc(m.roleTitle)}</strong> · Update profile picture, bio, skills, colors, and project showcase live.
             </p>
           </div>
           <div class="flex flex-wrap gap-2.5">
-            ${ownMember ? `<button type="button" data-copy-text="${esc(liveShareUrl)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Share Link</button>` : ''}
-            ${ownMember ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 dark:text-[#00D2FF]">Preview Live Portfolio →</a>` : ''}
-            <a href="#/dashboard" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text">Back</a>
+            ${hasPublishedProfile ? `<button type="button" data-copy-text="${esc(liveShareUrl)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Share Link</button>` : ''}
+            ${hasPublishedProfile ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 dark:text-[#00D2FF]">Preview Live Portfolio →</a>` : ''}
+            <a href="${isEditingOther ? '#/admin' : '#/dashboard'}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text">Back</a>
           </div>
         </div>
 
         <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <!-- Main Portfolio Form -->
-          <form id="portfolio-studio-form" class="space-y-6 lg:col-span-8">
+          <form id="portfolio-studio-form" data-target-uid="${esc(targetUid)}" class="space-y-6 lg:col-span-8">
             <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-3">
               <div>
                 <label class="block text-xs font-medium kx-muted">Display Name</label>
@@ -1186,11 +1258,39 @@ export function renderStudioView(state) {
                 <input id="st-role" type="text" ${isAdmin ? '' : 'readonly'} value="${esc(m.roleTitle)}" class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm opacity-90" />
               </div>
               <div class="md:col-span-2">
-                <label class="block text-xs font-medium kx-muted">Portfolio Profile Photo (Upload File OR Paste URL)</label>
-                <div class="mt-1">
-                  ${renderImageField({ id: 'st-avatar', value: m.avatarUrl || '', placeholder: 'https://.../your-portrait.png or click Upload', alpha: true })}
+                <label class="block text-xs font-medium kx-muted">Portfolio &amp; Card Profile Photo (Upload PNG/JPG OR Paste URL)</label>
+                <div class="mt-1 flex items-center gap-3">
+                  <div class="kx-card-alt flex h-14 w-14 shrink-0 items-end justify-center overflow-hidden rounded-xl border kx-border">
+                    <img
+                      id="st-avatar-preview"
+                      src="${esc(m.avatarUrl || '')}"
+                      alt="${esc(m.displayName)}"
+                      referrerpolicy="no-referrer"
+                      class="${m.avatarUrl ? 'h-full w-full object-contain object-bottom' : 'hidden'}"
+                    />
+                    <span class="${m.avatarUrl ? 'hidden' : 'mb-3 font-display text-xs font-bold text-sky-600 dark:text-[#00D2FF]'}">${esc(initialsOf(m.displayName))}</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    ${renderImageField({ id: 'st-avatar', value: m.avatarUrl || '', placeholder: 'https://.../portrait-cutout.png or click Upload', alpha: true })}
+                  </div>
                 </div>
-                <p class="mt-1 text-[11px] kx-subtle">Updates your Portfolio page &amp; Members card. Home Hero Section cutout photos &amp; positions are managed exclusively by Admin.</p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  ${
+                    m.heroPhotoUrl && m.heroPhotoUrl !== m.avatarUrl
+                      ? `<button type="button" id="btn-studio-use-hero-photo" data-hero-photo="${esc(m.heroPhotoUrl)}" class="rounded-lg border border-emerald-500/45 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300">
+                           ✨ Copy Clean Transparent Cutout from Hero Studio
+                         </button>`
+                      : ''
+                  }
+                  ${
+                    isAdmin
+                      ? `<label class="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium kx-muted">
+                           <input id="st-sync-account-photo" type="checkbox" checked class="h-3.5 w-3.5 accent-sky-600" />
+                           <span>Also sync photo &amp; name to member's Account Profile</span>
+                         </label>`
+                      : `<p class="text-[11px] kx-subtle">Updates your Portfolio page &amp; Members card. Tip: Transparent PNG portraits look cleanest!</p>`
+                  }
+                </div>
               </div>
               <div>
                 <label class="block text-xs font-medium kx-muted">Department / Specialty</label>
@@ -1345,7 +1445,7 @@ export function renderStudioView(state) {
 
             <div id="studio-feedback" class="hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
             <button type="submit" class="chamfer-btn bg-orange-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-orange-500">
-              Save &amp; Publish My Portfolio
+              ${isEditingOther ? `Save &amp; Publish ${esc(m.displayName)}'s Profile (Admin)` : 'Save &amp; Publish My Portfolio'}
             </button>
           </form>
 
@@ -1372,13 +1472,13 @@ export function renderStudioView(state) {
               <div class="kx-card-alt rounded-xl p-4">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Shareable Portfolio Link</p>
                 <p class="mt-1.5 break-all font-mono text-xs kx-text">${esc(cleanDomainUrl)}</p>
-                <p class="mt-2 text-[11px] kx-subtle">Send this link to clients, recruiters, or social profiles — anyone can view your live portfolio without signing in.</p>
+                <p class="mt-2 text-[11px] kx-subtle">Send this link to clients, recruiters, or social profiles — anyone can view this live portfolio without signing in.</p>
                 <div class="mt-4 flex flex-col gap-2">
                   <button type="button" data-copy-text="${esc(liveShareUrl)}" class="chamfer-btn w-full bg-sky-600 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
                     Copy Live Share Link
                   </button>
                   ${
-                    ownMember
+                    hasPublishedProfile
                       ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="kx-card w-full rounded-lg py-2.5 text-center text-xs font-semibold kx-text hover:border-orange-500">
                           Open Live Portfolio Page ↗
                         </a>`
@@ -1530,6 +1630,14 @@ export function renderAdminView(state) {
                             </div>
                           </div>
                           <div class="flex flex-wrap gap-2">
+                            <button type="button" data-admin-edit-member="${esc(u.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">
+                              Edit Full Profile &amp; Portfolio
+                            </button>
+                            ${
+                              mem
+                                ? `<a href="#/portfolio/${esc(mem.portfolioSlug)}" class="kx-card rounded-lg px-3 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View Live ↗</a>`
+                                : ''
+                            }
                             ${
                               !isPrim
                                 ? isDelAdmin
@@ -1606,6 +1714,52 @@ export function renderAdminView(state) {
             })()}
           </div>
         </div>
+
+        ${(() => {
+          const userUidSet = new Set(data.users.map((x) => x.uid));
+          const standaloneList = [...data.members]
+            .filter((pm) => !userUidSet.has(pm.uid))
+            .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+          if (!standaloneList.length) return '';
+          return `
+            <div class="kx-card rounded-2xl p-6">
+              <h3 class="font-display text-lg font-bold kx-text">Standalone Team &amp; Hero Member Profiles (${standaloneList.length})</h3>
+              <p class="mt-1 text-xs kx-muted">Edit any team member's profile photo, bio, skills, portfolio theme, or projects directly from here.</p>
+              <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                ${standaloneList
+                  .map((pm) => {
+                    const pic = pm.avatarUrl || pm.heroPhotoUrl || '';
+                    return `
+                      <div class="kx-card-alt flex flex-wrap items-center justify-between gap-3 rounded-xl p-3.5">
+                        <div class="flex min-w-0 items-center gap-3">
+                          <div class="kx-card flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-xl border kx-border">
+                            ${
+                              pic
+                                ? `<img src="${esc(pic)}" alt="${esc(pm.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
+                                : `<span class="mb-3 font-display text-xs font-bold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(pm.displayName))}</span>`
+                            }
+                          </div>
+                          <div class="min-w-0">
+                            <p class="truncate font-display text-sm font-bold kx-text">
+                              #${esc(pm.sortOrder ?? 10)} ${esc(pm.displayName)}
+                              ${pm.featured === true ? '<span class="ml-1.5 rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-700 dark:text-[#00D2FF]">IN HERO</span>' : ''}
+                            </p>
+                            <p class="truncate text-xs kx-muted">${esc(pm.roleTitle)} · <span class="font-mono text-[11px]">/${esc(pm.portfolioSlug)}</span></p>
+                          </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <button type="button" data-admin-edit-member="${esc(pm.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">Edit Profile</button>
+                          <a href="#/portfolio/${esc(pm.portfolioSlug)}" class="kx-card rounded-lg px-2.5 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View ↗</a>
+                          <button type="button" data-admin-remove-member="${esc(pm.uid)}" class="rounded-lg border border-rose-500/40 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Remove</button>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `;
+        })()}
       </div>
     `;
   } else if (tab === 'wallets') {
@@ -1806,27 +1960,65 @@ export function renderAdminView(state) {
             }
           </div>
           <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-6">
-            <select id="cat-type" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2">
+            <select id="cat-type" class="kx-input rounded-lg px-3 py-2.5 text-xs font-semibold md:col-span-2">
               <option value="digital-product" ${(editItem?.itemType || 'digital-product') === 'digital-product' ? 'selected' : ''}>Digital Product (Canva / AI Pro / Software)</option>
               <option value="service" ${editItem?.itemType === 'service' ? 'selected' : ''}>Agency Service</option>
-              <option value="tool" ${editItem?.itemType === 'tool' ? 'selected' : ''}>Tool (External or In-House)</option>
+              <option value="tool" ${editItem?.itemType === 'tool' ? 'selected' : ''}>Tool (In-House Free/Premium or External)</option>
             </select>
-            <input id="cat-title" type="text" required value="${esc(editItem?.title || '')}" placeholder="Title (e.g. Canva Pro Team Access)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
-            <input id="cat-category" type="text" required value="${esc(editItem?.category || '')}" placeholder="Category (AI Pro / Canva / Software / Courses)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
-            <input id="cat-price" type="number" min="0" value="${esc(editItem?.price ?? 0)}" placeholder="Price ৳" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs md:col-span-2" />
-            <input id="cat-unit" type="text" value="${esc(editItem?.billingUnit || '')}" placeholder="Validity / Unit (e.g. 1 Month, Lifetime)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
+            <input id="cat-title" type="text" required value="${esc(editItem?.title || '')}" placeholder="Title (e.g. Keyword Research Tool or Canva Pro)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
+            <input id="cat-category" type="text" required value="${esc(editItem?.category || '')}" placeholder="Category (SEO Tool / AI Pro / Canva / Software)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
+            <select id="cat-access-mode" class="kx-input rounded-lg px-3 py-2.5 text-xs font-semibold md:col-span-2" title="Choose Free (Account Required) or Premium Paid">
+              <option value="free" ${Number(editItem?.price ?? 0) <= 0 ? 'selected' : ''}>Free Access (৳0 · Account Required)</option>
+              <option value="premium" ${Number(editItem?.price ?? 0) > 0 ? 'selected' : ''}>Paid / Premium (Payment Required)</option>
+            </select>
+            <input id="cat-price" type="number" min="0" value="${esc(editItem?.price ?? 0)}" placeholder="Price ৳ (0 = Free)" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs" />
+            <input id="cat-unit" type="text" value="${esc(editItem?.billingUnit || '')}" placeholder="Unit (e.g. Free · Account Required, 1 Month, Lifetime)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
             <input id="cat-order" type="number" min="1" max="999" value="${esc(editItem?.order ?? mergedCatalog.length + 1)}" placeholder="Order #" title="Display Serial Order" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs" />
-            <input id="cat-url" type="text" value="${esc(editItem?.actionUrl || '')}" placeholder="Optional Launch URL" class="kx-input rounded-lg px-3 py-2.5 text-xs" />
+            <input id="cat-url" type="text" value="${esc(editItem?.actionUrl || '')}" placeholder="Optional External URL or leave blank for In-House HTML/JS Tool" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6" />
             <div class="md:col-span-6">
-              <label class="mb-1 block text-[11px] kx-subtle">Product / Service Thumbnail Image (Upload File OR Paste URL)</label>
-              ${renderImageField({ id: 'cat-img', value: editItem?.imageUrl || '', placeholder: 'https://.../product-cover.jpg or click Upload', alpha: false })}
+              <label class="mb-1 block text-[11px] kx-subtle">Tool Banner / Product Thumbnail Image (Upload File OR Paste URL — Optional)</label>
+              ${renderImageField({ id: 'cat-img', value: editItem?.imageUrl || '', placeholder: 'https://.../tool-banner.jpg or click Upload', alpha: false })}
             </div>
             <input id="cat-deliv" type="text" value="${esc(Array.isArray(editItem?.deliverables) ? editItem.deliverables.join(', ') : '')}" placeholder="Deliverables / Features (comma separated, max 6)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6" />
-            <textarea id="cat-desc" rows="2" required placeholder="Description..." class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6">${esc(editItem?.description || '')}</textarea>
+            <textarea id="cat-desc" rows="2" required placeholder="Short description of what this tool, service, or product does..." class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6">${esc(editItem?.description || '')}</textarea>
+
+            <!-- ADMIN SINGLE-FILE HTML + CSS + JS IN-HOUSE TOOL BUILDER -->
+            <div class="kx-card-alt rounded-xl border border-sky-500/35 p-4 md:col-span-6">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="font-display text-xs font-bold text-sky-700 dark:text-[#00D2FF]">
+                    In-House Tool Code Box (Paste Single-File HTML + CSS + JS)
+                  </p>
+                  <p class="mt-0.5 text-[11px] kx-muted">
+                    Select <strong>Tool</strong> above and paste any complete single-file HTML/CSS/JS tool below (or upload an <code>.html</code> file). If Price is <strong>৳0</strong> it opens <strong>FREE</strong> after sign-in; if Price &gt; 0 users pay before opening!
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="kx-card inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">
+                    <i data-lucide="file-code-2" class="h-3.5 w-3.5"></i>
+                    <span>Upload .html File</span>
+                    <input id="cat-tool-file" type="file" accept=".html,.htm,.txt" class="hidden" />
+                  </label>
+                  <button type="button" id="btn-clear-tool-code" class="rounded-lg border border-rose-500/40 px-2.5 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-300">
+                    Clear Code
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id="cat-tool-code"
+                rows="8"
+                spellcheck="false"
+                placeholder="<!DOCTYPE html>&#10;<html>&#10;  <head><style>/* Your CSS here */</style></head>&#10;  <body>&#10;    <!-- Paste your complete single-file HTML + CSS + JS tool code here -->&#10;    <script>/* Your JS here */</script>&#10;  </body>&#10;</html>"
+                class="kx-input mt-3 w-full rounded-xl px-3.5 py-3 font-mono text-xs leading-relaxed"
+              >${esc(editItem?.toolHtmlCode || '')}</textarea>
+              <p class="mt-1.5 text-[10px] kx-subtle">
+                Runs securely inside an isolated sandboxed tool workspace on KLORIX (supports JavaScript, CSS, forms &amp; CSV/file downloads; max 350 KB).
+              </p>
+            </div>
           </div>
           <div class="mt-4 flex flex-wrap items-center gap-3">
             <button type="submit" class="rounded-lg bg-orange-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-orange-500">
-              ${editItem ? 'Update Product Live' : 'Publish New Product'}
+              ${editItem ? 'Update Offering Live' : 'Publish New Offering'}
             </button>
             ${editItem ? '<span class="text-xs kx-subtle">Edits are saved to Firestore Cloud and update the live storefront immediately.</span>' : ''}
           </div>
@@ -1837,7 +2029,7 @@ export function renderAdminView(state) {
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="font-display text-lg font-bold kx-text">All Store Products, Services &amp; Tools (${mergedCatalog.length})</h3>
-              <p class="mt-0.5 text-xs kx-muted">Click <strong>Edit</strong> on any product below to change its photo, price, title, description, or display order.</p>
+              <p class="mt-0.5 text-xs kx-muted">Click <strong>Edit</strong> on any item below to change its banner photo, Free/Premium price, title, description, or HTML/CSS/JS tool code.</p>
             </div>
             ${
               data.services.length < DEFAULT_CATALOG.length
@@ -1871,7 +2063,7 @@ export function renderAdminView(state) {
               id="admin-catalog-search"
               type="search"
               value="${esc(state.adminCatalogSearch || '')}"
-              placeholder="Search products to edit..."
+              placeholder="Search products or tools..."
               class="kx-input w-full rounded-lg px-3 py-2 text-xs sm:w-64"
             />
           </div>
@@ -1880,8 +2072,11 @@ export function renderAdminView(state) {
             ${
               filteredCatalog.length
                 ? filteredCatalog
-                    .map(
-                      (s) => `
+                    .map((s) => {
+                      const isFreeItem = Number(s.price || 0) <= 0;
+                      const isInteractive = isInteractiveInHouseTool(s);
+                      const hasCode = Boolean(String(s.toolHtmlCode || '').trim());
+                      return `
                   <div class="kx-card-alt flex flex-wrap items-center justify-between gap-3 rounded-xl p-3.5 text-xs ${state.adminEditCatalogId === s.id ? 'border-orange-500/60 bg-orange-500/5' : ''}">
                     <div class="flex min-w-0 items-center gap-3">
                       <span class="font-mono text-[11px] font-bold kx-subtle">#${esc(s.order ?? '—')}</span>
@@ -1895,11 +2090,14 @@ export function renderAdminView(state) {
                           <span class="font-mono font-semibold uppercase text-sky-600 dark:text-[#00D2FF]">${esc(s.itemType)}</span>
                           <span class="kx-subtle">· ${esc(s.category)}</span>
                           <span class="rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${s._inCloud ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/15 kx-subtle'}">${s._inCloud ? 'Cloud' : 'Built-in'}</span>
+                          ${isFreeItem ? '<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-emerald-700 dark:text-emerald-300">FREE</span>' : ''}
+                          ${hasCode ? '<span class="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-sky-700 dark:text-[#00D2FF]">HTML/JS CODE</span>' : ''}
                         </div>
-                        <p class="mt-0.5 truncate font-bold kx-text">${esc(s.title)} — <span class="font-mono text-orange-600 dark:text-[#FF5500]">৳${Number(s.price || 0).toLocaleString()}</span> / ${esc(s.billingUnit || 'unit')}</p>
+                        <p class="mt-0.5 truncate font-bold kx-text">${esc(s.title)} — <span class="font-mono ${isFreeItem ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-[#FF5500]'}">${isFreeItem ? 'FREE' : `৳${Number(s.price || 0).toLocaleString()}`}</span> / ${esc(s.billingUnit || 'unit')}</p>
                       </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
+                      ${isInteractive ? `<a href="#/tool/${esc(s.id)}" class="kx-card rounded-lg px-3 py-1.5 font-semibold text-emerald-600 hover:border-emerald-500 dark:text-emerald-400">Open ↗</a>` : ''}
                       <button type="button" data-edit-catalog="${esc(s.id)}" class="rounded-lg bg-sky-600 px-3 py-1.5 font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Edit</button>
                       ${
                         s._inCloud
@@ -1908,8 +2106,8 @@ export function renderAdminView(state) {
                       }
                     </div>
                   </div>
-                `,
-                    )
+                `;
+                    })
                     .join('')
                 : '<p class="py-6 text-center text-xs kx-muted">No matching products found.</p>'
             }

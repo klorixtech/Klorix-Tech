@@ -711,7 +711,7 @@ export function renderHomeView(state) {
             <a href="#/tools" class="text-sm font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Open Full Tools Hub →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
-            ${tools.map((item) => renderOfferingCard(item)).join('')}
+            ${tools.map((item) => renderOfferingCard(item, state)).join('')}
           </div>
         </div>
 
@@ -748,7 +748,7 @@ export function renderHomeView(state) {
           const communityCount = members.filter((m) => m.memberTier === 'community').length;
           return coreTeam.length > 0
             ? `<div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                ${coreTeam.slice(0, 8).map((m) => renderMemberCard(m)).join('')}
+                ${coreTeam.slice(0, 8).map((m) => renderMemberCard(m, state.isAdmin)).join('')}
               </div>
               ${
                 communityCount > 0
@@ -918,14 +918,45 @@ export function renderHomeView(state) {
   `;
 }
 
+export function isInteractiveInHouseTool(item) {
+  if (!item || item.itemType !== 'tool') return false;
+  const hasCustomCode = Boolean(String(item.toolHtmlCode || '').trim());
+  const isBuiltIn =
+    item.actionUrl === 'builtin:keyword-research' || item.actionUrl === 'builtin:cv' || item.actionUrl === 'builtin:qr';
+  return hasCustomCode || isBuiltIn;
+}
+
+export function hasUnlockedToolAccess(state, tool) {
+  if (!state?.user || !tool) return false;
+  if (state.isAdmin) return true;
+  if (Number(tool.price || 0) <= 0) return true;
+  const orders = Array.isArray(state.orders) ? state.orders : [];
+  return orders.some(
+    (o) =>
+      String(o.serviceId || '') === String(tool.id || '') &&
+      ['delivered', 'processing'].includes(String(o.status || '').toLowerCase()),
+  );
+}
+
 // Reusable Card for Services & Tools
-export function renderOfferingCard(item) {
+export function renderOfferingCard(item, state = null) {
+  const hasCustomCode = Boolean(String(item.toolHtmlCode || '').trim());
   const isExternalTool =
     item.itemType === 'tool' &&
+    !hasCustomCode &&
+    !String(item.actionUrl || '').startsWith('builtin:') &&
     (String(item.category || '').toLowerCase().includes('external') ||
       (item.actionUrl && item.actionUrl.startsWith('http') && Number(item.price || 0) === 0));
-  const isBuiltInTool = item.actionUrl === 'builtin:cv' || item.actionUrl === 'builtin:qr';
-  const priceText = Number(item.price || 0) > 0 ? `৳${Number(item.price).toLocaleString()}` : isExternalTool ? 'External Portal' : 'Free';
+  const isLegacyModalBuiltIn = !hasCustomCode && (item.actionUrl === 'builtin:cv' || item.actionUrl === 'builtin:qr');
+  const isWorkspaceTool = isInteractiveInHouseTool(item) && !isLegacyModalBuiltIn;
+  const isFreeInHouse = item.itemType === 'tool' && !isExternalTool && Number(item.price || 0) === 0;
+  const isUnlocked = Boolean(state && hasUnlockedToolAccess(state, item));
+  const priceText =
+    Number(item.price || 0) > 0
+      ? `৳${Number(item.price).toLocaleString()}`
+      : isExternalTool
+        ? 'External Portal'
+        : 'FREE';
   const deliverables = (item.deliverables || []).slice(0, 4).map(esc).join(' · ');
 
   let actionHtml = '';
@@ -937,11 +968,34 @@ export function renderOfferingCard(item) {
         <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
       </a>
     `;
+  } else if (isFreeInHouse && isWorkspaceTool) {
+    actionHtml = `
+      <button type="button" data-open-inhouse-tool="${esc(item.id)}" class="chamfer-btn inline-flex items-center gap-1.5 bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500">
+        <span>Open Free Tool</span>
+        <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+      </button>
+    `;
+  } else if (isWorkspaceTool && isUnlocked) {
+    actionHtml = `
+      <button type="button" data-open-inhouse-tool="${esc(item.id)}" class="chamfer-btn inline-flex items-center gap-1.5 bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500">
+        <span>Launch Tool</span>
+        <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+      </button>
+    `;
+  } else if (isWorkspaceTool && Number(item.price || 0) > 0) {
+    actionHtml = `
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-open-inhouse-tool="${esc(item.id)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Preview</button>
+        <button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-orange-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-orange-500">
+          Unlock · ৳${Number(item.price).toLocaleString()}
+        </button>
+      </div>
+    `;
   } else {
     actionHtml = `
       <div class="flex flex-wrap items-center gap-2">
         ${
-          isBuiltInTool
+          isLegacyModalBuiltIn
             ? `<button type="button" data-launch-builtin="${esc(item.actionUrl)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Try Live</button>`
             : `<a href="#/product/${encodeURIComponent(item.id)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Details</a>`
         }
@@ -955,29 +1009,44 @@ export function renderOfferingCard(item) {
     `;
   }
 
+  const cardTargetHref = isWorkspaceTool ? `#/tool/${encodeURIComponent(item.id)}` : `#/product/${encodeURIComponent(item.id)}`;
+
   return `
     <article class="hud-frame flex h-full flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
       <div>
         ${
           item.imageUrl && item.imageUrl.trim()
-            ? `<a href="#/product/${encodeURIComponent(item.id)}" class="group/img relative block h-44 w-full overflow-hidden border-b kx-border">
+            ? `<a href="${cardTargetHref}" ${isWorkspaceTool ? `data-open-inhouse-tool="${esc(item.id)}"` : ''} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border">
                 <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105" />
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/35 to-transparent"></div>
+                ${
+                  isFreeInHouse
+                    ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">FREE</span>`
+                    : isWorkspaceTool && isUnlocked
+                      ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">UNLOCKED</span>`
+                      : ''
+                }
               </a>`
             : renderAutoTechVisual(item, isExternalTool)
         }
         <div class="p-6">
           <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-semibold ${isExternalTool || item.itemType === 'digital-product' ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
-            <span class="font-mono font-bold tabular-nums kx-text">${priceText}${item.billingUnit && !isExternalTool ? ` / ${esc(item.billingUnit)}` : ''}</span>
+            <span class="font-semibold ${isFreeInHouse ? 'text-emerald-600 dark:text-emerald-400' : isExternalTool || item.itemType === 'digital-product' ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
+            ${
+              isFreeInHouse
+                ? `<span class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">FREE</span>`
+                : isWorkspaceTool && isUnlocked
+                  ? `<span class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">UNLOCKED</span>`
+                  : `<span class="font-mono font-bold tabular-nums kx-text">${priceText}${item.billingUnit && !isExternalTool ? ` / ${esc(item.billingUnit)}` : ''}</span>`
+            }
           </div>
-          <a href="#/product/${encodeURIComponent(item.id)}" class="mt-2.5 block font-display text-lg font-bold kx-text hover:text-sky-600 dark:hover:text-[#00D2FF]">${esc(item.title)}</a>
+          <a href="${cardTargetHref}" ${isWorkspaceTool ? `data-open-inhouse-tool="${esc(item.id)}"` : ''} class="mt-2.5 block font-display text-lg font-bold kx-text hover:text-sky-600 dark:hover:text-[#00D2FF]">${esc(item.title)}</a>
           <p class="mt-2 text-sm leading-relaxed kx-muted">${esc(item.description)}</p>
           ${deliverables ? `<p class="mt-3.5 text-xs kx-subtle">${deliverables}</p>` : ''}
         </div>
       </div>
       <div class="flex items-center justify-between border-t kx-border px-6 py-4">
-        <span class="text-xs kx-subtle">${isExternalTool ? 'Separate domain' : 'Wallet / bKash / Nagad'}</span>
+        <span class="text-xs kx-subtle">${isExternalTool ? 'Separate domain' : isFreeInHouse ? 'Free · Account Required' : isWorkspaceTool && isUnlocked ? 'Ready in Workspace' : 'Wallet / bKash / Nagad'}</span>
         ${actionHtml}
       </div>
     </article>
@@ -1187,7 +1256,7 @@ export function renderProductCompactCard(item) {
 }
 
 // Reusable Member Card (Core Team & Network Community)
-export function renderMemberCard(m) {
+export function renderMemberCard(m, isAdmin = false) {
   const hasImg = Boolean(m.avatarUrl && m.avatarUrl.trim());
   const skills = (m.skills || []).slice(0, 3).map(esc).join(' · ');
   const isCommunity = m.memberTier === 'community';
@@ -1206,6 +1275,19 @@ export function renderMemberCard(m) {
         }">
           ${isCommunity ? 'Network Community' : 'Core Team'}
         </span>
+        ${
+          isAdmin
+            ? `<button
+                type="button"
+                data-admin-edit-member="${esc(m.uid)}"
+                title="Edit ${esc(m.displayName)}'s Profile & Photo (Admin)"
+                class="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-md border border-orange-500/40 bg-white/95 px-2 py-1 font-mono text-[10px] font-bold text-orange-600 shadow-sm transition-colors hover:bg-orange-600 hover:text-white dark:bg-[#0d1733]/95 dark:text-[#FF5500] dark:hover:bg-[#FF5500] dark:hover:text-white"
+              >
+                <i data-lucide="pencil" class="h-3 w-3"></i>
+                <span>Edit</span>
+              </button>`
+            : ''
+        }
         ${
           hasImg
             ? `<img src="${esc(m.avatarUrl)}" alt="${esc(m.displayName)}" referrerpolicy="no-referrer" class="png-cutout-fade h-full w-auto max-w-full object-contain object-bottom transition-transform duration-300 group-hover:scale-105" />`
@@ -1332,8 +1414,10 @@ export function renderToolsPage(state) {
   const allTools = catalog.filter((i) => i.itemType === 'tool' && i.isActive !== false);
   const externalTools = allTools.filter(
     (t) =>
-      String(t.category || '').toLowerCase().includes('external') ||
-      (t.actionUrl && t.actionUrl.startsWith('http') && Number(t.price || 0) === 0),
+      !String(t.toolHtmlCode || '').trim() &&
+      !String(t.actionUrl || '').startsWith('builtin:') &&
+      (String(t.category || '').toLowerCase().includes('external') ||
+        (t.actionUrl && t.actionUrl.startsWith('http') && Number(t.price || 0) === 0)),
   );
   const inHouseTools = allTools.filter((t) => !externalTools.includes(t));
 
@@ -1407,7 +1491,7 @@ export function renderToolsPage(state) {
           <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             ${
               externalTools.length
-                ? externalTools.map((t) => renderOfferingCard(t)).join('')
+                ? externalTools.map((t) => renderOfferingCard(t, state)).join('')
                 : '<p class="col-span-full text-sm kx-muted">Add external tools from the Admin Panel.</p>'
             }
           </div>
@@ -1418,14 +1502,14 @@ export function renderToolsPage(state) {
           <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
             <div>
               <h2 class="font-display text-xl font-bold kx-text sm:text-2xl">02. KLORIX In-House Tools</h2>
-              <p class="mt-1 text-xs kx-muted">Activate tools for days or months using your KLORIX Wallet or direct bKash/Nagad payment.</p>
+              <p class="mt-1 text-xs kx-muted">Use Free ad-free tools immediately after signing in, or unlock Premium tools with your KLORIX Wallet / bKash / Nagad.</p>
             </div>
             <a href="#/dashboard" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Check Wallet Balance →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             ${
               inHouseTools.length
-                ? inHouseTools.map((t) => renderOfferingCard(t)).join('')
+                ? inHouseTools.map((t) => renderOfferingCard(t, state)).join('')
                 : '<p class="col-span-full text-sm kx-muted">Add in-house tools from the Admin Panel.</p>'
             }
           </div>
@@ -1685,7 +1769,7 @@ export function renderMembersPage(state) {
           ${
             coreMembers.length > 0
               ? `<div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  ${coreMembers.map((m) => renderMemberCard(m)).join('')}
+                  ${coreMembers.map((m) => renderMemberCard(m, state.isAdmin)).join('')}
                 </div>`
               : `<div class="kx-card mt-6 rounded-2xl p-10 text-center">
                   <h3 class="font-display text-lg font-bold kx-text">No Core Members Published Yet</h3>
@@ -1709,7 +1793,7 @@ export function renderMembersPage(state) {
           ${
             communityMembers.length > 0
               ? `<div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  ${communityMembers.map((m) => renderMemberCard(m)).join('')}
+                  ${communityMembers.map((m) => renderMemberCard(m, state.isAdmin)).join('')}
                 </div>`
               : `<div class="kx-card mt-6 rounded-2xl p-10 text-center">
                   <h3 class="font-display text-lg font-bold kx-text">KLORIX Network Community Growing</h3>
@@ -1983,7 +2067,9 @@ export function renderMemberPortfolioView(state, member) {
             </button>
             ${
               canEdit
-                ? `<a href="#/studio" style="background:${primary};" class="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90">Edit My Portfolio</a>`
+                ? user && user.uid === member.uid
+                  ? `<a href="#/studio" style="background:${primary};" class="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90">Edit My Portfolio</a>`
+                  : `<button type="button" data-admin-edit-member="${esc(member.uid)}" style="background:${primary};" class="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90">Edit Member Portfolio (Admin)</button>`
                 : ''
             }
           </div>
@@ -2607,3 +2693,498 @@ export function renderCheckoutPage(state) {
     </section>
   `;
 }
+
+// ==================== 10. IN-HOUSE INTERACTIVE TOOL WORKSPACE (#/tool/<id>) ====================
+// Supports: (a) Built-in Ad-Free KLORIX Keyword Research Studio, (b) Admin-published Single-File HTML/CSS/JS Tools
+// Enforces: Free tools require an active KLORIX account (zero payment); Premium tools require verified purchase.
+export function renderToolWorkspacePage(state, tool) {
+  if (!tool) {
+    return `
+      <section class="pt-32 pb-24">
+        <div class="klorix-container max-w-xl text-center">
+          <div class="hud-frame rounded-2xl p-10">
+            <p class="font-mono text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-[#FF5500]">Tool Not Found</p>
+            <h1 class="mt-2 font-display text-2xl font-extrabold kx-text">This tool is no longer available</h1>
+            <p class="mt-2 text-sm kx-muted">Browse our full collection of free and premium in-house KLORIX tools.</p>
+            <a href="#/tools" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">
+              ← Back to Tools
+            </a>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  const isFree = Number(tool.price || 0) <= 0;
+  const hasAccess = hasUnlockedToolAccess(state, tool);
+  const isKeywordTool = tool.actionUrl === 'builtin:keyword-research' || tool.id === 'tool_inhouse_keyword_research';
+  const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
+
+  // 1. ACCOUNT-REQUIRED GATE (Applies to ALL Free & Paid In-House Tools!)
+  if (!state.user) {
+    return `
+      <section class="pt-28 pb-24">
+        <div class="klorix-container max-w-2xl">
+          <a href="#/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+            ← Back to KLORIX Tools
+          </a>
+
+          <div class="hud-frame mt-5 overflow-hidden rounded-2xl">
+            ${
+              tool.imageUrl
+                ? `<div class="relative h-52 w-full overflow-hidden border-b kx-border bg-slate-100 dark:bg-[#081024]">
+                     <img src="${esc(tool.imageUrl)}" alt="${esc(tool.title)}" class="h-full w-full object-cover" />
+                   </div>`
+                : ''
+            }
+            <div class="p-7 text-center sm:p-10">
+              <div class="inline-flex items-center gap-2 rounded-lg border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider ${
+                isFree
+                  ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                  : 'border-orange-500/40 bg-orange-500/12 text-orange-700 dark:text-[#FF5500]'
+              }">
+                <i data-lucide="${isFree ? 'sparkles' : 'lock'}" class="h-3.5 w-3.5"></i>
+                <span>${isFree ? 'FREE IN-HOUSE TOOL · ACCOUNT REQUIRED' : `PREMIUM TOOL · ৳${Number(tool.price).toLocaleString()}`}</span>
+              </div>
+
+              <h1 class="mt-4 font-display text-2xl font-extrabold kx-text sm:text-3xl">${esc(tool.title)}</h1>
+              <p class="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed kx-muted">${esc(tool.description)}</p>
+
+              <div class="kx-card-alt mx-auto mt-6 max-w-md rounded-xl p-4 text-left text-xs">
+                <p class="font-bold kx-text">${isFree ? '100% Free Forever — Just Sign In to Unlock' : 'Sign In First to Unlock & Activate'}</p>
+                <p class="mt-1 leading-relaxed kx-muted">
+                  ${
+                    isFree
+                      ? 'Create a free KLORIX account with Google in one click to use this tool completely ad-free. No payment or card is ever required.'
+                      : 'Sign in with your KLORIX account to purchase and launch this premium tool via KLORIX Wallet, bKash, or Nagad.'
+                  }
+                </p>
+              </div>
+
+              <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  id="btn-tool-signin-gate"
+                  data-pending-tool="${esc(tool.id)}"
+                  class="chamfer-btn inline-flex items-center gap-2 bg-sky-600 px-7 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]"
+                >
+                  <i data-lucide="log-in" class="h-4 w-4"></i>
+                  <span>${isFree ? 'Sign In / Create Free Account' : 'Sign In with Google'}</span>
+                </button>
+                <a href="#/tools" class="kx-card-alt rounded-lg px-5 py-3 text-xs font-semibold kx-text hover:border-sky-500">
+                  Browse All Tools
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  // 2. PREMIUM PAYMENT GATE (Signed in, Paid Tool, Not Yet Purchased & Not Admin)
+  if (!hasAccess) {
+    const deliverables = Array.isArray(tool.deliverables) ? tool.deliverables : [];
+    return `
+      <section class="pt-28 pb-24">
+        <div class="klorix-container max-w-2xl">
+          <a href="#/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+            ← Back to KLORIX Tools
+          </a>
+
+          <div class="hud-frame mt-5 overflow-hidden rounded-2xl">
+            ${
+              tool.imageUrl
+                ? `<div class="relative h-56 w-full overflow-hidden border-b kx-border bg-slate-100 dark:bg-[#081024]">
+                     <img src="${esc(tool.imageUrl)}" alt="${esc(tool.title)}" class="h-full w-full object-cover" />
+                   </div>`
+                : ''
+            }
+            <div class="p-7 sm:p-10">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="rounded-lg border border-orange-500/40 bg-orange-500/12 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-[#FF5500]">
+                  PREMIUM IN-HOUSE TOOL
+                </span>
+                <span class="font-mono text-2xl font-extrabold text-sky-600 dark:text-[#00D2FF]">
+                  ৳${Number(tool.price || 0).toLocaleString()}
+                  <span class="text-xs font-medium kx-subtle">/ ${esc(tool.billingUnit || 'Lifetime')}</span>
+                </span>
+              </div>
+
+              <h1 class="mt-4 font-display text-2xl font-extrabold kx-text sm:text-3xl">${esc(tool.title)}</h1>
+              <p class="mt-2.5 text-sm leading-relaxed kx-muted">${esc(tool.description)}</p>
+
+              ${
+                deliverables.length
+                  ? `<ul class="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                       ${deliverables
+                         .map(
+                           (d) => `
+                         <li class="kx-card-alt flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium kx-text">
+                           <i data-lucide="check-circle-2" class="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
+                           <span>${esc(d)}</span>
+                         </li>
+                       `,
+                         )
+                         .join('')}
+                     </ul>`
+                  : ''
+              }
+
+              <div class="mt-7 flex flex-wrap items-center gap-3 border-t kx-border pt-6">
+                <button
+                  type="button"
+                  data-order-item="${esc(tool.id)}"
+                  class="chamfer-btn bg-orange-600 px-7 py-3 text-sm font-bold text-white hover:bg-orange-500"
+                >
+                  Unlock &amp; Pay ৳${Number(tool.price || 0).toLocaleString()} →
+                </button>
+                <button
+                  type="button"
+                  data-add-cart="${esc(tool.id)}"
+                  class="kx-card-alt rounded-lg px-5 py-3 text-xs font-bold kx-text hover:border-sky-500"
+                >
+                  + Add to Cart
+                </button>
+              </div>
+              <p class="mt-3 text-[11px] kx-subtle">Instant activation via KLORIX Wallet, or pay via bKash / Nagad / Rocket and unlock right after verification.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  // 3. BUILT-IN AD-FREE KLORIX KEYWORD RESEARCH STUDIO
+  if (isKeywordTool) {
+    const kwState = state.kwTool || { topic: '', results: [], intentFilter: 'All', searchFilter: '' };
+    const allResults = Array.isArray(kwState.results) ? kwState.results : [];
+    const intentFilter = kwState.intentFilter || 'All';
+    const searchQ = String(kwState.searchFilter || '').trim().toLowerCase();
+
+    const filteredResults = allResults.filter((r) => {
+      const okIntent = intentFilter === 'All' || r.intent === intentFilter;
+      const okSearch =
+        !searchQ ||
+        r.keyword.toLowerCase().includes(searchQ) ||
+        r.cluster.toLowerCase().includes(searchQ) ||
+        r.page.toLowerCase().includes(searchQ);
+      return okIntent && okSearch;
+    });
+
+    const easyTop20 = allResults.filter((r) => r.kd <= 30).slice(0, 20);
+    const highTrafficTop20 = [...allResults].sort((a, b) => b.volume - a.volume).slice(0, 20);
+    const quickWinsTop20 = allResults.filter((r) => r.kd < 40 && r.volume >= 100).slice(0, 20);
+    const avgVol = allResults.length ? Math.round(allResults.reduce((s, r) => s + r.volume, 0) / allResults.length) : 0;
+
+    const kdBadge = (kd) => {
+      if (kd <= 30) {
+        return `<span class="inline-flex rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${kd} · Easy</span>`;
+      }
+      if (kd <= 60) {
+        return `<span class="inline-flex rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300">${kd} · Med</span>`;
+      }
+      return `<span class="inline-flex rounded-md bg-rose-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-700 dark:text-rose-300">${kd} · Hard</span>`;
+    };
+
+    const intentBadge = (intent) => {
+      if (intent === 'Transactional') {
+        return `<span class="rounded bg-orange-500/15 px-2 py-0.5 text-[11px] font-semibold text-orange-700 dark:text-[#FF5500]">Transactional</span>`;
+      }
+      if (intent === 'Commercial') {
+        return `<span class="rounded bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-[#00D2FF]">Commercial</span>`;
+      }
+      return `<span class="rounded bg-slate-500/15 px-2 py-0.5 text-[11px] font-semibold kx-muted">Informational</span>`;
+    };
+
+    const renderInsightCard = (title, badgeCls, items, emptyText) => `
+      <div class="kx-card flex flex-col rounded-2xl p-5">
+        <div class="flex items-center justify-between gap-2 border-b kx-border pb-3">
+          <h3 class="font-display text-sm font-bold kx-text">${title}</h3>
+          <span class="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${badgeCls}">${items.length}</span>
+        </div>
+        <div class="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-1 text-xs">
+          ${
+            items.length
+              ? items
+                  .map(
+                    (it, idx) => `
+                <div class="kx-card-alt flex items-center justify-between gap-2 rounded-lg px-2.5 py-2">
+                  <span class="min-w-0 truncate font-medium kx-text"><span class="mr-1.5 font-mono text-[10px] kx-subtle">${idx + 1}.</span>${esc(it.keyword)}</span>
+                  <span class="shrink-0 font-mono text-[10px] font-semibold kx-subtle">V:${it.volume.toLocaleString()} · KD:${it.kd}</span>
+                </div>
+              `,
+                  )
+                  .join('')
+              : `<p class="py-4 text-center text-xs kx-subtle">${emptyText}</p>`
+          }
+        </div>
+      </div>
+    `;
+
+    return `
+      <section class="pt-28 pb-24">
+        <div class="klorix-container space-y-6">
+          <!-- Top Breadcrumb & Status -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <a href="#/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+              ← Back to KLORIX Tools
+            </a>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-3 py-1 font-mono text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
+                FREE · AD-FREE IN-HOUSE TOOL
+              </span>
+              ${
+                state.isAdmin
+                  ? `<button type="button" data-edit-catalog="${esc(tool.id)}" class="kx-card-alt rounded-lg px-3 py-1 text-[11px] font-semibold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Edit in Admin</button>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <!-- Hero Search Bar Card -->
+          <div class="hud-frame rounded-2xl p-6 sm:p-8">
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+              <div class="max-w-2xl">
+                <p class="font-mono text-xs font-bold uppercase tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">KLORIX IN-HOUSE SEO STUDIO</p>
+                <h1 class="mt-1 font-display text-2xl font-extrabold kx-text sm:text-4xl">${esc(tool.title)}</h1>
+                <p class="mt-1.5 text-sm kx-muted">
+                  Generate 100 SEO, GEO &amp; AEO keyword opportunities with Monthly Volume, CPC, Keyword Difficulty, Search Intent, Content Clusters, and 1-click CSV export — 100% ad-free.
+                </p>
+              </div>
+              ${
+                allResults.length
+                  ? `<button type="button" id="kw-download-csv-btn" class="chamfer-btn inline-flex shrink-0 items-center gap-2 bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-500">
+                       <i data-lucide="download" class="h-4 w-4"></i>
+                       <span>Export Full CSV (${allResults.length})</span>
+                     </button>`
+                  : ''
+              }
+            </div>
+
+            <form id="kw-research-form" class="mt-6 flex flex-col gap-3 sm:flex-row">
+              <input
+                id="kw-topic-input"
+                type="text"
+                required
+                maxlength="120"
+                value="${esc(kwState.topic || '')}"
+                placeholder="Enter a seed topic (e.g. Digital Marketing, Video Editing, AI Tools, Graphic Design)..."
+                class="kx-input flex-1 rounded-xl px-4 py-3.5 text-sm font-medium"
+              />
+              <button
+                type="submit"
+                class="chamfer-btn inline-flex shrink-0 items-center justify-center gap-2 bg-sky-600 px-7 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]"
+              >
+                <i data-lucide="search" class="h-4 w-4"></i>
+                <span>Generate 100 Keywords</span>
+              </button>
+            </form>
+
+            <div class="mt-3.5 flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-semibold kx-subtle">Try instant topics:</span>
+              ${['Digital Marketing', 'Graphic Design', 'AI Automation', 'Video Editing Agency', 'WordPress SEO']
+                .map(
+                  (sample) => `
+                <button type="button" data-kw-sample="${esc(sample)}" class="kx-card-alt rounded-lg px-3 py-1 text-[11px] font-semibold kx-text hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
+                  ${esc(sample)}
+                </button>
+              `,
+                )
+                .join('')}
+            </div>
+          </div>
+
+          ${
+            allResults.length
+              ? `
+            <!-- 4 KPI Strip -->
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <div class="kx-card rounded-xl p-4">
+                <p class="text-xs kx-subtle">Generated Keywords</p>
+                <p class="mt-1 font-mono text-2xl font-extrabold text-sky-600 dark:text-[#00D2FF]">${allResults.length}</p>
+                <p class="mt-0.5 text-[11px] kx-subtle">Sorted by opportunity score</p>
+              </div>
+              <div class="kx-card rounded-xl p-4">
+                <p class="text-xs kx-subtle">Easy Keywords (KD ≤ 30)</p>
+                <p class="mt-1 font-mono text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">${allResults.filter((r) => r.kd <= 30).length}</p>
+                <p class="mt-0.5 text-[11px] kx-subtle">Low-competition wins</p>
+              </div>
+              <div class="kx-card rounded-xl p-4">
+                <p class="text-xs kx-subtle">Quick Wins (KD &lt; 40)</p>
+                <p class="mt-1 font-mono text-2xl font-extrabold text-orange-600 dark:text-[#FF5500]">${allResults.filter((r) => r.kd < 40 && r.volume >= 100).length}</p>
+                <p class="mt-0.5 text-[11px] kx-subtle">High ROI traffic targets</p>
+              </div>
+              <div class="kx-card rounded-xl p-4">
+                <p class="text-xs kx-subtle">Avg. Monthly Volume</p>
+                <p class="mt-1 font-mono text-2xl font-extrabold kx-text">${avgVol.toLocaleString()}</p>
+                <p class="mt-0.5 text-[11px] kx-subtle">Across all clusters</p>
+              </div>
+            </div>
+
+            <!-- Top 20 Strategic Summary Panels -->
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              ${renderInsightCard('Top 20 Easy Keywords (KD ≤ 30)', 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300', easyTop20, 'No ultra-easy keywords found for this topic.')}
+              ${renderInsightCard('Top 20 High-Traffic Keywords', 'bg-sky-500/15 text-sky-700 dark:text-[#00D2FF]', highTrafficTop20, 'No traffic keywords generated.')}
+              ${renderInsightCard('Top 20 Quick Wins (Low KD + Vol)', 'bg-orange-500/15 text-orange-700 dark:text-[#FF5500]', quickWinsTop20, 'No quick wins found for this topic.')}
+            </div>
+
+            <!-- Full 100-Row Interactive Data Table -->
+            <div class="kx-card overflow-hidden rounded-2xl">
+              <div class="flex flex-col gap-3 border-b kx-border p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 class="font-display text-lg font-bold kx-text">Complete Keyword Dataset (${filteredResults.length} of ${allResults.length})</h2>
+                  <p class="text-xs kx-muted">Seed topic: <strong class="kx-text">${esc(kwState.topic)}</strong></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${['All', 'Informational', 'Commercial', 'Transactional']
+                    .map(
+                      (intent) => `
+                    <button type="button" data-kw-intent="${intent}" class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      intentFilter === intent
+                        ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+                        : 'kx-card-alt kx-text hover:border-sky-500'
+                    }">${intent}</button>
+                  `,
+                    )
+                    .join('')}
+                  <input
+                    id="kw-filter-input"
+                    type="search"
+                    value="${esc(kwState.searchFilter || '')}"
+                    placeholder="Filter keywords..."
+                    class="kx-input w-44 rounded-lg px-3 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[960px] text-left text-xs">
+                  <thead class="border-b kx-border bg-slate-50/90 font-mono text-[11px] uppercase tracking-wider kx-subtle dark:bg-[#081024]/80">
+                    <tr>
+                      <th class="px-4 py-3">#</th>
+                      <th class="px-4 py-3">Keyword</th>
+                      <th class="px-4 py-3 text-right">Monthly Vol</th>
+                      <th class="px-4 py-3 text-right">CPC ($)</th>
+                      <th class="px-4 py-3">KD</th>
+                      <th class="px-4 py-3">Intent</th>
+                      <th class="px-4 py-3">Cluster</th>
+                      <th class="px-4 py-3">GEO</th>
+                      <th class="px-4 py-3">AEO</th>
+                      <th class="px-4 py-3">Target Page</th>
+                      <th class="px-4 py-3">Strategic Note</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y kx-border">
+                    ${
+                      filteredResults.length
+                        ? filteredResults
+                            .map(
+                              (row, i) => `
+                          <tr class="transition-colors hover:bg-sky-500/5">
+                            <td class="px-4 py-3 font-mono text-[11px] kx-subtle">${i + 1}</td>
+                            <td class="px-4 py-3 font-semibold kx-text">${esc(row.keyword)}</td>
+                            <td class="px-4 py-3 text-right font-mono font-semibold kx-text">${row.volume.toLocaleString()}</td>
+                            <td class="px-4 py-3 text-right font-mono kx-muted">$${esc(row.cpc)}</td>
+                            <td class="px-4 py-3">${kdBadge(row.kd)}</td>
+                            <td class="px-4 py-3">${intentBadge(row.intent)}</td>
+                            <td class="px-4 py-3 kx-muted">${esc(row.cluster)}</td>
+                            <td class="px-4 py-3 font-medium text-sky-600 dark:text-[#00D2FF]">${esc(row.geo)}</td>
+                            <td class="px-4 py-3 kx-muted">${esc(row.aeo)}</td>
+                            <td class="px-4 py-3 kx-muted">${esc(row.page)}</td>
+                            <td class="px-4 py-3 kx-subtle">${esc(row.note)}</td>
+                          </tr>
+                        `,
+                            )
+                            .join('')
+                        : `<tr><td colspan="11" class="px-4 py-10 text-center text-sm kx-muted">No keywords match your current filter.</td></tr>`
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `
+              : `
+            <div class="kx-card rounded-2xl p-10 text-center">
+              <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/12 text-sky-600 dark:text-[#00D2FF]">
+                <i data-lucide="sparkles" class="h-7 w-7"></i>
+              </div>
+              <h2 class="mt-4 font-display text-xl font-bold kx-text">Ready to Discover 100 Keyword Opportunities</h2>
+              <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
+                Enter any niche, product, or service above (or click a sample topic) to instantly build your SEO + GEO + AEO keyword sheet with Top 20 Easy, High-Traffic &amp; Quick-Win rankings.
+              </p>
+            </div>
+          `
+          }
+        </div>
+      </section>
+    `;
+  }
+
+  // 4. ADMIN CUSTOM SINGLE-FILE HTML/CSS/JS TOOL WORKSPACE (Securely Sandboxed Iframe)
+  if (hasCustomHtml) {
+    return `
+      <section class="pt-28 pb-20">
+        <div class="klorix-container space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <a href="#/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+              ← Back to KLORIX Tools
+            </a>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-lg border px-3 py-1 font-mono text-[11px] font-bold uppercase ${
+                isFree
+                  ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                  : 'border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-[#00D2FF]'
+              }">
+                ${isFree ? 'FREE · IN-HOUSE TOOL' : 'UNLOCKED PREMIUM TOOL'}
+              </span>
+              <button type="button" id="btn-custom-tool-fullscreen" class="kx-card-alt inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">
+                <i data-lucide="maximize-2" class="h-3.5 w-3.5"></i>
+                <span>Fullscreen</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="custom-tool-container" class="kx-card overflow-hidden rounded-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border px-5 py-4">
+              <div class="min-w-0">
+                <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-sky-600 dark:text-[#00D2FF]">${esc(tool.category || 'KLORIX IN-HOUSE TOOL')}</p>
+                <h1 class="truncate font-display text-xl font-extrabold kx-text">${esc(tool.title)}</h1>
+              </div>
+              <p class="max-w-md text-xs kx-muted">${esc(tool.description)}</p>
+            </div>
+            <iframe
+              id="custom-tool-frame"
+              data-tool-id="${esc(tool.id)}"
+              title="${esc(tool.title)}"
+              sandbox="allow-scripts allow-forms allow-downloads allow-modals"
+              referrerpolicy="no-referrer"
+              class="block min-h-[760px] w-full border-0 bg-white"
+            ></iframe>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  // Fallback for external/other tools
+  return `
+    <section class="pt-32 pb-24">
+      <div class="klorix-container max-w-xl text-center">
+        <div class="hud-frame rounded-2xl p-10">
+          <h1 class="font-display text-2xl font-extrabold kx-text">${esc(tool.title)}</h1>
+          <p class="mt-2 text-sm kx-muted">${esc(tool.description)}</p>
+          <div class="mt-6 flex flex-wrap justify-center gap-3">
+            ${
+              tool.actionUrl && tool.actionUrl.startsWith('http')
+                ? `<a href="${esc(tool.actionUrl)}" target="_blank" rel="noopener noreferrer" class="chamfer-btn bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Open Tool ↗</a>`
+                : ''
+            }
+            <a href="#/tools" class="kx-card-alt rounded-lg px-5 py-3 text-xs font-semibold kx-text">← Back to Tools</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+

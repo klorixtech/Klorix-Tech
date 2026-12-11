@@ -145,6 +145,7 @@
         "billingUnit": { "type": "string", "maxLength": 40 },
         "actionUrl": { "type": "string", "maxLength": 300 },
         "imageUrl": { "type": "string", "maxLength": 350000 },
+        "toolHtmlCode": { "type": "string", "maxLength": 350000 },
         "featured": { "type": "boolean" },
         "isActive": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },

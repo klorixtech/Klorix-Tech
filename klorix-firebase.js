@@ -575,7 +575,24 @@ export const DEFAULT_CATALOG = [
     isActive: true,
   },
 
-  // === TOOLS: IN-HOUSE KLORIX WALLET TOOLS ===
+  // === TOOLS: IN-HOUSE KLORIX TOOLS (Free Account-Gated & Premium Wallet Tools) ===
+  {
+    id: 'tool_inhouse_keyword_research',
+    order: 19,
+    itemType: 'tool',
+    title: 'KLORIX Free Keyword Research Tool',
+    category: 'In-House Tool',
+    description:
+      'Generate 100+ high-converting SEO long-tail keywords instantly with Monthly Volume, CPC, Keyword Difficulty (KD), Search Intent, AEO insights, and 1-click CSV export — 100% Free & Ad-Free for KLORIX account holders.',
+    deliverables: ['100+ SEO Keywords', 'Volume, CPC & KD', 'Intent & Quick Wins', 'Instant CSV Export'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
+    actionUrl: 'builtin:keyword-research',
+    imageUrl: '',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
   {
     id: 'tool_inhouse_cv_maker',
     order: 20,
@@ -2216,6 +2233,21 @@ export async function adminSaveMember(uid, input, existing = null) {
   }
 }
 
+export async function adminUpdateUserAccount(uid, updates = {}) {
+  if (!db || !uid) return;
+  const ref = doc(db, 'userAccounts', uid);
+  const snap = await getDoc(ref).catch(() => null);
+  if (!snap || !snap.exists()) return;
+  const payload = { lastLoginAt: serverTimestamp() };
+  if (updates.displayName !== undefined && String(updates.displayName || '').trim()) {
+    payload.displayName = clamp(updates.displayName, 80);
+  }
+  if (updates.photoUrl !== undefined) {
+    payload.photoUrl = clamp(updates.photoUrl || '', MAX_IMAGE_DATA_LEN);
+  }
+  await updateDoc(ref, payload);
+}
+
 // Atomically connects/merges an existing standalone Hero or Member profile into a registered user's UID
 // so there is ZERO duplicate profile, Hero click opens the live portfolio, and Admin keeps full control of Hero photo & slot.
 export async function adminLinkAccountToMemberProfile({ targetUid, sourceMemberId, userEmail = '', userName = '', userPhotoUrl = '' }) {
@@ -2534,6 +2566,7 @@ export async function adminSaveCatalogItem(item, existing = null, existsInFirest
     billingUnit: clamp(item.billingUnit || 'per project', 40),
     actionUrl: clamp(item.actionUrl || '', 300),
     imageUrl: clamp(item.imageUrl || '', MAX_IMAGE_DATA_LEN),
+    toolHtmlCode: String(item.toolHtmlCode || '').slice(0, MAX_IMAGE_DATA_LEN),
     featured: Boolean(item.featured),
     isActive: item.isActive !== false,
     updatedAt: serverTimestamp(),

@@ -30,6 +30,7 @@ import {
   adminSyncDefaultCatalog,
   adminUpdateInquiryStatus,
   adminUpdateOrderStatus,
+  adminUpdateUserAccount,
   buildWhatsAppHref,
   checkIsAdmin,
   compressImageFile,
@@ -54,9 +55,10 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261211a';
+} from './klorix-firebase.js?v=20261211b';
 import {
   esc,
+  hasUnlockedToolAccess,
   renderCertificatesPage,
   renderCheckoutPage,
   renderHomeView,
@@ -67,15 +69,16 @@ import {
   renderProductsPage,
   renderServicesPage,
   renderTermsPage,
+  renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261211a';
+} from './klorix-views-public.js?v=20261211b';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261211a';
+} from './klorix-views-workspace.js?v=20261211b';
 
 function getInitialTheme() {
   try {
@@ -167,6 +170,15 @@ const state = {
   portfolioTheme: 'dark',
   portfolioThemeOverride: false,
   portfolioColorCache: {},
+  adminEditMemberUid: null,
+  toolId: null,
+  pendingToolId: null,
+  kwTool: {
+    topic: '',
+    results: [],
+    intentFilter: 'All',
+    searchFilter: '',
+  },
   productId: null,
   productsPage: 1,
   productsCategory: 'All',
@@ -287,12 +299,29 @@ function parseRoute() {
     state.view = 'portfolio';
     state.portfolioSlug = nextSlug;
     state.productId = null;
+    state.toolId = null;
     return;
   }
   if (clean === 'product' && param) {
     state.view = 'product';
     state.productId = decodeURIComponent(param);
     state.portfolioSlug = null;
+    state.toolId = null;
+    return;
+  }
+  if (clean === 'tool' && param) {
+    state.view = 'tool';
+    state.toolId = decodeURIComponent(param);
+    state.portfolioSlug = null;
+    state.productId = null;
+    return;
+  }
+  if (clean === 'studio') {
+    state.view = 'studio';
+    state.adminEditMemberUid = param ? decodeURIComponent(param) : null;
+    state.portfolioSlug = null;
+    state.productId = null;
+    state.toolId = null;
     return;
   }
   const allowed = [
@@ -313,6 +342,7 @@ function parseRoute() {
   state.view = allowed.includes(clean) ? clean : 'home';
   state.portfolioSlug = null;
   state.productId = null;
+  state.toolId = null;
 }
 
 function navigate(hash) {
@@ -357,7 +387,7 @@ function ensurePortfolioPalette(member) {
     });
 }
 
-function syncDynamicSeoAndSocial(activeMember = null) {
+function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
   const cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
   const baseTitle = cfg.seoTitle || DEFAULT_SITE_CONFIG.seoTitle;
   const baseDesc = cfg.seoDescription || DEFAULT_SITE_CONFIG.seoDescription;
@@ -374,6 +404,9 @@ function syncDynamicSeoAndSocial(activeMember = null) {
   if (state.view === 'portfolio' && activeMember) {
     pageTitle = `${activeMember.displayName} — ${activeMember.roleTitle || 'Member'} | KLORIX TECH`;
     pageDesc = activeMember.bio || `${activeMember.displayName} — Official ${activeMember.roleTitle || 'Specialist'} at KLORIX TECH (${domain}).`;
+  } else if (state.view === 'tool' && activeTool) {
+    pageTitle = `${activeTool.title} | KLORIX TECH Tools`;
+    pageDesc = activeTool.description || baseDesc;
   } else if (state.view === 'services') {
     pageTitle = `Services | ${baseTitle}`;
   } else if (state.view === 'tools') {
@@ -547,7 +580,7 @@ function updateNavbarUI() {
   // Highlight active nav link cleanly for both Light and Dark themes
   document.querySelectorAll('[data-nav-view]').forEach((a) => {
     const v = a.getAttribute('data-nav-view');
-    const active = v === state.view || (state.view === 'product' && v === 'products');
+    const active = v === state.view || (state.view === 'product' && v === 'products') || (state.view === 'tool' && v === 'tools');
     a.classList.toggle('text-sky-600', active);
     a.classList.toggle('dark:text-[#00D2FF]', active);
     a.classList.toggle('font-semibold', active);
@@ -562,6 +595,164 @@ function updateNavbarUI() {
   if (fd) fd.textContent = state.siteConfig.domain || 'klorixtech.sites.bd';
 }
 
+// ---------- IN-HOUSE KEYWORD RESEARCH ENGINE (100% AD-FREE, SEEDED 100 KEYWORDS + CSV EXPORT) ----------
+const KW_MODIFIERS = [
+  { prefix: 'how to ', suffix: '', intent: 'Informational', cluster: 'Tutorials & Guides', aeo: 'Step-by-step HowTo', page: 'Blog / Guide', note: 'Target featured snippet' },
+  { prefix: 'what is ', suffix: '', intent: 'Informational', cluster: 'Core Concepts', aeo: 'Definition Box', page: 'Glossary / Pillar', note: 'Include clear 40-word answer' },
+  { prefix: 'best ', suffix: '', intent: 'Commercial', cluster: 'Top Lists & Reviews', aeo: 'Comparison Table', page: 'Listicle / Review', note: 'High affiliate & conversion intent' },
+  { prefix: 'top ', suffix: ' trends', intent: 'Informational', cluster: 'Industry Insights', aeo: 'Bullet Summary', page: 'Thought Leadership', note: 'Update annually for freshness' },
+  { prefix: 'easy ', suffix: ' methods', intent: 'Informational', cluster: 'Beginner Guides', aeo: 'Numbered List', page: 'Tutorial Blog', note: 'Great for beginner engagement' },
+  { prefix: 'why is ', suffix: ' important', intent: 'Informational', cluster: 'Core Concepts', aeo: 'Direct FAQ Answer', page: 'Educational Post', note: 'Link directly to pillar page' },
+  { prefix: 'affordable ', suffix: ' options', intent: 'Commercial', cluster: 'Pricing & Value', aeo: 'Price Breakdown', page: 'Comparison Page', note: 'Budget-conscious buyer audience' },
+  { prefix: 'cheap ', suffix: '', intent: 'Transactional', cluster: 'Pricing & Value', aeo: 'Product Card', page: 'Landing / Pricing', note: 'Highlight discount & value props' },
+  { prefix: '', suffix: ' for beginners', intent: 'Informational', cluster: 'Beginner Guides', aeo: 'Quick Start List', page: 'Starter Guide', note: 'Strong top-of-funnel volume' },
+  { prefix: '', suffix: ' strategy', intent: 'Informational', cluster: 'Strategy & Growth', aeo: 'Framework List', page: 'Pillar Article', note: 'Include downloadable template' },
+  { prefix: '', suffix: ' services', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Service Schema', page: 'Service Landing Page', note: 'Core money keyword — add CTA' },
+  { prefix: '', suffix: ' course online', intent: 'Commercial', cluster: 'Education & Training', aeo: 'Course Summary', page: 'Course Landing Page', note: 'Strong lead-magnet opportunity' },
+  { prefix: '', suffix: ' near me', intent: 'Transactional', cluster: 'Local Discovery', aeo: 'Local Pack / Map', page: 'Local Landing Page', note: 'Optimize GBP & local citations' },
+  { prefix: '', suffix: ' checklist', intent: 'Informational', cluster: 'Templates & Tools', aeo: 'Actionable Checklist', page: 'Resource / Lead Magnet', note: 'Ideal for email list growth' },
+  { prefix: '', suffix: ' vs competitors', intent: 'Commercial', cluster: 'Comparisons', aeo: 'Versus Table', page: 'Comparison Landing', note: 'Bottom-of-funnel buyer research' },
+  { prefix: 'hire ', suffix: ' consultant', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Consultant FAQ', page: 'Hire / Contact Page', note: 'High-ticket agency conversion' },
+  { prefix: '', suffix: ' tools free', intent: 'Commercial', cluster: 'Tools & Software', aeo: 'Tool List', page: 'Tool Hub / Roundup', note: 'High traffic & backlink magnet' },
+  { prefix: '', suffix: ' pricing structure', intent: 'Commercial', cluster: 'Pricing & Value', aeo: 'Pricing Table', page: 'Pricing Page', note: 'Be transparent to win trust' },
+  { prefix: 'professional ', suffix: '', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Service Overview', page: 'Core Service Page', note: 'Showcase case studies & proof' },
+  { prefix: 'how does ', suffix: ' work', intent: 'Informational', cluster: 'Core Concepts', aeo: 'Process Steps', page: 'Explainer Article', note: 'Add clear diagram or video' },
+  { prefix: 'is ', suffix: ' worth it', intent: 'Commercial', cluster: 'Top Lists & Reviews', aeo: 'Pros & Cons Box', page: 'Review / Case Study', note: 'Address buyer objections directly' },
+  { prefix: 'complete guide to ', suffix: '', intent: 'Informational', cluster: 'Tutorials & Guides', aeo: 'Pillar TOC', page: 'Ultimate Pillar Page', note: 'Internal-link hub for entire cluster' },
+  { prefix: '', suffix: ' requirements', intent: 'Informational', cluster: 'Planning & Specs', aeo: 'Spec List', page: 'Documentation / Blog', note: 'Clear structured checklist format' },
+  { prefix: '', suffix: ' templates', intent: 'Commercial', cluster: 'Templates & Tools', aeo: 'Template Gallery', page: 'Templates Hub', note: 'High bookmark & share potential' },
+  { prefix: 'custom ', suffix: '', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Custom Quote FAQ', page: 'Custom Solution Page', note: 'Direct consultation form CTA' },
+];
+
+function cyrb128(str) {
+  let h1 = 1779033703;
+  let h2 = 3144134277;
+  let h3 = 1013904242;
+  let h4 = 2773480762;
+  for (let i = 0, k; i < str.length; i += 1) {
+    k = str.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  return [(h1 ^ h2 ^ h3 ^ h4) >>> 0, (h2 ^ h1) >>> 0, (h3 ^ h1) >>> 0, (h4 ^ h1) >>> 0];
+}
+
+function makeSeededPrng(seedStr) {
+  let [a, b, c, d] = cyrb128(seedStr);
+  return () => {
+    a >>>= 0;
+    b >>>= 0;
+    c >>>= 0;
+    d >>>= 0;
+    let t = (a + b) | 0;
+    a = b ^ (b >>> 9);
+    b = (c + (c << 3)) | 0;
+    c = (c << 21) | (c >>> 11);
+    d = (d + 1) | 0;
+    t = (t + d) | 0;
+    c = (c + t) | 0;
+    return (t >>> 0) / 4294967296;
+  };
+}
+
+function generateKeywordDataset(rawTopic) {
+  const cleanTopic = String(rawTopic || '').trim();
+  if (!cleanTopic) return [];
+  const topicLower = cleanTopic.toLowerCase();
+  const rand = makeSeededPrng(topicLower);
+  const generated = [];
+  const used = new Set();
+
+  for (let i = 0; i < 100; i += 1) {
+    const mod = KW_MODIFIERS[i % KW_MODIFIERS.length];
+    const cycle = Math.floor(i / KW_MODIFIERS.length);
+    let kw = '';
+    if (cycle === 0) kw = `${mod.prefix}${topicLower}${mod.suffix}`.trim();
+    else if (cycle === 1) kw = `${mod.prefix}${topicLower} strategies${mod.suffix}`.trim();
+    else if (cycle === 2) kw = `${mod.prefix}digital ${topicLower}${mod.suffix}`.trim();
+    else kw = `${mod.prefix}${topicLower} tips ${cycle}${mod.suffix}`.trim();
+
+    if (used.has(kw)) kw = `${kw} ${i + 1}`;
+    used.add(kw);
+
+    const baseVol = Math.floor(rand() * 4800) + 120;
+    const volMultiplier = mod.intent === 'Informational' ? 1.5 : mod.intent === 'Commercial' ? 1.15 : 0.85;
+    const volume = Math.round((baseVol * volMultiplier) / 10) * 10;
+
+    const baseCpc = rand() * 5.2 + 0.35;
+    const cpcMultiplier = mod.intent === 'Transactional' ? 1.75 : mod.intent === 'Commercial' ? 1.35 : 0.7;
+    const cpc = (baseCpc * cpcMultiplier).toFixed(2);
+
+    const rawKd = Math.floor(rand() * 72) + 8;
+    const kdBoost = mod.intent === 'Transactional' ? 14 : mod.intent === 'Commercial' ? 6 : -4;
+    const kd = Math.min(98, Math.max(5, rawKd + kdBoost));
+
+    const geo = kw.includes('near me') ? 'Local / City' : rand() > 0.65 ? 'US / UK / BD' : 'Global';
+    const oppScore = volume * (100 - kd);
+
+    generated.push({
+      keyword: kw,
+      volume,
+      cpc,
+      kd,
+      intent: mod.intent,
+      cluster: mod.cluster,
+      geo,
+      aeo: mod.aeo,
+      page: mod.page,
+      note: mod.note,
+      oppScore,
+    });
+  }
+
+  generated.sort((a, b) => b.oppScore - a.oppScore);
+  return generated;
+}
+
+function exportKeywordCsv() {
+  const rows = state.kwTool?.results || [];
+  if (!rows.length) return;
+  const headers = ['Keyword', 'Monthly Vol', 'CPC ($)', 'KD', 'Intent', 'Cluster', 'GEO', 'AEO', 'Target Page', 'Strategic Note'];
+  const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [
+    headers.map(csvEsc).join(','),
+    ...rows.map((r) =>
+      [r.keyword, r.volume, r.cpc, r.kd, r.intent, r.cluster, r.geo, r.aeo, r.page, r.note].map(csvEsc).join(','),
+    ),
+  ];
+  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const safeSlug = String(state.kwTool.topic || 'keywords')
+    .trim()
+    .replace(/[^a-z0-9]+/gi, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 40) || 'report';
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Klorix_Keyword_Report_${safeSlug}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function mountCustomToolFrame(tool) {
+  if (!tool) return;
+  const code = String(tool.toolHtmlCode || '').trim();
+  if (!code) return;
+  if (!hasUnlockedToolAccess(state, tool)) return;
+  const frame = document.getElementById('custom-tool-frame');
+  if (frame instanceof HTMLIFrameElement) {
+    frame.srcdoc = code;
+  }
+}
+
 function render() {
   const root = document.getElementById('app-view-root');
   if (!root) return;
@@ -569,11 +760,15 @@ function render() {
   updateNavbarUI();
 
   let activePortfolioMember = null;
+  let activeTool = null;
 
   if (state.view === 'services') {
     root.innerHTML = renderServicesPage(state);
   } else if (state.view === 'tools') {
     root.innerHTML = renderToolsPage(state);
+  } else if (state.view === 'tool') {
+    activeTool = state.catalog.find((c) => c.id === state.toolId) || null;
+    root.innerHTML = renderToolWorkspacePage(state, activeTool);
   } else if (state.view === 'products') {
     root.innerHTML = renderProductsPage(state);
   } else if (state.view === 'product') {
@@ -609,7 +804,11 @@ function render() {
     root.innerHTML = renderHomeView(state);
   }
 
-  syncDynamicSeoAndSocial(activePortfolioMember);
+  if (state.view === 'tool' && activeTool) {
+    mountCustomToolFrame(activeTool);
+  }
+
+  syncDynamicSeoAndSocial(activePortfolioMember, activeTool);
   refreshIcons();
   syncHeroAutoPlay();
 }
@@ -1267,6 +1466,103 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  // Admin: Open Full Member Profile & Portfolio Studio for ANY Member (MUST run before [data-open-portfolio]!)
+  const adminEditMemBtn = target.closest('[data-admin-edit-member]');
+  if (adminEditMemBtn && state.isAdmin) {
+    e.stopPropagation();
+    const uid = adminEditMemBtn.getAttribute('data-admin-edit-member');
+    if (uid) {
+      state.adminEditMemberUid = uid;
+      navigate(`#/studio/${encodeURIComponent(uid)}`);
+    }
+    return;
+  }
+
+  // Admin Studio: Switch back to Own Profile
+  if (target.closest('#btn-studio-edit-own')) {
+    state.adminEditMemberUid = null;
+    navigate('#/studio');
+    return;
+  }
+
+  // Studio: 1-Click Copy Clean Transparent Cutout Photo from Hero Studio
+  const useHeroPhotoBtn = target.closest('#btn-studio-use-hero-photo');
+  if (useHeroPhotoBtn) {
+    const heroPhoto = useHeroPhotoBtn.getAttribute('data-hero-photo') || '';
+    const avatarInp = document.getElementById('st-avatar');
+    const previewImg = document.getElementById('st-avatar-preview');
+    if (heroPhoto && avatarInp) {
+      avatarInp.value = heroPhoto;
+      if (previewImg instanceof HTMLImageElement) {
+        previewImg.src = heroPhoto;
+        previewImg.classList.remove('hidden');
+        previewImg.nextElementSibling?.classList.add('hidden');
+      }
+      useHeroPhotoBtn.textContent = 'Copied Hero Cutout ✓ — Click Save Below!';
+    }
+    return;
+  }
+
+  // Open Interactive In-House Tool Workspace (#/tool/<id>)
+  const inHouseToolBtn = target.closest('[data-open-inhouse-tool]');
+  if (inHouseToolBtn) {
+    const tid = inHouseToolBtn.getAttribute('data-open-inhouse-tool');
+    if (tid) navigate(`#/tool/${encodeURIComponent(tid)}`);
+    return;
+  }
+
+  // In-House Tool Sign-In Gate Button (Stays on the Tool Page after Google Sign-In!)
+  const toolSignInBtn = target.closest('#btn-tool-signin-gate');
+  if (toolSignInBtn) {
+    state.pendingToolId = toolSignInBtn.getAttribute('data-pending-tool') || state.toolId;
+    void handleSignIn();
+    return;
+  }
+
+  // Custom HTML/CSS/JS Tool Fullscreen Toggle
+  if (target.closest('#btn-custom-tool-fullscreen')) {
+    const container = document.getElementById('custom-tool-container');
+    if (container && typeof container.requestFullscreen === 'function') {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        container.requestFullscreen().catch(() => {});
+      }
+    }
+    return;
+  }
+
+  // Keyword Research Studio: Instant Sample Topics, Intent Filters & CSV Export
+  const kwSampleBtn = target.closest('[data-kw-sample]');
+  if (kwSampleBtn) {
+    const sample = kwSampleBtn.getAttribute('data-kw-sample') || '';
+    if (sample) {
+      state.kwTool.topic = sample;
+      state.kwTool.results = generateKeywordDataset(sample);
+      state.kwTool.intentFilter = 'All';
+      state.kwTool.searchFilter = '';
+      render();
+    }
+    return;
+  }
+  const kwIntentBtn = target.closest('[data-kw-intent]');
+  if (kwIntentBtn) {
+    state.kwTool.intentFilter = kwIntentBtn.getAttribute('data-kw-intent') || 'All';
+    render();
+    return;
+  }
+  if (target.closest('#kw-download-csv-btn')) {
+    exportKeywordCsv();
+    return;
+  }
+
+  // Admin Catalog: Clear Single-File HTML/CSS/JS Tool Code Box
+  if (target.closest('#btn-clear-tool-code')) {
+    const codeEl = document.getElementById('cat-tool-code');
+    if (codeEl) codeEl.value = '';
+    return;
+  }
+
   // Open Member Portfolio
   const pfBtn = target.closest('[data-open-portfolio]');
   if (pfBtn) {
@@ -1688,8 +1984,15 @@ document.addEventListener('click', async (e) => {
   const editCatId = target.closest('[data-edit-catalog]')?.getAttribute('data-edit-catalog');
   if (editCatId) {
     state.adminEditCatalogId = editCatId;
-    render();
-    document.getElementById('admin-catalog-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (state.view !== 'admin') {
+      state.adminTab = 'catalog';
+      navigate('#/admin');
+    } else {
+      render();
+    }
+    window.setTimeout(() => {
+      document.getElementById('admin-catalog-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
     return;
   }
   if (target.closest('#btn-cancel-edit-catalog')) {
@@ -1818,6 +2121,12 @@ document.addEventListener('change', async (e) => {
       urlInput.value = dataUrl;
       urlInput.placeholder = prevPlaceholder;
       if (targetId === 'st-avatar') {
+        const previewImg = document.getElementById('st-avatar-preview');
+        if (previewImg instanceof HTMLImageElement) {
+          previewImg.src = dataUrl;
+          previewImg.classList.remove('hidden');
+          previewImg.nextElementSibling?.classList.add('hidden');
+        }
         const autoEl = document.getElementById('st-auto-color');
         const pHex = document.getElementById('st-color-primary');
         if (autoEl?.checked && pHex && !pHex.value.trim()) {
@@ -1878,8 +2187,53 @@ document.addEventListener('change', async (e) => {
     return;
   }
 
-  // 2. Hero Stage Slot Assignment + Checkout Payment Method + Status Dropdown Changes
+  // 1c. Admin Single-File HTML/CSS/JS Tool File Uploader (.html / .htm / .txt -> #cat-tool-code)
+  if (target instanceof HTMLInputElement && target.type === 'file' && target.id === 'cat-tool-file') {
+    const file = target.files?.[0];
+    const codeArea = document.getElementById('cat-tool-code');
+    if (!file || !codeArea) return;
+    if (file.size > 345000) {
+      showAdminToast('HTML tool file is too large (max 340 KB). Minify or trim unused assets and retry.', true);
+      target.value = '';
+      return;
+    }
+    try {
+      const text = await file.text();
+      codeArea.value = text;
+      const typeSel = document.getElementById('cat-type');
+      if (typeSel instanceof HTMLSelectElement) typeSel.value = 'tool';
+      showAdminToast(`Loaded "${file.name}" (${Math.round(text.length / 1024)} KB) into Tool Code Box — click Publish/Update!`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not read HTML file.', true);
+    }
+    target.value = '';
+    return;
+  }
+
+  // 2. Admin Studio Target Switcher + Access Mode + Hero Stage Slot + Checkout Payment Method + Status Dropdowns
   if (!(target instanceof HTMLSelectElement)) return;
+  if (target.id === 'admin-studio-target-select' && state.isAdmin) {
+    const chosen = target.value;
+    if (!chosen || chosen === state.user?.uid) {
+      state.adminEditMemberUid = null;
+      navigate('#/studio');
+    } else {
+      state.adminEditMemberUid = chosen;
+      navigate(`#/studio/${encodeURIComponent(chosen)}`);
+    }
+    return;
+  }
+  if (target.id === 'cat-access-mode') {
+    const priceEl = document.getElementById('cat-price');
+    const unitEl = document.getElementById('cat-unit');
+    if (target.value === 'free') {
+      if (priceEl) priceEl.value = '0';
+      if (unitEl && !String(unitEl.value || '').trim()) unitEl.value = 'Free · Account Required';
+    } else if (priceEl && Number(priceEl.value || 0) <= 0) {
+      priceEl.focus();
+    }
+    return;
+  }
   if (target.hasAttribute('data-assign-hero-slot') && state.isAdmin && state.adminData) {
     const slotKey = target.getAttribute('data-assign-hero-slot');
     const chosenUid = target.value;
@@ -2234,10 +2588,26 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 5. Member Portfolio Studio Save
+  // 4b. In-House Keyword Research Studio Form Submit
+  if (form.id === 'kw-research-form') {
+    e.preventDefault();
+    const topic = String(document.getElementById('kw-topic-input')?.value || '').trim();
+    if (!topic) return;
+    state.kwTool.topic = topic;
+    state.kwTool.results = generateKeywordDataset(topic);
+    state.kwTool.intentFilter = 'All';
+    state.kwTool.searchFilter = '';
+    render();
+    return;
+  }
+
+  // 5. Member Portfolio Studio Save (Supports Own Profile + Full Admin Editing of ANY Member Profile!)
   if (form.id === 'portfolio-studio-form') {
     e.preventDefault();
     const fb = document.getElementById('studio-feedback');
+    const targetUid = form.getAttribute('data-target-uid') || state.user?.uid || '';
+    const isAdminEditingAny = Boolean(state.isAdmin && targetUid);
+
     const parseLines = (id, mapper) =>
       String(document.getElementById(id)?.value || '')
         .split('\n')
@@ -2294,15 +2664,59 @@ document.addEventListener('submit', async (e) => {
     };
 
     try {
-      await saveOwnPortfolio(state.user, state.ownMember, input, state.isAdmin);
-      if (state.user?.uid) delete state.portfolioColorCache[state.user.uid];
-      state.portfolioThemeOverride = false;
-      await loadUserContext(state.user);
-      await loadPublic();
+      if (isAdminEditingAny && targetUid !== state.user?.uid) {
+        const pool = [...(state.adminData?.members || []), ...(state.members || [])];
+        const existingTarget = pool.find((mem) => mem.uid === targetUid) || null;
+        await adminSaveMember(
+          targetUid,
+          {
+            ...input,
+            featured: existingTarget?.featured === true,
+            heroPhotoUrl: existingTarget?.heroPhotoUrl || '',
+            heroSlot: existingTarget?.heroSlot || 'auto',
+            heroScale: existingTarget?.heroScale ?? 100,
+            heroOffsetY: existingTarget?.heroOffsetY ?? 0,
+            heroFlip: Boolean(existingTarget?.heroFlip),
+            sortOrder: existingTarget?.sortOrder ?? 10,
+            memberTier: existingTarget?.memberTier || 'core',
+            status: 'approved',
+            canCustomize: existingTarget?.canCustomize !== false,
+          },
+          existingTarget,
+        );
+        const shouldSyncAccount = Boolean(document.getElementById('st-sync-account-photo')?.checked);
+        const hasRegisteredAccount = Boolean((state.adminData?.users || []).find((u) => u.uid === targetUid));
+        if (shouldSyncAccount && hasRegisteredAccount) {
+          await adminUpdateUserAccount(targetUid, {
+            displayName: input.displayName,
+            photoUrl: input.avatarUrl,
+          }).catch(() => {});
+        }
+        delete state.portfolioColorCache[targetUid];
+        state.portfolioThemeOverride = false;
+        await refreshAdmin();
+        if (state.user) await loadUserContext(state.user);
+      } else {
+        await saveOwnPortfolio(state.user, state.ownMember, input, state.isAdmin);
+        const shouldSyncAccount = Boolean(state.isAdmin && document.getElementById('st-sync-account-photo')?.checked);
+        if (shouldSyncAccount && state.user?.uid) {
+          await adminUpdateUserAccount(state.user.uid, {
+            displayName: input.displayName,
+            photoUrl: input.avatarUrl,
+          }).catch(() => {});
+        }
+        if (state.user?.uid) delete state.portfolioColorCache[state.user.uid];
+        state.portfolioThemeOverride = false;
+        await loadUserContext(state.user);
+        await loadPublic();
+      }
       const fbAfter = document.getElementById('studio-feedback');
       if (fbAfter) {
         fbAfter.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
-        fbAfter.textContent = 'Portfolio published live! Click "Preview Live Portfolio" above to view it.';
+        fbAfter.textContent =
+          isAdminEditingAny && targetUid !== state.user?.uid
+            ? `Saved & published ${input.displayName || 'member'}'s profile, photo & portfolio live!`
+            : 'Portfolio published live! Click "Preview Live Portfolio" above to view it.';
         fbAfter.classList.remove('hidden');
       }
     } catch (err) {
@@ -2492,11 +2906,16 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 9. Admin: Add OR Edit Service / Tool / Digital Product (Cloud + Built-in!)
+  // 9. Admin: Add OR Edit Service / Tool (Including Free/Premium Single-File HTML/CSS/JS Tools!) / Digital Product
   if (form.id === 'admin-catalog-form') {
     e.preventDefault();
     const submitBtn = form.querySelector('button[type="submit"]');
     const origText = submitBtn?.textContent || '';
+    const toolHtmlCode = String(document.getElementById('cat-tool-code')?.value || '');
+    if (toolHtmlCode.length > 350000) {
+      showAdminToast('Tool HTML/CSS/JS code exceeds 350 KB limit. Please trim unused code and retry.', true);
+      return;
+    }
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Saving...';
@@ -2507,18 +2926,26 @@ document.addEventListener('submit', async (e) => {
       const existingBuiltIn = editId && !existingCloud ? DEFAULT_CATALOG.find((d) => d.id === editId) || null : null;
       const existing = existingCloud || existingBuiltIn;
       const orderNum = Number(document.getElementById('cat-order')?.value || existing?.order || (state.adminData?.services.length || 0) + 1);
+      const accessMode = document.getElementById('cat-access-mode')?.value || 'premium';
+      const rawPrice = Number(document.getElementById('cat-price')?.value || 0);
+      const finalPrice = accessMode === 'free' ? 0 : Math.max(0, rawPrice);
+      const itemType = document.getElementById('cat-type')?.value || 'digital-product';
+      const unitVal =
+        String(document.getElementById('cat-unit')?.value || '').trim() ||
+        (finalPrice === 0 ? 'Free · Account Required' : 'Standard');
 
       await adminSaveCatalogItem(
         {
           id: existing?.id,
           order: orderNum,
-          itemType: document.getElementById('cat-type')?.value,
+          itemType,
           title: document.getElementById('cat-title')?.value,
           category: document.getElementById('cat-category')?.value,
-          price: Number(document.getElementById('cat-price')?.value || 0),
-          billingUnit: document.getElementById('cat-unit')?.value,
+          price: finalPrice,
+          billingUnit: unitVal,
           actionUrl: document.getElementById('cat-url')?.value,
           imageUrl: document.getElementById('cat-img')?.value || '',
+          toolHtmlCode,
           deliverables: document.getElementById('cat-deliv')?.value,
           description: document.getElementById('cat-desc')?.value,
           featured: existing?.featured ?? true,
@@ -2529,9 +2956,17 @@ document.addEventListener('submit', async (e) => {
       );
       state.adminEditCatalogId = null;
       await refreshAdmin();
-      showAdminToast(existing ? 'Product updated live in storefront!' : 'New offering published to catalog!');
+      showAdminToast(
+        toolHtmlCode.trim()
+          ? existing
+            ? 'In-House HTML/JS Tool updated live!'
+            : 'New In-House HTML/JS Tool published to Tools page!'
+          : existing
+            ? 'Offering updated live in storefront!'
+            : 'New offering published to catalog!',
+      );
     } catch (err) {
-      showAdminToast(err?.message || 'Could not save product.', true);
+      showAdminToast(err?.message || 'Could not save offering.', true);
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -2874,14 +3309,24 @@ document.addEventListener('input', (e) => {
     return;
   }
 
-  if (target.id === 'products-search-input' || target.id === 'admin-catalog-search') {
+  if (target.id === 'cat-price') {
+    const modeSel = document.getElementById('cat-access-mode');
+    if (modeSel instanceof HTMLSelectElement) {
+      modeSel.value = Number(target.value || 0) > 0 ? 'premium' : 'free';
+    }
+    return;
+  }
+
+  if (target.id === 'products-search-input' || target.id === 'admin-catalog-search' || target.id === 'kw-filter-input') {
     const id = target.id;
     const pos = target.selectionStart ?? target.value.length;
     if (id === 'products-search-input') {
       state.productsSearch = target.value;
       state.productsPage = 1;
-    } else {
+    } else if (id === 'admin-catalog-search') {
       state.adminCatalogSearch = target.value;
+    } else {
+      state.kwTool.searchFilter = target.value;
     }
     render();
     const fresh = document.getElementById(id);
@@ -2920,9 +3365,16 @@ subscribeAuth((firebaseUser) => {
   state.user = firebaseUser;
   if (firebaseUser) {
     void loadUserContext(firebaseUser);
-    if (!state.didInitialAuthRedirect && state.view === 'home') {
+    if (state.pendingToolId) {
+      const targetTid = state.pendingToolId;
+      state.pendingToolId = null;
+      state.didInitialAuthRedirect = true;
+      navigate(`#/tool/${encodeURIComponent(targetTid)}`);
+    } else if (!state.didInitialAuthRedirect && state.view === 'home') {
       state.didInitialAuthRedirect = true;
       navigate('#/dashboard');
+    } else {
+      state.didInitialAuthRedirect = true;
     }
   } else {
     state.didInitialAuthRedirect = false;

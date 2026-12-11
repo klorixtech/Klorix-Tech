@@ -202,7 +202,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'order', 'itemType', 'title', 'category', 'description', 'deliverables',
-        'price', 'billingUnit', 'actionUrl', 'imageUrl', 'featured', 'isActive', 'createdAt', 'updatedAt'
+        'price', 'billingUnit', 'actionUrl', 'imageUrl', 'toolHtmlCode', 'featured', 'isActive', 'createdAt', 'updatedAt'
       ]) &&
       data.order is number && data.order >= 0 && data.order <= 999 &&
       data.itemType in ['service', 'tool', 'digital-product'] &&
@@ -214,6 +214,7 @@ service cloud.firestore {
       data.billingUnit is string && data.billingUnit.size() <= 40 &&
       data.actionUrl is string && data.actionUrl.size() <= 300 &&
       (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
+      (!('toolHtmlCode' in data) || (data.toolHtmlCode is string && data.toolHtmlCode.size() <= 350000)) &&
       data.featured is bool &&
       data.isActive is bool &&
       data.createdAt is timestamp &&
@@ -437,7 +438,7 @@ service cloud.firestore {
         incoming().lastLoginAt == request.time;
       allow update: if isSignedIn() && isValidId(uid) && isValidUserAccount(incoming()) &&
         isVerified() &&
-        isOwner(uid) &&
+        (isOwner(uid) || isAdmin()) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().lastLoginAt == request.time &&
@@ -579,7 +580,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'order', 'itemType', 'title', 'category', 'description', 'deliverables',
-          'price', 'billingUnit', 'actionUrl', 'imageUrl', 'featured', 'isActive', 'updatedAt'
+          'price', 'billingUnit', 'actionUrl', 'imageUrl', 'toolHtmlCode', 'featured', 'isActive', 'updatedAt'
         ]) &&
         isAdmin();
       allow delete: if isSignedIn() && isValidId(serviceId) && isAdmin();
