@@ -377,6 +377,7 @@ service cloud.firestore {
         'coverImageUrl', 'contactEmail', 'contactLocation',
         'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
         'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl', 'googleVerification',
+        'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
         'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
@@ -398,6 +399,10 @@ service cloud.firestore {
       (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300)) &&
       (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 300)) &&
       (!('googleVerification' in data) || (data.googleVerification is string && data.googleVerification.size() <= 120)) &&
+      (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40)) &&
+      (!('whatsappMessage' in data) || (data.whatsappMessage is string && data.whatsappMessage.size() <= 300)) &&
+      (!('whatsappLabel' in data) || (data.whatsappLabel is string && data.whatsappLabel.size() <= 30)) &&
+      (!('whatsappEnabled' in data) || data.whatsappEnabled is bool) &&
       data.heroAutoPlay is bool &&
       data.autoApproveMembers is bool &&
       data.showDefaultRoster is bool &&
@@ -745,6 +750,7 @@ service cloud.firestore {
           'coverImageUrl', 'contactEmail', 'contactLocation',
           'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
           'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl', 'googleVerification',
+          'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
           'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
         isAdmin();

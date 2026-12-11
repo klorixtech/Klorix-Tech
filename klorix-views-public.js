@@ -843,7 +843,18 @@ export function renderHomeView(state) {
             <div class="mt-7 space-y-3 text-sm kx-muted">
               <p><span class="kx-subtle">Domain:</span> <span class="font-medium kx-text">${esc(siteConfig.domain)}</span></p>
               <p><span class="kx-subtle">Email:</span> <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a></p>
-              <p><span class="kx-subtle">WhatsApp:</span> <a href="https://wa.me/8801838403958" target="_blank" rel="noopener noreferrer" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">+880 1838 403958</a></p>
+              ${(() => {
+                const waNum = String(siteConfig.whatsappNumber || '+880 1838 403958').trim();
+                let waDigits = waNum.replace(/\D+/g, '');
+                if (waDigits.length === 11 && waDigits.startsWith('01')) waDigits = `88${waDigits}`;
+                const waMsg = String(siteConfig.whatsappMessage || '').trim();
+                const waHref = waDigits
+                  ? `https://wa.me/${waDigits}${waMsg ? `?text=${encodeURIComponent(waMsg)}` : ''}`
+                  : '';
+                return waHref && siteConfig.whatsappEnabled !== false
+                  ? `<p><span class="kx-subtle">WhatsApp:</span> <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">${esc(waNum)}</a></p>`
+                  : '';
+              })()}
               <div class="flex flex-wrap items-center gap-2.5 pt-2">
                 ${
                   siteConfig.youtubeUrl
@@ -2373,7 +2384,7 @@ export function renderTermsPage(state) {
             </div>
             <div>
               <h2 class="font-display text-lg font-bold kx-text">4. Support &amp; Disputes</h2>
-              <p class="mt-2">For order assistance, contact our desk through your Dashboard Inbox, WhatsApp (+880 1838 403958), or <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a>.</p>
+              <p class="mt-2">For order assistance, contact our desk through your Dashboard Inbox, WhatsApp (${esc(siteConfig.whatsappNumber || '+880 1838 403958')}), or <a href="mailto:${esc(siteConfig.contactEmail)}" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">${esc(siteConfig.contactEmail)}</a>.</p>
             </div>
           </div>
         </div>

@@ -190,10 +190,27 @@ export const DEFAULT_SITE_CONFIG = {
   youtubeUrl: 'https://www.youtube.com/@KlorixTech',
   facebookUrl: 'https://www.facebook.com/KlorixTech',
   googleVerification: '',
+  whatsappNumber: '+880 1838 403958',
+  whatsappMessage: 'Hello KLORIX TECH, I would like to inquire about your services or tools.',
+  whatsappLabel: 'WhatsApp',
+  whatsappEnabled: true,
   heroAutoPlay: true,
   autoApproveMembers: false,
   showDefaultRoster: false,
 };
+
+// Normalize phone numbers (including Bangladesh local 01XXXXXXXXX -> 8801XXXXXXXXX) into valid wa.me links
+export function buildWhatsAppHref(number, message = '') {
+  let digits = String(number || '').replace(/\D+/g, '');
+  if (!digits) return '';
+  if (digits.length === 11 && digits.startsWith('01')) {
+    digits = `88${digits}`;
+  } else if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  const msg = String(message || '').trim();
+  return msg ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : `https://wa.me/${digits}`;
+}
 
 // Dynamic Portrait Color Extractor — extracts harmonious primary & secondary brand accents directly from a member's photo
 // Skips stark white, stark black, neutral gray, and muddy skin tones so the portfolio matches clothing/subject colors cleanly!
@@ -2647,6 +2664,10 @@ export async function adminSaveSiteConfig(cfg) {
     youtubeUrl: clamp(cfg.youtubeUrl ?? DEFAULT_SITE_CONFIG.youtubeUrl, 300),
     facebookUrl: clamp(cfg.facebookUrl ?? DEFAULT_SITE_CONFIG.facebookUrl, 300),
     googleVerification: clamp(cfg.googleVerification ?? '', 120),
+    whatsappNumber: clamp(cfg.whatsappNumber ?? DEFAULT_SITE_CONFIG.whatsappNumber, 40),
+    whatsappMessage: clamp(cfg.whatsappMessage ?? DEFAULT_SITE_CONFIG.whatsappMessage, 300),
+    whatsappLabel: clamp(cfg.whatsappLabel || DEFAULT_SITE_CONFIG.whatsappLabel, 30),
+    whatsappEnabled: cfg.whatsappEnabled !== false,
     heroAutoPlay: cfg.heroAutoPlay !== false,
     autoApproveMembers: Boolean(cfg.autoApproveMembers),
     showDefaultRoster: false,

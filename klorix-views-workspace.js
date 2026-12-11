@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261210a';
-import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261210a';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261211a';
+import { HERO_STAGE_SLOTS, esc, initialsOf, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261211a';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2450,6 +2450,30 @@ export function renderAdminView(state) {
                 <input id="sc-gsc-verify" type="text" maxlength="120" value="${esc(siteConfig.googleVerification || '')}" placeholder="Paste meta content token from Search Console" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
               </div>
             </div>
+          </div>
+
+          <!-- FLOATING WHATSAPP BUTTON CUSTOMIZER -->
+          <div class="mt-6 border-t kx-border pt-5">
+            <h3 class="font-display text-sm font-bold text-emerald-600 dark:text-emerald-400">Floating WhatsApp Button (Bottom-Right Screen)</h3>
+            <p class="mt-0.5 text-xs kx-muted">Change the WhatsApp number, button text, default greeting message, or show/hide the floating WhatsApp button across the entire website.</p>
+            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">WhatsApp Phone Number (e.g. +880 1XXX-XXXXXX or 01XXXXXXXXX)</label>
+                <input id="sc-wa-number" type="text" maxlength="40" value="${esc(siteConfig.whatsappNumber ?? '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] kx-subtle">Button Text Label (Desktop Pill)</label>
+                <input id="sc-wa-label" type="text" maxlength="30" value="${esc(siteConfig.whatsappLabel || 'WhatsApp')}" placeholder="WhatsApp" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="mb-1 block text-[11px] kx-subtle">Default Pre-filled WhatsApp Message (Optional)</label>
+                <input id="sc-wa-message" type="text" maxlength="300" value="${esc(siteConfig.whatsappMessage ?? 'Hello KLORIX TECH, I would like to inquire about your services or tools.')}" placeholder="Hello KLORIX TECH, I would like to inquire about your services..." class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              </div>
+            </div>
+            <label class="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs kx-text">
+              <input id="sc-wa-enabled" type="checkbox" ${siteConfig.whatsappEnabled !== false ? 'checked' : ''} class="h-4 w-4 accent-emerald-600" />
+              <span>Show floating WhatsApp button on screen</span>
+            </label>
           </div>
 
           <div class="mt-6 border-t kx-border pt-5">

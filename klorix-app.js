@@ -30,6 +30,7 @@ import {
   adminSyncDefaultCatalog,
   adminUpdateInquiryStatus,
   adminUpdateOrderStatus,
+  buildWhatsAppHref,
   checkIsAdmin,
   compressImageFile,
   deleteOwnAccount,
@@ -53,7 +54,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261210a';
+} from './klorix-firebase.js?v=20261211a';
 import {
   esc,
   renderCertificatesPage,
@@ -68,13 +69,13 @@ import {
   renderTermsPage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261210a';
+} from './klorix-views-public.js?v=20261211a';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261210a';
+} from './klorix-views-workspace.js?v=20261211a';
 
 function getInitialTheme() {
   try {
@@ -416,6 +417,26 @@ function syncDynamicSeoAndSocial(activeMember = null) {
   if (emailLink && email) {
     emailLink.href = `mailto:${email}`;
     emailLink.textContent = email;
+  }
+
+  // Sync Floating WhatsApp Button (Number, Pre-filled Message, Label & Visibility)
+  const waBtn = document.getElementById('floating-whatsapp-btn');
+  const waLabelEl = document.getElementById('floating-whatsapp-label');
+  if (waBtn) {
+    const waNum = cfg.whatsappNumber ?? DEFAULT_SITE_CONFIG.whatsappNumber;
+    const waMsg = cfg.whatsappMessage ?? DEFAULT_SITE_CONFIG.whatsappMessage;
+    const waLabel = String(cfg.whatsappLabel || DEFAULT_SITE_CONFIG.whatsappLabel || 'WhatsApp').trim();
+    const waHref = buildWhatsAppHref(waNum, waMsg);
+    const showWa = cfg.whatsappEnabled !== false && Boolean(waHref);
+    waBtn.classList.toggle('hidden', !showWa);
+    waBtn.classList.toggle('inline-flex', showWa);
+    if (waHref) {
+      waBtn.href = waHref;
+      waBtn.setAttribute('aria-label', `Chat on ${waLabel}`);
+    }
+    if (waLabelEl) {
+      waLabelEl.textContent = waLabel;
+    }
   }
 
   const jsonLdEl = document.getElementById('klorix-jsonld');
@@ -2783,6 +2804,10 @@ document.addEventListener('submit', async (e) => {
         seoDescription: document.getElementById('sc-seo-desc')?.value,
         seoKeywords: document.getElementById('sc-seo-keywords')?.value,
         googleVerification: document.getElementById('sc-gsc-verify')?.value,
+        whatsappNumber: document.getElementById('sc-wa-number')?.value,
+        whatsappLabel: document.getElementById('sc-wa-label')?.value,
+        whatsappMessage: document.getElementById('sc-wa-message')?.value,
+        whatsappEnabled: Boolean(document.getElementById('sc-wa-enabled')?.checked),
         bkashNumber: document.getElementById('sc-bkash')?.value,
         nagadNumber: document.getElementById('sc-nagad')?.value,
         rocketNumber: document.getElementById('sc-rocket')?.value,
@@ -2790,7 +2815,7 @@ document.addEventListener('submit', async (e) => {
         heroAutoPlay: Boolean(document.getElementById('sc-autoplay')?.checked),
       });
       await refreshAdmin();
-      showAdminToast('Site branding, favicon, SEO, YouTube/Facebook & payment settings saved live!');
+      showAdminToast('Site branding, WhatsApp button, favicon, SEO & payment settings saved live!');
     } catch (err) {
       showAdminToast(err?.message || 'Could not save site settings.', true);
     } finally {
