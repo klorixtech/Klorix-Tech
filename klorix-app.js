@@ -55,7 +55,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261211b';
+} from './klorix-firebase.js?v=20261211c';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -72,13 +72,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261211b';
+} from './klorix-views-public.js?v=20261211c';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261211b';
+} from './klorix-views-workspace.js?v=20261211c';
 
 function getInitialTheme() {
   try {

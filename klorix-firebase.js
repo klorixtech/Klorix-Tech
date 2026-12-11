@@ -525,19 +525,19 @@ export const DEFAULT_CATALOG = [
     isActive: true,
   },
 
-  // === TOOLS: EXTERNAL PREMIUM PLATFORMS (Separate Domain / Account / Payment) ===
+  // === TOOLS: EXTERNAL PREMIUM PLATFORMS (Direct Redirect to Standalone KLORIX Platforms) ===
   {
     id: 'tool_ext_klorix_panel',
     order: 10,
     itemType: 'tool',
-    title: 'Klorix Panel',
+    title: 'KLORIX Panel — SMM Panel',
     category: 'External Premium',
     description:
-      'Dedicated external client & SMM campaign management platform with its own account portal, automated order tracking, and independent billing.',
-    deliverables: ['Separate Account', 'Live Order Sync', 'External Billing'],
+      'Dedicated external SMM Panel platform where you can order social media marketing services — followers, views, likes, and engagement packages across Facebook, YouTube, Instagram, and TikTok.',
+    deliverables: ['SMM Service Orders', 'Multi-Platform Growth', 'Live Order Tracking', 'External Portal'],
     price: 0,
-    billingUnit: 'External Platform',
-    actionUrl: 'https://klorixtech.sites.bd',
+    billingUnit: 'External Premium Tool',
+    actionUrl: 'https://klorixpanel.vercel.app/',
     imageUrl: '',
     featured: true,
     isActive: true,
@@ -546,14 +546,14 @@ export const DEFAULT_CATALOG = [
     id: 'tool_ext_klorix_stock',
     order: 11,
     itemType: 'tool',
-    title: 'Klorix Stock',
+    title: 'KLORIX Stock — Adobe Stock Prep',
     category: 'External Premium',
     description:
-      'External commercial creative stock platform hosting curated templates, vector packs, and media assets with standalone account checkout.',
-    deliverables: ['Separate Portal', 'Commercial Assets', 'Instant Downloads'],
+      'Dedicated external creative preparation studio built for Adobe Stock contributors — prepare, optimize, and get images and videos ready for Adobe Stock submission.',
+    deliverables: ['Adobe Stock Ready', 'Image & Video Prep', 'Metadata & Workflow', 'External Portal'],
     price: 0,
-    billingUnit: 'External Platform',
-    actionUrl: 'https://klorixtech.sites.bd',
+    billingUnit: 'External Premium Tool',
+    actionUrl: 'https://klorix-stock.vercel.app/',
     imageUrl: '',
     featured: true,
     isActive: true,
@@ -1850,14 +1850,39 @@ export async function fetchPublicBundle() {
       }
     }
     if (svcSnap && !svcSnap.empty) {
-      const fsItems = svcSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const defaultById = new Map(DEFAULT_CATALOG.map((d) => [d.id, d]));
+      const fsItems = svcSnap.docs.map((d) => {
+        const raw = { id: d.id, ...d.data() };
+        // Auto-upgrade legacy placeholder URLs for KLORIX Panel & KLORIX Stock if not manually customized yet
+        if (
+          (raw.id === 'tool_ext_klorix_panel' || raw.id === 'tool_ext_klorix_stock') &&
+          (!raw.actionUrl || String(raw.actionUrl).replace(/\/+$/, '') === 'https://klorixtech.sites.bd')
+        ) {
+          const def = defaultById.get(raw.id);
+          if (def) {
+            return {
+              ...raw,
+              title: def.title,
+              description: def.description,
+              deliverables: def.deliverables,
+              billingUnit: def.billingUnit,
+              actionUrl: def.actionUrl,
+            };
+          }
+        }
+        return raw;
+      });
+      const existingIds = new Set(fsItems.map((i) => i.id));
+      const existingTitles = new Set(fsItems.map((i) => String(i.title || '').toLowerCase().trim()));
       const fsProductCount = fsItems.filter((i) => i.itemType === 'digital-product').length;
       if (fsProductCount >= 20) {
-        result.catalog = fsItems.sort((a, b) => (a.order || 0) - (b.order || 0));
+        // Keep all synced Firestore products, and also surface newly added built-in tools automatically
+        const missingBuiltInTools = DEFAULT_CATALOG.filter(
+          (d) => d.itemType === 'tool' && !existingIds.has(d.id) && !existingTitles.has(String(d.title || '').toLowerCase().trim()),
+        );
+        result.catalog = [...fsItems, ...missingBuiltInTools].sort((a, b) => (a.order || 0) - (b.order || 0));
       } else {
-        // Smart merge: keep every custom Firestore item + show all 64 built-in store products immediately
-        const existingIds = new Set(fsItems.map((i) => i.id));
-        const existingTitles = new Set(fsItems.map((i) => String(i.title || '').toLowerCase().trim()));
+        // Smart merge: keep every custom Firestore item + show all built-in store products & tools immediately
         const missingDefaults = DEFAULT_CATALOG.filter(
           (d) => !existingIds.has(d.id) && !existingTitles.has(String(d.title || '').toLowerCase().trim()),
         );

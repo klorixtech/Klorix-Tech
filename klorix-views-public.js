@@ -134,12 +134,14 @@ function renderSectionCircuit(variant = 'hero') {
 }
 
 // Auto-Adjusting High-Tech Circuit Visual Header for Tools & Services when Admin has not uploaded a custom image
-function renderAutoTechVisual(item, isExternalTool) {
+function renderAutoTechVisual(item, isExternalTool, targetHref = '', extraAttrs = '') {
   const hay = `${item.title || ''} ${item.category || ''}`.toLowerCase();
   let iconName = 'cpu';
   if (hay.includes('qr')) iconName = 'qr-code';
   else if (hay.includes('cv') || hay.includes('resume')) iconName = 'file-text';
-  else if (hay.includes('seo') || hay.includes('search')) iconName = 'search';
+  else if (hay.includes('keyword') || hay.includes('seo') || hay.includes('search')) iconName = 'search';
+  else if (hay.includes('panel') || hay.includes('smm')) iconName = 'trending-up';
+  else if (hay.includes('stock') || hay.includes('adobe')) iconName = 'images';
   else if (hay.includes('ai') || hay.includes('bot') || hay.includes('agent')) iconName = 'sparkles';
   else if (hay.includes('marketing') || hay.includes('ads') || hay.includes('growth')) iconName = 'trending-up';
   else if (hay.includes('graphic') || hay.includes('design') || hay.includes('brand')) iconName = 'palette';
@@ -150,13 +152,14 @@ function renderAutoTechVisual(item, isExternalTool) {
 
   const isTool = item.itemType === 'tool';
   const heightCls = isTool ? 'h-40' : 'h-32';
-  const moduleTag = isExternalTool ? 'EXTERNAL NODE' : isTool ? 'KLORIX MODULE' : 'AGENCY SYSTEM';
+  const moduleTag = isExternalTool ? 'EXTERNAL PREMIUM' : isTool ? 'KLORIX MODULE' : 'AGENCY SYSTEM';
   const primaryStroke = isExternalTool ? 'var(--kx-circuit-secondary)' : 'var(--kx-circuit-stroke)';
   const secondaryStroke = isExternalTool ? 'var(--kx-circuit-stroke)' : 'var(--kx-circuit-secondary)';
   const iconTone = isExternalTool ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]';
+  const resolvedHref = targetHref || `#/product/${encodeURIComponent(item.id)}`;
 
   return `
-    <a href="#/product/${encodeURIComponent(item.id)}" class="kx-card-alt group/vis relative block ${heightCls} w-full overflow-hidden border-b kx-border">
+    <a href="${resolvedHref}" ${extraAttrs} class="kx-card-alt group/vis relative block ${heightCls} w-full overflow-hidden border-b kx-border">
       <!-- Subtle Tech Radial Core Glow -->
       <div
         class="pointer-events-none absolute left-1/2 top-1/2 h-28 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-2xl transition-opacity duration-300 group-hover/vis:opacity-35"
@@ -960,11 +963,12 @@ export function renderOfferingCard(item, state = null) {
   const deliverables = (item.deliverables || []).slice(0, 4).map(esc).join(' · ');
 
   let actionHtml = '';
+  const externalHref = esc(item.actionUrl || 'https://klorixtech.sites.bd');
   if (isExternalTool) {
     actionHtml = `
-      <a href="${esc(item.actionUrl || 'https://klorixtech.sites.bd')}" target="_blank" rel="noopener noreferrer"
-         class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:underline dark:text-[#00D2FF]">
-        <span>Open External Tool</span>
+      <a href="${externalHref}" target="_blank" rel="noopener noreferrer"
+         class="chamfer-btn inline-flex items-center gap-1.5 bg-orange-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-orange-500">
+        <span>Open Tool</span>
         <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
       </a>
     `;
@@ -1009,14 +1013,23 @@ export function renderOfferingCard(item, state = null) {
     `;
   }
 
-  const cardTargetHref = isWorkspaceTool ? `#/tool/${encodeURIComponent(item.id)}` : `#/product/${encodeURIComponent(item.id)}`;
+  const cardTargetHref = isExternalTool
+    ? externalHref
+    : isWorkspaceTool
+      ? `#/tool/${encodeURIComponent(item.id)}`
+      : `#/product/${encodeURIComponent(item.id)}`;
+  const cardTargetAttrs = isExternalTool
+    ? 'target="_blank" rel="noopener noreferrer"'
+    : isWorkspaceTool
+      ? `data-open-inhouse-tool="${esc(item.id)}"`
+      : '';
 
   return `
     <article class="hud-frame flex h-full flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
       <div>
         ${
           item.imageUrl && item.imageUrl.trim()
-            ? `<a href="${cardTargetHref}" ${isWorkspaceTool ? `data-open-inhouse-tool="${esc(item.id)}"` : ''} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border">
+            ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border">
                 <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105" />
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/35 to-transparent"></div>
                 ${
@@ -1024,10 +1037,12 @@ export function renderOfferingCard(item, state = null) {
                     ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">FREE</span>`
                     : isWorkspaceTool && isUnlocked
                       ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">UNLOCKED</span>`
-                      : ''
+                      : isExternalTool
+                        ? `<span class="absolute top-3 left-3 rounded-md bg-orange-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">EXTERNAL PREMIUM</span>`
+                        : ''
                 }
               </a>`
-            : renderAutoTechVisual(item, isExternalTool)
+            : renderAutoTechVisual(item, isExternalTool, cardTargetHref, cardTargetAttrs)
         }
         <div class="p-6">
           <div class="flex items-center justify-between gap-2 text-xs">
@@ -1040,13 +1055,13 @@ export function renderOfferingCard(item, state = null) {
                   : `<span class="font-mono font-bold tabular-nums kx-text">${priceText}${item.billingUnit && !isExternalTool ? ` / ${esc(item.billingUnit)}` : ''}</span>`
             }
           </div>
-          <a href="${cardTargetHref}" ${isWorkspaceTool ? `data-open-inhouse-tool="${esc(item.id)}"` : ''} class="mt-2.5 block font-display text-lg font-bold kx-text hover:text-sky-600 dark:hover:text-[#00D2FF]">${esc(item.title)}</a>
+          <a href="${cardTargetHref}" ${cardTargetAttrs} class="mt-2.5 block font-display text-lg font-bold kx-text hover:text-sky-600 dark:hover:text-[#00D2FF]">${esc(item.title)}</a>
           <p class="mt-2 text-sm leading-relaxed kx-muted">${esc(item.description)}</p>
           ${deliverables ? `<p class="mt-3.5 text-xs kx-subtle">${deliverables}</p>` : ''}
         </div>
       </div>
       <div class="flex items-center justify-between border-t kx-border px-6 py-4">
-        <span class="text-xs kx-subtle">${isExternalTool ? 'Separate domain' : isFreeInHouse ? 'Free · Account Required' : isWorkspaceTool && isUnlocked ? 'Ready in Workspace' : 'Wallet / bKash / Nagad'}</span>
+        <span class="text-xs kx-subtle">${isExternalTool ? 'Opens External Site ↗' : isFreeInHouse ? 'Free · Account Required' : isWorkspaceTool && isUnlocked ? 'Ready in Workspace' : 'Wallet / bKash / Nagad'}</span>
         ${actionHtml}
       </div>
     </article>
