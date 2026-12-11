@@ -55,7 +55,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261211c';
+} from './klorix-firebase.js?v=20261211d';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -72,13 +72,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261211c';
+} from './klorix-views-public.js?v=20261211d';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261211c';
+} from './klorix-views-workspace.js?v=20261211d';
 
 function getInitialTheme() {
   try {
@@ -393,9 +393,16 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
   const baseDesc = cfg.seoDescription || DEFAULT_SITE_CONFIG.seoDescription;
   const baseKeywords = cfg.seoKeywords || DEFAULT_SITE_CONFIG.seoKeywords;
   const domain = cfg.domain || DEFAULT_SITE_CONFIG.domain || 'klorixtech.sites.bd';
-  const originUrl = `https://${domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}/`;
-  const yt = cfg.youtubeUrl || DEFAULT_SITE_CONFIG.youtubeUrl;
-  const fb = cfg.facebookUrl || DEFAULT_SITE_CONFIG.facebookUrl;
+  const cleanDomain = domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const originUrl = `https://${cleanDomain}/`;
+  const yt = String(cfg.youtubeUrl ?? DEFAULT_SITE_CONFIG.youtubeUrl ?? '').trim();
+  const fb = String(cfg.facebookUrl ?? DEFAULT_SITE_CONFIG.facebookUrl ?? '').trim();
+  const ig = String(cfg.instagramUrl || '').trim();
+  const li = String(cfg.linkedinUrl || '').trim();
+  const tw = String(cfg.twitterUrl || '').trim();
+  const tt = String(cfg.tiktokUrl || '').trim();
+  const tg = String(cfg.telegramUrl || '').trim();
+  const gh = String(cfg.githubUrl || '').trim();
   const email = cfg.contactEmail || DEFAULT_SITE_CONFIG.contactEmail;
   const ogImg = cfg.coverImageUrl || DEFAULT_SITE_CONFIG.coverImageUrl;
 
@@ -442,14 +449,86 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
     gscEl.setAttribute('content', String(cfg.googleVerification).trim());
   }
 
-  const ytLink = document.getElementById('footer-youtube-link');
-  if (ytLink && yt) ytLink.href = yt;
-  const fbLink = document.getElementById('footer-facebook-link');
-  if (fbLink && fb) fbLink.href = fb;
+  const footerDomainEl = document.getElementById('footer-domain');
+  if (footerDomainEl && cleanDomain) footerDomainEl.textContent = cleanDomain;
+
   const emailLink = document.getElementById('footer-email-link');
   if (emailLink && email) {
     emailLink.href = `mailto:${email}`;
     emailLink.textContent = email;
+  }
+
+  // Render configured official social media links dynamically in Footer
+  const footerSocialBox = document.getElementById('footer-social-links');
+  if (footerSocialBox) {
+    const socialSpecs = [
+      {
+        label: 'YouTube',
+        href: yt,
+        hoverCls: 'hover:border-red-500/60 hover:text-red-600 dark:hover:text-red-400',
+        svg: '<path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14C4.5 20.5 12 20.5 12 20.5s7.5 0 9.38-.56a3.02 3.02 0 0 0 2.12-2.14A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.27 3.6-6.27 3.6z"/>',
+      },
+      {
+        label: 'Facebook',
+        href: fb,
+        hoverCls: 'hover:border-sky-500/60 hover:text-sky-600 dark:hover:text-[#00D2FF]',
+        svg: '<path d="M22.675 0H1.325C.593 0 0 .593 0 1.325v21.351C0 23.407.593 24 1.325 24h11.495v-9.294H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73 0 1.323-.593 1.323-1.325V1.325C24 .593 23.407 0 22.675 0z"/>',
+      },
+      {
+        label: 'Instagram',
+        href: ig,
+        hoverCls: 'hover:border-pink-500/60 hover:text-pink-600 dark:hover:text-pink-400',
+        svg: '<path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0-2.2C8.7 0 8.3 0 7 .1 5.7.1 4.8.3 4.1.6c-.8.3-1.5.7-2.2 1.4A6.1 6.1 0 0 0 .6 4.1C.3 4.8.1 5.7.1 7 0 8.3 0 8.7 0 12s0 3.7.1 5c.1 1.3.3 2.2.6 2.9.3.8.7 1.5 1.4 2.2.7.7 1.4 1.1 2.2 1.4.7.3 1.6.5 2.9.6 1.3.1 1.7.1 5 .1s3.7 0 5-.1c1.3-.1 2.2-.3 2.9-.6a6.1 6.1 0 0 0 2.2-1.4c.7-.7 1.1-1.4 1.4-2.2.3-.7.5-1.6.6-2.9.1-1.3.1-1.7.1-5s0-3.7-.1-5c-.1-1.3-.3-2.2-.6-2.9a6.1 6.1 0 0 0-1.4-2.2A6.1 6.1 0 0 0 19.9.6C19.2.3 18.3.1 17 .1 15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/>',
+      },
+      {
+        label: 'LinkedIn',
+        href: li,
+        hoverCls: 'hover:border-blue-500/60 hover:text-blue-600 dark:hover:text-blue-400',
+        svg: '<path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/>',
+      },
+      {
+        label: 'X',
+        href: tw,
+        hoverCls: 'hover:border-slate-500/60 hover:text-slate-900 dark:hover:text-white',
+        svg: '<path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>',
+      },
+      {
+        label: 'TikTok',
+        href: tt,
+        hoverCls: 'hover:border-cyan-500/60 hover:text-cyan-600 dark:hover:text-cyan-400',
+        svg: '<path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>',
+      },
+      {
+        label: 'Telegram',
+        href: tg,
+        hoverCls: 'hover:border-sky-500/60 hover:text-sky-500 dark:hover:text-sky-400',
+        svg: '<path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0h-.056zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>',
+      },
+      {
+        label: 'GitHub',
+        href: gh,
+        hoverCls: 'hover:border-slate-500/60 hover:text-slate-900 dark:hover:text-white',
+        svg: '<path d="M12 .3a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.82.58A12 12 0 0 0 12 .3z"/>',
+      },
+    ].filter((s) => /^https?:\/\//i.test(s.href));
+
+    footerSocialBox.innerHTML = socialSpecs
+      .map(
+        (s) => `
+        <a
+          href="${esc(s.href)}"
+          target="_blank"
+          rel="noopener noreferrer me"
+          aria-label="KLORIX TECH ${esc(s.label)}"
+          title="${esc(s.label)}"
+          class="inline-flex items-center gap-1.5 rounded-lg border kx-border px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors ${s.hoverCls} dark:text-slate-200"
+        >
+          <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">${s.svg}</svg>
+          <span>${esc(s.label)}</span>
+        </a>
+      `,
+      )
+      .join('');
   }
 
   // Sync Floating WhatsApp Button (Number, Pre-filled Message, Label & Visibility)
@@ -477,7 +556,7 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
     try {
       const parsed = JSON.parse(jsonLdEl.textContent || '{}');
       if (Array.isArray(parsed['@graph'])) {
-        const sameAs = [yt, fb].filter(Boolean);
+        const sameAs = [yt, fb, ig, li, tw, tt, tg, gh].filter((u) => /^https?:\/\//i.test(u));
         parsed['@graph'].forEach((node) => {
           if (node['@type'] === 'Organization' || node['@type'] === 'ProfessionalService') {
             node.url = originUrl;
@@ -2257,6 +2336,20 @@ document.addEventListener('change', async (e) => {
     }
     return;
   }
+  if (target.id === 'hero-autoplay-toggle' && state.isAdmin) {
+    const enabled = Boolean(target.checked);
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        heroAutoPlay: enabled,
+      });
+      await refreshAdmin();
+      showAdminToast(enabled ? 'Hero slide auto-rotation enabled (6s).' : 'Hero slide auto-rotation paused.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not update Hero auto-play setting.', true);
+    }
+    return;
+  }
   if (target.id === 'co-pay-method') {
     syncCheckoutPaymentNumberUI();
     return;
@@ -3215,8 +3308,85 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 13. Admin: Site Logo, Branding, Payment Numbers & Auto-Slide Settings
-  if (form.id === 'admin-site-form') {
+  // 13A. Admin: Dedicated SEO, Website Logo & Browser Favicon Settings
+  if (form.id === 'admin-seo-form') {
+    e.preventDefault();
+    const submitBtns = Array.from(form.querySelectorAll('button[type="submit"]'));
+    const origTexts = submitBtns.map((b) => b.textContent || '');
+    submitBtns.forEach((b) => {
+      b.disabled = true;
+      b.textContent = 'Saving...';
+    });
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        domain: document.getElementById('sc-domain')?.value,
+        logoUrl: document.getElementById('sc-logo')?.value,
+        faviconUrl: document.getElementById('sc-favicon')?.value,
+        coverImageUrl: document.getElementById('sc-cover')?.value,
+        seoTitle: document.getElementById('sc-seo-title')?.value,
+        seoDescription: document.getElementById('sc-seo-desc')?.value,
+        seoKeywords: document.getElementById('sc-seo-keywords')?.value,
+        googleVerification: document.getElementById('sc-gsc-verify')?.value,
+      });
+      await refreshAdmin();
+      syncBrandLogos();
+      syncDynamicSeoAndSocial();
+      showAdminToast('SEO settings, Website Logo & Browser Favicon saved live!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save SEO settings.', true);
+    } finally {
+      submitBtns.forEach((b, i) => {
+        b.disabled = false;
+        b.textContent = origTexts[i] || 'Save SEO, Logo & Favicon';
+      });
+    }
+    return;
+  }
+
+  // 13B. Admin: Dedicated WhatsApp & Social Media Channels Settings
+  if (form.id === 'admin-social-form') {
+    e.preventDefault();
+    const submitBtns = Array.from(form.querySelectorAll('button[type="submit"]'));
+    const origTexts = submitBtns.map((b) => b.textContent || '');
+    submitBtns.forEach((b) => {
+      b.disabled = true;
+      b.textContent = 'Saving...';
+    });
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        whatsappNumber: document.getElementById('sc-wa-number')?.value,
+        whatsappLabel: document.getElementById('sc-wa-label')?.value,
+        whatsappMessage: document.getElementById('sc-wa-message')?.value,
+        whatsappEnabled: Boolean(document.getElementById('sc-wa-enabled')?.checked),
+        youtubeUrl: document.getElementById('sc-youtube')?.value ?? '',
+        facebookUrl: document.getElementById('sc-facebook')?.value ?? '',
+        instagramUrl: document.getElementById('sc-instagram')?.value ?? '',
+        linkedinUrl: document.getElementById('sc-linkedin')?.value ?? '',
+        twitterUrl: document.getElementById('sc-twitter')?.value ?? '',
+        tiktokUrl: document.getElementById('sc-tiktok')?.value ?? '',
+        telegramUrl: document.getElementById('sc-telegram')?.value ?? '',
+        githubUrl: document.getElementById('sc-github')?.value ?? '',
+        contactEmail: document.getElementById('sc-email')?.value,
+        contactLocation: document.getElementById('sc-loc')?.value,
+      });
+      await refreshAdmin();
+      syncDynamicSeoAndSocial();
+      showAdminToast('WhatsApp button & Official Social Media links saved live!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save WhatsApp & Social settings.', true);
+    } finally {
+      submitBtns.forEach((b, i) => {
+        b.disabled = false;
+        b.textContent = origTexts[i] || 'Save WhatsApp & Social';
+      });
+    }
+    return;
+  }
+
+  // 13C. Admin: Manual Payment Accounts (bKash, Nagad, Rocket) inside Payments & Orders
+  if (form.id === 'admin-payment-config-form') {
     e.preventDefault();
     const submitBtn = form.querySelector('button[type="submit"]');
     const origText = submitBtn?.textContent || '';
@@ -3227,32 +3397,15 @@ document.addEventListener('submit', async (e) => {
     try {
       await adminSaveSiteConfig({
         ...state.siteConfig,
-        domain: document.getElementById('sc-domain')?.value,
-        contactEmail: document.getElementById('sc-email')?.value,
-        logoUrl: document.getElementById('sc-logo')?.value,
-        faviconUrl: document.getElementById('sc-favicon')?.value,
-        coverImageUrl: document.getElementById('sc-cover')?.value,
-        contactLocation: document.getElementById('sc-loc')?.value,
-        youtubeUrl: document.getElementById('sc-youtube')?.value,
-        facebookUrl: document.getElementById('sc-facebook')?.value,
-        seoTitle: document.getElementById('sc-seo-title')?.value,
-        seoDescription: document.getElementById('sc-seo-desc')?.value,
-        seoKeywords: document.getElementById('sc-seo-keywords')?.value,
-        googleVerification: document.getElementById('sc-gsc-verify')?.value,
-        whatsappNumber: document.getElementById('sc-wa-number')?.value,
-        whatsappLabel: document.getElementById('sc-wa-label')?.value,
-        whatsappMessage: document.getElementById('sc-wa-message')?.value,
-        whatsappEnabled: Boolean(document.getElementById('sc-wa-enabled')?.checked),
         bkashNumber: document.getElementById('sc-bkash')?.value,
         nagadNumber: document.getElementById('sc-nagad')?.value,
         rocketNumber: document.getElementById('sc-rocket')?.value,
         paymentInstructions: document.getElementById('sc-pay-note')?.value,
-        heroAutoPlay: Boolean(document.getElementById('sc-autoplay')?.checked),
       });
       await refreshAdmin();
-      showAdminToast('Site branding, WhatsApp button, favicon, SEO & payment settings saved live!');
+      showAdminToast('Manual payment accounts (bKash / Nagad / Rocket) saved live!');
     } catch (err) {
-      showAdminToast(err?.message || 'Could not save site settings.', true);
+      showAdminToast(err?.message || 'Could not save payment accounts.', true);
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;

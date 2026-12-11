@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL } from './klorix-firebase.js?v=20261211c';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261211c';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261211d';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261211d';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1578,7 +1578,7 @@ export function renderAdminView(state) {
 
         <div class="kx-card rounded-2xl p-6">
           <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Core &amp; Network Community (${data.members.length})</h2>
-          <p class="mt-1 text-xs kx-muted">Approving a user here does <strong>not</strong> auto-add them to the Home Hero Section (only Admin controls Hero photos &amp; placement in <strong>Hero &amp; Branding</strong>). If you already added a member's photo in Hero Studio, use <strong>Connect &amp; Merge Existing Profile</strong> below so there are zero duplicates.</p>
+          <p class="mt-1 text-xs kx-muted">Approving a user here does <strong>not</strong> auto-add them to the Home Hero Section (only Admin controls Hero photos &amp; placement in <strong>Hero</strong>). If you already added a member's photo in Hero Studio, use <strong>Connect &amp; Merge Existing Profile</strong> below so there are zero duplicates.</p>
           <div class="mt-5 space-y-4">
             ${(() => {
               const userByUid = new Map(data.users.map((x) => [x.uid, x]));
@@ -1810,6 +1810,35 @@ export function renderAdminView(state) {
             <input id="ac-amount" type="number" min="10" required placeholder="Amount ৳" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs" />
             <input id="ac-note" type="text" placeholder="Credit Reason" class="kx-input rounded-lg px-3 py-2.5 text-xs" />
             <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Credit Wallet</button>
+          </div>
+        </form>
+
+        <!-- Manual Payment Accounts (bKash, Nagad, Rocket) -->
+        <form id="admin-payment-config-form" class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-lg font-bold text-orange-600 dark:text-[#FF5500]">Manual Payment Accounts (bKash · Nagad · Rocket)</h3>
+              <p class="mt-0.5 text-xs kx-muted">Clients see these numbers automatically when checking out via TrxID or recharging their KLORIX Wallet.</p>
+            </div>
+            <button type="submit" class="rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500">Save Payment Numbers</button>
+          </div>
+          <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div>
+              <label class="mb-1 block text-[11px] kx-subtle">bKash Personal Number</label>
+              <input id="sc-bkash" type="text" maxlength="40" value="${esc(siteConfig.bkashNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] kx-subtle">Nagad Personal Number</label>
+              <input id="sc-nagad" type="text" maxlength="40" value="${esc(siteConfig.nagadNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] kx-subtle">Rocket Personal Number</label>
+              <input id="sc-rocket" type="text" maxlength="40" value="${esc(siteConfig.rocketNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="mb-1 block text-[11px] kx-subtle">Payment Instructions Note</label>
+              <input id="sc-pay-note" type="text" maxlength="300" value="${esc(siteConfig.paymentInstructions || '')}" placeholder="Send Money (Personal) and enter your Transaction ID (TrxID) below." class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
           </div>
         </form>
 
@@ -2225,11 +2254,10 @@ export function renderAdminView(state) {
         </div>
       </div>
     `;
-  } else if (tab === 'settings') {
+  } else if (tab === 'hero' || tab === 'settings') {
     const dbHeroSlides = (data.slides || []).filter((s) => s.id !== 'slide_tools_banner').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
     const displaySlides = dbHeroSlides.length > 0 ? dbHeroSlides : state.heroSlides || [heroSlide];
     const sortedMembers = [...(data.members || [])].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-    const slotLabels = ['#1 Center Front', '#2 Left Mid', '#3 Right Mid', '#4 Far Left', '#5 Far Right'];
 
     panelHtml = `
       <div class="space-y-8">
@@ -2240,11 +2268,17 @@ export function renderAdminView(state) {
               <h2 class="font-display text-xl font-bold kx-text">Hero Slides Manager (${displaySlides.length} Slides)</h2>
               <p class="mt-1 text-xs kx-muted">Upload slide images directly from your device OR paste image links. Edit headlines, order, and layout anytime.</p>
             </div>
-            ${
-              dbHeroSlides.length === 0
-                ? `<button type="button" id="btn-seed-hero-slides" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">Save Default 3 Slides to Firestore</button>`
-                : ''
-            }
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="kx-card-alt inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold kx-text">
+                <input id="hero-autoplay-toggle" type="checkbox" ${siteConfig.heroAutoPlay !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
+                <span>Auto-rotate slides (6s)</span>
+              </label>
+              ${
+                dbHeroSlides.length === 0
+                  ? `<button type="button" id="btn-seed-hero-slides" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">Save Default 3 Slides to Firestore</button>`
+                  : ''
+              }
+            </div>
           </div>
 
           <div class="mt-5 space-y-4">
@@ -2579,133 +2613,248 @@ export function renderAdminView(state) {
             </div>
           </form>
         </div>
-
-        <!-- 3. SITE LOGO, FAVICON, SEO, SOCIAL LINKS & EDITABLE PAYMENT NUMBERS -->
-        <form id="admin-site-form" class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-lg font-bold kx-text">Site Logo, Favicon, SEO &amp; Payment Numbers</h2>
-          <p class="mt-1 text-xs kx-muted">Upload your brand logo and browser favicon, configure Google SEO &amp; official YouTube/Facebook links, and update bKash/Nagad/Rocket numbers.</p>
-          <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
-              <label class="mb-1 block text-[11px] kx-subtle">Domain</label>
-              <input id="sc-domain" type="text" value="${esc(siteConfig.domain)}" placeholder="klorixtech.sites.bd" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-            </div>
-            <div>
-              <label class="mb-1 block text-[11px] kx-subtle">Contact Email</label>
-              <input id="sc-email" type="email" value="${esc(siteConfig.contactEmail)}" placeholder="klorixtech@gmail.com" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-            </div>
-            <div>
-              <label class="mb-1 block text-[11px] kx-subtle">Full Website Logo (Upload PNG OR Paste URL)</label>
-              ${renderImageField({ id: 'sc-logo', value: siteConfig.logoUrl, placeholder: './assets/... or click Upload', alpha: true })}
-            </div>
-            <div>
-              <label class="mb-1 flex items-center gap-2 text-[11px] kx-subtle">
-                <span>Website Favicon / Browser Tab Icon (PNG / ICO)</span>
-                ${
-                  siteConfig.faviconUrl
-                    ? `<img src="${esc(siteConfig.faviconUrl)}" alt="Favicon" class="h-4 w-4 rounded object-contain" />`
-                    : ''
-                }
-              </label>
-              ${renderImageField({ id: 'sc-favicon', value: siteConfig.faviconUrl || '', placeholder: './assets/aistudio/KLogo_8b62477f.png or Upload', alpha: true })}
-            </div>
-            <div>
-              <label class="mb-1 block text-[11px] kx-subtle">Social Share / OpenGraph Cover Image (1200×630 recommended)</label>
-              ${renderImageField({ id: 'sc-cover', value: siteConfig.coverImageUrl || '', placeholder: 'Optional share preview image URL or Upload' })}
-            </div>
-            <div>
-              <label class="mb-1 block text-[11px] kx-subtle">Location</label>
-              <input id="sc-loc" type="text" value="${esc(siteConfig.contactLocation)}" placeholder="Location" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-            </div>
-          </div>
-
-          <!-- SEO & OFFICIAL SOCIAL LINKS -->
-          <div class="mt-6 border-t kx-border pt-5">
-            <h3 class="font-display text-sm font-bold text-sky-600 dark:text-[#00D2FF]">Google SEO &amp; Official Social Channels</h3>
-            <p class="mt-0.5 text-xs kx-muted">Helps Google connect <strong>KLORIX TECH / ক্লোরিক্স</strong> with your domain, YouTube channel, and Facebook page.</p>
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">Official YouTube Channel URL</label>
-                <input id="sc-youtube" type="url" maxlength="300" value="${esc(siteConfig.youtubeUrl || 'https://www.youtube.com/@KlorixTech')}" placeholder="https://www.youtube.com/@KlorixTech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-              </div>
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">Official Facebook Page URL</label>
-                <input id="sc-facebook" type="url" maxlength="300" value="${esc(siteConfig.facebookUrl || 'https://www.facebook.com/KlorixTech')}" placeholder="https://www.facebook.com/KlorixTech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-              </div>
-              <div class="md:col-span-2">
-                <label class="mb-1 block text-[11px] kx-subtle">SEO Title Tag (Shown in Google Search Results)</label>
-                <input id="sc-seo-title" type="text" maxlength="120" value="${esc(siteConfig.seoTitle || 'KLORIX TECH | Klorix — Digital Agency, AI Tools & Innovation Lab')}" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-              </div>
-              <div class="md:col-span-2">
-                <label class="mb-1 block text-[11px] kx-subtle">SEO Meta Description (120–160 chars ideal)</label>
-                <textarea id="sc-seo-desc" rows="2" maxlength="320" class="kx-input w-full rounded-lg px-3 py-2 text-xs">${esc(siteConfig.seoDescription || '')}</textarea>
-              </div>
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">Target Search Keywords (English + Bengali)</label>
-                <input id="sc-seo-keywords" type="text" maxlength="360" value="${esc(siteConfig.seoKeywords || 'Klorix, Klorix Tech, KLORIX TECH, ক্লোরিক্স, ক্লোরিক্স টেক')}" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-              </div>
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">Google Search Console Verification Code (Optional)</label>
-                <input id="sc-gsc-verify" type="text" maxlength="120" value="${esc(siteConfig.googleVerification || '')}" placeholder="Paste meta content token from Search Console" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
-              </div>
-            </div>
-          </div>
-
-          <!-- FLOATING WHATSAPP BUTTON CUSTOMIZER -->
-          <div class="mt-6 border-t kx-border pt-5">
-            <h3 class="font-display text-sm font-bold text-emerald-600 dark:text-emerald-400">Floating WhatsApp Button (Bottom-Right Screen)</h3>
-            <p class="mt-0.5 text-xs kx-muted">Change the WhatsApp number, button text, default greeting message, or show/hide the floating WhatsApp button across the entire website.</p>
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">WhatsApp Phone Number (e.g. +880 1XXX-XXXXXX or 01XXXXXXXXX)</label>
-                <input id="sc-wa-number" type="text" maxlength="40" value="${esc(siteConfig.whatsappNumber ?? '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
-              </div>
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">Button Text Label (Desktop Pill)</label>
-                <input id="sc-wa-label" type="text" maxlength="30" value="${esc(siteConfig.whatsappLabel || 'WhatsApp')}" placeholder="WhatsApp" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-              </div>
-              <div class="md:col-span-2">
-                <label class="mb-1 block text-[11px] kx-subtle">Default Pre-filled WhatsApp Message (Optional)</label>
-                <input id="sc-wa-message" type="text" maxlength="300" value="${esc(siteConfig.whatsappMessage ?? 'Hello KLORIX TECH, I would like to inquire about your services or tools.')}" placeholder="Hello KLORIX TECH, I would like to inquire about your services..." class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-              </div>
-            </div>
-            <label class="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs kx-text">
-              <input id="sc-wa-enabled" type="checkbox" ${siteConfig.whatsappEnabled !== false ? 'checked' : ''} class="h-4 w-4 accent-emerald-600" />
-              <span>Show floating WhatsApp button on screen</span>
-            </label>
-          </div>
-
-          <div class="mt-6 border-t kx-border pt-5">
-            <h3 class="font-display text-sm font-bold text-orange-600 dark:text-[#FF5500]">Manual Payment Accounts (bKash · Nagad · Rocket)</h3>
-            <p class="mt-0.5 text-xs kx-muted">Clients see these numbers automatically when checking out via TrxID or recharging their KLORIX Wallet.</p>
-            <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">bKash Personal Number</label>
-                <input id="sc-bkash" type="text" maxlength="40" value="${esc(siteConfig.bkashNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
-              </div>
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">Nagad Personal Number</label>
-                <input id="sc-nagad" type="text" maxlength="40" value="${esc(siteConfig.nagadNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
-              </div>
-              <div>
-                <label class="mb-1 block text-[11px] kx-subtle">Rocket Personal Number</label>
-                <input id="sc-rocket" type="text" maxlength="40" value="${esc(siteConfig.rocketNumber || '+880 1838 403958')}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
-              </div>
-              <div class="md:col-span-3">
-                <label class="mb-1 block text-[11px] kx-subtle">Payment Instructions Note</label>
-                <input id="sc-pay-note" type="text" maxlength="300" value="${esc(siteConfig.paymentInstructions || '')}" placeholder="Send Money (Personal) and enter your Transaction ID (TrxID) below." class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
-              </div>
-            </div>
-          </div>
-
-          <label class="mt-5 inline-flex cursor-pointer items-center gap-2 text-xs kx-text">
-            <input id="sc-autoplay" type="checkbox" ${siteConfig.heroAutoPlay !== false ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
-            <span>Enable automatic Hero slide rotation (every 6 seconds)</span>
-          </label>
-          <div>
-            <button type="submit" class="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save Site, Favicon, SEO &amp; Payment Settings</button>
-          </div>
-        </form>
       </div>
+    `;
+  } else if (tab === 'seo') {
+    const previewDomain = String(siteConfig.domain || 'klorixtech.sites.bd').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const previewTitle = siteConfig.seoTitle || 'KLORIX TECH | Klorix — Digital Agency, AI Tools & Innovation Lab';
+    const previewDesc =
+      siteConfig.seoDescription ||
+      'KLORIX TECH — Official digital agency & innovation lab for Digital Marketing, Graphic Design, Video Editing, AI Tools, and Software.';
+    const previewFav = siteConfig.faviconUrl || './assets/aistudio/KLogo_8b62477f.png';
+    const previewLogo = siteConfig.logoUrl || './assets/aistudio/Logo_3bc2080d.png';
+
+    panelHtml = `
+      <form id="admin-seo-form" class="space-y-6">
+        <!-- 1. WEBSITE LOGO, BROWSER FAVICON & OPENGRAPH SHARE COVER -->
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">SEO &amp; BRAND ASSETS</p>
+              <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Website Logo, Favicon &amp; Social Share Cover</h2>
+              <p class="mt-1 text-xs kx-muted">Upload your header/footer brand logo, browser tab favicon icon, and link preview image for Google &amp; social shares.</p>
+            </div>
+            <button type="submit" class="rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save SEO, Logo &amp; Favicon</button>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <!-- Website Logo Upload Card -->
+            <div class="kx-card-alt rounded-xl p-4">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <label class="block text-xs font-bold kx-text">Website Logo (Navbar &amp; Footer)</label>
+                  <p class="mt-0.5 text-[11px] kx-subtle">Transparent PNG or WebP recommended.</p>
+                </div>
+                <div class="kx-card flex h-12 min-w-[110px] items-center justify-center rounded-lg border kx-border px-3">
+                  <img src="${esc(previewLogo)}" alt="Current Website Logo" class="max-h-8 max-w-[120px] object-contain" />
+                </div>
+              </div>
+              <div class="mt-3">
+                ${renderImageField({ id: 'sc-logo', value: siteConfig.logoUrl || '', placeholder: './assets/... or click Upload', alpha: true })}
+              </div>
+            </div>
+
+            <!-- Browser Favicon Upload Card -->
+            <div class="kx-card-alt rounded-xl p-4">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <label class="block text-xs font-bold kx-text">Website Favicon (Browser Tab &amp; Google Icon)</label>
+                  <p class="mt-0.5 text-[11px] kx-subtle">Square PNG/ICO (64×64 or 192×192) recommended.</p>
+                </div>
+                <div class="kx-card inline-flex max-w-[190px] items-center gap-2 rounded-lg border kx-border px-2.5 py-1.5">
+                  <img src="${esc(previewFav)}" alt="Current Favicon" class="h-4 w-4 shrink-0 rounded object-contain" />
+                  <span class="truncate text-[11px] font-semibold kx-text">${esc(previewTitle)}</span>
+                </div>
+              </div>
+              <div class="mt-3">
+                ${renderImageField({ id: 'sc-favicon', value: siteConfig.faviconUrl || '', placeholder: './assets/aistudio/KLogo_8b62477f.png or Upload', alpha: true })}
+              </div>
+            </div>
+
+            <!-- OpenGraph Share Cover -->
+            <div class="kx-card-alt rounded-xl p-4 lg:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <label class="block text-xs font-bold kx-text">Social Share / OpenGraph Cover Image (1200×630)</label>
+                  <p class="mt-0.5 text-[11px] kx-subtle">Shown when your website link is shared on Facebook, WhatsApp, LinkedIn, or Messenger.</p>
+                </div>
+                ${
+                  siteConfig.coverImageUrl
+                    ? `<img src="${esc(siteConfig.coverImageUrl)}" alt="OG Preview" class="h-12 w-24 rounded-lg border kx-border object-cover" />`
+                    : `<span class="rounded-lg border kx-border px-2.5 py-1 text-[10px] font-semibold kx-subtle">Default Brand Preview</span>`
+                }
+              </div>
+              <div class="mt-3">
+                ${renderImageField({ id: 'sc-cover', value: siteConfig.coverImageUrl || '', placeholder: 'Optional share preview image URL or Upload' })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. GOOGLE SEARCH SEO & INDEXING SETTINGS -->
+        <div class="kx-card rounded-2xl p-6">
+          <h2 class="font-display text-xl font-bold kx-text">Google Search SEO &amp; Indexing</h2>
+          <p class="mt-1 text-xs kx-muted">Configure how <strong>KLORIX TECH / ক্লোরিক্স</strong> appears in Google Search, Bing, and social previews.</p>
+
+          <!-- Live Google Search Snippet Preview -->
+          <div class="kx-card-alt mt-4 rounded-xl border border-sky-500/25 p-4">
+            <p class="text-[10px] font-bold uppercase tracking-wider kx-subtle">Live Google Search Result Preview</p>
+            <div class="mt-2.5 flex items-center gap-2.5">
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border kx-border bg-white p-1 dark:bg-slate-900">
+                <img src="${esc(previewFav)}" alt="Favicon" class="h-4 w-4 object-contain" />
+              </div>
+              <div class="min-w-0 leading-tight">
+                <p class="truncate text-xs font-semibold kx-text">KLORIX TECH</p>
+                <p class="truncate text-[11px] kx-subtle">https://${esc(previewDomain)}</p>
+              </div>
+            </div>
+            <p class="mt-1.5 truncate font-display text-base font-bold text-sky-700 dark:text-[#60a5fa]">${esc(previewTitle)}</p>
+            <p class="mt-1 line-clamp-2 text-xs leading-relaxed kx-muted">${esc(previewDesc)}</p>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Primary Website Domain</label>
+              <input id="sc-domain" type="text" value="${esc(siteConfig.domain || 'klorixtech.sites.bd')}" placeholder="klorixtech.sites.bd" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Google Search Console Verification Code (Optional)</label>
+              <input id="sc-gsc-verify" type="text" maxlength="120" value="${esc(siteConfig.googleVerification || '')}" placeholder="Paste meta content token from Search Console" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">SEO Title Tag (Shown in Browser Tab &amp; Google Results)</label>
+              <input id="sc-seo-title" type="text" maxlength="120" value="${esc(previewTitle)}" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">SEO Meta Description (120–160 characters ideal)</label>
+              <textarea id="sc-seo-desc" rows="3" maxlength="320" class="kx-input w-full rounded-lg px-3 py-2 text-xs">${esc(siteConfig.seoDescription || '')}</textarea>
+            </div>
+            <div class="md:col-span-2">
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Target Search Keywords (English + Bengali, comma-separated)</label>
+              <input id="sc-seo-keywords" type="text" maxlength="360" value="${esc(siteConfig.seoKeywords || 'Klorix, Klorix Tech, KLORIX TECH, ক্লোরিক্স, ক্লোরিক্স টেক')}" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+          </div>
+
+          <div class="mt-5 flex justify-end border-t kx-border pt-4">
+            <button type="submit" class="rounded-lg bg-orange-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save SEO, Logo &amp; Favicon Settings</button>
+          </div>
+        </div>
+      </form>
+    `;
+  } else if (tab === 'social') {
+    const waNum = siteConfig.whatsappNumber ?? '+880 1838 403958';
+    const waMsg = siteConfig.whatsappMessage ?? 'Hello KLORIX TECH, I would like to inquire about your services or tools.';
+    const waLabel = siteConfig.whatsappLabel || 'WhatsApp';
+    const waPreviewHref = buildWhatsAppHref(waNum, waMsg);
+
+    panelHtml = `
+      <form id="admin-social-form" class="space-y-6">
+        <!-- 1. FLOATING WHATSAPP BUTTON CUSTOMIZER -->
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">DIRECT MESSAGING</p>
+              <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Floating WhatsApp Button</h2>
+              <p class="mt-1 text-xs kx-muted">Customize the WhatsApp phone number, button label, default greeting message, or show/hide the button across the website.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              ${
+                waPreviewHref
+                  ? `<a href="${esc(waPreviewHref)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#1ebe5d]">
+                      <span>${esc(waLabel)}</span>
+                      <span class="opacity-85">↗</span>
+                    </a>`
+                  : ''
+              }
+              <button type="submit" class="rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save WhatsApp &amp; Social</button>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">WhatsApp Phone Number (e.g. +880 1XXX-XXXXXX or 01XXXXXXXXX)</label>
+              <input id="sc-wa-number" type="text" maxlength="40" value="${esc(waNum)}" placeholder="+880 1XXX-XXXXXX" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Button Text Label (Desktop Pill)</label>
+              <input id="sc-wa-label" type="text" maxlength="30" value="${esc(waLabel)}" placeholder="WhatsApp" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Default Pre-filled WhatsApp Message (Optional)</label>
+              <input id="sc-wa-message" type="text" maxlength="300" value="${esc(waMsg)}" placeholder="Hello KLORIX TECH, I would like to inquire about your services..." class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+          </div>
+
+          <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs font-medium kx-text">
+            <input id="sc-wa-enabled" type="checkbox" ${siteConfig.whatsappEnabled !== false ? 'checked' : ''} class="h-4 w-4 accent-emerald-600" />
+            <span>Show floating WhatsApp button on screen</span>
+          </label>
+        </div>
+
+        <!-- 2. OFFICIAL SOCIAL MEDIA CHANNELS -->
+        <div class="kx-card rounded-2xl p-6">
+          <div class="border-b kx-border pb-4">
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">SOCIAL PROFILES</p>
+            <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Official Social Media Channels</h2>
+            <p class="mt-1 text-xs kx-muted">Any link you fill in below automatically appears in your Website Footer and connects to Google's official brand profile. Leave a field blank to hide it.</p>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">YouTube Channel URL</label>
+              <input id="sc-youtube" type="url" maxlength="300" value="${esc(siteConfig.youtubeUrl ?? 'https://www.youtube.com/@KlorixTech')}" placeholder="https://www.youtube.com/@KlorixTech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Facebook Page URL</label>
+              <input id="sc-facebook" type="url" maxlength="300" value="${esc(siteConfig.facebookUrl ?? 'https://www.facebook.com/KlorixTech')}" placeholder="https://www.facebook.com/KlorixTech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Instagram Profile URL</label>
+              <input id="sc-instagram" type="url" maxlength="300" value="${esc(siteConfig.instagramUrl || '')}" placeholder="https://www.instagram.com/klorixtech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">LinkedIn Page URL</label>
+              <input id="sc-linkedin" type="url" maxlength="300" value="${esc(siteConfig.linkedinUrl || '')}" placeholder="https://www.linkedin.com/company/klorixtech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">X (Twitter) Profile URL</label>
+              <input id="sc-twitter" type="url" maxlength="300" value="${esc(siteConfig.twitterUrl || '')}" placeholder="https://x.com/klorixtech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">TikTok Profile URL</label>
+              <input id="sc-tiktok" type="url" maxlength="300" value="${esc(siteConfig.tiktokUrl || '')}" placeholder="https://www.tiktok.com/@klorixtech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Telegram Channel / Support URL</label>
+              <input id="sc-telegram" type="url" maxlength="300" value="${esc(siteConfig.telegramUrl || '')}" placeholder="https://t.me/klorixtech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">GitHub Organization / Profile URL</label>
+              <input id="sc-github" type="url" maxlength="300" value="${esc(siteConfig.githubUrl || '')}" placeholder="https://github.com/klorixtech" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. OFFICIAL CONTACT INFO -->
+        <div class="kx-card rounded-2xl p-6">
+          <h3 class="font-display text-lg font-bold kx-text">Official Contact Email &amp; Location</h3>
+          <p class="mt-0.5 text-xs kx-muted">Shown in the website footer, Privacy Policy, and Contact section.</p>
+          <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Contact Email</label>
+              <input id="sc-email" type="email" value="${esc(siteConfig.contactEmail || 'klorixtech@gmail.com')}" placeholder="klorixtech@gmail.com" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Location</label>
+              <input id="sc-loc" type="text" value="${esc(siteConfig.contactLocation || '')}" placeholder="Comilla & Dhaka, Bangladesh · Global Remote" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+          </div>
+
+          <div class="mt-5 flex justify-end border-t kx-border pt-4">
+            <button type="submit" class="rounded-lg bg-orange-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save WhatsApp &amp; Social Media Settings</button>
+          </div>
+        </div>
+      </form>
     `;
   }
 
@@ -2729,7 +2878,9 @@ export function renderAdminView(state) {
           ${tabBtn('certificates', 'Certificates')}
           ${tabBtn('posts', 'Announcements')}
           ${tabBtn('inquiries', `Inbox (${data.inquiries.length})`)}
-          ${tabBtn('settings', 'Hero & Branding')}
+          ${tabBtn('hero', 'Hero')}
+          ${tabBtn('seo', 'SEO')}
+          ${tabBtn('social', 'WhatsApp & Social')}
         </div>
 
         <div class="mt-8">${panelHtml}</div>

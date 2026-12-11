@@ -377,7 +377,9 @@ service cloud.firestore {
         'brandName', 'domain', 'tagline', 'mission', 'logoUrl', 'faviconUrl',
         'coverImageUrl', 'contactEmail', 'contactLocation',
         'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
-        'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl', 'googleVerification',
+        'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl',
+        'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
+        'googleVerification',
         'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
         'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
@@ -399,6 +401,12 @@ service cloud.firestore {
       (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 360)) &&
       (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300)) &&
       (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 300)) &&
+      (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300)) &&
+      (!('linkedinUrl' in data) || (data.linkedinUrl is string && data.linkedinUrl.size() <= 300)) &&
+      (!('twitterUrl' in data) || (data.twitterUrl is string && data.twitterUrl.size() <= 300)) &&
+      (!('tiktokUrl' in data) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 300)) &&
+      (!('telegramUrl' in data) || (data.telegramUrl is string && data.telegramUrl.size() <= 300)) &&
+      (!('githubUrl' in data) || (data.githubUrl is string && data.githubUrl.size() <= 300)) &&
       (!('googleVerification' in data) || (data.googleVerification is string && data.googleVerification.size() <= 120)) &&
       (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 40)) &&
       (!('whatsappMessage' in data) || (data.whatsappMessage is string && data.whatsappMessage.size() <= 300)) &&
@@ -750,7 +758,9 @@ service cloud.firestore {
           'brandName', 'domain', 'tagline', 'mission', 'logoUrl', 'faviconUrl',
           'coverImageUrl', 'contactEmail', 'contactLocation',
           'bkashNumber', 'nagadNumber', 'rocketNumber', 'paymentInstructions',
-          'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl', 'googleVerification',
+          'seoTitle', 'seoDescription', 'seoKeywords', 'youtubeUrl', 'facebookUrl',
+          'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
+          'googleVerification',
           'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
           'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
