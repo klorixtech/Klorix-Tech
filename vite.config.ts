@@ -32,6 +32,7 @@ export default defineConfig(() => {
               'klorix-views-public.js',
               'klorix-views-workspace.js',
               'klorix-cv-maker.js',
+              'klorix-reels-maker.js',
               'robots.txt',
               'sitemap.xml',
               'site.webmanifest',

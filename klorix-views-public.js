@@ -1,7 +1,8 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261213b';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261213c';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261213c';
 
 export function esc(val) {
   return String(val ?? '')
@@ -927,7 +928,10 @@ export function isInteractiveInHouseTool(item) {
   if (!item || item.itemType !== 'tool') return false;
   const hasCustomCode = Boolean(String(item.toolHtmlCode || '').trim());
   const isBuiltIn =
-    item.actionUrl === 'builtin:keyword-research' || item.actionUrl === 'builtin:cv' || item.actionUrl === 'builtin:qr';
+    item.actionUrl === 'builtin:keyword-research' ||
+    item.actionUrl === 'builtin:cv' ||
+    item.actionUrl === 'builtin:reels-maker' ||
+    item.actionUrl === 'builtin:qr';
   return hasCustomCode || isBuiltIn;
 }
 
@@ -2736,6 +2740,7 @@ export function renderToolWorkspacePage(state, tool) {
   const hasAccess = hasUnlockedToolAccess(state, tool);
   const isKeywordTool = tool.actionUrl === 'builtin:keyword-research' || tool.id === 'tool_inhouse_keyword_research';
   const isCvMakerTool = tool.actionUrl === 'builtin:cv' || tool.id === 'tool_inhouse_cv_maker';
+  const isReelsMakerTool = tool.actionUrl === 'builtin:reels-maker' || tool.id === 'tool_inhouse_reels_maker';
   const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
 
   // 1. ACCOUNT-REQUIRED GATE (Applies to ALL Free & Paid In-House Tools!)
@@ -2878,7 +2883,12 @@ export function renderToolWorkspacePage(state, tool) {
     return renderCvMakerWorkspaceHtml(state, tool);
   }
 
-  // 3B. BUILT-IN AD-FREE KLORIX KEYWORD RESEARCH STUDIO
+  // 3B. BUILT-IN FULL-SCREEN 1-SCREEN KLORIX REELS MAKER STUDIO
+  if (isReelsMakerTool) {
+    return renderReelsMakerWorkspaceHtml(state, tool);
+  }
+
+  // 3C. BUILT-IN AD-FREE KLORIX KEYWORD RESEARCH STUDIO
   if (isKeywordTool) {
     const kwState = state.kwTool || { topic: '', results: [], intentFilter: 'All', searchFilter: '' };
     const allResults = Array.isArray(kwState.results) ? kwState.results : [];

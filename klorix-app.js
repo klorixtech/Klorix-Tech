@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261213a';
+} from './klorix-firebase.js?v=20261213c';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,14 +73,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261213b';
+} from './klorix-views-public.js?v=20261213c';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261213a';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213b';
+} from './klorix-views-workspace.js?v=20261213c';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213c';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213c';
 
 function getInitialTheme() {
   try {
@@ -839,6 +840,7 @@ function render() {
   if (!root) return;
 
   unmountCvMakerStudio();
+  unmountReelsMakerStudio();
   updateNavbarUI();
 
   let activePortfolioMember = null;
@@ -888,8 +890,11 @@ function render() {
 
   if (state.view === 'tool' && activeTool) {
     const isCvMakerTool = activeTool.actionUrl === 'builtin:cv' || activeTool.id === 'tool_inhouse_cv_maker';
+    const isReelsMakerTool = activeTool.actionUrl === 'builtin:reels-maker' || activeTool.id === 'tool_inhouse_reels_maker';
     if (isCvMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountCvMakerStudio(state);
+    } else if (isReelsMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountReelsMakerStudio(state);
     } else {
       mountCustomToolFrame(activeTool);
     }
@@ -1780,11 +1785,12 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Built-in Live Tools (CV Workspace / QR Modal)
+  // Built-in Live Tools (CV / Reels Workspace / QR Modal)
   const builtInBtn = target.closest('[data-launch-builtin]');
   if (builtInBtn) {
     const kind = builtInBtn.getAttribute('data-launch-builtin');
     if (kind === 'builtin:cv') navigate('#/tool/tool_inhouse_cv_maker');
+    if (kind === 'builtin:reels-maker') navigate('#/tool/tool_inhouse_reels_maker');
     if (kind === 'builtin:qr') openModal('modal-qr');
     return;
   }

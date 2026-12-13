@@ -529,6 +529,478 @@ app.post('/api/cv/ai-parse', async (req, res) => {
   }
 });
 
+// ---------- REELS MAKER STUDIO SERVER-SIDE GEMINI API ROUTES ----------
+const FREE_REELS_MODELS = [
+  {
+    id: 'gemini-4-hydrogen',
+    label: 'Gemini 4 Hydrogen',
+    tag: 'দ্রুত ও ক্রিয়েটিভ · Free',
+    recommended: true,
+  },
+  {
+    id: 'gemini-3.5-flash-lite',
+    label: 'Gemini 3.5 Flash Lite',
+    tag: 'আল্ট্রা-ফাস্ট · Free',
+    recommended: false,
+  },
+] as const;
+
+const ALLOWED_FREE_REELS_MODEL_IDS = new Set<string>(FREE_REELS_MODELS.map((m) => m.id));
+const ALLOWED_AUDIO_MIMES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+  'audio/mp4',
+  'audio/m4a',
+  'audio/x-m4a',
+  'audio/ogg',
+  'audio/webm',
+  'audio/aac',
+  'audio/flac',
+]);
+
+const inFlightReelsUsers = new Set<string>();
+const reelsRateWindow = new Map<string, number[]>();
+const REELS_RATE_LIMIT_MAX = 25;
+const REELS_RATE_WINDOW_MS = 10 * 60 * 1000;
+
+function checkReelsRateLimit(uid: string): boolean {
+  const now = Date.now();
+  const prev = (reelsRateWindow.get(uid) || []).filter((ts) => now - ts < REELS_RATE_WINDOW_MS);
+  if (prev.length >= REELS_RATE_LIMIT_MAX) {
+    reelsRateWindow.set(uid, prev);
+    return false;
+  }
+  prev.push(now);
+  reelsRateWindow.set(uid, prev);
+  return true;
+}
+
+function extractJsonObject(rawText: string): Record<string, unknown> {
+  let t = rawText.trim().replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+  const firstObj = t.indexOf('{');
+  const firstArr = t.indexOf('[');
+  const start = firstObj >= 0 && firstArr >= 0 ? Math.min(firstObj, firstArr) : Math.max(firstObj, firstArr);
+  if (start >= 0) t = t.slice(start);
+  const end = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+  if (end > 0) t = t.slice(0, end + 1);
+  return JSON.parse(t) as Record<string, unknown>;
+}
+
+let reelsStatusCache: { checkedAt: number; connected: boolean; message: string; availableIds: string[] } | null = null;
+
+async function verifyReelsGeminiConnection(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && reelsStatusCache && now - reelsStatusCache.checkedAt < 60_000) {
+    return reelsStatusCache;
+  }
+  const ai = createGeminiClient();
+  if (!ai) {
+    reelsStatusCache = {
+      checkedAt: now,
+      connected: false,
+      message: 'Settings > Secrets প্যানেলে GEMINI_API_KEY কনফিগার করা নেই।',
+      availableIds: [],
+    };
+    return reelsStatusCache;
+  }
+
+  const availableIds: string[] = [];
+  let lastErrorMsg = '';
+  for (const m of FREE_REELS_MODELS) {
+    try {
+      await ai.models.get({ model: m.id });
+      availableIds.push(m.id);
+    } catch (err) {
+      lastErrorMsg = err instanceof Error ? err.message : String(err);
+      // If key itself is invalid/unauthorized, fail immediately
+      if (/API_KEY_INVALID|PERMISSION_DENIED|403|401/i.test(lastErrorMsg)) {
+        reelsStatusCache = {
+          checkedAt: now,
+          connected: false,
+          message: 'API Key যাচাই ব্যর্থ হয়েছে। Settings > Secrets প্যানেলে GEMINI_API_KEY চেক করুন।',
+          availableIds: [],
+        };
+        return reelsStatusCache;
+      }
+    }
+  }
+
+  // Even if models.get isn't exposed for an alias, key is present & not rejected
+  const finalIds = availableIds.length > 0 ? availableIds : FREE_REELS_MODELS.map((m) => m.id);
+  reelsStatusCache = {
+    checkedAt: now,
+    connected: true,
+    message: 'Gemini API সংযুক্ত আছে',
+    availableIds: finalIds,
+  };
+  return reelsStatusCache;
+}
+
+function buildReelsModelCandidates(requested: unknown): string[] {
+  const cleanReq = String(requested || '').replace(/^models\//, '').trim();
+  const base = FREE_REELS_MODELS.map((m) => m.id);
+  if (ALLOWED_FREE_REELS_MODEL_IDS.has(cleanReq)) {
+    return [cleanReq, ...base.filter((id) => id !== cleanReq)];
+  }
+  return base;
+}
+
+function formatGeminiRouteError(err: unknown): { status: number; error: string } {
+  const msg = err instanceof Error ? err.message : 'Gemini AI service error.';
+  if (/API_KEY_INVALID|PERMISSION_DENIED|403|401/i.test(msg)) {
+    return { status: 502, error: 'Gemini API Key সঠিক নয় বা পারমিশন নেই। Settings > Secrets প্যানেলে GEMINI_API_KEY যাচাই করুন।' };
+  }
+  if (/RESOURCE_EXHAUSTED|429/i.test(msg)) {
+    return { status: 429, error: 'এই মুহূর্তে ফ্রি AI কোটা ব্যস্ত আছে। কিছুক্ষণ পর আবার চেষ্টা করুন বা অন্য ফ্রি মডেল সিলেক্ট করুন।' };
+  }
+  return { status: 502, error: 'AI এই মুহূর্তে রেসপন্স করতে পারেনি। আবার চেষ্টা করুন।' };
+}
+
+app.get('/api/reels/status', async (req, res) => {
+  const force = req.query.refresh === '1';
+  const status = await verifyReelsGeminiConnection(force);
+  const models = FREE_REELS_MODELS.filter((m) => status.availableIds.includes(m.id));
+  res.json({
+    ok: true,
+    connected: status.connected,
+    message: status.message,
+    models: models.length ? models : FREE_REELS_MODELS,
+    audioModel: 'gemini-3.5-transcribe',
+  });
+});
+
+app.post('/api/reels/script', async (req, res) => {
+  const user = await verifyFirebaseIdToken(req.headers.authorization);
+  if (!user) {
+    res.status(401).json({ error: 'Reels Maker AI ব্যবহার করতে আপনার জিমেইল অ্যাকাউন্ট দিয়ে লগইন করুন।' });
+    return;
+  }
+  if (!checkReelsRateLimit(user.uid)) {
+    res.status(429).json({ error: 'খুব দ্রুত অনেকগুলো রিকোয়েস্ট পাঠানো হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।' });
+    return;
+  }
+  if (inFlightReelsUsers.has(user.uid)) {
+    res.status(429).json({ error: 'আপনার আগের AI রিকোয়েস্টটি চলছে, কয়েক সেকেন্ড অপেক্ষা করুন।' });
+    return;
+  }
+
+  const ai = createGeminiClient();
+  if (!ai) {
+    res.status(503).json({ error: 'Gemini AI কনফিগার করা নেই। Settings > Secrets প্যানেলে GEMINI_API_KEY সেট করুন।' });
+    return;
+  }
+
+  const mode = req.body?.mode === 'compare' ? 'compare' : 'story';
+  const sec = Math.max(20, Math.min(90, Math.round(Number(req.body?.duration) || 40)));
+  const n = Math.max(6, Math.min(30, Math.round(sec / 2.6)));
+  const topic = cleanStr(req.body?.topic, 220);
+  const pageName = cleanStr(req.body?.pageName, 80) || 'আমাদের পেজ';
+  const candidates = buildReelsModelCandidates(req.body?.model);
+
+  const prompt =
+    mode === 'story'
+      ? `You write viral Bangla voiceovers for short animated story videos (Facebook Reels, TikTok, Instagram).
+MODE: STORY. TOPIC: ${topic || 'Choose a fresh, emotional or surprising everyday-life story yourself (Bangladesh context). Avoid the most overused plots.'}
+LENGTH: about ${sec} seconds spoken, so exactly ${n} short sentences.
+RULES:
+- Natural spoken Bangla, simple words, each sentence 4-12 words.
+- First sentence is a strong hook. Then a problem, a choice, a surprising twist near the end, and the LAST sentence is a one-line moral.
+- At most 3 characters, give the main character a Bangla name. Dialogue goes in quotes inside the sentence.
+- No stage directions, no emojis, no numbering inside the lines.
+Return JSON only:
+{"title":"short Bangla title","topic":"...","lines":["sentence 1","sentence 2"],"caption":"2-4 line Bangla Facebook caption ending with a question for comments","hashtags":["#tag", "... 10-14 tags, Bangla and English"]}`
+      : `You write viral Bangla voiceovers for a comparison video page named "${pageName}" that explains the difference between two things.
+MODE: COMPARISON. TOPIC: ${topic || 'Choose two things people commonly confuse and that the audience will find useful or surprising (science, health, technology, daily life, nature, money). Do not choose political or religious-controversy topics.'}
+LENGTH: about ${sec} seconds spoken, so exactly ${n} short sentences.
+STRUCTURE:
+- Line 1: a hook question.
+- Line 2: says we will learn the difference between the two.
+- Next lines: one clear, ACCURATE difference per line, alternating sides, using simple analogies where helpful.
+- Last line exactly: "এমন আরও তফাৎ জানতে ফলো করুন ${pageName}।"
+RULES: Natural spoken Bangla, each sentence 5-14 words, facts must be correct and not exaggerated. No emojis.
+Return JSON only:
+{"title":"X বনাম Y","left":"X","right":"Y","topic":"...","lines":["..."],"caption":"2-4 line Bangla Facebook caption ending with a question","hashtags":["#tag", "... 10-14 tags"]}`;
+
+  inFlightReelsUsers.add(user.uid);
+  try {
+    let rawText = '';
+    let modelUsed = candidates[0];
+    let lastErr: unknown = null;
+
+    for (const model of candidates) {
+      try {
+        const resp = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: { responseMimeType: 'application/json' },
+        });
+        const txt = String(resp.text || '').trim();
+        if (txt) {
+          rawText = txt;
+          modelUsed = model;
+          break;
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    if (!rawText) {
+      const formatted = formatGeminiRouteError(lastErr);
+      res.status(formatted.status).json({ error: formatted.error });
+      return;
+    }
+
+    const parsed = extractJsonObject(rawText);
+    const rawLines = Array.isArray(parsed.lines) ? parsed.lines : [];
+    const lines = rawLines.map((l) => cleanStr(l, 240)).filter(Boolean);
+    if (!lines.length) {
+      res.status(502).json({ error: 'স্ক্রিপ্ট ফরম্যাট ঠিকমতো তৈরি হয়নি। আবার চেষ্টা করুন।' });
+      return;
+    }
+
+    const hashtags = Array.isArray(parsed.hashtags)
+      ? parsed.hashtags.map((h) => cleanStr(h, 60)).filter(Boolean).slice(0, 18)
+      : [];
+
+    res.json({
+      ok: true,
+      modelUsed,
+      data: {
+        title: cleanStr(parsed.title, 120),
+        topic: cleanStr(parsed.topic, 160),
+        left: cleanStr(parsed.left, 60),
+        right: cleanStr(parsed.right, 60),
+        lines,
+        caption: cleanStr(parsed.caption, 800),
+        hashtags,
+      },
+    });
+  } catch (err) {
+    const formatted = formatGeminiRouteError(err);
+    res.status(formatted.status).json({ error: formatted.error });
+  } finally {
+    inFlightReelsUsers.delete(user.uid);
+  }
+});
+
+app.post('/api/reels/transcribe', express.json({ limit: '18mb' }), async (req, res) => {
+  const user = await verifyFirebaseIdToken(req.headers.authorization);
+  if (!user) {
+    res.status(401).json({ error: 'অডিও ট্রান্সক্রিপশন ব্যবহার করতে লগইন করুন।' });
+    return;
+  }
+  if (!checkReelsRateLimit(user.uid)) {
+    res.status(429).json({ error: 'অনেকগুলো রিকোয়েস্ট পাঠানো হয়েছে। কয়েক মিনিট পর চেষ্টা করুন।' });
+    return;
+  }
+  if (inFlightReelsUsers.has(user.uid)) {
+    res.status(429).json({ error: 'আগের AI রিকোয়েস্টটি চলছে, একটু অপেক্ষা করুন।' });
+    return;
+  }
+
+  const ai = createGeminiClient();
+  if (!ai) {
+    res.status(503).json({ error: 'Gemini AI কনফিগার করা নেই।' });
+    return;
+  }
+
+  const mimeRaw = String(req.body?.mimeType || 'audio/mpeg').toLowerCase().split(';')[0].trim();
+  const mimeType = ALLOWED_AUDIO_MIMES.has(mimeRaw) ? mimeRaw : 'audio/mpeg';
+  const audioBase64 = String(req.body?.audioBase64 || '').trim();
+  if (!audioBase64 || audioBase64.length > 16 * 1024 * 1024) {
+    res.status(400).json({ error: 'অডিও ফাইলটি সঠিক নয় বা ১২MB-এর বেশি বড়।' });
+    return;
+  }
+
+  const candidates = ['gemini-3.5-transcribe', ...buildReelsModelCandidates(req.body?.model)];
+  inFlightReelsUsers.add(user.uid);
+  try {
+    let rawText = '';
+    let modelUsed = candidates[0];
+    let lastErr: unknown = null;
+
+    for (const model of candidates) {
+      try {
+        const resp = await ai.models.generateContent({
+          model,
+          contents: {
+            parts: [
+              { inlineData: { mimeType, data: audioBase64 } },
+              {
+                text: 'Transcribe this Bangla voiceover accurately as spoken. Split it into short natural sentences at pauses. Return JSON only: {"lines":["sentence 1", "sentence 2"]}',
+              },
+            ],
+          },
+          config: { responseMimeType: 'application/json' },
+        });
+        const txt = String(resp.text || '').trim();
+        if (txt) {
+          rawText = txt;
+          modelUsed = model;
+          break;
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    if (!rawText) {
+      const formatted = formatGeminiRouteError(lastErr);
+      res.status(formatted.status).json({ error: formatted.error });
+      return;
+    }
+
+    let lines: string[] = [];
+    try {
+      const parsed = extractJsonObject(rawText);
+      if (Array.isArray(parsed.lines)) {
+        lines = parsed.lines.map((l) => cleanStr(l, 240)).filter(Boolean);
+      }
+    } catch {
+      lines = rawText
+        .split(/\n+/)
+        .map((s) => cleanStr(s, 240))
+        .filter(Boolean);
+    }
+
+    if (!lines.length) {
+      res.status(502).json({ error: 'অডিও থেকে লেখা বের করা যায়নি। স্ক্রিপ্ট বক্সে লেখা পেস্ট করে চেষ্টা করুন।' });
+      return;
+    }
+
+    res.json({ ok: true, modelUsed, lines });
+  } catch (err) {
+    const formatted = formatGeminiRouteError(err);
+    res.status(formatted.status).json({ error: formatted.error });
+  } finally {
+    inFlightReelsUsers.delete(user.uid);
+  }
+});
+
+app.post('/api/reels/plan', async (req, res) => {
+  const user = await verifyFirebaseIdToken(req.headers.authorization);
+  if (!user) {
+    res.status(401).json({ error: 'ভিডিও দৃশ্য পরিকল্পনা করতে লগইন করুন।' });
+    return;
+  }
+  if (!checkReelsRateLimit(user.uid)) {
+    res.status(429).json({ error: 'অনেকগুলো রিকোয়েস্ট পাঠানো হয়েছে। কয়েক মিনিট পর চেষ্টা করুন।' });
+    return;
+  }
+  if (inFlightReelsUsers.has(user.uid)) {
+    res.status(429).json({ error: 'আগের AI রিকোয়েস্টটি চলছে, একটু অপেক্ষা করুন।' });
+    return;
+  }
+
+  const ai = createGeminiClient();
+  if (!ai) {
+    res.status(503).json({ error: 'Gemini AI কনফিগার করা নেই।' });
+    return;
+  }
+
+  const mode = req.body?.mode === 'compare' ? 'compare' : 'story';
+  const rawLines = Array.isArray(req.body?.lines) ? req.body.lines : [];
+  const lines: string[] = rawLines.map((l: unknown) => cleanStr(l, 260)).filter(Boolean).slice(0, 40);
+  if (!lines.length) {
+    res.status(400).json({ error: 'কমপক্ষে ১টি স্ক্রিপ্ট লাইন দিন।' });
+    return;
+  }
+
+  const metaLeft = cleanStr(req.body?.meta?.left, 60);
+  const metaRight = cleanStr(req.body?.meta?.right, 60);
+  const numbered = lines.map((l: string, i: number) => `${i}: ${l}`).join('\n');
+  const common = `Return JSON only, matching this schema exactly. "lines" MUST contain exactly ${lines.length} objects, in the same order as the voiceover lines.`;
+
+  const prompt =
+    mode === 'story'
+      ? `You are the director of a short 2D flat-vector animated story video (9:16 Reel). The renderer is code-driven and only understands the values listed below. Plan every voiceover line.
+
+VOICEOVER LINES:
+${numbered}
+
+ALLOWED VALUES
+- scene: bedroom, street, office, boss_room, classroom, park, village, home, hospital, endcard  ("endcard" = big text card, use it ONLY for the final moral line)
+- character type: young_man, man, old_man, woman, woman_hijab, boy, girl, doctor
+- action: stand, talk, walk_in, walk_out, run_in, run_out, point, wave, think, shock, sit, fall, handshake, give, phone, jump, cry
+- expr: neutral, happy, laugh, shock, sad, worried, angry, think, determined, pain
+- pos: far_left, left, center, right, far_right
+- camera: wide, medium, close, zoom_in
+
+DIRECTION RULES
+- Keep the same characters and their positions consistent; change scene only when the story's location changes.
+- Max 3 actors per line. Only list actors visible in that line.
+- "speaking": true ONLY when the line contains that character's quoted dialogue.
+- Use close-ups for emotional beats and surprises, wide for establishing a new place.
+- "emoji": one emoji that visualizes the key idea of the line (or "" if none needed). "sign": optional short Bangla label of max 4 words, e.g. a time or "২০ মিনিট দেরি" (or "").
+- "hold": an emoji the actor holds in hand, or "".
+- shirt colors: give each character a distinct hex color.
+
+${common}
+{"mode":"story","title":"...","characters":[{"id":"c1","name":"রাফি","type":"young_man","shirt":"#4a8ae8"}],
+ "lines":[{"scene":"street","camera":"wide","focus":"c1","actors":[{"id":"c1","pos":"left","action":"run_in","expr":"worried","speaking":false,"hold":"","facing":"auto"}],"emoji":"⏰","sign":""}]}`
+      : `You are designing a 2D animated comparison video (9:16 Reel) for a page that explains the difference between two things. Layout is fixed: a card for the LEFT item, a card for the RIGHT item, short bullet points stacking under each card, and a presenter in the middle who points at the side being discussed.
+
+VOICEOVER LINES:
+${numbered}
+${metaLeft && metaRight ? `Known items: LEFT = ${metaLeft}, RIGHT = ${metaRight}` : ''}
+
+For each line decide:
+- "side": "intro" (hook/introduction), "left", "right", "both" or "none"
+- "left_point" / "right_point": a SHORT Bangla bullet (max 6 words) summarizing what this line says about that item, or "" if nothing new
+- presenter action: one of point, talk, think, shock, wave, stand; expr one of neutral, happy, laugh, shock, sad, worried, angry, think, determined, pain
+- the LAST line (follow call-to-action) uses scene "endcard"; every other line uses scene "studio".
+Pick a fitting emoji and a distinct hex color for each item.
+
+${common}
+{"mode":"compare","title":"X বনাম Y","compare":{"left":{"name":"X","emoji":"🦠","color":"#e63946"},"right":{"name":"Y","emoji":"🧫","color":"#2a9d8f"}},
+ "characters":[{"id":"p","name":"","type":"young_man","shirt":"#e76f51"}],
+ "lines":[{"scene":"studio","side":"intro","left_point":"","right_point":"","actors":[{"id":"p","action":"talk","expr":"happy"}]}]}`;
+
+  const candidates = buildReelsModelCandidates(req.body?.model);
+  inFlightReelsUsers.add(user.uid);
+  try {
+    let rawText = '';
+    let modelUsed = candidates[0];
+    let lastErr: unknown = null;
+
+    for (const model of candidates) {
+      try {
+        const resp = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: { responseMimeType: 'application/json' },
+        });
+        const txt = String(resp.text || '').trim();
+        if (txt) {
+          rawText = txt;
+          modelUsed = model;
+          break;
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    if (!rawText) {
+      const formatted = formatGeminiRouteError(lastErr);
+      res.status(formatted.status).json({ error: formatted.error });
+      return;
+    }
+
+    const plan = extractJsonObject(rawText);
+    res.json({ ok: true, modelUsed, plan });
+  } catch (err) {
+    const formatted = formatGeminiRouteError(err);
+    res.status(formatted.status).json({ error: formatted.error });
+  } finally {
+    inFlightReelsUsers.delete(user.uid);
+  }
+});
+
 // ---------- VITE DEV MIDDLEWARE OR PRODUCTION STATIC SERVER ----------
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {

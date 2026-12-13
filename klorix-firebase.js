@@ -617,6 +617,23 @@ export const DEFAULT_CATALOG = [
     isActive: true,
   },
   {
+    id: 'tool_inhouse_reels_maker',
+    order: 21,
+    itemType: 'tool',
+    title: 'KLORIX Reels Maker Studio',
+    category: 'In-House Tool',
+    description:
+      'Full-screen 1-screen Animated Reels Studio — generate viral Bangla Story or Comparison voiceover scripts with Free Gemini AI, upload your voiceover audio, auto-sync animated characters & word-highlighted captions, and export crisp 1080×1920 MP4 Reels completely Free.',
+    deliverables: ['Free Gemini AI Scripts', 'Story & Comparison Modes', 'Voice-to-Animated Reels', '1080×1920 MP4 Export'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
+    actionUrl: 'builtin:reels-maker',
+    imageUrl: '',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
+  {
     id: 'tool_inhouse_qr_studio',
     order: 21,
     itemType: 'tool',
