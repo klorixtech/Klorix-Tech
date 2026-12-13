@@ -5,8 +5,8 @@
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html';
-const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html';
+const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261213j';
+const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261213j';
 
 let activeCleanup = null;
 
@@ -32,15 +32,18 @@ body.klorix-reels-fullscreen #app-view-root { min-height: 0 !important; }
   z-index: 30;
   display: flex;
   flex-direction: column;
-  background: #0d1117;
+  background: var(--kx-bg, #f1f5f9);
   overflow: hidden;
+}
+html.dark .kxr-embed-shell {
+  background: #0b1120;
 }
 @media (min-width: 640px) {
   .kxr-embed-shell { top: 72px; }
 }
 
 .kxr-embed-bar {
-  height: 44px;
+  height: 38px;
   flex: none;
   display: flex;
   align-items: center;
@@ -48,11 +51,11 @@ body.klorix-reels-fullscreen #app-view-root { min-height: 0 !important; }
   gap: 12px;
   padding: 0 16px;
   background: var(--kx-card, #ffffff);
-  border-bottom: 1px solid var(--kx-border, #cbd5e1);
+  border-bottom: 1px solid var(--kx-border, #e2e8f0);
 }
 html.dark .kxr-embed-bar {
-  background: #0f141c;
-  border-bottom-color: #2a3442;
+  background: #0f172a;
+  border-bottom-color: #1e293b;
 }
 
 .kxr-embed-left {
@@ -103,7 +106,7 @@ html.dark .kxr-embed-title {
   height: 100%;
   border: 0;
   display: block;
-  background: #0d1117;
+  background: transparent;
 }
 `;
   document.head.appendChild(style);
