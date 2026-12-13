@@ -2,7 +2,7 @@
 // Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
 // Server-Side Gemini AI Auto-Fill (3 Free Uses per Gmail), Photo Upload, Instant Crisp PNG & A4 PDF Export.
 
-import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213g';
+import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213h';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -709,7 +709,6 @@ export function unmountCvMakerStudio() {
 
 export function renderCvMakerWorkspaceHtml(state, tool) {
   ensureCvAssets();
-  const logo = state.siteConfig?.logoUrl || './assets/aistudio/Logo_3bc2080d.png';
   return `
     <div id="kxcv-studio" class="mob-edit" data-tool-id="${esc(tool?.id || 'tool_inhouse_cv_maker')}">
       <!-- LEFT PANEL: AI AUTO-FILL + FULL A-TO-Z CUSTOMIZER -->
@@ -719,7 +718,6 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
             <a href="#/tools" class="kx-card-alt inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-text hover:border-sky-500" title="Back to KLORIX Tools">
               ← Tools
             </a>
-            <img src="${esc(logo)}" alt="KLORIX" class="hidden h-5 w-auto max-w-[82px] object-contain sm:block" />
             <span class="truncate font-display text-sm font-extrabold kx-text">CV Maker</span>
           </div>
           <span id="kxcv-save-pill" class="rounded-md bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">Auto-Saved</span>
@@ -1418,7 +1416,7 @@ export function mountCvMakerStudio(state) {
         contentType = resp.headers.get('content-type') || '';
       }
       if (!contentType.includes('application/json')) {
-        throw new Error('AI ব্যাকএন্ড সার্ভার এই হোস্টিংয়ে চালু নেই। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি সিভি তৈরি ও ডাউনলোড করতে পারবেন।');
+        throw new Error('AI অটো-সাজানো এই মুহূর্তে অনুপলব্ধ। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি সিভি তৈরি ও ডাউনলোড করতে পারবেন।');
       }
 
       const data = await resp.json();

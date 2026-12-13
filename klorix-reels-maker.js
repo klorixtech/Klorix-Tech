@@ -3,7 +3,7 @@
 // DP Pause-Synced Word Timing, 10 Flat-Vector Animated Scenes, 8 Expressive Lip-Synced Characters,
 // Word-Highlighted Bangla Captions, Live 9:16 Fit-to-Screen Preview, and 1080x1920 30fps MP4/WebM Export.
 
-import { auth } from './klorix-firebase.js?v=20261213g';
+import { auth } from './klorix-firebase.js?v=20261213h';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -752,13 +752,11 @@ export function unmountReelsMakerStudio() {
 
 export function renderReelsMakerWorkspaceHtml(state, tool) {
   const title = esc(tool?.title || 'KLORIX Reels Maker Studio');
-  const logo = esc(state?.siteConfig?.logoUrl || './assets/aistudio/Logo_3bc2080d.png');
   return `
     <div id="kxr-root" class="kxr-shell" data-mob="edit" aria-label="${title}">
       <div class="kxr-topbar">
         <div class="kxr-top-left">
           <a href="#/tools" class="kxr-back">← টুলস</a>
-          <img src="${logo}" alt="KLORIX" class="kxr-brand-logo" />
           <span class="kxr-title">Reels Studio</span>
         </div>
 
@@ -1185,8 +1183,8 @@ export function mountReelsMakerStudio(state) {
       S.apiBase = resolvedApiBase;
       S.connected = Boolean(data.connected);
       if (stEl) {
-        stEl.textContent = S.connected ? '✓ Gemini AI সংযুক্ত' : '✕ API সংযুক্ত নয়';
-        stEl.className = `kxr-api-state ${S.connected ? 'ok' : 'err'}`;
+        stEl.textContent = S.connected ? '✓ AI প্রস্তুত' : 'অটো-AI অফলাইন';
+        stEl.className = `kxr-api-state ${S.connected ? 'ok' : 'warn'}`;
         stEl.title = data.message || '';
       }
       if (sel instanceof HTMLSelectElement && Array.isArray(data.models) && data.models.length) {
@@ -1204,17 +1202,17 @@ export function mountReelsMakerStudio(state) {
           S.model = matched.id;
         }
       }
-      if (!S.connected && data.message) {
+      if (forceRefresh && !S.connected && data.message) {
         showBanner(data.message, 'err');
       } else if (forceRefresh && S.connected) {
-        showBanner('Gemini API সফলভাবে সংযুক্ত আছে (ফ্রি মডেল রেডি)।', 'ok');
+        showBanner('AI সার্ভিস সফলভাবে সংযুক্ত আছে।', 'ok');
       }
     } catch {
       if (destroyed) return;
       S.connected = false;
       if (stEl) {
-        stEl.textContent = '✕ সার্ভার সংযোগ নেই';
-        stEl.className = 'kxr-api-state err';
+        stEl.textContent = 'অটো-AI অফলাইন';
+        stEl.className = 'kxr-api-state warn';
       }
     }
     updateReadinessUI();

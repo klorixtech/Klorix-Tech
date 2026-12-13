@@ -546,7 +546,7 @@ async function verifyReelsGeminiConnection(forceRefresh = false): Promise<Gemini
       connected: false,
       keyCount: 0,
       activeKeyCount: 0,
-      message: 'Vercel Environment Variables অথবা AI Studio Secrets-এ GEMINI_API_KEY সেট করা নেই।',
+      message: 'AI অটো-জেনারেশন এই মুহূর্তে সাময়িকভাবে অনুপলব্ধ। আপনি ম্যানুয়ালি স্ক্রিপ্ট লিখে ও অডিও যোগ করে সম্পূর্ণ কাজ করতে পারবেন।',
       availableIds: [],
     };
     return reelsStatusCache;
@@ -581,7 +581,7 @@ async function verifyReelsGeminiConnection(forceRefresh = false): Promise<Gemini
       connected: false,
       keyCount: keys.length,
       activeKeyCount: 0,
-      message: 'API Key যাচাই ব্যর্থ হয়েছে। Vercel Environment Variables বা AI Studio Secrets-এ GEMINI_API_KEY চেক করুন।',
+      message: 'AI সার্ভিসটি এই মুহূর্তে যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।',
       availableIds: [],
     };
     return reelsStatusCache;
@@ -593,10 +593,7 @@ async function verifyReelsGeminiConnection(forceRefresh = false): Promise<Gemini
     connected: true,
     keyCount: keys.length,
     activeKeyCount,
-    message:
-      keys.length > 1
-        ? `Gemini API সংযুক্ত আছে (${activeKeyCount}/${keys.length}টি Key অটো-রোটেশনে সক্রিয়)`
-        : 'Gemini API সংযুক্ত আছে',
+    message: 'AI সার্ভিস সংযুক্ত আছে',
     availableIds,
   };
   return reelsStatusCache;
@@ -616,7 +613,7 @@ function formatGeminiRouteError(err: unknown): { status: number; error: string }
   if (/API_KEY_INVALID|PERMISSION_DENIED|403|401/i.test(msg)) {
     return {
       status: 502,
-      error: 'Gemini API Key সঠিক নয় বা পারমিশন নেই। Vercel Environment Variables বা AI Studio Secrets-এ GEMINI_API_KEY যাচাই করুন।',
+      error: 'AI সার্ভিসটি এই মুহূর্তে সাময়িকভাবে অনুপলব্ধ। কিছুক্ষণ পর আবার চেষ্টা করুন।',
     };
   }
   if (/RESOURCE_EXHAUSTED|429/i.test(msg)) {
@@ -653,7 +650,6 @@ app.get('/api/ai/status', async (req, res) => {
     models: models.length ? models : FREE_REELS_MODELS,
     audioModel: 'gemini-3.5-transcribe',
     maxFreeCvUses: MAX_FREE_AI_USES,
-    host: process.env.VERCEL ? 'vercel' : 'node',
   });
 });
 
@@ -693,7 +689,7 @@ app.post('/api/cv/ai-parse', jsonSmall, async (req, res) => {
 
   if (getConfiguredGeminiKeys().length === 0) {
     res.status(503).json({
-      error: 'AI সার্ভিসটি কনফিগার করা হয়নি। Vercel Environment Variables অথবা AI Studio Secrets-এ GEMINI_API_KEY সেট করলে এটি সচল হবে।',
+      error: 'AI অটো-ফিল এই মুহূর্তে সাময়িকভাবে অনুপলব্ধ। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি আনলিমিটেড সিভি তৈরি ও ডাউনলোড করতে পারবেন।',
     });
     return;
   }
@@ -813,7 +809,7 @@ app.post('/api/reels/script', jsonSmall, async (req, res) => {
 
   if (getConfiguredGeminiKeys().length === 0) {
     res.status(503).json({
-      error: 'Gemini AI কনফিগার করা নেই। Vercel Environment Variables অথবা AI Studio Secrets-এ GEMINI_API_KEY সেট করুন।',
+      error: 'AI স্ক্রিপ্ট জেনারেশন এই মুহূর্তে সাময়িকভাবে অনুপলব্ধ। আপনি নিচে ম্যানুয়ালি স্ক্রিপ্ট লিখে ভিডিও তৈরি করতে পারবেন।',
     });
     return;
   }
@@ -919,7 +915,7 @@ app.post('/api/reels/transcribe', jsonLarge, async (req, res) => {
   }
 
   if (getConfiguredGeminiKeys().length === 0) {
-    res.status(503).json({ error: 'Gemini AI কনফিগার করা নেই।' });
+    res.status(503).json({ error: 'AI অডিও ট্রান্সক্রিপশন এই মুহূর্তে সাময়িকভাবে অনুপলব্ধ। আপনি ম্যানুয়ালি স্ক্রিপ্ট পেস্ট করে ভিডিও বানাতে পারবেন।' });
     return;
   }
 
@@ -1003,7 +999,7 @@ app.post('/api/reels/plan', jsonSmall, async (req, res) => {
   }
 
   if (getConfiguredGeminiKeys().length === 0) {
-    res.status(503).json({ error: 'Gemini AI কনফিগার করা নেই।' });
+    res.status(503).json({ error: 'AI দৃশ্য পরিকল্পনা এই মুহূর্তে সাময়িকভাবে অনুপলব্ধ। ম্যানুয়াল মোডে ভিডিও তৈরি করুন।' });
     return;
   }
 
