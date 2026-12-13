@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261213d';
+} from './klorix-firebase.js?v=20261213e';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,15 +73,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261213d';
+} from './klorix-views-public.js?v=20261213e';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261213d';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213d';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213d';
+} from './klorix-views-workspace.js?v=20261213e';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213e';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213e';
 
 function getInitialTheme() {
   try {
@@ -870,6 +870,9 @@ function render() {
     root.innerHTML = renderStudioView(state);
   } else if (state.view === 'admin') {
     root.innerHTML = renderAdminView(state);
+    if (state.adminTab === 'ai') {
+      void checkAdminAiServerStatus(false);
+    }
   } else if (state.view === 'settings') {
     root.innerHTML = renderSettingsPage(state);
   } else if (state.view === 'privacy') {
@@ -1902,6 +1905,10 @@ document.addEventListener('click', async (e) => {
   if (target.closest('#btn-admin-refresh')) {
     await refreshAdmin();
     showAdminToast('Live Firestore data refreshed.');
+    return;
+  }
+  if (target.closest('#btn-admin-ai-check')) {
+    await checkAdminAiServerStatus(true);
     return;
   }
 
@@ -3445,7 +3452,66 @@ document.addEventListener('submit', async (e) => {
     }
     return;
   }
+
+  // 13D. Admin: Dedicated AI Tools & Free Gemini Model Settings
+  if (form.id === 'admin-ai-form') {
+    e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        aiReelsEnabled: Boolean(document.getElementById('sc-ai-reels-enabled')?.checked),
+        aiCvEnabled: Boolean(document.getElementById('sc-ai-cv-enabled')?.checked),
+        aiDefaultModel: document.getElementById('sc-ai-default-model')?.value || 'gemini-4-hydrogen',
+      });
+      await refreshAdmin();
+      showAdminToast('AI Tools settings & default free Gemini model saved live!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save AI Tools settings.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
+    return;
+  }
 });
+
+async function checkAdminAiServerStatus(forceRefresh = false) {
+  const detailEl = document.getElementById('admin-ai-live-detail');
+  const stateEl = document.getElementById('admin-ai-live-state');
+  if (!detailEl || !stateEl) return;
+  stateEl.textContent = 'Checking...';
+  stateEl.className = 'font-mono text-xs font-bold kx-muted';
+  try {
+    const resp = await fetch(`/api/ai/status${forceRefresh ? '?refresh=1' : ''}`);
+    const ct = resp.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      throw new Error('Static host detected');
+    }
+    const data = await resp.json();
+    if (data.connected) {
+      const modelNames = Array.isArray(data.models) ? data.models.map((m) => m.label).join(', ') : 'Gemini 4 Hydrogen, Gemini 3.5 Flash Lite';
+      stateEl.textContent = 'Connected';
+      stateEl.className = 'font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400';
+      detailEl.textContent = `Server Gemini API active · Free models ready: ${modelNames} · Audio: ${data.audioModel || 'gemini-3.5-transcribe'}`;
+    } else {
+      stateEl.textContent = 'Not Configured';
+      stateEl.className = 'font-mono text-xs font-bold text-amber-600 dark:text-amber-400';
+      detailEl.textContent = data.message || 'Set GEMINI_API_KEY in AI Studio Settings > Secrets or Vercel Environment Variables.';
+    }
+  } catch {
+    stateEl.textContent = 'Server Offline';
+    stateEl.className = 'font-mono text-xs font-bold text-rose-600 dark:text-rose-400';
+    detailEl.textContent = 'Backend /api/* route not reachable on this host. Deploy on Vercel with GEMINI_API_KEY in Environment Variables or use AI Studio preview.';
+  }
+}
 
 // Live QR & CV Modal Bindings
 document.getElementById('btn-qr-generate')?.addEventListener('click', () => {

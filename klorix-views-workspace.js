@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213d';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213d';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213e';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213e';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2866,6 +2866,73 @@ export function renderAdminView(state) {
         </div>
       </form>
     `;
+  } else if (adminTab === 'ai') {
+    const aiReelsOn = siteConfig.aiReelsEnabled !== false;
+    const aiCvOn = siteConfig.aiCvEnabled !== false;
+    const aiModel = siteConfig.aiDefaultModel === 'gemini-3.5-flash-lite' ? 'gemini-3.5-flash-lite' : 'gemini-4-hydrogen';
+
+    panelHtml = `
+      <form id="admin-ai-form" class="space-y-6">
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b kx-border pb-4">
+            <div>
+              <h2 class="font-display text-lg font-bold kx-text">AI Tools &amp; Free Gemini Model Control</h2>
+              <p class="mt-0.5 text-xs kx-subtle">Control whether Reels Maker AI and CV Maker AI are active site-wide, choose the default free Gemini model, and check live server connection.</p>
+            </div>
+            <button type="button" id="btn-admin-ai-check" class="kx-card-alt rounded-lg px-3.5 py-2 text-xs font-bold kx-text hover:border-sky-500">
+              ↻ Check Server AI Connection
+            </button>
+          </div>
+
+          <div id="admin-ai-live-status" class="kx-card-alt mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
+            <div>
+              <div class="text-xs font-bold kx-text">Server-Side Gemini Connection</div>
+              <div id="admin-ai-live-detail" class="mt-1 text-xs kx-subtle">Checking live server connection...</div>
+            </div>
+            <div id="admin-ai-live-state" class="font-mono text-xs font-bold kx-muted">Checking...</div>
+          </div>
+
+          <div class="mt-5 grid gap-4 md:grid-cols-2">
+            <label class="kx-card-alt flex cursor-pointer items-start gap-3 rounded-xl p-4">
+              <input id="sc-ai-reels-enabled" type="checkbox" ${aiReelsOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 accent-sky-600" />
+              <div>
+                <div class="text-xs font-bold kx-text">KLORIX Reels Maker AI (${aiReelsOn ? 'Active' : 'Paused'})</div>
+                <p class="mt-1 text-[11px] leading-relaxed kx-subtle">When Active, signed-in users can generate Bangla story/comparison scripts, transcribe audio, and build animated scene plans using the server's free Gemini models.</p>
+              </div>
+            </label>
+
+            <label class="kx-card-alt flex cursor-pointer items-start gap-3 rounded-xl p-4">
+              <input id="sc-ai-cv-enabled" type="checkbox" ${aiCvOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 accent-orange-600" />
+              <div>
+                <div class="text-xs font-bold kx-text">KLORIX CV Maker AI Auto-Fill (${aiCvOn ? 'Active' : 'Paused'})</div>
+                <p class="mt-1 text-[11px] leading-relaxed kx-subtle">When Active, signed-in users receive 3 free AI Auto-Fill uses per Gmail (Admin is unlimited). When Paused, users still have full unlimited manual CV editing &amp; PDF/PNG export.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="mt-5">
+            <label for="sc-ai-default-model" class="mb-1.5 block text-xs font-bold kx-text">Default Free Gemini Model (Reels Maker &amp; CV Maker)</label>
+            <select id="sc-ai-default-model" class="kx-input w-full max-w-md rounded-lg px-3 py-2.5 text-xs font-semibold">
+              <option value="gemini-4-hydrogen" ${aiModel === 'gemini-4-hydrogen' ? 'selected' : ''}>Gemini 4 Hydrogen — Best Creative &amp; Bangla Quality (Free Tier)</option>
+              <option value="gemini-3.5-flash-lite" ${aiModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>Gemini 3.5 Flash Lite — Ultra-Fast High-Quota (Free Tier)</option>
+            </select>
+            <p class="mt-1.5 text-[11px] kx-subtle">Audio transcription automatically uses <span class="font-mono font-semibold">gemini-3.5-transcribe</span> with automatic free-model fallback.</p>
+          </div>
+
+          <div class="mt-5 rounded-xl border kx-border bg-sky-500/5 p-4 text-xs leading-relaxed kx-muted">
+            <div class="font-bold kx-text">Where to Set Your Server API Key (Private &amp; Managed Outside the Browser)</div>
+            <ul class="mt-2 list-disc space-y-1 pl-4 text-[11.5px]">
+              <li><span class="font-semibold kx-text">AI Studio Workspace:</span> Open <span class="font-semibold kx-text">Settings (⚙️) → Secrets</span> and configure <span class="font-mono font-semibold">GEMINI_API_KEY</span>.</li>
+              <li><span class="font-semibold kx-text">Vercel Deployment (klorixtech.vercel.app):</span> Open <span class="font-semibold kx-text">Project Settings → Environment Variables</span>, add <span class="font-mono font-semibold">GEMINI_API_KEY</span>, and redeploy. All <span class="font-mono">/api/reels/*</span> and <span class="font-mono">/api/cv/*</span> routes now run automatically on Vercel Serverless Functions.</li>
+            </ul>
+          </div>
+
+          <div class="mt-5 flex justify-end border-t kx-border pt-4">
+            <button type="submit" class="rounded-lg bg-sky-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Save AI Tools Settings</button>
+          </div>
+        </div>
+      </form>
+    `;
   }
 
   return `
@@ -2891,6 +2958,7 @@ export function renderAdminView(state) {
           ${tabBtn('hero', 'Hero')}
           ${tabBtn('seo', 'SEO')}
           ${tabBtn('social', 'WhatsApp & Social')}
+          ${tabBtn('ai', 'AI Tools')}
         </div>
 
         <div class="mt-8">${panelHtml}</div>

@@ -200,6 +200,9 @@ export const DEFAULT_SITE_CONFIG = {
   whatsappMessage: 'Hello KLORIX TECH, I would like to inquire about your services or tools.',
   whatsappLabel: 'WhatsApp',
   whatsappEnabled: true,
+  aiReelsEnabled: true,
+  aiCvEnabled: true,
+  aiDefaultModel: 'gemini-4-hydrogen',
   heroAutoPlay: true,
   autoApproveMembers: false,
   showDefaultRoster: false,
@@ -2814,6 +2817,11 @@ export async function adminSaveSiteConfig(cfg) {
     whatsappMessage: clamp(cfg.whatsappMessage ?? DEFAULT_SITE_CONFIG.whatsappMessage, 300),
     whatsappLabel: clamp(cfg.whatsappLabel || DEFAULT_SITE_CONFIG.whatsappLabel, 30),
     whatsappEnabled: cfg.whatsappEnabled !== false,
+    aiReelsEnabled: cfg.aiReelsEnabled !== false,
+    aiCvEnabled: cfg.aiCvEnabled !== false,
+    aiDefaultModel: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'].includes(cfg.aiDefaultModel)
+      ? cfg.aiDefaultModel
+      : 'gemini-4-hydrogen',
     heroAutoPlay: cfg.heroAutoPlay !== false,
     autoApproveMembers: Boolean(cfg.autoApproveMembers),
     showDefaultRoster: false,

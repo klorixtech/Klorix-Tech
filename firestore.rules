@@ -381,6 +381,7 @@ service cloud.firestore {
         'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
         'googleVerification',
         'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
+        'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
         'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
@@ -412,6 +413,9 @@ service cloud.firestore {
       (!('whatsappMessage' in data) || (data.whatsappMessage is string && data.whatsappMessage.size() <= 300)) &&
       (!('whatsappLabel' in data) || (data.whatsappLabel is string && data.whatsappLabel.size() <= 30)) &&
       (!('whatsappEnabled' in data) || data.whatsappEnabled is bool) &&
+      (!('aiReelsEnabled' in data) || data.aiReelsEnabled is bool) &&
+      (!('aiCvEnabled' in data) || data.aiCvEnabled is bool) &&
+      (!('aiDefaultModel' in data) || data.aiDefaultModel in ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']) &&
       data.heroAutoPlay is bool &&
       data.autoApproveMembers is bool &&
       data.showDefaultRoster is bool &&
@@ -773,6 +777,7 @@ service cloud.firestore {
           'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
           'googleVerification',
           'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
+          'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
           'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
         isAdmin();

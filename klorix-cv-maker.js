@@ -2,7 +2,7 @@
 // Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
 // Server-Side Gemini AI Auto-Fill (3 Free Uses per Gmail), Photo Upload, Instant Crisp PNG & A4 PDF Export.
 
-import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213d';
+import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213e';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -727,6 +727,17 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
 
         <div id="kxcv-side-scroll">
           <!-- AI AUTO-FILL CARD (3 FREE USES PER GMAIL) -->
+          ${
+            state.siteConfig?.aiCvEnabled === false
+              ? `
+          <div id="kxcv-ai-card" class="mb-3 rounded-xl border kx-border bg-slate-500/5 p-3.5">
+            <div class="text-[13px] font-bold kx-text">AI অটো সিভি (বিরতিতে আছে)</div>
+            <p class="mt-1 text-[11px] leading-relaxed kx-muted">
+              AI অটো-ফিল এই মুহূর্তে অ্যাডমিন দ্বারা বন্ধ রাখা হয়েছে। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি আনলিমিটেড সিভি তৈরি, এডিট ও PDF/PNG ডাউনলোড করতে পারবেন।
+            </p>
+          </div>
+          `
+              : `
           <div id="kxcv-ai-card" class="mb-3 rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/8 via-transparent to-orange-500/8 p-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
@@ -762,6 +773,8 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
             </div>
             <div id="kxcv-ai-status" class="mt-2 hidden rounded-lg px-2.5 py-2 text-[11px] font-semibold"></div>
           </div>
+          `
+          }
 
           <!-- DYNAMIC FORM CONTAINER (TEMPLATES, SECTION TOGGLES, PERSONAL INFO & ALL LISTS) -->
           <div id="kxcv-form"></div>
@@ -1394,6 +1407,7 @@ export function mountCvMakerStudio(state) {
         body: JSON.stringify({
           rawText,
           outputLang: langEl?.value === 'bn' ? 'bn' : 'en',
+          model: state.siteConfig?.aiDefaultModel || 'gemini-4-hydrogen',
         }),
       });
 

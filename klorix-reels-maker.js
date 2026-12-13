@@ -3,7 +3,7 @@
 // DP Pause-Synced Word Timing, 10 Flat-Vector Animated Scenes, 8 Expressive Lip-Synced Characters,
 // Word-Highlighted Bangla Captions, Live 9:16 Fit-to-Screen Preview, and 1080x1920 30fps MP4/WebM Export.
 
-import { auth } from './klorix-firebase.js?v=20261213d';
+import { auth } from './klorix-firebase.js?v=20261213e';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,9 +23,12 @@ function ensureReelsAssets() {
     style.id = 'klorix-reels-styles';
     style.textContent = `
 body.klorix-reels-fullscreen { overflow: hidden !important; }
+body.klorix-reels-fullscreen footer,
+body.klorix-reels-fullscreen #floating-whatsapp-btn,
 body.klorix-reels-fullscreen #site-footer,
 body.klorix-reels-fullscreen #whatsapp-float-btn,
 body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
+body.klorix-reels-fullscreen #app-view-root { min-height: 0 !important; }
 
 .kxr-shell {
   position: fixed;
@@ -36,31 +39,31 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   z-index: 30;
   display: flex;
   flex-direction: column;
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-bg, #eef2f7);
   color: var(--kx-text, #0f172a);
   font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
   overflow: hidden;
 }
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .kxr-shell { top: 72px; }
 }
 
 /* Top Single-Row Studio Bar */
 .kxr-topbar {
-  height: 52px;
+  height: 54px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 16px;
-  background: var(--kx-surface, #ffffff);
+  padding: 0 18px;
+  background: var(--kx-card, #ffffff);
   border-bottom: 1px solid var(--kx-border, rgba(15, 23, 42, 0.1));
 }
 .kxr-top-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   flex-shrink: 0;
 }
@@ -68,13 +71,14 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--kx-muted, #475569);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--kx-text, #0f172a);
   text-decoration: none;
   white-space: nowrap;
-  padding: 5px 10px;
-  border-radius: 7px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: var(--kx-card-alt, #f1f5f9);
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
   transition: border-color .15s, color .15s;
 }
@@ -86,9 +90,15 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   border-color: #00D2FF;
   color: #00D2FF;
 }
+.kxr-brand-logo {
+  height: 20px;
+  width: auto;
+  max-width: 78px;
+  object-fit: contain;
+}
 .kxr-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
@@ -99,13 +109,10 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   align-items: center;
   gap: 4px;
   padding: 3px;
-  border-radius: 9px;
-  background: rgba(15, 23, 42, 0.05);
-  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.08));
+  border-radius: 10px;
+  background: var(--kx-card-alt, #f1f5f9);
+  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.1));
   flex-shrink: 0;
-}
-.dark .kxr-steps {
-  background: rgba(255, 255, 255, 0.04);
 }
 .kxr-step-btn {
   display: inline-flex;
@@ -116,9 +123,9 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   color: var(--kx-muted, #475569);
   font-family: inherit;
   font-size: 12.5px;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 6px;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 7px;
   cursor: pointer;
   white-space: nowrap;
   transition: background .15s, color .15s;
@@ -135,7 +142,7 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 .kxr-step-num {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  opacity: .85;
+  opacity: .9;
 }
 
 /* API Status & Free Model Selector (Right) */
@@ -148,21 +155,23 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 }
 .kxr-api-state {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   color: var(--kx-muted, #64748b);
 }
 .kxr-api-state.ok { color: #16a34a; }
 .dark .kxr-api-state.ok { color: #34d399; }
+.kxr-api-state.warn { color: #d97706; }
+.dark .kxr-api-state.warn { color: #fbbf24; }
 .kxr-api-state.err { color: #dc2626; }
 .dark .kxr-api-state.err { color: #f87171; }
 .kxr-model-sel {
-  max-width: 215px;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: 7px;
+  max-width: 210px;
+  height: 33px;
+  padding: 0 9px;
+  border-radius: 8px;
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.14));
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-input-bg, #f8fafc);
   color: var(--kx-text, #0f172a);
   font-family: inherit;
   font-size: 12px;
@@ -172,14 +181,14 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 }
 .kxr-model-sel:focus { border-color: #0284c7; }
 .kxr-icon-btn {
-  width: 32px;
-  height: 32px;
+  width: 33px;
+  height: 33px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.14));
-  background: transparent;
+  background: var(--kx-card-alt, transparent);
   color: var(--kx-muted, #475569);
   cursor: pointer;
   font-size: 14px;
@@ -187,12 +196,12 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 }
 .kxr-icon-btn:hover { border-color: #0284c7; color: #0284c7; }
 
-/* Main Split Grid — Zero Outer Scroll */
+/* Balanced 2-Column Creator Studio Split */
 .kxr-body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(340px, 37vw, 455px);
+  grid-template-columns: minmax(470px, 1.08fr) minmax(390px, 0.92fr);
   overflow: hidden;
 }
 
@@ -201,8 +210,9 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   border-right: 1px solid var(--kx-border, rgba(15, 23, 42, 0.1));
-  background: var(--kx-surface, #ffffff);
+  background: var(--kx-card, #ffffff);
   overflow: hidden;
 }
 .kxr-banner {
@@ -210,7 +220,7 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 16px;
+  padding: 9px 18px;
   font-size: 12.5px;
   font-weight: 600;
   border-bottom: 1px solid var(--kx-border, rgba(15, 23, 42, 0.1));
@@ -225,7 +235,7 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   background: none;
   border: 0;
   color: inherit;
-  font-size: 15px;
+  font-size: 16px;
   cursor: pointer;
   padding: 0 4px;
 }
@@ -235,11 +245,19 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  padding: 16px 20px 12px;
-  gap: 12px;
+  padding: 16px 20px 14px;
+  gap: 14px;
   overflow-y: auto;
 }
 .kxr-pane.active { display: flex; }
+
+.kxr-controls-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--kx-border, rgba(15, 23, 42, 0.08));
+}
 
 /* Form Elements */
 .kxr-row {
@@ -252,40 +270,43 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 .kxr-col-4 { grid-column: span 4; }
 .kxr-col-5 { grid-column: span 5; }
 .kxr-col-6 { grid-column: span 6; }
+.kxr-col-7 { grid-column: span 7; }
 .kxr-col-8 { grid-column: span 8; }
 .kxr-col-12 { grid-column: span 12; }
 
 .kxr-lbl {
   display: block;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   color: var(--kx-muted, #475569);
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 .kxr-input, .kxr-select, .kxr-textarea {
   width: 100%;
-  border-radius: 8px;
-  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.15));
-  background: var(--kx-bg, #f8fafc);
+  border-radius: 9px;
+  border: 1px solid var(--kx-input-border, rgba(15, 23, 42, 0.16));
+  background: var(--kx-input-bg, #f8fafc);
   color: var(--kx-text, #0f172a);
   font-family: inherit;
   font-size: 13.5px;
-  padding: 8px 11px;
+  padding: 8px 12px;
   outline: none;
-  transition: border-color .15s;
+  transition: border-color .15s, box-shadow .15s;
 }
 .kxr-input:focus, .kxr-select:focus, .kxr-textarea:focus {
   border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
 }
 .dark .kxr-input:focus, .dark .kxr-select:focus, .dark .kxr-textarea:focus {
   border-color: #00D2FF;
+  box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.14);
 }
 .kxr-seg {
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 3px;
-  border-radius: 8px;
-  background: var(--kx-bg, #f1f5f9);
+  border-radius: 9px;
+  background: var(--kx-card-alt, #f1f5f9);
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
 }
 .kxr-seg button {
@@ -293,8 +314,8 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   background: transparent;
   color: var(--kx-muted, #475569);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   padding: 6px 8px;
   border-radius: 6px;
   cursor: pointer;
@@ -315,9 +336,9 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.15));
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-card-alt, #f8fafc);
   color: var(--kx-text, #0f172a);
   font-family: inherit;
   font-size: 13px;
@@ -350,44 +371,52 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   font-size: 12px;
   padding: 5px 10px;
 }
-.kxr-btn:disabled { opacity: .45; cursor: not-allowed; }
+.kxr-btn:disabled { opacity: .48; cursor: not-allowed; }
 
 /* Script Area fills remaining height cleanly */
 .kxr-script-wrap {
   flex: 1;
-  min-height: 150px;
+  min-height: 160px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .kxr-script-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
+.kxr-script-stats {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kx-subtle, #64748b);
+  font-variant-numeric: tabular-nums;
+}
 .kxr-textarea.script-box {
   flex: 1;
-  min-height: 130px;
+  min-height: 140px;
   resize: none;
-  line-height: 1.75;
+  line-height: 1.8;
   font-size: 14px;
+  padding: 12px 14px;
 }
 .kxr-seo-panel {
   display: none;
   flex-direction: column;
-  gap: 5px;
-  padding-top: 8px;
+  gap: 6px;
+  padding-top: 10px;
   border-top: 1px solid var(--kx-border, rgba(15, 23, 42, 0.1));
 }
 .kxr-seo-panel.show { display: flex; }
 .kxr-seo-box {
-  max-height: 92px;
+  max-height: 88px;
   overflow-y: auto;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-card-alt, #f8fafc);
   font-size: 12.5px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -395,27 +424,31 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 
 /* Audio Dropzone */
 .kxr-drop {
-  border: 1.5px dashed var(--kx-border, rgba(15, 23, 42, 0.25));
-  border-radius: 12px;
+  border: 1.5px dashed rgba(2, 132, 199, 0.45);
+  border-radius: 14px;
   padding: 28px 20px;
   text-align: center;
   cursor: pointer;
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-card-alt, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   transition: border-color .15s, background .15s;
 }
 .kxr-drop:hover, .kxr-drop.over {
   border-color: #0284c7;
-  background: rgba(2, 132, 199, 0.05);
+  background: rgba(2, 132, 199, 0.06);
 }
 .dark .kxr-drop:hover, .dark .kxr-drop.over {
   border-color: #00D2FF;
-  background: rgba(0, 210, 255, 0.06);
+  background: rgba(0, 210, 255, 0.08);
 }
 .kxr-wave {
   width: 100%;
-  height: 96px;
+  height: 104px;
   border-radius: 10px;
-  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
+  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.14));
   background: #0f172a;
   display: none;
 }
@@ -427,34 +460,36 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 
 /* Options, Log & Details */
 .kxr-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--kx-border, rgba(15, 23, 42, 0.08));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 .kxr-check {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
+  background: var(--kx-card-alt, #f8fafc);
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
 }
 .kxr-check input {
   width: 16px;
   height: 16px;
-  accent-color: #0284c7;
+  accent-color: #ea580c;
 }
 .kxr-log {
   display: none;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-card-alt, #f8fafc);
   padding: 10px 12px;
   font-size: 12.5px;
   line-height: 1.65;
-  max-height: 130px;
+  max-height: 140px;
   overflow-y: auto;
 }
 .kxr-log .ok { color: #16a34a; font-weight: 600; }
@@ -495,7 +530,7 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   font-family: 'JetBrains Mono', monospace;
   border-radius: 6px;
   border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.16));
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-input-bg, #f8fafc);
   color: var(--kx-text, #0f172a);
 }
 
@@ -509,20 +544,34 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   gap: 10px;
   padding: 0 20px;
   border-top: 1px solid var(--kx-border, rgba(15, 23, 42, 0.1));
-  background: var(--kx-bg, #f8fafc);
+  background: var(--kx-card-alt, #f8fafc);
 }
 
-/* Right 9:16 Live Preview Stage — Strictly Fit to 1 Screen */
+/* Right 9:16 Live Preview Stage — Harmonious Dual-Theme & Zero Clipping */
 .kxr-right {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
   min-height: 0;
-  padding: 12px 16px 14px;
-  background: #0b1120;
-  color: #e2e8f0;
+  min-width: 0;
+  padding: 12px 18px 14px;
+  gap: 10px;
+  background: radial-gradient(circle at 50% 28%, rgba(14, 165, 233, 0.09), transparent 62%), var(--kx-bg, #e8edf5);
   overflow: hidden;
+}
+html.dark .kxr-right {
+  background: radial-gradient(circle at 50% 28%, rgba(0, 210, 255, 0.08), transparent 62%), #070d1f;
+}
+.kxr-stage-head {
+  flex: none;
+  width: 100%;
+  max-width: 410px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--kx-muted, #475569);
 }
 .kxr-stage-box {
   flex: 1;
@@ -534,18 +583,20 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   overflow: hidden;
 }
 .kxr-phone {
-  height: 100%;
-  max-height: 100%;
-  aspect-ratio: 9 / 16;
-  max-width: 100%;
-  padding: 7px;
+  flex: none;
+  padding: 6px;
   border-radius: 22px;
-  background: #020617;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  background: #0b1120;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+}
+html.dark .kxr-phone {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.65);
 }
 #kxr-stage {
   display: block;
@@ -558,8 +609,11 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 .kxr-player {
   flex: none;
   width: 100%;
-  max-width: 390px;
-  padding-top: 10px;
+  max-width: 410px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--kx-card, #ffffff);
+  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -570,12 +624,12 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
   gap: 8px;
 }
 .kxr-play-btn {
-  height: 34px;
+  height: 33px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #1e293b;
-  color: #f8fafc;
+  border: 1px solid var(--kx-border, rgba(15, 23, 42, 0.15));
+  background: var(--kx-card-alt, #f1f5f9);
+  color: var(--kx-text, #0f172a);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -585,15 +639,16 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 .kxr-play-btn:disabled { opacity: .45; cursor: not-allowed; }
 .kxr-seek {
   flex: 1;
-  accent-color: #00D2FF;
+  accent-color: #0284c7;
   cursor: pointer;
 }
+.dark .kxr-seek { accent-color: #00D2FF; }
 .kxr-time {
   font-family: 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: #94a3b8;
-  min-width: 82px;
+  font-size: 11.5px;
+  color: var(--kx-muted, #64748b);
+  min-width: 78px;
   text-align: right;
   white-space: nowrap;
 }
@@ -604,50 +659,50 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
 }
 .kxr-export-btn {
   flex: 1;
-  height: 38px;
+  height: 37px;
   border-radius: 8px;
   border: 0;
-  background: #ffd54a;
-  color: #0f172a;
+  background: #ea580c;
+  color: #ffffff;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: filter .15s, opacity .15s;
+  transition: background .15s, opacity .15s;
 }
-.kxr-export-btn:hover:not(:disabled) { filter: brightness(1.06); }
-.kxr-export-btn:disabled { opacity: .42; cursor: not-allowed; }
+.kxr-export-btn:hover:not(:disabled) { background: #c2410c; }
+.kxr-export-btn:disabled { opacity: .45; cursor: not-allowed; }
 .kxr-bar {
   display: none;
   height: 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(148, 163, 184, 0.25);
   overflow: hidden;
 }
 .kxr-bar i {
   display: block;
   height: 100%;
   width: 0;
-  background: linear-gradient(90deg, #00D2FF, #ffd54a);
+  background: linear-gradient(90deg, #0284c7, #ea580c);
 }
 .kxr-export-hint {
-  font-size: 11.5px;
-  color: #94a3b8;
+  font-size: 11px;
+  color: var(--kx-subtle, #64748b);
   text-align: center;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 /* Mobile Responsive Bottom Switcher */
 .kxr-mob-bar { display: none; }
 @media (max-width: 940px) {
   .kxr-topbar { padding: 0 10px; gap: 6px; }
-  .kxr-title { display: none; }
+  .kxr-brand-logo, .kxr-title { display: none; }
   .kxr-api-state { display: none; }
   .kxr-model-sel { max-width: 140px; }
   .kxr-body {
     grid-template-columns: 1fr;
-    padding-bottom: 48px;
+    padding-bottom: 50px;
   }
   .kxr-shell[data-mob="edit"] .kxr-right { display: none; }
   .kxr-shell[data-mob="preview"] .kxr-left { display: none; }
@@ -656,11 +711,11 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
     left: 0;
     right: 0;
     bottom: 0;
-    height: 48px;
+    height: 50px;
     z-index: 35;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    background: var(--kx-surface, #ffffff);
+    background: var(--kx-card, #ffffff);
     border-top: 1px solid var(--kx-border, rgba(15, 23, 42, 0.12));
   }
   .kxr-mob-bar button {
@@ -673,15 +728,12 @@ body.klorix-reels-fullscreen .whatsapp-float { display: none !important; }
     cursor: pointer;
   }
   .kxr-mob-bar button.on {
-    color: #0284c7;
-    background: rgba(2, 132, 199, 0.08);
-  }
-  .dark .kxr-mob-bar button.on {
-    color: #00D2FF;
-    background: rgba(0, 210, 255, 0.1);
+    color: #ea580c;
+    box-shadow: inset 0 3px 0 #ea580c;
   }
   .kxr-row { grid-template-columns: 1fr 1fr; }
-  .kxr-col-3, .kxr-col-4, .kxr-col-5, .kxr-col-6, .kxr-col-8, .kxr-col-12 { grid-column: span 2; }
+  .kxr-col-3, .kxr-col-4, .kxr-col-5, .kxr-col-6, .kxr-col-7, .kxr-col-8, .kxr-col-12 { grid-column: span 2; }
+  .kxr-checks { grid-template-columns: 1fr; }
 }
     `;
     document.head.appendChild(style);
@@ -700,12 +752,14 @@ export function unmountReelsMakerStudio() {
 
 export function renderReelsMakerWorkspaceHtml(state, tool) {
   const title = esc(tool?.title || 'KLORIX Reels Maker Studio');
+  const logo = esc(state?.siteConfig?.logoUrl || './assets/aistudio/Logo_3bc2080d.png');
   return `
     <div id="kxr-root" class="kxr-shell" data-mob="edit" aria-label="${title}">
       <div class="kxr-topbar">
         <div class="kxr-top-left">
           <a href="#/tools" class="kxr-back">← টুলস</a>
-          <span class="kxr-title">Reels Maker Studio</span>
+          <img src="${logo}" alt="KLORIX" class="kxr-brand-logo" />
+          <span class="kxr-title">Reels Studio</span>
         </div>
 
         <div class="kxr-steps" role="tablist" aria-label="Reels Workflow Steps">
@@ -716,7 +770,7 @@ export function renderReelsMakerWorkspaceHtml(state, tool) {
             <span class="kxr-step-num">২.</span> ভয়েস অডিও
           </button>
           <button type="button" class="kxr-step-btn" data-kxr-tab="video" role="tab" aria-selected="false">
-            <span class="kxr-step-num">৩.</span> ভিডিও ও টাইমিং
+            <span class="kxr-step-num">৩.</span> ভিডিও রেন্ডার
           </button>
         </div>
 
@@ -731,7 +785,7 @@ export function renderReelsMakerWorkspaceHtml(state, tool) {
       </div>
 
       <div class="kxr-body">
-        <!-- LEFT PANEL: 1-Screen Tabbed Studio -->
+        <!-- LEFT PANEL: 1-Screen Tabbed Creator Studio -->
         <div class="kxr-left">
           <div id="kxr-banner" class="kxr-banner" role="status" aria-live="polite">
             <span id="kxr-banner-msg"></span>
@@ -740,50 +794,56 @@ export function renderReelsMakerWorkspaceHtml(state, tool) {
 
           <!-- TAB 1: SCRIPT & AI -->
           <div id="kxr-pane-script" class="kxr-pane active">
-            <div class="kxr-row">
-              <div class="kxr-col-4">
-                <span class="kxr-lbl">ভিডিও ধরন</span>
-                <div class="kxr-seg" id="kxr-mode-seg">
-                  <button type="button" data-mode="story" class="on">গল্প</button>
-                  <button type="button" data-mode="compare">তফাৎ (তুলনা)</button>
+            <div class="kxr-controls-block">
+              <div class="kxr-row">
+                <div class="kxr-col-5">
+                  <span class="kxr-lbl">ভিডিওর ধরন</span>
+                  <div class="kxr-seg" id="kxr-mode-seg">
+                    <button type="button" data-mode="story" class="on">গল্প</button>
+                    <button type="button" data-mode="compare">তফাৎ (তুলনা)</button>
+                  </div>
+                </div>
+                <div class="kxr-col-3">
+                  <label class="kxr-lbl" for="kxr-duration">দৈর্ঘ্য</label>
+                  <select id="kxr-duration" class="kxr-select">
+                    <option value="30">৩০ সেকেন্ড</option>
+                    <option value="40" selected>৪০ সেকেন্ড</option>
+                    <option value="50">৫০ সেকেন্ড</option>
+                    <option value="60">৬০ সেকেন্ড</option>
+                  </select>
+                </div>
+                <div class="kxr-col-4">
+                  <label class="kxr-lbl" for="kxr-page-name">পেজের নাম (ফলো কার্ড)</label>
+                  <input type="text" id="kxr-page-name" class="kxr-input" value="KLORIX" placeholder="আপনার পেজের নাম" />
                 </div>
               </div>
-              <div class="kxr-col-5">
-                <label class="kxr-lbl" for="kxr-topic">টপিক (খালি রাখলে AI নিজে বেছে নেবে)</label>
-                <input type="text" id="kxr-topic" class="kxr-input" placeholder="যেমন: সততার পুরস্কার / ভাইরাস বনাম ব্যাকটেরিয়া" />
-              </div>
-              <div class="kxr-col-3">
-                <label class="kxr-lbl" for="kxr-duration">দৈর্ঘ্য</label>
-                <select id="kxr-duration" class="kxr-select">
-                  <option value="30">৩০ সেকেন্ড</option>
-                  <option value="40" selected>৪০ সেকেন্ড</option>
-                  <option value="50">৫০ সেকেন্ড</option>
-                  <option value="60">৬০ সেকেন্ড</option>
-                </select>
-              </div>
-            </div>
 
-            <div class="kxr-row">
-              <div class="kxr-col-6">
-                <label class="kxr-lbl" for="kxr-page-name">পেজের নাম (শেষের ফলো কার্ডে দেখাবে)</label>
-                <input type="text" id="kxr-page-name" class="kxr-input" value="KLORIX" placeholder="আপনার পেজের নাম" />
-              </div>
-              <div class="kxr-col-6" style="display:flex;gap:8px;justify-content:flex-end;">
-                <button type="button" id="kxr-btn-script" class="kxr-btn primary" style="flex:1;">
-                  AI দিয়ে ভয়েস স্ক্রিপ্ট তৈরি করুন
-                </button>
+              <div class="kxr-row">
+                <div class="kxr-col-7">
+                  <label class="kxr-lbl" for="kxr-topic">টপিক (খালি রাখলে AI নিজে বেছে নেবে)</label>
+                  <input type="text" id="kxr-topic" class="kxr-input" placeholder="যেমন: সততার পুরস্কার / ভাইরাস বনাম ব্যাকটেরিয়া" />
+                </div>
+                <div class="kxr-col-5">
+                  <button type="button" id="kxr-btn-script" class="kxr-btn accent" style="width:100%;height:39px;">
+                    ✦ AI দিয়ে স্ক্রিপ্ট তৈরি করুন
+                  </button>
+                </div>
               </div>
             </div>
 
             <div class="kxr-script-wrap">
               <div class="kxr-script-head">
-                <span class="kxr-lbl" style="margin:0;">ভয়েস ওভার স্ক্রিপ্ট (প্রতি লাইনে ১টি বাক্য · নিজেও লিখতে/এডিট করতে পারবেন)</span>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" id="kxr-btn-copy-script" class="kxr-btn sm">স্ক্রিপ্ট কপি</button>
+                <div>
+                  <span class="kxr-lbl" style="margin:0;">ভয়েস ওভার স্ক্রিপ্ট</span>
+                  <span id="kxr-script-stats" class="kxr-script-stats">০ লাইন · ০ শব্দ · প্রতি লাইনে ১টি বাক্য</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" id="kxr-btn-sample-script" class="kxr-btn sm">নমুনা স্ক্রিপ্ট</button>
+                  <button type="button" id="kxr-btn-copy-script" class="kxr-btn sm">কপি</button>
                   <button type="button" id="kxr-btn-clear-script" class="kxr-btn sm">খালি করুন</button>
                 </div>
               </div>
-              <textarea id="kxr-script" class="kxr-textarea script-box" placeholder="এখানে আপনার ভয়েস ওভার স্ক্রিপ্ট তৈরি হবে। তারপর কপি করে আপনার পছন্দের ভয়েস জেনারেটরে অডিও বানিয়ে '২. ভয়েস অডিও' ধাপে আপলোড দিন।"></textarea>
+              <textarea id="kxr-script" class="kxr-textarea script-box" placeholder="AI দিয়ে স্ক্রিপ্ট তৈরি করুন অথবা নিজে এখানে প্রতি লাইনে ১টি বাক্য লিখুন। এরপর স্ক্রিপ্ট কপি করে ভয়েস জেনারেটরে অডিও বানিয়ে '২. ভয়েস অডিও' ধাপে আপলোড দিন।"></textarea>
             </div>
 
             <div id="kxr-seo-panel" class="kxr-seo-panel">
@@ -798,24 +858,27 @@ export function renderReelsMakerWorkspaceHtml(state, tool) {
           <!-- TAB 2: AUDIO UPLOAD -->
           <div id="kxr-pane-audio" class="kxr-pane">
             <div>
-              <div style="font-size:15px;font-weight:700;">ভয়েস ওভার অডিও আপলোড করুন</div>
+              <div style="font-size:15px;font-weight:800;">ভয়েস ওভার অডিও আপলোড করুন</div>
               <p class="kxr-meta-line" style="margin-top:3px;">
-                স্ক্রিপ্টের লাইনগুলোর মাঝে আধা সেকেন্ড বিরতি রেখে ভয়েস জেনারেট করলে অ্যানিমেশন ও ক্যাপশন টাইমিং সবচেয়ে নিখুঁত হয়।
+                প্রতিটি লাইনের মাঝে আধা সেকেন্ড বিরতি রেখে ভয়েস বানালে অ্যানিমেশন ও শব্দ-ধরে ক্যাপশন সবচেয়ে নিখুঁতভাবে সিঙ্ক হয়।
               </p>
             </div>
 
             <div id="kxr-drop" class="kxr-drop" role="button" tabindex="0">
-              <div style="font-size:15px;font-weight:700;">অডিও ফাইল এখানে ছেড়ে দিন অথবা ক্লিক করে বেছে নিন</div>
-              <div class="kxr-meta-line" style="margin-top:5px;">সমর্থিত ফরম্যাট: MP3 · WAV · M4A · OGG (সর্বোচ্চ ১২MB)</div>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:#0284c7;">
+                <path d="M12 3v18M8 7v10M4 10v4M16 7v10M20 10v4" stroke-linecap="round"/>
+              </svg>
+              <div style="font-size:14.5px;font-weight:700;">অডিও ফাইল এখানে ছেড়ে দিন অথবা ক্লিক করে বেছে নিন</div>
+              <div class="kxr-meta-line">সমর্থিত ফরম্যাট: MP3 · WAV · M4A · OGG (সর্বোচ্চ ১২MB)</div>
             </div>
             <input type="file" id="kxr-audio-file" accept="audio/*" hidden />
 
             <canvas id="kxr-wave" class="kxr-wave" width="1000" height="160"></canvas>
             <div id="kxr-audio-info" class="kxr-meta-line">এখনো কোনো অডিও যোগ করা হয়নি।</div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid var(--kx-border, rgba(15,23,42,0.08));">
-              <button type="button" id="kxr-btn-goto-script" class="kxr-btn sm">← স্ক্রিপ্ট দেখুন</button>
-              <button type="button" id="kxr-btn-goto-video" class="kxr-btn primary sm">পরের ধাপ: ভিডিও তৈরি করুন →</button>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--kx-border, rgba(15,23,42,0.08));">
+              <button type="button" id="kxr-btn-goto-script" class="kxr-btn sm">← স্ক্রিপ্ট এডিট</button>
+              <button type="button" id="kxr-btn-goto-video" class="kxr-btn primary sm">পরবর্তী ধাপ: ভিডিও রেন্ডার →</button>
             </div>
           </div>
 
@@ -824,19 +887,17 @@ export function renderReelsMakerWorkspaceHtml(state, tool) {
             <div class="kxr-checks">
               <label class="kxr-check">
                 <input type="checkbox" id="kxr-opt-face" checked />
-                <span>চরিত্রের চোখ-মুখ দেখাও</span>
+                <span>চরিত্রের চোখ-মুখ ও লিপ-সিঙ্ক</span>
               </label>
               <label class="kxr-check">
                 <input type="checkbox" id="kxr-opt-caption" checked />
-                <span>শব্দ ধরে হাইলাইট করা ক্যাপশন</span>
+                <span>শব্দ ধরে হাইলাইট ক্যাপশন</span>
               </label>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-              <button type="button" id="kxr-btn-generate" class="kxr-btn accent" style="flex:1;min-height:42px;font-size:14.5px;" disabled>
-                ভয়েস থেকে অ্যানিমেটেড ভিডিও তৈরি করো
-              </button>
-            </div>
+            <button type="button" id="kxr-btn-generate" class="kxr-btn accent" style="width:100%;min-height:44px;font-size:14.5px;" disabled>
+              ভয়েস থেকে অ্যানিমেটেড ভিডিও তৈরি করুন
+            </button>
 
             <div id="kxr-log" class="kxr-log"></div>
 
@@ -862,10 +923,15 @@ export function renderReelsMakerWorkspaceHtml(state, tool) {
           </div>
         </div>
 
-        <!-- RIGHT PANEL: FIT-TO-SCREEN 9:16 REELS STAGE -->
+        <!-- RIGHT PANEL: AUTO-FIT 9:16 REELS STAGE + PLAYBACK & EXPORT DECK -->
         <div class="kxr-right">
-          <div class="kxr-stage-box">
-            <div class="kxr-phone">
+          <div class="kxr-stage-head">
+            <span>9:16 Reels Live Preview</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;">1080×1920 · 30fps</span>
+          </div>
+
+          <div id="kxr-stage-box" class="kxr-stage-box">
+            <div id="kxr-phone" class="kxr-phone">
               <canvas id="kxr-stage" width="1080" height="1920"></canvas>
             </div>
           </div>
@@ -880,7 +946,7 @@ export function renderReelsMakerWorkspaceHtml(state, tool) {
               <button type="button" id="kxr-btn-export" class="kxr-export-btn" disabled>⬇ MP4 / ভিডিও ডাউনলোড (1080×1920)</button>
             </div>
             <div id="kxr-export-bar" class="kxr-bar"><i></i></div>
-            <div id="kxr-export-info" class="kxr-export-hint">৯:১৬ ফুল HD (৩০fps) · ফেসবুক, ইনস্টাগ্রাম ও টিকটকের জন্য প্রস্তুত</div>
+            <div id="kxr-export-info" class="kxr-export-hint">ফেসবুক রিলস, ইনস্টাগ্রাম ও টিকটকের জন্য ফুল HD রেন্ডার</div>
           </div>
         </div>
       </div>
@@ -1018,8 +1084,29 @@ export function mountReelsMakerStudio(state) {
     updateReadinessUI();
   }
 
+  const adminAiAllowed = state?.siteConfig?.aiReelsEnabled !== false;
+  const adminDefaultModel = state?.siteConfig?.aiDefaultModel === 'gemini-3.5-flash-lite' ? 'gemini-3.5-flash-lite' : 'gemini-4-hydrogen';
+
+  function fitPhone() {
+    const stageBox = $('kxr-stage-box');
+    const phoneEl = $('kxr-phone');
+    if (!stageBox || !phoneEl) return;
+    const availW = Math.max(140, stageBox.clientWidth - 16);
+    const availH = Math.max(220, stageBox.clientHeight - 8);
+    const h = Math.min(availH, availW * (16 / 9));
+    const w = h * (9 / 16);
+    phoneEl.style.width = `${Math.round(w)}px`;
+    phoneEl.style.height = `${Math.round(h)}px`;
+  }
+
   function updateReadinessUI() {
-    const linesCount = getLines().length;
+    const lines = getLines();
+    const linesCount = lines.length;
+    const wordCount = lines.reduce((acc, l) => acc + l.split(/\s+/).filter(Boolean).length, 0);
+    const statsEl = $('kxr-script-stats');
+    if (statsEl) {
+      statsEl.textContent = `${linesCount} লাইন · ${wordCount} শব্দ · প্রতি লাইনে ১টি বাক্য`;
+    }
     const metaEl = $('kxr-ready-meta');
     if (metaEl) {
       metaEl.textContent = `স্ক্রিপ্ট: ${linesCount} লাইন · অডিও: ${S.audioBuf ? `${S.dur.toFixed(1)}s` : 'নেই'}`;
@@ -1029,7 +1116,7 @@ export function mountReelsMakerStudio(state) {
 
     const scriptBtn = $('kxr-btn-script');
     if (scriptBtn && !scriptBtn.dataset.busy) {
-      scriptBtn.disabled = !S.connected;
+      scriptBtn.disabled = !adminAiAllowed || !S.connected;
     }
 
     const qBtn = $('kxr-quick-next');
@@ -1038,10 +1125,10 @@ export function mountReelsMakerStudio(state) {
         qBtn.textContent = 'পরবর্তী: অডিও যোগ করুন →';
         qBtn.disabled = false;
       } else if (S.activeTab === 'audio') {
-        qBtn.textContent = 'পরবর্তী: ভিডিও তৈরি →';
+        qBtn.textContent = 'পরবর্তী: ভিডিও রেন্ডার →';
         qBtn.disabled = !S.audioBuf;
       } else {
-        qBtn.textContent = S.T ? 'ভিডিও প্রিভিউ চালান ▶' : 'ভিডিও তৈরি করো →';
+        qBtn.textContent = S.T ? 'ভিডিও প্রিভিউ চালান ▶' : 'ভিডিও তৈরি করুন →';
         qBtn.disabled = !S.audioBuf;
       }
     }
@@ -1060,17 +1147,31 @@ export function mountReelsMakerStudio(state) {
   async function checkApiStatus(forceRefresh = false) {
     const stEl = $('kxr-api-state');
     const sel = $('kxr-model-sel');
+    if (!adminAiAllowed) {
+      S.connected = false;
+      if (stEl) {
+        stEl.textContent = 'AI বিরতিতে (Admin)';
+        stEl.className = 'kxr-api-state warn';
+      }
+      showBanner('অ্যাডমিন প্যানেল থেকে Reels Maker AI বর্তমানে বিরতিতে রাখা হয়েছে। আপনি ম্যানুয়ালি স্ক্রিপ্ট লিখে ও অডিও আপলোড করে কাজ করতে পারবেন।', 'err');
+      updateReadinessUI();
+      return;
+    }
     if (stEl) {
       stEl.textContent = 'যাচাই হচ্ছে...';
       stEl.className = 'kxr-api-state';
     }
     try {
       const resp = await fetch(`/api/reels/status${forceRefresh ? '?refresh=1' : ''}`);
+      const ct = resp.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        throw new Error('Server API unavailable');
+      }
       const data = await resp.json();
       if (destroyed) return;
       S.connected = Boolean(data.connected);
       if (stEl) {
-        stEl.textContent = S.connected ? '✓ API সংযুক্ত' : '✕ API সংযুক্ত নয়';
+        stEl.textContent = S.connected ? '✓ Gemini AI সংযুক্ত' : '✕ API সংযুক্ত নয়';
         stEl.className = `kxr-api-state ${S.connected ? 'ok' : 'err'}`;
         stEl.title = data.message || '';
       }
@@ -1082,7 +1183,7 @@ export function mountReelsMakerStudio(state) {
           opt.textContent = `${m.label} (${m.tag || 'Free'})`;
           sel.appendChild(opt);
         }
-        const saved = lsGet('klorix_reels_model');
+        const saved = lsGet('klorix_reels_model') || adminDefaultModel;
         const matched = data.models.find((m) => m.id === saved) || data.models.find((m) => m.recommended) || data.models[0];
         if (matched) {
           sel.value = matched.id;
@@ -3404,6 +3505,36 @@ export function mountReelsMakerStudio(state) {
   });
 
   $('kxr-btn-script')?.addEventListener('click', genScript);
+  $('kxr-btn-sample-script')?.addEventListener('click', () => {
+    const el = $('kxr-script');
+    if (!(el instanceof HTMLTextAreaElement)) return;
+    const pg = String($('kxr-page-name')?.value || '').trim() || 'KLORIX';
+    const sampleLines =
+      S.mode === 'compare'
+        ? [
+            'আপনি কি জানেন ভাইরাস আর ব্যাকটেরিয়ার মধ্যে আসল পার্থক্য কী?',
+            'চলুন আজ মাত্র ত্রিশ সেকেন্ডে এদের আসল তফাৎ জেনে নিই।',
+            'ব্যাকটেরিয়া হলো জীবিত এককোষী জীব, যা নিজেই বংশবিস্তার করতে পারে।',
+            'কিন্তু ভাইরাস জীবিত কোষ ছাড়া একা বেঁচে থাকতে পারে না।',
+            'বেশিরভাগ ব্যাকটেরিয়া আমাদের শরীরের জন্য উপকারী, যেমন দইয়ের ভালো ব্যাকটেরিয়া।',
+            'অন্যদিকে ভাইরাস সাধারণত শরীরের কোষে ঢুকে রোগ তৈরি করে।',
+            'ব্যাকটেরিয়ার সংক্রমণে অ্যান্টিবায়োটিক কাজ করে, কিন্তু ভাইরাসে করে না।',
+            `এমন আরও তফাৎ জানতে ফলো করুন ${pg}।`,
+          ]
+        : [
+            'বৃষ্টির রাতে রাস্তায় পড়ে থাকা একটি মানিব্যাগ বদলে দিল রাফির পুরো জীবন।',
+            'রাফি একজন সাধারণ ছাত্র, টিউশনির টাকা দিয়ে কোনোমতে সংসার চালাত।',
+            'রাস্তায় মানিব্যাগটি খুলে সে দেখল ভেতরে পঞ্চাশ হাজার টাকা আর একটি ভিজিটিং কার্ড।',
+            'রাফি এক মুহূর্তও না ভেবে কার্ডের নাম্বারে ফোন দিল।',
+            'এক ঘণ্টা পর হন্তদন্ত হয়ে ছুটে এলেন এক বৃদ্ধ ভদ্রলোক।',
+            'তিনি বললেন, "বাবা, এই টাকাটা আমার স্ত্রীর অপারেশনের জন্য ছিল!"',
+            'রাফি হাসিমুখে পুরো টাকাটা ফিরিয়ে দিল, পুরস্কারের টাকাও নিল না।',
+            'সততা কখনো হারিয়ে যায় না, সঠিক সময়ে তা দ্বিগুণ হয়ে ফিরে আসে।',
+          ];
+    el.value = sampleLines.join('\n');
+    updateReadinessUI();
+    showBanner('নমুনা স্ক্রিপ্ট বসানো হয়েছে। এবার কপি করে ভয়েস বানান বা নিজের মতো এডিট করুন।', 'ok');
+  });
   $('kxr-btn-copy-script')?.addEventListener('click', (e) => copyText($('kxr-script')?.value || '', e.currentTarget));
   $('kxr-btn-clear-script')?.addEventListener('click', () => {
     const el = $('kxr-script');
@@ -3500,12 +3631,24 @@ export function mountReelsMakerStudio(state) {
     if (S.T) renderFrame(curTime());
   });
 
-  // ---------- INIT & IDLE LOOP ----------
+  // ---------- AUTO-FIT 9:16 PHONE FRAME + INIT & IDLE LOOP ----------
+  const stageBoxEl = $('kxr-stage-box');
+  let stageRo = null;
+  if (typeof ResizeObserver === 'function' && stageBoxEl) {
+    stageRo = new ResizeObserver(() => fitPhone());
+    stageRo.observe(stageBoxEl);
+  }
+  window.addEventListener('resize', fitPhone);
+  fitPhone();
+  setTimeout(fitPhone, 60);
+
   activeCleanup = () => {
     destroyed = true;
     stopPlay();
     if (idleRafId) cancelAnimationFrame(idleRafId);
     if (playRafId) cancelAnimationFrame(playRafId);
+    window.removeEventListener('resize', fitPhone);
+    if (stageRo) stageRo.disconnect();
     try {
       S.ac?.close();
     } catch {}
@@ -3524,6 +3667,7 @@ export function mountReelsMakerStudio(state) {
       }
     };
     idle();
+    fitPhone();
     checkApiStatus(false);
     updateReadinessUI();
   })();

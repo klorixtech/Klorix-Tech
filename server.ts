@@ -16,7 +16,7 @@ const PRIMARY_ADMIN_EMAIL = 'klorixtech@gmail.com';
 const MAX_FREE_AI_USES = 3;
 const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
-const app = express();
+export const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '512kb' }));
 
@@ -388,6 +388,22 @@ app.get('/api/cv/ai-status', (_req, res) => {
     ok: true,
     aiReady: Boolean(createGeminiClient()),
     maxFreeUses: MAX_FREE_AI_USES,
+    models: FREE_REELS_MODELS,
+  });
+});
+
+app.get('/api/ai/status', async (req, res) => {
+  const force = req.query.refresh === '1';
+  const status = await verifyReelsGeminiConnection(force);
+  const models = FREE_REELS_MODELS.filter((m) => status.availableIds.includes(m.id));
+  res.json({
+    ok: true,
+    connected: status.connected,
+    message: status.message,
+    models: models.length ? models : FREE_REELS_MODELS,
+    audioModel: 'gemini-3.5-transcribe',
+    maxFreeCvUses: MAX_FREE_AI_USES,
+    host: process.env.VERCEL ? 'vercel' : 'node',
   });
 });
 
@@ -453,7 +469,7 @@ app.post('/api/cv/ai-parse', async (req, res) => {
       '5. Order education and work experience newest first. Normalize Bangladeshi phone numbers cleanly if provided.',
     ].join('\n');
 
-    const candidateModels = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
+    const candidateModels = buildReelsModelCandidates(req.body?.model);
     let responseText = '';
     let modelUsed = candidateModels[0];
     let lastErr: unknown = null;
@@ -1032,7 +1048,11 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start KLORIX server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start KLORIX server:', err);
+    process.exit(1);
+  });
+}
+
+export default app;
