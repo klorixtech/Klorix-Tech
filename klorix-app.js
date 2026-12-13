@@ -73,14 +73,14 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261213a';
+} from './klorix-views-public.js?v=20261213b';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
 } from './klorix-views-workspace.js?v=20261213a';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213a';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213b';
 
 function getInitialTheme() {
   try {

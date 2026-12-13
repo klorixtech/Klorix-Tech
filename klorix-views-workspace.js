@@ -2,7 +2,7 @@
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
 import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213a';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213a';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213b';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();

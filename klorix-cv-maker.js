@@ -70,50 +70,68 @@ const SAMPLE = {
   accent: '#0b2a7a',
   photo: '',
   show: { ...DEFAULT_SHOW },
-  name: 'Shanaj Parvin',
-  title: 'BBA & MBA in Accounting',
-  phone: '01937331972',
-  email: 'shanajparvin7028@gmail.com',
-  address: '72/3, Motijheel AGB Colony (1st Floor), Ideal Zone, Motijheel, Dhaka.',
-  web: '',
+  name: 'Ariful Islam',
+  title: 'Digital Marketing & Operations Executive',
+  phone: '+880 1700-000000',
+  email: 'ariful.islam@example.com',
+  address: 'House 14, Road 6, Dhanmondi, Dhaka-1209, Bangladesh',
+  web: 'linkedin.com/in/ariful-islam-example',
   about:
-    'Accounting graduate with BBA and MBA degrees in Accounting from National University. Knowledge of accounting principles, financial reporting, record keeping, and financial data management. Proficient in Microsoft Excel and Google Sheets, with strong analytical, organizational, and attention-to-detail skills.',
+    'Results-driven business graduate with strong experience in digital campaign coordination, client communication, spreadsheet reporting, and operations support. Skilled in turning structured data into clear weekly insights and delivering consistent growth across multi-channel projects.',
   core: [
-    { n: 'Financial Reporting and Record Keeping' },
-    { n: 'Financial Data Entry and Organization' },
-    { n: 'Analytical Thinking and Organization' },
-    { n: 'Data Accuracy, Confidentiality, and Attention to Detail' },
-    { n: 'Microsoft Excel and Google Sheets' },
-    { n: 'Accounting Records and Transaction Analysis' },
+    { n: 'Digital Campaign Planning & Performance Tracking' },
+    { n: 'Business Operations & Client Coordination' },
+    { n: 'Spreadsheet Reporting & KPI Dashboards' },
+    { n: 'Content Calendar & Brand Communication' },
+    { n: 'Market Research & Competitor Analysis' },
+    { n: 'Problem Solving & Cross-Team Collaboration' },
   ],
   projects: [
     {
-      n: 'Accounting & Financial Reporting Project',
-      d: 'Prepared financial statements based on organized accounting records.\nAnalyzed transactions and compiled journal entries.\nPracticed account reconciliation to support accurate ledger records.',
+      n: 'E-Commerce Funnel & Growth Analytics Project',
+      d: 'Audited product landing pages and structured weekly conversion tracking sheets.\nAnalyzed campaign ROAS and audience retention metrics to improve ad efficiency.\nPrepared executive summary presentations for stakeholder review.',
     },
     {
-      n: 'Excel-Based Financial Data Management',
-      d: 'Organized financial datasets using Microsoft Excel.\nCreated summary reports using formulas, IF statements, and PivotTables.\nStructured accounting records to support reporting and decision-making.',
+      n: 'Automated Sales & Inventory Tracker (Excel / Sheets)',
+      d: 'Built dynamic reporting templates using PivotTables, XLOOKUP, and conditional dashboards.\nReduced manual weekly reconciliation time by organizing raw order datasets cleanly.',
     },
   ],
   tech: [
     {
-      n: 'Spreadsheets & Office Applications',
-      d: 'Microsoft Excel (Vlookup, Pivot Table, IF formulas), Google Sheets, Microsoft Word, Microsoft PowerPoint',
+      n: 'Productivity & Analytics',
+      d: 'Microsoft Excel (PivotTables, VLOOKUP, Dashboards), Google Sheets, PowerPoint, Google Analytics 4',
     },
-    { n: 'Accounting Software', d: 'QuickBooks Online (Learning), Xero (Learning)' },
-    { n: 'Productivity & Collaboration', d: 'Google Meet, Discord, Zoom, Google Drive' },
+    { n: 'Marketing & Creative Tools', d: 'Meta Business Suite, Google Ads Basics, Canva, Notion, Trello' },
+    { n: 'Collaboration', d: 'Google Workspace, Slack, Zoom, Microsoft Teams' },
   ],
   edu: [
-    { deg: 'MBA in Accounting', inst: 'National University, Bangladesh', period: '2022', note: 'CGPA: 3.34 out of 4.00' },
-    { deg: 'BBA in Accounting', inst: 'National University, Bangladesh', period: '2021', note: 'CGPA: 3.39 out of 4.00' },
-    { deg: 'HSC', inst: "Debidwar Alhaj Jobeda Khatun Women's University College", period: '2017', note: 'GPA: 3.42 out of 5.00' },
-    { deg: 'SSC', inst: 'Debidwar Mofiz Uddin Ahommed Pilot Girls School', period: '2015', note: 'GPA: 4.72 out of 5.00' },
+    { deg: 'MBA in Marketing', inst: 'Example University, Dhaka', period: '2023', note: 'CGPA: 3.65 out of 4.00' },
+    { deg: 'BBA in Management', inst: 'Example University, Dhaka', period: '2022', note: 'CGPA: 3.58 out of 4.00' },
+    { deg: 'HSC (Business Studies)', inst: 'Dhaka Model College', period: '2018', note: 'GPA: 4.83 out of 5.00' },
+    { deg: 'SSC (Business Studies)', inst: 'Dhaka Pilot High School', period: '2016', note: 'GPA: 5.00 out of 5.00' },
   ],
-  exp: [],
-  skills: [],
-  langs: [],
-  certs: [],
+  exp: [
+    {
+      role: 'Junior Marketing & Operations Executive',
+      co: 'BrightWave Digital Ltd., Dhaka',
+      period: '2023 – Present',
+      desc: 'Coordinated social media & lead-generation campaigns for 12+ active SME clients.\nPrepared weekly performance reports in Excel & Google Sheets for management review.\nAssisted the creative and sales teams with timely project delivery and client onboarding.',
+    },
+  ],
+  skills: [
+    { n: 'Excel & Google Sheets', p: 90 },
+    { n: 'Digital Campaign Strategy', p: 85 },
+    { n: 'Client Communication', p: 88 },
+    { n: 'Canva & Presentation Design', p: 82 },
+  ],
+  langs: [
+    { n: 'Bengali', l: 'Native' },
+    { n: 'English', l: 'Fluent (Written & Spoken)' },
+  ],
+  certs: [
+    { n: 'Google Digital Marketing & E-Commerce', by: 'Coursera / Google', y: '2024' },
+    { n: 'Advanced Microsoft Excel for Business', by: 'Online Academy', y: '2023' },
+  ],
   refs: [],
 };
 
@@ -803,7 +821,10 @@ export function mountCvMakerStudio(state) {
 
   const uid = state.user?.uid || 'guest';
   const email = state.user?.email || '';
-  const STORAGE_KEY = `klorix.cvmaker.v2.${uid}`;
+  const STORAGE_KEY = `klorix.cvmaker.v3.${uid}`;
+  try {
+    localStorage.removeItem(`klorix.cvmaker.v2.${uid}`);
+  } catch {}
 
   let D = null;
   try {
@@ -813,9 +834,6 @@ export function mountCvMakerStudio(state) {
   }
   if (!D) {
     D = JSON.parse(JSON.stringify(SAMPLE));
-    if (state.user?.displayName && !D._customized) {
-      // Keep Shanaj sample clean as default template showcase until user edits or uses AI/Blank
-    }
   }
   D.show = { ...DEFAULT_SHOW, ...(D.show || {}) };
   for (const k in LS) D[k] = Array.isArray(D[k]) ? D[k] : [];
