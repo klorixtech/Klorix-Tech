@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261213f';
+} from './klorix-firebase.js?v=20261213g';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,15 +73,22 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261213f';
+} from './klorix-views-public.js?v=20261213g';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261213f';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213f';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213f';
+} from './klorix-views-workspace.js?v=20261213g';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213g';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213g';
+import {
+  mountQrGatewayPage,
+  mountQrMakerStudio,
+  renderQrGatewayPageHtml,
+  unmountQrGatewayPage,
+  unmountQrMakerStudio,
+} from './klorix-qr-maker.js?v=20261213g';
 
 function getInitialTheme() {
   try {
@@ -315,6 +322,15 @@ function parseRoute() {
   if (clean === 'tool' && param) {
     state.view = 'tool';
     state.toolId = decodeURIComponent(param);
+    state.qrCodeId = null;
+    state.portfolioSlug = null;
+    state.productId = null;
+    return;
+  }
+  if (clean === 'qr' && param) {
+    state.view = 'qr';
+    state.qrCodeId = decodeURIComponent(param);
+    state.toolId = null;
     state.portfolioSlug = null;
     state.productId = null;
     return;
@@ -325,6 +341,7 @@ function parseRoute() {
     state.portfolioSlug = null;
     state.productId = null;
     state.toolId = null;
+    state.qrCodeId = null;
     return;
   }
   const allowed = [
@@ -841,6 +858,8 @@ function render() {
 
   unmountCvMakerStudio();
   unmountReelsMakerStudio();
+  unmountQrMakerStudio();
+  unmountQrGatewayPage();
   updateNavbarUI();
 
   let activePortfolioMember = null;
@@ -853,6 +872,8 @@ function render() {
   } else if (state.view === 'tool') {
     activeTool = state.catalog.find((c) => c.id === state.toolId) || null;
     root.innerHTML = renderToolWorkspacePage(state, activeTool);
+  } else if (state.view === 'qr') {
+    root.innerHTML = renderQrGatewayPageHtml(state, state.qrCodeId || '');
   } else if (state.view === 'products') {
     root.innerHTML = renderProductsPage(state);
   } else if (state.view === 'product') {
@@ -869,10 +890,8 @@ function render() {
   } else if (state.view === 'studio') {
     root.innerHTML = renderStudioView(state);
   } else if (state.view === 'admin') {
+    if (state.adminTab === 'ai') state.adminTab = 'users';
     root.innerHTML = renderAdminView(state);
-    if (state.adminTab === 'ai') {
-      void checkAdminAiServerStatus(false);
-    }
   } else if (state.view === 'settings') {
     root.innerHTML = renderSettingsPage(state);
   } else if (state.view === 'privacy') {
@@ -894,13 +913,18 @@ function render() {
   if (state.view === 'tool' && activeTool) {
     const isCvMakerTool = activeTool.actionUrl === 'builtin:cv' || activeTool.id === 'tool_inhouse_cv_maker';
     const isReelsMakerTool = activeTool.actionUrl === 'builtin:reels-maker' || activeTool.id === 'tool_inhouse_reels_maker';
+    const isQrMakerTool = activeTool.actionUrl === 'builtin:qr' || activeTool.id === 'tool_inhouse_qr_studio';
     if (isCvMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountCvMakerStudio(state);
     } else if (isReelsMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountReelsMakerStudio(state);
+    } else if (isQrMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountQrMakerStudio(state);
     } else {
       mountCustomToolFrame(activeTool);
     }
+  } else if (state.view === 'qr' && state.qrCodeId) {
+    void mountQrGatewayPage(state.qrCodeId);
   }
 
   syncDynamicSeoAndSocial(activePortfolioMember, activeTool);
@@ -1794,7 +1818,7 @@ document.addEventListener('click', async (e) => {
     const kind = builtInBtn.getAttribute('data-launch-builtin');
     if (kind === 'builtin:cv') navigate('#/tool/tool_inhouse_cv_maker');
     if (kind === 'builtin:reels-maker') navigate('#/tool/tool_inhouse_reels_maker');
-    if (kind === 'builtin:qr') openModal('modal-qr');
+    if (kind === 'builtin:qr') navigate('#/tool/tool_inhouse_qr_studio');
     return;
   }
 
@@ -1905,10 +1929,6 @@ document.addEventListener('click', async (e) => {
   if (target.closest('#btn-admin-refresh')) {
     await refreshAdmin();
     showAdminToast('Live Firestore data refreshed.');
-    return;
-  }
-  if (target.closest('#btn-admin-ai-check')) {
-    await checkAdminAiServerStatus(true);
     return;
   }
 
@@ -3453,68 +3473,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 13D. Admin: Dedicated AI Tools & Free Gemini Model Settings
-  if (form.id === 'admin-ai-form') {
-    e.preventDefault();
-    const submitBtn = form.querySelector('button[type="submit"]');
-    const origText = submitBtn?.textContent || '';
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Saving...';
-    }
-    try {
-      await adminSaveSiteConfig({
-        ...state.siteConfig,
-        aiReelsEnabled: Boolean(document.getElementById('sc-ai-reels-enabled')?.checked),
-        aiCvEnabled: Boolean(document.getElementById('sc-ai-cv-enabled')?.checked),
-        aiDefaultModel: document.getElementById('sc-ai-default-model')?.value || 'gemini-4-hydrogen',
-      });
-      await refreshAdmin();
-      showAdminToast('AI Tools settings & default free Gemini model saved live!');
-    } catch (err) {
-      showAdminToast(err?.message || 'Could not save AI Tools settings.', true);
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = origText;
-      }
-    }
-    return;
-  }
 });
-
-async function checkAdminAiServerStatus(forceRefresh = false) {
-  const detailEl = document.getElementById('admin-ai-live-detail');
-  const stateEl = document.getElementById('admin-ai-live-state');
-  if (!detailEl || !stateEl) return;
-  stateEl.textContent = 'Checking...';
-  stateEl.className = 'font-mono text-xs font-bold kx-muted';
-  try {
-    const resp = await fetch(`/api/ai/status${forceRefresh ? '?refresh=1' : ''}`);
-    const ct = resp.headers.get('content-type') || '';
-    if (!ct.includes('application/json')) {
-      throw new Error('Static host detected');
-    }
-    const data = await resp.json();
-    if (data.connected) {
-      const modelNames = Array.isArray(data.models) ? data.models.map((m) => m.label).join(', ') : 'Gemini 4 Hydrogen, Gemini 3.5 Flash Lite';
-      const totalKeys = Number(data.keyCount) || 1;
-      const activeKeys = Number(data.activeKeyCount) || totalKeys;
-      const keyLabel = totalKeys > 1 ? ` · ${activeKeys}/${totalKeys} Keys (Auto-Rotation)` : '';
-      stateEl.textContent = totalKeys > 1 ? `Connected (${activeKeys} Keys)` : 'Connected';
-      stateEl.className = 'font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400';
-      detailEl.textContent = `Server Gemini API active${keyLabel} · Free models: ${modelNames} · Audio: ${data.audioModel || 'gemini-3.5-transcribe'}`;
-    } else {
-      stateEl.textContent = 'API Key Needed';
-      stateEl.className = 'font-mono text-xs font-bold text-amber-600 dark:text-amber-400';
-      detailEl.textContent = data.message || 'Add GEMINI_API_KEY in Vercel Project Settings → Environment Variables (or AI Studio Settings → Secrets) and redeploy.';
-    }
-  } catch {
-    stateEl.textContent = 'Server Offline';
-    stateEl.className = 'font-mono text-xs font-bold text-rose-600 dark:text-rose-400';
-    detailEl.textContent = 'Backend /api/* serverless function did not respond. Redeploy latest code to Vercel with GEMINI_API_KEY in Environment Variables.';
-  }
-}
 
 // Live QR & CV Modal Bindings
 document.getElementById('btn-qr-generate')?.addEventListener('click', () => {

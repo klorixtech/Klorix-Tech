@@ -2,7 +2,7 @@
 // Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
 // Server-Side Gemini AI Auto-Fill (3 Free Uses per Gmail), Photo Upload, Instant Crisp PNG & A4 PDF Export.
 
-import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213f';
+import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213g';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1398,20 +1398,25 @@ export function mountCvMakerStudio(state) {
 
     try {
       const idToken = await currentUser.getIdToken();
-      const resp = await fetch('/api/cv/ai-parse', {
+      const postBody = JSON.stringify({
+        rawText,
+        outputLang: langEl?.value === 'bn' ? 'bn' : 'en',
+        model: state.siteConfig?.aiDefaultModel || 'gemini-4-hydrogen',
+      });
+      const reqOpts = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
         },
-        body: JSON.stringify({
-          rawText,
-          outputLang: langEl?.value === 'bn' ? 'bn' : 'en',
-          model: state.siteConfig?.aiDefaultModel || 'gemini-4-hydrogen',
-        }),
-      });
-
-      const contentType = resp.headers.get('content-type') || '';
+        body: postBody,
+      };
+      let resp = await fetch('/api/cv/ai-parse', reqOpts);
+      let contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json') && window.location.origin !== 'https://klorixtech.vercel.app') {
+        resp = await fetch('https://klorixtech.vercel.app/api/cv/ai-parse', reqOpts);
+        contentType = resp.headers.get('content-type') || '';
+      }
       if (!contentType.includes('application/json')) {
         throw new Error('AI ব্যাকএন্ড সার্ভার এই হোস্টিংয়ে চালু নেই। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি সিভি তৈরি ও ডাউনলোড করতে পারবেন।');
       }

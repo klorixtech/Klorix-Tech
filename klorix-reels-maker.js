@@ -3,7 +3,7 @@
 // DP Pause-Synced Word Timing, 10 Flat-Vector Animated Scenes, 8 Expressive Lip-Synced Characters,
 // Word-Highlighted Bangla Captions, Live 9:16 Fit-to-Screen Preview, and 1080x1920 30fps MP4/WebM Export.
 
-import { auth } from './klorix-firebase.js?v=20261213f';
+import { auth } from './klorix-firebase.js?v=20261213g';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1161,14 +1161,28 @@ export function mountReelsMakerStudio(state) {
       stEl.textContent = 'যাচাই হচ্ছে...';
       stEl.className = 'kxr-api-state';
     }
+    const VERCEL_API_FALLBACK_BASE = 'https://klorixtech.vercel.app';
+    let resolvedApiBase = S.apiBase || '';
+    const tryStatus = async (base) => {
+      const r = await fetch(`${base}/api/reels/status${forceRefresh ? '?refresh=1' : ''}`);
+      const ct = r.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) throw new Error('Non-JSON response');
+      return r.json();
+    };
     try {
-      const resp = await fetch(`/api/reels/status${forceRefresh ? '?refresh=1' : ''}`);
-      const ct = resp.headers.get('content-type') || '';
-      if (!ct.includes('application/json')) {
-        throw new Error('Server API unavailable');
+      let data;
+      try {
+        data = await tryStatus(resolvedApiBase);
+      } catch {
+        if (window.location.origin !== VERCEL_API_FALLBACK_BASE) {
+          data = await tryStatus(VERCEL_API_FALLBACK_BASE);
+          resolvedApiBase = VERCEL_API_FALLBACK_BASE;
+        } else {
+          throw new Error('Server API unavailable');
+        }
       }
-      const data = await resp.json();
       if (destroyed) return;
+      S.apiBase = resolvedApiBase;
       S.connected = Boolean(data.connected);
       if (stEl) {
         stEl.textContent = S.connected ? '✓ Gemini AI সংযুক্ত' : '✕ API সংযুক্ত নয়';
@@ -1208,7 +1222,8 @@ export function mountReelsMakerStudio(state) {
 
   async function callServerApi(endpoint, payload) {
     const authHeader = await getAuthHeader();
-    const resp = await fetch(endpoint, {
+    const base = S.apiBase || '';
+    const resp = await fetch(`${base}${endpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

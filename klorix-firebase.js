@@ -638,17 +638,18 @@ export const DEFAULT_CATALOG = [
   },
   {
     id: 'tool_inhouse_qr_studio',
-    order: 21,
+    order: 22,
     itemType: 'tool',
     title: 'KLORIX QR Code Studio',
     category: 'In-House Tool',
     description:
-      'Generate crisp high-resolution QR codes for websites, WhatsApp cards, menus, and payment links right inside your browser.',
-    deliverables: ['Instant QR', 'High-Res PNG', 'Custom Target'],
-    price: 100,
-    billingUnit: '30 Days',
+      'Advanced 100% Free Dynamic QR Code Studio — create artistic Heart, Circle, Shield, Star, Gift & Frame QR codes with custom dot styles, gradients, and center logos/photos. Save QR codes to KLORIX so every scan routes through our site and you can update destinations anytime.',
+    deliverables: ['Dynamic Site Redirect', 'Heart & Custom Shapes', 'Logo & Photo QR', 'HD PNG & SVG Export'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:qr',
     imageUrl: '',
+    toolHtmlCode: '',
     featured: true,
     isActive: true,
   },
@@ -1915,6 +1916,24 @@ export async function fetchPublicBundle() {
             };
           }
         }
+        // Auto-upgrade legacy QR Studio stub to Free full-screen Dynamic Artistic QR Studio if still on legacy stub copy
+        if (
+          raw.id === 'tool_inhouse_qr_studio' &&
+          raw.actionUrl === 'builtin:qr' &&
+          (Number(raw.price || 0) === 100 || String(raw.description || '').includes('payment links right inside your browser'))
+        ) {
+          const def = defaultById.get('tool_inhouse_qr_studio');
+          if (def) {
+            return {
+              ...raw,
+              title: def.title,
+              description: def.description,
+              deliverables: def.deliverables,
+              price: 0,
+              billingUnit: def.billingUnit,
+            };
+          }
+        }
         return raw;
       });
       const existingIds = new Set(fsItems.map((i) => i.id));
@@ -2833,3 +2852,143 @@ export async function adminSaveSiteConfig(cfg) {
     await setDoc(ref, payload);
   }
 }
+
+// ---------- DYNAMIC QR CODE STUDIO (FIRESTORE PERSISTENCE & GATEWAY) ----------
+const QR_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+export function generateQrShortCode(len = 6) {
+  let out = 'kx';
+  for (let i = 0; i < len; i++) {
+    out += QR_CODE_ALPHABET[Math.floor(Math.random() * QR_CODE_ALPHABET.length)];
+  }
+  return out;
+}
+
+export function sanitizeQrShortCode(raw) {
+  const clean = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, 32);
+  return clean.length >= 4 ? clean : '';
+}
+
+export async function saveDynamicQrCode(user, input, existingCode = null) {
+  if (!user?.uid) throw new Error('QR কোড সেভ করতে আগে আপনার অ্যাকাউন্টে লগইন করুন।');
+  const allowedTypes = ['url', 'text', 'whatsapp', 'phone', 'email', 'wifi'];
+  const qrType = allowedTypes.includes(input.qrType) ? input.qrType : 'url';
+  const title = clamp(input.title || 'My KLORIX QR Code', 120) || 'My KLORIX QR Code';
+  const targetValue = clamp(input.targetValue || '', 2000);
+  if (!targetValue) throw new Error('দয়া করে লিংক, টেক্সট বা কনটেন্ট দিন।');
+  const note = clamp(input.note || '', 500);
+  const autoRedirect = Boolean(input.autoRedirect);
+  const styleJson = clamp(typeof input.styleJson === 'string' ? input.styleJson : JSON.stringify(input.styleJson || {}), 4000);
+  const isActive = input.isActive !== false;
+
+  if (existingCode) {
+    const code = sanitizeQrShortCode(existingCode);
+    if (!code) throw new Error('অবৈধ QR কোড আইডি।');
+    const ref = doc(db, 'qrCodes', code);
+    try {
+      await updateDoc(ref, {
+        title,
+        qrType,
+        targetValue,
+        note,
+        autoRedirect,
+        styleJson,
+        isActive,
+        updatedAt: serverTimestamp(),
+      });
+      return { code, updated: true };
+    } catch (err) {
+      handleFirestoreError(err, 'update', `qrCodes/${code}`);
+      throw err;
+    }
+  }
+
+  let code = sanitizeQrShortCode(input.code) || generateQrShortCode(6);
+  // Ensure fresh code if auto-generated
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const ref = doc(db, 'qrCodes', code);
+    try {
+      const payload = {
+        code,
+        ownerUid: user.uid,
+        ownerName: clamp(user.displayName || 'KLORIX Member', 80) || 'KLORIX Member',
+        title,
+        qrType,
+        targetValue,
+        note,
+        autoRedirect,
+        styleJson,
+        scanCount: 0,
+        isActive,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(ref, payload);
+      return { code, updated: false };
+    } catch (err) {
+      if (!input.code && attempt < 3 && String(err?.code || '').includes('permission')) {
+        code = generateQrShortCode(7);
+        continue;
+      }
+      handleFirestoreError(err, 'create', `qrCodes/${code}`);
+      throw err;
+    }
+  }
+  throw new Error('QR কোড সেভ করা যায়নি। আবার চেষ্টা করুন।');
+}
+
+export async function fetchMyQrCodes(uid) {
+  if (!uid) return [];
+  try {
+    const q = query(collection(db, 'qrCodes'), where('ownerUid', '==', uid), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => {
+        const ta = a.updatedAt?.seconds || a.createdAt?.seconds || 0;
+        const tb = b.updatedAt?.seconds || b.createdAt?.seconds || 0;
+        return tb - ta;
+      });
+  } catch (err) {
+    handleFirestoreError(err, 'list', 'qrCodes');
+    return [];
+  }
+}
+
+export async function deleteDynamicQrCode(codeId) {
+  const code = sanitizeQrShortCode(codeId);
+  if (!code) return;
+  try {
+    await deleteDoc(doc(db, 'qrCodes', code));
+  } catch (err) {
+    handleFirestoreError(err, 'delete', `qrCodes/${code}`);
+    throw err;
+  }
+}
+
+export async function fetchPublicQrCodeById(codeId) {
+  const code = sanitizeQrShortCode(codeId);
+  if (!code) return null;
+  try {
+    const snap = await getDoc(doc(db, 'qrCodes', code));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...snap.data() };
+  } catch {
+    return null;
+  }
+}
+
+export async function recordQrCodeScan(codeId, currentScanCount) {
+  const code = sanitizeQrShortCode(codeId);
+  if (!code || !auth.currentUser) return;
+  try {
+    const next = (Number(currentScanCount) || 0) + 1;
+    await updateDoc(doc(db, 'qrCodes', code), { scanCount: next });
+  } catch {
+    // Non-blocking telemetry
+  }
+}
+

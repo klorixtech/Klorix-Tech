@@ -433,6 +433,32 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidDynamicQrCode(data) {
+      return data.keys().hasAll([
+        'code', 'ownerUid', 'ownerName', 'title', 'qrType', 'targetValue',
+        'note', 'autoRedirect', 'styleJson', 'scanCount', 'isActive',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'code', 'ownerUid', 'ownerName', 'title', 'qrType', 'targetValue',
+        'note', 'autoRedirect', 'styleJson', 'scanCount', 'isActive',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.code is string && data.code.size() >= 4 && data.code.size() <= 32 && data.code.matches('^[a-zA-Z0-9_\\-]+$') &&
+      isValidId(data.ownerUid) &&
+      data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.qrType in ['url', 'text', 'whatsapp', 'phone', 'email', 'wifi'] &&
+      data.targetValue is string && data.targetValue.size() >= 1 && data.targetValue.size() <= 2000 &&
+      data.note is string && data.note.size() <= 500 &&
+      data.autoRedirect is bool &&
+      data.styleJson is string && data.styleJson.size() <= 4000 &&
+      data.scanCount is number && data.scanCount >= 0 && data.scanCount <= 100000000 &&
+      data.isActive is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
     // --- Collection: /admins/{uid} ---
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
@@ -814,6 +840,45 @@ service cloud.firestore {
           )
         );
       allow delete: if isSignedIn() && isValidId(uid) && isAdmin();
+    }
+
+    // --- Collection: /qrCodes/{codeId} (Saved Dynamic QR Codes Routed via KLORIX Gateway) ---
+    match /qrCodes/{codeId} {
+      allow get: if isValidId(codeId) && (
+        (resource != null && existing().isActive == true) ||
+        (isSignedIn() && resource != null && existing().ownerUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(codeId) && isValidDynamicQrCode(incoming()) &&
+        isVerified() &&
+        incoming().code == codeId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().scanCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(codeId) && isValidDynamicQrCode(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt && (
+          (
+            isVerified() &&
+            (existing().ownerUid == request.auth.uid || isAdmin()) &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'qrType', 'targetValue', 'note', 'autoRedirect', 'styleJson', 'isActive', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().isActive == true &&
+            incoming().scanCount == existing().scanCount + 1 &&
+            incoming().updatedAt == existing().updatedAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['scanCount'])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(codeId) && (
+        (resource != null && existing().ownerUid == request.auth.uid) || isAdmin()
+      );
     }
   }
 }

@@ -11,6 +11,29 @@ const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/secu
 const app = express();
 app.disable('x-powered-by');
 
+const ALLOWED_CORS_ORIGINS = new Set([
+  'https://klorixtech.sites.bd',
+  'https://www.klorixtech.sites.bd',
+  'https://klorixtech.vercel.app',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]);
+
+app.use((req, res, next) => {
+  const origin = String(req.headers.origin || '').trim();
+  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
 const jsonSmall = express.json({ limit: '512kb' });
 const jsonLarge = express.json({ limit: '18mb' });
 
