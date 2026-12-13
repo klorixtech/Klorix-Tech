@@ -2,7 +2,7 @@
 // Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
 // Server-Side Gemini AI Auto-Fill (3 Free Uses per Gmail), Photo Upload, Instant Crisp PNG & A4 PDF Export.
 
-import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213c';
+import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213d';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,68 +69,67 @@ const SAMPLE = {
   tpl: 't3',
   accent: '#0b2a7a',
   photo: '',
+  fontScale: 'auto',
   show: { ...DEFAULT_SHOW },
   name: 'Ariful Islam',
   title: 'Digital Marketing & Operations Executive',
   phone: '+880 1700-000000',
   email: 'ariful.islam@example.com',
-  address: 'House 14, Road 6, Dhanmondi, Dhaka-1209, Bangladesh',
+  address: 'House 14, Road 6, Dhanmondi, Dhaka-1209',
   web: 'linkedin.com/in/ariful-islam-example',
   about:
-    'Results-driven business graduate with strong experience in digital campaign coordination, client communication, spreadsheet reporting, and operations support. Skilled in turning structured data into clear weekly insights and delivering consistent growth across multi-channel projects.',
+    'Results-driven business graduate with hands-on experience in digital campaign coordination, client communication, spreadsheet reporting, and operations support. Skilled in turning structured data into clear weekly insights and consistent multi-channel growth.',
   core: [
-    { n: 'Digital Campaign Planning & Performance Tracking' },
-    { n: 'Business Operations & Client Coordination' },
-    { n: 'Spreadsheet Reporting & KPI Dashboards' },
-    { n: 'Content Calendar & Brand Communication' },
-    { n: 'Market Research & Competitor Analysis' },
-    { n: 'Problem Solving & Cross-Team Collaboration' },
+    { n: 'Digital Campaign Planning & Tracking' },
+    { n: 'Business Operations & Client Support' },
+    { n: 'KPI Dashboards & Excel Reporting' },
+    { n: 'Brand Content & Market Research' },
   ],
   projects: [
     {
-      n: 'E-Commerce Funnel & Growth Analytics Project',
-      d: 'Audited product landing pages and structured weekly conversion tracking sheets.\nAnalyzed campaign ROAS and audience retention metrics to improve ad efficiency.\nPrepared executive summary presentations for stakeholder review.',
+      n: 'E-Commerce Funnel & Growth Analytics',
+      d: 'Audited product landing pages and structured weekly conversion tracking sheets.\nAnalyzed campaign ROAS and audience retention metrics to improve ad efficiency.',
     },
     {
-      n: 'Automated Sales & Inventory Tracker (Excel / Sheets)',
-      d: 'Built dynamic reporting templates using PivotTables, XLOOKUP, and conditional dashboards.\nReduced manual weekly reconciliation time by organizing raw order datasets cleanly.',
+      n: 'Automated Sales & Inventory Tracker',
+      d: 'Built dynamic reporting templates using PivotTables, XLOOKUP, and live dashboards.\nReduced manual weekly reconciliation time by organizing raw order datasets.',
     },
   ],
   tech: [
     {
-      n: 'Productivity & Analytics',
-      d: 'Microsoft Excel (PivotTables, VLOOKUP, Dashboards), Google Sheets, PowerPoint, Google Analytics 4',
+      n: 'Analytics & Productivity',
+      d: 'Excel (PivotTables, XLOOKUP), Google Sheets, PowerPoint, GA4',
     },
-    { n: 'Marketing & Creative Tools', d: 'Meta Business Suite, Google Ads Basics, Canva, Notion, Trello' },
-    { n: 'Collaboration', d: 'Google Workspace, Slack, Zoom, Microsoft Teams' },
+    {
+      n: 'Marketing & Design',
+      d: 'Meta Business Suite, Google Ads, Canva, Notion',
+    },
   ],
   edu: [
-    { deg: 'MBA in Marketing', inst: 'Example University, Dhaka', period: '2023', note: 'CGPA: 3.65 out of 4.00' },
-    { deg: 'BBA in Management', inst: 'Example University, Dhaka', period: '2022', note: 'CGPA: 3.58 out of 4.00' },
-    { deg: 'HSC (Business Studies)', inst: 'Dhaka Model College', period: '2018', note: 'GPA: 4.83 out of 5.00' },
-    { deg: 'SSC (Business Studies)', inst: 'Dhaka Pilot High School', period: '2016', note: 'GPA: 5.00 out of 5.00' },
+    { deg: 'MBA in Marketing', inst: 'Example University, Dhaka', period: '2023', note: 'CGPA: 3.65 / 4.00' },
+    { deg: 'BBA in Management', inst: 'Example University, Dhaka', period: '2022', note: 'CGPA: 3.58 / 4.00' },
+    { deg: 'HSC (Business Studies)', inst: 'Dhaka Model College', period: '2018', note: 'GPA: 4.83 / 5.00' },
   ],
   exp: [
     {
       role: 'Junior Marketing & Operations Executive',
-      co: 'BrightWave Digital Ltd., Dhaka',
+      org: 'BrightWave Digital Ltd., Dhaka',
       period: '2023 – Present',
-      desc: 'Coordinated social media & lead-generation campaigns for 12+ active SME clients.\nPrepared weekly performance reports in Excel & Google Sheets for management review.\nAssisted the creative and sales teams with timely project delivery and client onboarding.',
+      desc: 'Coordinated social media & lead-generation campaigns for 12+ SME clients.\nPrepared weekly performance reports in Excel & Google Sheets for management.\nAssisted creative and sales teams with timely project delivery and onboarding.',
     },
   ],
   skills: [
-    { n: 'Excel & Google Sheets', p: 90 },
-    { n: 'Digital Campaign Strategy', p: 85 },
-    { n: 'Client Communication', p: 88 },
-    { n: 'Canva & Presentation Design', p: 82 },
+    { n: 'Excel & Google Sheets', l: 90 },
+    { n: 'Digital Campaign Strategy', l: 86 },
+    { n: 'Client Communication', l: 88 },
+    { n: 'Canva & Presentations', l: 84 },
   ],
   langs: [
     { n: 'Bengali', l: 'Native' },
     { n: 'English', l: 'Fluent (Written & Spoken)' },
   ],
   certs: [
-    { n: 'Google Digital Marketing & E-Commerce', by: 'Coursera / Google', y: '2024' },
-    { n: 'Advanced Microsoft Excel for Business', by: 'Online Academy', y: '2023' },
+    { n: 'Google Digital Marketing & E-Commerce (2024)' },
   ],
   refs: [],
 };
@@ -139,6 +138,7 @@ const BLANK_CV = {
   tpl: 't3',
   accent: '#0b2a7a',
   photo: '',
+  fontScale: 'auto',
   show: { ...DEFAULT_SHOW },
   name: '',
   title: '',
@@ -296,6 +296,7 @@ function ensureCvAssets() {
     #kxcv-stage.is-fit {
       align-items: center;
       overflow: hidden;
+      padding: 10px;
     }
     #kxcv-box {
       position: relative;
@@ -494,41 +495,43 @@ function ensureCvAssets() {
       min-height: 1123px;
       background: #fff;
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 266px 1fr;
       grid-template-rows: auto 1fr;
-      font: 13px/1.5 'Poppins','Hind Siliguri',sans-serif;
-      color: #222;
+      font: 13.5px/1.5 'Poppins','Hind Siliguri',sans-serif;
+      color: #1f2937;
       --sb: #2f3a4f;
       --sf: #fff;
       --h: #2f3a4f;
       text-align: left;
     }
     .kx-cv * { box-sizing: border-box; }
-    .kx-cv .ph { grid-area: 1/1; background: var(--sb); padding: 36px 0 14px; display: flex; justify-content: center; }
-    .kx-cv .hd { grid-area: 1/2; padding: 50px 36px 14px; }
-    .kx-cv .sd, .kx-cv .mn { display: flex; flex-direction: column; justify-content: space-between; font-size: calc(13px * var(--k, 1)); }
-    .kx-cv .sd { grid-area: 2/1; background: var(--sb); color: var(--sf); padding: 10px 24px 30px; }
-    .kx-cv .mn { grid-area: 2/2; padding: 10px 36px 30px; }
-    .kx-cv .pic { width: 150px; height: 150px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 600; color: #fff; }
+    .kx-cv .ph { grid-area: 1/1; background: var(--sb); padding: 32px 0 12px; display: flex; justify-content: center; }
+    .kx-cv .hd { grid-area: 1/2; padding: 44px 36px 14px; }
+    .kx-cv .sd, .kx-cv .mn { display: flex; flex-direction: column; justify-content: flex-start; font-size: calc(13.5px * var(--k, 1)); }
+    .kx-cv .sd { grid-area: 2/1; background: var(--sb); color: var(--sf); padding: 12px 22px 26px; }
+    .kx-cv .mn { grid-area: 2/2; padding: 14px 36px 26px; }
+    .kx-cv .pic { width: 146px; height: 146px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 600; color: #fff; }
     .kx-cv.no-photo .pic { display: none; }
-    .kx-cv .hd h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 700; text-transform: uppercase; color: var(--h); }
-    .kx-cv .hd p { letter-spacing: 3px; text-transform: uppercase; color: var(--a); margin: 8px 0 0; font-size: 12px; font-weight: 500; }
-    .kx-cv .sec { margin-bottom: 1.3em; }
-    .kx-cv .sec h3 { font-size: 1.08em; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 .7em; padding-bottom: 4px; border-bottom: 2px solid var(--a); font-weight: 600; }
+    .kx-cv .hd h1 { font-size: 32px; line-height: 1.1; margin: 0; font-weight: 700; text-transform: uppercase; color: var(--h); }
+    .kx-cv .hd p { letter-spacing: 2.5px; text-transform: uppercase; color: var(--a); margin: 8px 0 0; font-size: 12.5px; font-weight: 600; }
+    .kx-cv .sec { margin-bottom: 1.25em; }
+    .kx-cv .sec:last-child { margin-bottom: 0; }
+    .kx-cv .sec h3 { font-size: 1.08em; text-transform: uppercase; letter-spacing: 1.4px; margin: 0 0 .62em; padding-bottom: 4px; border-bottom: 2px solid var(--a); font-weight: 600; }
     .kx-cv .sd .sec h3 { color: var(--sf); }
     .kx-cv .mn .sec h3 { color: var(--h); }
-    .kx-cv .it { margin-bottom: .8em; }
+    .kx-cv .it { margin-bottom: .72em; }
+    .kx-cv .it:last-child { margin-bottom: 0; }
     .kx-cv .it b { display: block; font-weight: 600; }
-    .kx-cv .it i { font-style: normal; color: #666; font-size: .885em; }
-    .kx-cv .it p { margin: 2px 0 0; font-size: .92em; white-space: pre-line; }
-    .kx-cv .sd .it i { color: inherit; opacity: .75; }
-    .kx-cv .bl { position: relative; padding-left: 1.1em; font-size: .92em; margin: .2em 0; word-break: break-word; }
-    .kx-cv .bl::before { content: ""; position: absolute; left: .15em; top: .62em; width: .32em; height: .32em; border-radius: 50%; background: var(--a); }
-    .kx-cv .ct div { margin-bottom: .5em; font-size: .92em; word-break: break-word; }
-    .kx-cv .ct small { display: block; color: var(--a); font-size: .77em; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
-    .kx-cv .sb { height: .4em; background: rgba(128,128,128,.35); border-radius: 3px; margin-top: 4px; }
+    .kx-cv .it i { font-style: normal; color: #555; font-size: .91em; }
+    .kx-cv .it p { margin: 2px 0 0; font-size: .95em; white-space: pre-line; }
+    .kx-cv .sd .it i { color: inherit; opacity: .82; }
+    .kx-cv .bl { position: relative; padding-left: 1.05em; font-size: .95em; margin: .2em 0; word-break: break-word; }
+    .kx-cv .bl::before { content: ""; position: absolute; left: .15em; top: .6em; width: .32em; height: .32em; border-radius: 50%; background: var(--a); }
+    .kx-cv .ct div { margin-bottom: .46em; font-size: .94em; word-break: break-word; }
+    .kx-cv .ct small { display: block; color: var(--a); font-size: .8em; text-transform: uppercase; letter-spacing: .9px; font-weight: 600; }
+    .kx-cv .sb { height: .42em; background: rgba(128,128,128,.35); border-radius: 3px; margin-top: 4px; }
     .kx-cv .sb span { display: block; height: 100%; background: var(--a); border-radius: 3px; }
-    .kx-cv .about { white-space: pre-line; font-size: .96em; }
+    .kx-cv .about { white-space: pre-line; font-size: .98em; line-height: 1.55; }
     .kx-cv .ic, .kx-cv .shape { display: none; }
 
     /* t1 rounded corners */
@@ -773,13 +776,21 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
             <span id="kxcv-active-tpl-label" class="text-xs font-bold kx-text">Navy</span>
           </div>
 
-          <!-- ZOOM CONTROLS (Default Fit Page so full A4 never cuts off!) -->
-          <div class="flex items-center gap-1 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]">
-            <button type="button" id="kxcv-zoom-fit" class="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]" title="Fit entire A4 page on screen">Fit</button>
-            <button type="button" id="kxcv-zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom Out">−</button>
-            <span id="kxcv-zoom-pct" class="min-w-[42px] text-center font-mono text-[11px] font-bold kx-text">Fit</span>
-            <button type="button" id="kxcv-zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom In">+</button>
-            <button type="button" id="kxcv-zoom-100" class="rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]" title="Actual 100% size">100%</button>
+          <!-- ZOOM & CV TEXT SIZE CONTROLS -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="সিভির লেখার সাইজ কমান বা বাড়ান">
+              <button type="button" id="kxcv-font-dec" class="rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা ছোট করুন">A−</button>
+              <button type="button" id="kxcv-font-auto" class="rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white" title="অটো ফন্ট সাইজ">Auto</button>
+              <button type="button" id="kxcv-font-inc" class="rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা বড় করুন">A+</button>
+            </div>
+
+            <div class="flex items-center gap-1 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]">
+              <button type="button" id="kxcv-zoom-fit" class="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]" title="Fit entire A4 page on screen">Fit</button>
+              <button type="button" id="kxcv-zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom Out">−</button>
+              <span id="kxcv-zoom-pct" class="min-w-[42px] text-center font-mono text-[11px] font-bold kx-text">Fit</span>
+              <button type="button" id="kxcv-zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom In">+</button>
+              <button type="button" id="kxcv-zoom-100" class="rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]" title="Actual 100% size">100%</button>
+            </div>
           </div>
 
           <!-- DOWNLOAD BUTTONS RIGHT NEXT TO A4 PREVIEW -->
@@ -834,9 +845,31 @@ export function mountCvMakerStudio(state) {
   }
   if (!D) {
     D = JSON.parse(JSON.stringify(SAMPLE));
+  } else if (
+    D.name === 'Ariful Islam' &&
+    D.email === 'ariful.islam@example.com' &&
+    Array.isArray(D.exp) &&
+    D.exp[0] &&
+    D.exp[0].co &&
+    !D.exp[0].org
+  ) {
+    // Seamlessly upgrade untouched old default sample to balanced proportions while keeping user's chosen template & color
+    const keepTpl = D.tpl || SAMPLE.tpl;
+    const keepAccent = D.accent || SAMPLE.accent;
+    const keepPhoto = D.photo || '';
+    D = JSON.parse(JSON.stringify(SAMPLE));
+    D.tpl = keepTpl;
+    D.accent = keepAccent;
+    D.photo = keepPhoto;
   }
   D.show = { ...DEFAULT_SHOW, ...(D.show || {}) };
+  if (D.fontScale !== 'auto' && !(typeof D.fontScale === 'number' && Number.isFinite(D.fontScale))) {
+    D.fontScale = 'auto';
+  }
   for (const k in LS) D[k] = Array.isArray(D[k]) ? D[k] : [];
+  // Normalize any legacy exp.co -> org and skills.p -> l fields
+  D.exp = D.exp.map((e) => (e && !e.org && e.co ? { ...e, org: e.co } : e));
+  D.skills = D.skills.map((s) => (s && s.l == null && s.p != null ? { ...s, l: s.p } : s));
 
   let zoomMode = 'fit'; // 'fit' | 'manual'
   let manualZoom = 0.85;
@@ -1231,12 +1264,28 @@ export function mountCvMakerStudio(state) {
       </div>
     `;
 
-    // Auto-fit text scale so everything stays cleanly on ONE A4 page (0.45 -> 1.2)
-    let k = 1.2;
-    c.style.setProperty('--k', String(k));
-    while (k > 0.451 && c.offsetHeight > A4H + 0.5) {
-      k = Math.round((k - 0.01) * 100) / 100;
+    // Auto-fit or manual text scale: keep typography crisp and readable on ONE A4 page
+    const syncFontUi = (scaleVal, isManual) => {
+      const autoBtn = document.getElementById('kxcv-font-auto');
+      if (!autoBtn) return;
+      autoBtn.textContent = isManual ? `${Math.round(scaleVal * 100)}%` : 'Auto';
+      autoBtn.className = isManual
+        ? 'rounded-md px-2 py-1 font-mono text-[10.5px] font-bold text-orange-600 dark:text-orange-300'
+        : 'rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white';
+    };
+
+    if (typeof d.fontScale === 'number' && Number.isFinite(d.fontScale)) {
+      const kManual = Math.max(0.82, Math.min(1.38, Math.round(d.fontScale * 100) / 100));
+      c.style.setProperty('--k', String(kManual));
+      syncFontUi(kManual, true);
+    } else {
+      let k = 1.14;
       c.style.setProperty('--k', String(k));
+      while (k > 0.781 && c.offsetHeight > A4H + 1) {
+        k = Math.round((k - 0.01) * 100) / 100;
+        c.style.setProperty('--k', String(k));
+      }
+      syncFontUi(k, false);
     }
     fit();
   };
@@ -1529,6 +1578,20 @@ export function mountCvMakerStudio(state) {
     if (!id) return;
     if (id === 'kxcv-ai-run-btn') {
       handleAiAutoFill();
+    } else if (id === 'kxcv-font-auto') {
+      D.fontScale = 'auto';
+      renderCv();
+      save();
+    } else if (id === 'kxcv-font-inc' || id === 'kxcv-font-dec') {
+      const sheet = document.getElementById('kxcv-sheet');
+      const curK =
+        typeof D.fontScale === 'number'
+          ? D.fontScale
+          : parseFloat(sheet?.style.getPropertyValue('--k') || '1') || 1;
+      const nextK = id === 'kxcv-font-inc' ? Math.min(1.38, curK + 0.06) : Math.max(0.82, curK - 0.06);
+      D.fontScale = Math.round(nextK * 100) / 100;
+      renderCv();
+      save();
     } else if (id === 'kxcv-zoom-fit') {
       zoomMode = 'fit';
       fit();
