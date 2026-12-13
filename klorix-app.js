@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261213k';
+} from './klorix-firebase.js?v=20261213l';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,22 +73,22 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261213k';
+} from './klorix-views-public.js?v=20261213l';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261213k';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213k';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213k';
+} from './klorix-views-workspace.js?v=20261213l';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213l';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213l';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261213k';
+} from './klorix-qr-maker.js?v=20261213l';
 
 function getInitialTheme() {
   try {
