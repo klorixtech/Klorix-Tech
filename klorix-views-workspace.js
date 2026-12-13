@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213e';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213e';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213f';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213f';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2920,10 +2920,11 @@ export function renderAdminView(state) {
           </div>
 
           <div class="mt-5 rounded-xl border kx-border bg-sky-500/5 p-4 text-xs leading-relaxed kx-muted">
-            <div class="font-bold kx-text">Where to Set Your Server API Key (Private &amp; Managed Outside the Browser)</div>
-            <ul class="mt-2 list-disc space-y-1 pl-4 text-[11.5px]">
+            <div class="font-bold kx-text">Where to Add Your Gemini API Keys (Single or Multiple Gmail Keys · Auto-Rotation)</div>
+            <p class="mt-1 text-[11.5px]">API keys stay server-side outside the browser, so <span class="font-semibold kx-text">no Firebase or Firestore change is needed</span>. You can connect keys from multiple Gmail accounts for automatic rotation &amp; quota failover:</p>
+            <ul class="mt-2 list-disc space-y-1.5 pl-4 text-[11.5px]">
+              <li><span class="font-semibold kx-text">Vercel (klorixtech.vercel.app):</span> Open <span class="font-semibold kx-text">Vercel Dashboard → Project Settings → Environment Variables</span>, add <span class="font-mono font-semibold">GEMINI_API_KEY</span> (paste 1 key, or multiple keys separated by commas <span class="font-mono">,</span> — or add <span class="font-mono font-semibold">GEMINI_API_KEY_2</span>, <span class="font-mono font-semibold">GEMINI_API_KEY_3</span> … up to <span class="font-mono font-semibold">GEMINI_API_KEY_10</span>), then click <span class="font-semibold kx-text">Redeploy</span>.</li>
               <li><span class="font-semibold kx-text">AI Studio Workspace:</span> Open <span class="font-semibold kx-text">Settings (⚙️) → Secrets</span> and configure <span class="font-mono font-semibold">GEMINI_API_KEY</span>.</li>
-              <li><span class="font-semibold kx-text">Vercel Deployment (klorixtech.vercel.app):</span> Open <span class="font-semibold kx-text">Project Settings → Environment Variables</span>, add <span class="font-mono font-semibold">GEMINI_API_KEY</span>, and redeploy. All <span class="font-mono">/api/reels/*</span> and <span class="font-mono">/api/cv/*</span> routes now run automatically on Vercel Serverless Functions.</li>
             </ul>
           </div>
 

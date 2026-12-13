@@ -3,7 +3,7 @@
 // DP Pause-Synced Word Timing, 10 Flat-Vector Animated Scenes, 8 Expressive Lip-Synced Characters,
 // Word-Highlighted Bangla Captions, Live 9:16 Fit-to-Screen Preview, and 1080x1920 30fps MP4/WebM Export.
 
-import { auth } from './klorix-firebase.js?v=20261213e';
+import { auth } from './klorix-firebase.js?v=20261213f';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261213e';
+} from './klorix-firebase.js?v=20261213f';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,15 +73,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261213e';
+} from './klorix-views-public.js?v=20261213f';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261213e';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213e';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213e';
+} from './klorix-views-workspace.js?v=20261213f';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213f';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213f';
 
 function getInitialTheme() {
   try {
@@ -3498,18 +3498,21 @@ async function checkAdminAiServerStatus(forceRefresh = false) {
     const data = await resp.json();
     if (data.connected) {
       const modelNames = Array.isArray(data.models) ? data.models.map((m) => m.label).join(', ') : 'Gemini 4 Hydrogen, Gemini 3.5 Flash Lite';
-      stateEl.textContent = 'Connected';
+      const totalKeys = Number(data.keyCount) || 1;
+      const activeKeys = Number(data.activeKeyCount) || totalKeys;
+      const keyLabel = totalKeys > 1 ? ` · ${activeKeys}/${totalKeys} Keys (Auto-Rotation)` : '';
+      stateEl.textContent = totalKeys > 1 ? `Connected (${activeKeys} Keys)` : 'Connected';
       stateEl.className = 'font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400';
-      detailEl.textContent = `Server Gemini API active · Free models ready: ${modelNames} · Audio: ${data.audioModel || 'gemini-3.5-transcribe'}`;
+      detailEl.textContent = `Server Gemini API active${keyLabel} · Free models: ${modelNames} · Audio: ${data.audioModel || 'gemini-3.5-transcribe'}`;
     } else {
-      stateEl.textContent = 'Not Configured';
+      stateEl.textContent = 'API Key Needed';
       stateEl.className = 'font-mono text-xs font-bold text-amber-600 dark:text-amber-400';
-      detailEl.textContent = data.message || 'Set GEMINI_API_KEY in AI Studio Settings > Secrets or Vercel Environment Variables.';
+      detailEl.textContent = data.message || 'Add GEMINI_API_KEY in Vercel Project Settings → Environment Variables (or AI Studio Settings → Secrets) and redeploy.';
     }
   } catch {
     stateEl.textContent = 'Server Offline';
     stateEl.className = 'font-mono text-xs font-bold text-rose-600 dark:text-rose-400';
-    detailEl.textContent = 'Backend /api/* route not reachable on this host. Deploy on Vercel with GEMINI_API_KEY in Environment Variables or use AI Studio preview.';
+    detailEl.textContent = 'Backend /api/* serverless function did not respond. Redeploy latest code to Vercel with GEMINI_API_KEY in Environment Variables.';
   }
 }
 
