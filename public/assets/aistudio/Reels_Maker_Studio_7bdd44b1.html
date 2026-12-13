@@ -1138,16 +1138,18 @@ return {LOOKS, EXPR, drawCharacter, drawHead, talkFromLoudness};
 /* =====================================================================
    SCENE PLAN (Gemini — Section 7 schema) + strict validation
 ===================================================================== */
-const SCENES = ['tea_stall','restaurant','shop','night_street','bedroom','street','office','boss_room','classroom','park','village','home','hospital','temple','studio','endcard'];
+const SCENES = ['tea_stall','restaurant','shop','market','night_street','bedroom','street','office','boss_room','classroom','park','village','home','hospital','mosque','temple','studio','endcard'];
 const LOOK_KEYS = Object.keys(CF.LOOKS);
-const GESTURES = ['stand','talk','point','wave','think','celebrate','shock','namaste','walk_in','walk_out','sit'];
+const GESTURES = ['stand','talk','point','wave','think','celebrate','shock','namaste','walk','walk_in','walk_out','sit'];
 const EXPRS = Object.keys(CF.EXPR);
 const POSN = ['left','center','right'];
 const CAMS = ['wide','medium','close','zoom_in'];
+const PROPS = ['', 'desk'];
+const SHIRT_PALETTE = ['#3d7be0','#e0663a','#2a8c82','#d9486a','#9b5de5','#e09f3e','#4f772d','#577590'];
 
-const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', hotel:'restaurant', dining:'restaurant', market:'shop', store:'shop', bazar:'shop', night:'night_street', road:'street', city:'street', school:'classroom', room:'home'};
+const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', room:'home', masjid:'mosque', prayer:'mosque'};
 const LOOK_ALIAS = {young_man:'man', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man'};
-const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', jump:'celebrate', handshake:'namaste', give:'talk', phone:'think', cry:'shock', fall:'shock', hug:'celebrate'};
+const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', jump:'celebrate', handshake:'namaste', give:'talk', phone:'think', cry:'shock', fall:'shock', hug:'celebrate'};
 const EXPR_ALIAS = {shock:'surprised', think:'thinking', determined:'confident', pain:'sad', cry:'sad', emotional:'sad'};
 
 function normScene(v, def){ const s=String(v||'').toLowerCase().trim(); return SCENES.includes(s)?s:(SCENE_ALIAS[s]||def); }
@@ -1162,34 +1164,34 @@ async function makePlan(lines){
   const common = `Return JSON only, matching this schema exactly. "lines" MUST contain exactly ${N} objects, in the same order as the voiceover lines.`;
   let prompt;
   if(S.mode==='story'){
-    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with big, expressive Clear-Face characters and rich atmospheric scenes. Plan every voiceover line carefully so every location, gesture, camera angle, and emotion matches the exact story beat.
+    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with big, expressive Clear-Face characters and cohesive bold-outlined scenes. Plan every voiceover line carefully so every location, gesture, camera angle, prop, and emotion matches the exact story beat.
 
 VOICEOVER LINES:
 ${numbered}
 
 ALLOWED VALUES
 - scene: ${SCENES.filter(s=>s!=='studio').join(', ')}
-  * Pick the EXACT real-world location from the story: e.g. "tea_stall" for চায়ের দোকান, "restaurant" for রেস্তোরাঁ/হোটেল, "shop" for দোকান/বাজার, "night_street" for রাতের রাস্তা, "street" for দিনের রাস্তা, "office"/"boss_room" for অফিস/কোম্পানি, "village" for গ্রাম, "home"/"bedroom" for বাসা, "hospital" for হাসপাতাল, "temple" for মন্দির/প্রার্থনা।
+  * Pick the EXACT real-world location from the story: e.g. "tea_stall" for চায়ের দোকান, "restaurant" for রেস্তোরাঁ/হোটেল, "market"/"shop" for বাজার/দোকান, "mosque" for মসজিদ, "temple" for মন্দির, "night_street" for রাতের রাস্তা, "street" for দিনের রাস্তা, "office"/"boss_room" for অফিস/কোম্পানি, "village" for গ্রাম, "home"/"bedroom" for বাসা, "hospital" for হাসপাতাল।
   * "endcard" = big moral text card — use it ONLY for the very last moral line!
 - character look: ${LOOK_KEYS.join(', ')}
 - gesture: ${GESTURES.join(', ')}
 - expr: ${EXPRS.join(', ')}
 - pos: ${POSN.join(', ')}
-- camera: wide (full scene + characters), medium (upper body + background context), close (big emotional face close-up of "focus"), zoom_in (smooth slow push-in)
+- prop: "" or "desk" (use "desk" when a character is behind an office/boss/school desk with a laptop)
+- camera: wide (full scene + characters), medium (waist-up / two-shot), close (big face close-up of "focus"), zoom_in (slow push-in)
 
-DIRECTION RULES FOR SMOOTH, CINEMATIC STORYTELLING
-- Keep characters, looks, shirt colors, and left/right sides consistent throughout the whole story.
+DIRECTION RULES
+- Keep characters, looks, distinct shirt colors, and left/right sides consistent throughout the story. Every character MUST have a different hex shirt color.
 - At most 2 actors on screen per line so faces stay big and clear. When 2 characters interact, put one on "left" (turn: 0.35) and one on "right" (turn: -0.35) looking at each other!
-- Camera rhythm: open every NEW location with "wide" so the viewer sees the environment clearly; follow with "medium" or "zoom_in" for conversation/action; use "close" ONLY on peak emotional/surprise beats (NEVER put "close" on more than 2 lines in a row).
-- Movement & acting: use "walk_in" when a character arrives, "walk_out" when leaving, "sit" when sitting at a tea stall/table/room, "namaste" for greetings/respect (সালাম/ধন্যবাদ), "shock" for twists, "celebrate" for reunion/joy, "think" for reflection.
-- "speaking": true whenever a line has that character speaking, asking, or replying (direct or indirect speech), so their mouth lip-syncs with the voiceover!
-- "label": optional 2-3 word Bangla chapter tag ONLY when time or place jumps (e.g. "কয়েক বছর পর", "চায়ের দোকান", "বিশাল রেস্তোরাঁ"), otherwise "" (keep empty on most lines so the frame stays clean!).
-- "emoji": sparse — use ONLY on 2-4 key emotional/story beats, otherwise "". "sign": "".
-- Give each character a distinct, pleasing hex shirt color.
+- Camera rhythm: open every NEW place with "wide"; use "medium" or "zoom_in" for normal dialogue/build-up; use "close" ONLY for peak emotional or surprise beats (never more than 2 consecutive close-ups).
+- Movement & acting: use "walk_in" when arriving, "walk_out" when leaving, "walk" when walking continuously, "sit" when sitting, "namaste" for greetings/respect, "shock" for twists, "celebrate" for reunion/joy, "think" for reflection.
+- "speaking": true ONLY for the character whose dialogue/question/reply is in the line (narration keeps mouths closed).
+- "label": optional 2-3 word Bangla chapter tag ONLY on location/time changes (e.g. "কয়েক বছর পর", "চায়ের দোকান"), otherwise "".
+- "emoji": sparse (2-4 key beats), otherwise "". "sign": optional short badge ("২০ মিনিট দেরি") or "".
 
 ${common}
-{"mode":"story","title":"short Bangla title","characters":[{"id":"c1","name":"রিফাত","look":"man","shirt":"#3d7be0"},{"id":"c2","name":"চাচা","look":"old_man","shirt":"#e6c88a"}],
- "lines":[{"scene":"tea_stall","camera":"wide","focus":"c1","label":"চায়ের দোকান","actors":[{"id":"c1","pos":"left","gesture":"sit","expr":"worried","speaking":false,"turn":0.35},{"id":"c2","pos":"right","gesture":"talk","expr":"happy","speaking":true,"turn":-0.35}],"emoji":"☕","sign":""}]}`;
+{"mode":"story","title":"short Bangla title","characters":[{"id":"c1","name":"রিফাত","look":"man","shirt":"#3d7be0"},{"id":"c2","name":"চাচা","look":"old_man","shirt":"#e09f3e"}],
+ "lines":[{"scene":"tea_stall","camera":"wide","focus":"c1","label":"চায়ের দোকান","sign":"","emoji":"☕","actors":[{"id":"c1","pos":"left","gesture":"sit","expr":"worried","speaking":false,"turn":0.35,"prop":""},{"id":"c2","pos":"right","gesture":"talk","expr":"happy","speaking":true,"turn":-0.35,"prop":""}]}]}`;
   } else {
     const meta = S.scriptMeta||{};
     prompt = `You are designing a 2D animated comparison video (9:16 Reel) with a clear, expressive presenter in the center who points at the LEFT or RIGHT item card.
@@ -1220,14 +1222,18 @@ function sanitizePlan(p, lines){
   p.mode = S.mode;
   p.title = typeof p.title==='string' ? p.title.trim().slice(0,48) : (S.scriptMeta?.title || '');
   let chars = Array.isArray(p.characters) ? p.characters : [];
-  chars = chars.slice(0,4).map((c,i)=>({
-    id:String(c.id||('c'+(i+1))),
-    name:c.name||'',
-    look:normLook(c.look||c.type),
-    shirt:/^#[0-9a-f]{3,6}$/i.test(c.shirt||'')?c.shirt:null,
-    seed:(i+1)*1.37
-  }));
-  if(!chars.length) chars=[{id:'c1',name:'',look:'man',shirt:null,seed:1.37}];
+  const usedShirts = new Set();
+  chars = chars.slice(0,4).map((c,i)=>{
+    const look = normLook(c.look||c.type);
+    let shirt = /^#[0-9a-f]{3,6}$/i.test(c.shirt||'') ? c.shirt.toLowerCase() : (CF.LOOKS[look]?.shirt || SHIRT_PALETTE[i % SHIRT_PALETTE.length]).toLowerCase();
+    // Ensure every character has a distinct shirt colour (Spec 01)
+    if(usedShirts.has(shirt)){
+      shirt = SHIRT_PALETTE.find(col => !usedShirts.has(col.toLowerCase())) || SHIRT_PALETTE[i % SHIRT_PALETTE.length];
+    }
+    usedShirts.add(shirt.toLowerCase());
+    return { id:String(c.id||('c'+(i+1))), name:c.name||'', look, shirt, seed:(i+1)*1.37 };
+  });
+  if(!chars.length) chars=[{id:'c1',name:'',look:'man',shirt:'#3d7be0',seed:1.37}];
   p.characters = chars;
   const ids = chars.map(c=>c.id);
   let L = Array.isArray(p.lines) ? p.lines : [];
@@ -1239,7 +1245,6 @@ function sanitizePlan(p, lines){
     if(S.mode==='compare' && o.scene!=='endcard') o.scene='studio';
     if(S.mode==='compare' && i===N-1) o.scene='endcard';
     o.camera = pick(l.camera, CAMS, 'wide');
-    // Avoid getting stuck on close-ups for 3+ consecutive lines so scenes stay visible
     if(S.mode==='story' && o.camera==='close' && i>=2 && out[i-1].camera==='close' && out[i-2].camera==='close'){
       o.camera = 'medium';
     }
@@ -1257,10 +1262,11 @@ function sanitizePlan(p, lines){
       gesture:normGesture(a.gesture||a.action),
       expr:normExpr(a.expr),
       speaking:!!a.speaking,
+      prop:pick(String(a.prop||'').toLowerCase(), PROPS, ''),
       turn:typeof a.turn==='number' && isFinite(a.turn) ? clamp(a.turn,-0.85,0.85) : null
     }));
     if(!o.actors.length && o.scene!=='endcard'){
-      o.actors=[{id:ids[0],pos:'center',gesture:'talk',expr:'neutral',speaking:false,turn:0.15}];
+      o.actors=[{id:ids[0],pos:'center',gesture:'talk',expr:'neutral',speaking:false,prop:'',turn:0.15}];
     }
     o.focus = ids.includes(l.focus) ? l.focus : (o.actors[0]?.id || ids[0]);
     out.push(o);
@@ -1324,14 +1330,14 @@ function buildTimeline(lines, times){
     for(const a of (L.actors||[])){
       const tx = POS_X[a.pos] || 540;
       const prev = present[a.id];
-      const o = {id:a.id, x0:tx, x1:tx, mT0:0, mT1:0, mv:false, gesture:a.gesture, expr:a.expr, speaking:a.speaking, turnPref:a.turn, exit:false};
+      const o = {id:a.id, x0:tx, x1:tx, mT0:0, mT1:0, mv:false, gesture:a.gesture, expr:a.expr, speaking:a.speaking, prop:a.prop||'', turnPref:a.turn, exit:false};
       if(a.gesture==='walk_in'){
         o.x0 = prev ? prev.x : (tx<540 ? -240 : 1320);
-        o.mv = true; o.mT0 = L.a; o.mT1 = L.a + Math.min(1.4, dur*0.6);
+        o.mv = true; o.mT0 = L.a; o.mT1 = L.a + Math.min(1.2, dur*0.6);
       } else if(a.gesture==='walk_out'){
         const sx = prev ? prev.x : tx;
         o.x0 = sx; o.x1 = sx<540 ? -240 : 1320;
-        o.mv = true; o.mT0 = L.a + Math.min(0.35, dur*0.2); o.mT1 = o.mT0 + Math.min(1.5, dur*0.75); o.exit = true;
+        o.mv = true; o.mT0 = L.a + Math.min(0.3, dur*0.2); o.mT1 = o.mT0 + Math.min(1.2, dur*0.6); o.exit = true;
       } else if(prev && Math.abs(prev.x - tx) > 25){
         o.x0 = prev.x; o.mv = true; o.mT0 = L.a; o.mT1 = L.a + Math.min(1.0, Math.abs(prev.x - tx)/280, dur*0.6);
       }
@@ -1483,6 +1489,16 @@ function gesturePose(gesture, t, seed, baseTurn){
       p.lean = 0.03;
       p.tilt = 0.04 * Math.sin(t * 1.8);
       break;
+    case 'walk': {
+      const ph = t * 7.8 + seed;
+      const st = 0.32 * Math.sin(ph);
+      p.legL = st; p.legR = -st;
+      p.armL = [0.18 - st * 0.9, 0.24];
+      p.armR = [0.18 + st * 0.9, 0.24];
+      p.bob = 15 * Math.abs(Math.sin(ph));
+      p.lean = (baseTurn >= 0 ? 1 : -1) * 0.045;
+      break;
+    }
     case 'sit':
       p.bob = -55 + 2.5 * Math.sin(t * 1.8 + seed);
       p.armL = [0.28 + sway, 0.48];
@@ -1498,10 +1514,10 @@ function computeActor(L, o, t, seed, prevActor){
   let x = o.x1;
   const targetPose = gesturePose(o.gesture, t, seed, o.turn);
 
-  // Smooth 0.42s pose blend from previous line's gesture so arms/head NEVER snap
+  // Smooth 0.35s pose blend from previous line's gesture (Spec 07 — never snap)
   let pose = targetPose;
   if(prevActor){
-    const pk = ramp(t, L.a, L.a + 0.42);
+    const pk = ramp(t, L.a, L.a + 0.35);
     if(pk < 1){
       const fromPose = gesturePose(prevActor.gesture, t, seed, prevActor.turn);
       pose = blendPose(fromPose, targetPose, pk);
@@ -1551,235 +1567,258 @@ function computeActor(L, o, t, seed, prevActor){
 }
 
 /* =====================================================================
-   BACKGROUNDS (Warm, slightly desaturated flat-vector; ground y = 1560)
-   Mid-ground details placed around y = 620..1450 so scenes stay rich
-   and recognizable even in medium/close shots.
+   BACKGROUNDS (Spec 02: Warm desaturated flat-vector, #2a1b17 outlines,
+   ground y = 1560, face zone x 300..780 & y 330..760 kept calm!)
 ===================================================================== */
+const BG_OUT = '#2a1b17';
+function ol(fill, w=4){ ctx.fillStyle=fill; ctx.fill(); ctx.lineWidth=w; ctx.strokeStyle=BG_OUT; ctx.lineJoin='round'; ctx.stroke(); }
+function wall(top,bot){ ctx.fillStyle=grad(0,-600,0,1560,[[0,top],[1,bot]]); ctx.fillRect(-700,-700,2500,2340); }
 function sky(top,bot){ ctx.fillStyle=grad(0,-600,0,1260,[[0,top],[1,bot]]); ctx.fillRect(-700,-700,2500,2100); }
 function clouds(t){
-  for(const [cx,cy,s] of [[180,260,1],[820,210,.8],[1300,310,1.05],[-200,240,.9]]){
+  for(const [cx,cy,s] of [[150,240,1],[860,200,.82],[1320,280,1.05],[-220,230,.9]]){
     const ox=(t*6)%400;
-    for(const [dx,dy,r] of [[0,0,48],[48,-18,58],[105,0,46]]){ E(cx+dx*s+ox,cy+dy*s,r*s,r*s*.68); F('rgba(255,252,245,.82)'); }
+    for(const [dx,dy,r] of [[0,0,48],[48,-18,58],[105,0,46]]){ E(cx+dx*s+ox,cy+dy*s,r*s,r*s*.68); F('rgba(255,252,245,.85)'); }
   }
 }
-function floor(y,top,bot,lines){ ctx.fillStyle=grad(0,y,0,2100,[[0,top],[1,bot]]); ctx.fillRect(-700,y,2500,1000); if(lines){ for(let i=-6;i<20;i++) Ln([[i*130,y],[i*170-260,2100]],2,lines); } }
-function windowBox(x,y,w,h){ RR(x-14,y-14,w+28,h+28,10); F('#faf3e4'); ctx.fillStyle=grad(0,y,0,y+h,[[0,'#9ec9df'],[1,'#e2f0f5']]); ctx.fillRect(x,y,w,h);
-  E(x+w*.75,y+h*.24,28,28); F('#f3d286'); ctx.fillStyle='#faf3e4'; ctx.fillRect(x+w/2-4,y,8,h); ctx.fillRect(x,y+h/2-4,w,8); }
-function plant(x,y,s=1){ RR(x-42*s,y-86*s,84*s,86*s,12); F('#c67c52'); for(const a of [-48,-22,0,22,48]){ ctx.save(); ctx.translate(x,y-82*s); ctx.rotate(rad(a)); E(0,-56*s,17*s,56*s); F('#588f64'); ctx.restore(); } }
-function tree(x,y,s=1){ RR(x-12*s,y-145*s,24*s,145*s,8); F('#735840'); for(const [dx,dy,r] of [[0,-195,78],[-54,-145,60],[54,-145,60],[0,-135,58]]){ E(x+dx*s,y+dy*s,r*s,r*s); F('#689f6e'); } E(x-22*s,y-222*s,30*s,24*s); F('rgba(160,210,165,.45)'); }
+function floor(y,top,bot,lines){
+  ctx.fillStyle=grad(0,y,0,2100,[[0,top],[1,bot]]); ctx.fillRect(-700,y,2500,1000);
+  Ln([[-700,y],[1800,y]],4,BG_OUT);
+  if(lines){ for(let i=-6;i<20;i++) Ln([[i*130,y],[i*170-260,2100]],2,lines); }
+}
+function windowBox(x,y,w,h){
+  RR(x-12,y-12,w+24,h+24,10); ol('#faf3e4',4);
+  ctx.fillStyle=grad(0,y,0,y+h,[[0,'#9ec9df'],[1,'#e2f0f5']]); ctx.fillRect(x,y,w,h);
+  E(x+w*.74,y+h*.26,24,24); F('#f3d286');
+  ctx.strokeStyle=BG_OUT; ctx.lineWidth=3; ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='#faf3e4'; ctx.fillRect(x+w/2-4,y,8,h); ctx.fillRect(x,y+h/2-4,w,8);
+  Ln([[x+w/2,y],[x+w/2,y+h]],2.5,BG_OUT); Ln([[x,y+h/2],[x+w,y+h/2]],2.5,BG_OUT);
+}
+function plant(x,y,s=1){
+  for(const a of [-46,-22,0,22,46]){ ctx.save(); ctx.translate(x,y-82*s); ctx.rotate(rad(a)); E(0,-54*s,16*s,54*s); ol('#588f64',3.5); ctx.restore(); }
+  RR(x-42*s,y-86*s,84*s,86*s,12); ol('#c67c52',4);
+  RR(x-48*s,y-96*s,96*s,18*s,6); ol('#d68b60',3.5);
+}
+function tree(x,y,s=1){
+  RR(x-13*s,y-145*s,26*s,145*s,8); ol('#735840',4);
+  for(const [dx,dy,r] of [[0,-195,78],[-54,-145,60],[54,-145,60],[0,-135,58]]){ E(x+dx*s,y+dy*s,r*s,r*s); ol('#689f6e',4); }
+  E(x-20*s,y-220*s,28*s,22*s); F('rgba(160,210,165,.42)');
+}
 function clockFace(x,y,r,hh,mm,ss){
-  E(x,y,r,r); F('#4a433d'); E(x,y,r*.88,r*.88); F('#faf6ee');
-  for(let i=0;i<12;i++){ const a=i*Math.PI/6, L=i%3===0?.14:.07; Ln([[x+Math.sin(a)*r*.78,y-Math.cos(a)*r*.78],[x+Math.sin(a)*r*(.78-L),y-Math.cos(a)*r*(.78-L)]], i%3===0?5:2.5,'#4a433d'); }
+  E(x,y,r,r); ol('#4a433d',4); E(x,y,r*.86,r*.86); ol('#faf6ee',3);
+  for(let i=0;i<12;i++){ const a=i*Math.PI/6, L=i%3===0?.14:.07; Ln([[x+Math.sin(a)*r*.76,y-Math.cos(a)*r*.76],[x+Math.sin(a)*r*(.76-L),y-Math.cos(a)*r*(.76-L)]], i%3===0?4.5:2.5,BG_OUT); }
   const ha=(hh%12+mm/60)*Math.PI/6, ma=mm*Math.PI/30, sa=ss*Math.PI/30;
-  Ln([[x,y],[x+Math.sin(ha)*r*.45,y-Math.cos(ha)*r*.45]],8,'#4a433d'); Ln([[x,y],[x+Math.sin(ma)*r*.66,y-Math.cos(ma)*r*.66]],5.5,'#4a433d');
-  Ln([[x,y],[x+Math.sin(sa)*r*.7,y-Math.cos(sa)*r*.7]],2.5,'#c85549'); E(x,y,6,6); F('#c85549');
+  Ln([[x,y],[x+Math.sin(ha)*r*.44,y-Math.cos(ha)*r*.44]],7,BG_OUT); Ln([[x,y],[x+Math.sin(ma)*r*.64,y-Math.cos(ma)*r*.64]],5,BG_OUT);
+  Ln([[x,y],[x+Math.sin(sa)*r*.68,y-Math.cos(sa)*r*.68]],2.5,'#c85549'); E(x,y,6,6); F('#c85549');
 }
 const BG = {
   tea_stall(t){
-    // Cozy Bangladeshi roadside tea stall (চায়ের দোকান)
-    sky('#f2c78e','#fae7c7'); clouds(t);
-    for(const tx of [-90,1150]) tree(tx,1280,1.05);
-    // Warm wooden stall structure spanning mid-ground so close-ups stay rich
-    RR(40,560,1000,920,10); F('#e3cfb2');
-    ctx.fillStyle='#c4a277'; ctx.fillRect(40,560,1000,72);
-    // Slanted tin/striped awning roof
-    B(); M(-20,610); Lt(50,480); Lt(1030,480); Lt(1100,610); ctx.closePath(); F('#9e4e3a');
-    for(let i=0;i<10;i++){ ctx.fillStyle=i%2?'#b55d47':'#e8d5b8'; ctx.fillRect(40+i*100,560,100,50); }
-    // Hanging warm string bulbs under canopy
-    Ln([[60,625],[540,655],[1020,625]],3,'#5c4534');
-    for(let i=0;i<7;i++){
-      const bx=120+i*140, by=632+Math.sin(i/6*Math.PI)*20;
-      E(bx,by+12,24,24); F(`rgba(255,220,120,${0.26+0.08*Math.sin(t*3+i)})`);
-      E(bx,by+10,9,11); F('#ffe596');
-    }
-    // Back wooden shelves with biscuit jars & tea tins (visible behind shoulders/head!)
-    for(const sy of [770,940]){
-      RR(110,sy,860,18,5); F('#8c623d');
-      for(let j=0;j<6;j++){
-        const jx=155+j*135;
-        RR(jx,sy-86,58,86,10); F(j%2?'rgba(250,242,222,.82)':'rgba(232,196,130,.85)');
-        RR(jx-4,sy-96,66,14,5); F(j%3===0?'#b5493a':'#3f6a7d');
-      }
-    }
-    // Wooden counter + steaming kettle + teacups
-    RR(70,1180,940,300,12); F('#7d5232'); RR(55,1165,970,28,8); F('#9e6c44');
-    // Kettle & gentle rising steam
-    RR(760,1095,88,70,18); F('#c8cfd6'); RR(842,1110,22,42,8); F('#9ea7b0');
-    for(let s=0;s<3;s++){
-      const sy=1075-((t*32+s*22)%65), sx=795+Math.sin(t*2.5+s)*12;
-      E(sx,sy,12,8); F(`rgba(255,255,255,${0.45*(1-((t*32+s*22)%65)/65)})`);
-    }
-    for(const cx of [210,280,680]){ RR(cx,1130,34,35,6); F('#fff8ee'); }
-    // Footpath ground
-    floor(1480,'#cfc0a8','#b5a489','rgba(110,85,55,.2)');
-  },
-  restaurant(t){
-    // Upscale warm Bangladeshi restaurant interior (রেস্তোরাঁ)
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#f4e8d6'],[1,'#e2cfb2']]); ctx.fillRect(-700,-700,2500,2260);
-    // Warm wood wainscoting lower wall
-    ctx.fillStyle='#8c6244'; ctx.fillRect(-700,1080,2500,400);
-    ctx.fillStyle='#b0825a'; ctx.fillRect(-700,1068,2500,18);
-    // Arched sunlit panoramic windows on left and right
-    for(const wx of [75,775]){
-      RR(wx-12,410,244,500,122); F('#c99d66');
-      RR(wx,424,220,476,110); F('#9dc5d8');
-      ctx.fillStyle='#c99d66'; ctx.fillRect(wx+106,424,8,476); ctx.fillRect(wx,670,220,8);
-    }
-    // Framed warm artwork in center upper wall
-    RR(380,470,320,220,10); F('#b88948'); RR(396,486,288,188,6); F('#d6b27c');
-    E(540,565,42,42); F('#e8cb8e');
-    // Hanging warm golden pendant lamps
-    for(const lx of [260,540,820]){
-      Ln([[lx,0],[lx,310]],4,'#4f3b2b');
-      E(lx,360,95,65); F(`rgba(255,224,138,${0.22+0.04*Math.sin(t*2+lx)})`);
-      B(); M(lx-44,340); Lt(lx+44,340); Lt(lx+24,295); Lt(lx-24,295); ctx.closePath(); F('#d9a441');
-    }
-    // Dining tables with cream cloth & warm flowers
-    for(const tx of [120,860]){
-      RR(tx-110,1215,220,165,14); F('#faf5ec'); RR(tx-118,1205,236,24,8); F('#b85346');
-      RR(tx-12,1165,24,42,6); F('#5c8a72'); E(tx,1158,18,14); F('#e37466');
-    }
-    floor(1480,'#d4be9e','#b89f7c','rgba(120,86,52,.22)');
-  },
-  shop(t){
-    // Local neighborhood shop / market (দোকান/বাজার)
-    sky('#96c8df','#e8f2f5'); clouds(t);
-    RR(60,540,960,940,10); F('#ede2d0');
-    // Striped shop awning
-    for(let i=0;i<8;i++){
-      RR(40+i*125,520,125,95,12); F(i%2?'#3b7a8c':'#f5ede0');
-    }
-    // Product shelves inside shop window
-    RR(120,680,840,480,10); F('#dce7ec');
-    for(const sy of [810,945,1075]){
-      ctx.fillStyle='#8c6543'; ctx.fillRect(136,sy,808,14);
-      const cols=['#d97b54','#6a9978','#e0b85c','#5c85a6','#c96b78'];
-      for(let b=0;b<8;b++){ RR(165+b*95,sy-68,58,68,6); F(cols[(b+sy)%cols.length]); }
-    }
-    RR(100,1210,880,270,10); F('#9c704c'); RR(86,1196,908,24,8); F('#b88960');
-    floor(1480,'#d4c9b8','#bab09f','rgba(110,100,88,.2)');
-  },
-  night_street(t){
-    // Warm moody evening / night city street (রাতের রাস্তা)
-    sky('#142038','#2a3e5e');
-    // Soft crescent moon & gentle twinkling stars
-    E(860,260,52,52); F('#f7e6b2'); E(884,248,46,46); F('#192742');
-    for(let s=0;s<18;s++){
-      const sx=hash(s*7)*1040+20, sy=80+hash(s*13)*420;
-      E(sx,sy,3.5,3.5); F(`rgba(255,248,220,${0.4+0.45*Math.sin(t*2.4+s)})`);
-    }
-    // City silhouette buildings with warm glowing windows
-    for(let i=0;i<10;i++){
-      const bx=-320+i*185, bw=145+hash(i)*65, bh=320+hash(i+5)*340;
-      ctx.fillStyle=i%2?'#22314a':'#1b283d'; ctx.fillRect(bx,1240-bh,bw,bh);
-      for(let wy=1240-bh+36;wy<1190;wy+=58){
-        for(let wx=bx+20;wx<bx+bw-36;wx+=42){
-          if(hash(wx+wy)>0.38){ ctx.fillStyle='rgba(252,216,126,.72)'; ctx.fillRect(wx,wy,22,30); }
+    // Cozy roadside Bangla tea stall — calm warm sky/wall behind face zone, bold props on sides & counter low
+    sky('#f2c891','#faebd0'); clouds(t);
+    for(const tx of [-120,1180]) tree(tx,1280,1.05);
+    // Side wooden pillars + top awning above y=320 (leaves y 330..760 calm!)
+    RR(-120,160,1320,130,8); ol('#a64f3b',4);
+    for(let i=0;i<11;i++){ RR(-80+i*112,250,112,48,6); ol(i%2?'#b55d47':'#f0dec2',3.5); }
+    for(const px of [48,996]){ RR(px,288,36,1200,4); ol('#7d5232',4); }
+    // Side shelves (x < 250 and x > 830 only!) with outlined biscuit jars
+    for(const sx of [95,845]){
+      for(const sy of [690,880]){
+        RR(sx,sy,145,16,4); ol('#8c623d',3.5);
+        for(let j=0;j<2;j++){
+          RR(sx+12+j*66,sy-74,48,74,8); ol(j%2?'#f7edd6':'#e6c48c',3.5);
+          RR(sx+8+j*66,sy-84,56,12,4); ol(j%2?'#3f6a7d':'#b5493a',3);
         }
       }
     }
-    // Glowing streetlamps with warm radial pools
-    for(const lx of [160,920]){
-      RR(lx-7,620,14,640,6); F('#3b4657');
-      RR(lx-32,605,64,20,10); F('#4d5a6e');
-      const g=ctx.createRadialGradient(lx,640,10,lx,760,280);
+    // Lower wooden counter + steaming kettle + cups (y > 1130)
+    RR(60,1180,960,300,12); ol('#7d5232',4); RR(46,1162,988,28,8); ol('#9e6c44',4);
+    RR(815,1095,84,68,16); ol('#c8cfd6',4); RR(894,1112,22,40,8); ol('#9ea7b0',3.5);
+    for(let s=0;s<3;s++){
+      const sy=1075-((t*32+s*22)%65), sx=850+Math.sin(t*2.5+s)*11;
+      E(sx,sy,12,8); F(`rgba(255,255,255,${0.48*(1-((t*32+s*22)%65)/65)})`);
+    }
+    for(const cx of [165,228,745]){ RR(cx,1128,34,34,6); ol('#fff8ee',3.5); }
+    floor(1480,'#cfc0a8','#b5a489','rgba(110,85,55,.2)');
+  },
+  restaurant(t){
+    wall('#f5ead8','#e4d2b6');
+    ctx.fillStyle='#8c6244'; ctx.fillRect(-700,1120,2500,360);
+    RR(-700,1104,2500,20,0); ol('#b0825a',3.5);
+    // Side arched sunlit windows (x < 250 and x > 830) — center wall calm!
+    for(const wx of [32,848]){
+      RR(wx,360,200,520,100); ol('#c99d66',4);
+      RR(wx+14,376,172,490,86); ol('#a6cbde',3.5);
+      Ln([[wx+100,376],[wx+100,866]],4,BG_OUT); Ln([[wx+14,625],[wx+186,625]],4,BG_OUT);
+    }
+    // Warm golden pendant lamps high above face zone (y < 290)
+    for(const lx of [220,860]){
+      Ln([[lx,0],[lx,235]],4,BG_OUT);
+      E(lx,275,78,52); F(`rgba(255,224,138,${0.24+0.05*Math.sin(t*2+lx)})`);
+      B(); M(lx-40,260); Lt(lx+40,260); Lt(lx+22,220); Lt(lx-22,220); ctx.closePath(); ol('#d9a441',4);
+    }
+    // Side dining tables low (y > 1180)
+    for(const tx of [100,980]){
+      RR(tx-115,1215,230,265,14); ol('#faf5ec',4); RR(tx-122,1205,244,24,8); ol('#b85346',4);
+      RR(tx-12,1165,24,40,6); ol('#5c8a72',3.5); E(tx,1156,18,14); ol('#e37466',3);
+    }
+    floor(1480,'#d4be9e','#b89f7c','rgba(120,86,52,.22)');
+  },
+  market(t){
+    // Open-air Bangla market / bazaar (Spec 02) — calm sky center, bold stalls on sides
+    sky('#96c8df','#e8f2f5'); clouds(t);
+    for(const tx of [-120,1180]) tree(tx,1280,1.0);
+    // Left stall (x < 260)
+    RR(-90,1135,340,345,12); ol('#d97b54',4);
+    for(let i=0;i<3;i++){ RR(-85+i*110,1080,110,58,8); ol(i%2?'#f4ebd9':'#c8523b',3.5); }
+    for(let k=0;k<4;k++){ E(20+k*52,1130,22,16); ol(k%2?'#e0b85c':'#6a9978',3); }
+    // Right stall (x > 820)
+    RR(830,1135,340,345,12); ol('#2a8c82',4);
+    for(let i=0;i<3;i++){ RR(835+i*110,1080,110,58,8); ol(i%2?'#f4ebd9':'#366e85',3.5); }
+    for(let k=0;k<4;k++){ E(875+k*52,1130,22,16); ol(k%2?'#d96b6b':'#e6b34d',3); }
+    floor(1480,'#d4c4a8','#b5a284','rgba(110,92,65,.22)');
+  },
+  shop(t){
+    sky('#96c8df','#e8f2f5'); clouds(t);
+    RR(40,260,1000,1220,10); ol('#ede2d0',4);
+    for(let i=0;i<8;i++){ RR(40+i*125,220,125,86,10); ol(i%2?'#3b7a8c':'#f5ede0',3.5); }
+    // Side product shelves (x < 250 and x > 830) keeping center face zone clean
+    for(const sx of [68,842]){
+      for(const sy of [690,890,1080]){
+        RR(sx,sy,170,14,4); ol('#8c6543',3.5);
+        const cols=['#d97b54','#6a9978','#e0b85c','#5c85a6'];
+        for(let b=0;b<3;b++){ RR(sx+12+b*52,sy-62,40,62,6); ol(cols[(b+sy)%4],3); }
+      }
+    }
+    RR(80,1205,920,275,10); ol('#9c704c',4); RR(66,1190,948,24,8); ol('#b88960',4);
+    floor(1480,'#d4c9b8','#bab09f','rgba(110,100,88,.2)');
+  },
+  night_street(t){
+    sky('#142038','#283c5c');
+    E(910,235,48,48); F('#f7e6b2'); E(932,224,42,42); F('#192742');
+    for(let s=0;s<16;s++){
+      const sx=hash(s*7)*1040+20, sy=70+hash(s*13)*260;
+      E(sx,sy,3.5,3.5); F(`rgba(255,248,220,${0.4+0.45*Math.sin(t*2.4+s)})`);
+    }
+    for(let i=0;i<10;i++){
+      const bx=-320+i*185, bw=145+hash(i)*65, bh=260+hash(i+5)*260;
+      ctx.fillStyle=i%2?'#22314a':'#1b283d'; ctx.fillRect(bx,1240-bh,bw,bh);
+      for(let wy=1240-bh+36;wy<1190;wy+=58){
+        for(let wx=bx+20;wx<bx+bw-36;wx+=42){
+          if(hash(wx+wy)>0.42){ ctx.fillStyle='rgba(252,216,126,.72)'; ctx.fillRect(wx,wy,22,28); }
+        }
+      }
+    }
+    for(const lx of [140,940]){
+      RR(lx-7,620,14,640,6); ol('#3b4657',3.5);
+      RR(lx-30,605,60,18,9); ol('#4d5a6e',3.5);
+      const g=ctx.createRadialGradient(lx,640,10,lx,760,260);
       g.addColorStop(0,'rgba(255,218,125,.42)'); g.addColorStop(1,'rgba(255,218,125,0)');
-      ctx.fillStyle=g; ctx.fillRect(lx-280,500,560,560);
-      E(lx,628,22,12); F('#ffe8a3');
+      ctx.fillStyle=g; ctx.fillRect(lx-260,500,520,520);
+      E(lx,628,20,11); F('#ffe8a3');
     }
     ctx.fillStyle=grad(0,1240,0,1560,[[0,'#4f5866'],[1,'#3b424f']]); ctx.fillRect(-700,1240,2500,320);
-    ctx.fillStyle=grad(0,1560,0,2100,[[0,'#2c313b'],[1,'#1e222a']]); ctx.fillRect(-700,1560,2500,600);
+    floor(1560,'#2c313b','#1e222a');
     ctx.fillStyle='rgba(240,224,180,.55)'; for(let i=-4;i<16;i++) ctx.fillRect(i*200,1730,105,10);
   },
+  mosque(t){
+    // Serene mosque prayer hall (Spec 02) — calm warm center wall, side Islamic arches & low prayer mat
+    wall('#f6edd9','#e8d9bc');
+    // Side arched pillars (x < 250 and x > 830)
+    for(const px of [30,850]){
+      RR(px,340,200,1140,100); ol('#d8c198',4);
+      RR(px+26,410,148,740,74); ol('#c5d8d1',3.5);
+    }
+    // Subtle high lantern well above face zone
+    Ln([[170,0],[170,220]],3.5,BG_OUT); E(170,248,26,34); ol('#d9a441',3.5);
+    Ln([[910,0],[910,220]],3.5,BG_OUT); E(910,248,26,34); ol('#d9a441',3.5);
+    // Warm green prayer carpet floor with subtle geometric borders
+    floor(1480,'#3b7a60','#2c614b');
+    for(let i=-2;i<6;i++){ RR(i*260+40,1505,220,120,8); ctx.lineWidth=3; ctx.strokeStyle='rgba(233,185,73,.48)'; ctx.stroke(); }
+  },
   bedroom(t){
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#f4ead8'],[1,'#e6d5bc']]); ctx.fillRect(-700,-700,2500,2260);
+    wall('#f4ead8','#e6d5bc');
     ctx.fillStyle='#dac5a5'; ctx.fillRect(-700,1180,2500,300);
     floor(1480,'#b68a62','#8d6442','rgba(110,74,45,.25)');
-    windowBox(60,420,250,300);
-    RR(370,560,240,165,8); F('#c8a26a'); RR(384,574,212,137,4); F('#95b2a0');
-    clockFace(920,410,68,8,(t*2)%60,Math.floor(t)%60);
-    RR(-80,1260,390,210,18); F('#75583d'); RR(-80,1330,450,120,20); F('#f2ece2'); RR(-80,1360,450,100,20); F('#6b84ad'); RR(-30,1300,140,56,24); F('#fffdf8');
-    RR(840,840,220,640,6); F('#6c4d36'); ctx.fillStyle='#8c6648'; ctx.fillRect(854,854,192,626); E(1022,1180,10,10); F('#dfbc68');
-    plant(760,1480,.9);
+    windowBox(36,420,210,280);
+    clockFace(935,410,64,8,(t*2)%60,Math.floor(t)%60);
+    RR(-80,1240,360,240,18); ol('#75583d',4); RR(-80,1310,410,130,20); ol('#f2ece2',4); RR(-80,1350,410,100,20); ol('#6b84ad',4); RR(-30,1282,130,52,22); ol('#fffdf8',3.5);
+    RR(850,840,210,640,6); ol('#6c4d36',4); RR(866,856,178,624,4); ol('#8c6648',3.5); E(1018,1180,10,10); ol('#dfbc68',3);
+    plant(795,1480,.85);
   },
   street(t){
     sky('#8ec2dc','#e4eef2'); clouds(t);
-    for(let i=0;i<14;i++){ const bx=-500+i*170, bw=125+hash(i)*100, bh=340+hash(i+9)*320, cols=['#c9b8a6','#b6c1c9','#d1bea6','#bac7cc','#c7b9a8'], c=cols[i%5];
-      ctx.fillStyle=c; ctx.fillRect(bx,1240-bh,bw,bh); ctx.fillStyle=sh(c,.9); ctx.fillRect(bx+bw-16,1240-bh,16,bh);
-      ctx.fillStyle='rgba(246,244,238,.72)'; for(let wy=1240-bh+34;wy<1200;wy+=54) for(let wx=bx+18;wx<bx+bw-40;wx+=40) ctx.fillRect(wx,wy,22,30); }
-    for(const tx of [-120,190,980,1380]) tree(tx,1260,1.02);
+    for(let i=0;i<14;i++){ const bx=-500+i*170, bw=125+hash(i)*100, bh=260+hash(i+9)*240, cols=['#c9b8a6','#b6c1c9','#d1bea6','#bac7cc','#c7b9a8'], c=cols[i%5];
+      ctx.fillStyle=c; ctx.fillRect(bx,1240-bh,bw,bh); ctx.strokeStyle='rgba(42,27,23,.25)'; ctx.lineWidth=3; ctx.strokeRect(bx,1240-bh,bw,bh);
+      ctx.fillStyle='rgba(246,244,238,.72)'; for(let wy=1240-bh+34;wy<1200;wy+=54) for(let wx=bx+18;wx<bx+bw-40;wx+=40) ctx.fillRect(wx,wy,22,28); }
+    for(const tx of [-120,165,940,1340]) tree(tx,1260,1.0);
     ctx.fillStyle=grad(0,1240,0,1560,[[0,'#ded3c0'],[1,'#ccc0aa']]); ctx.fillRect(-700,1240,2500,320);
-    ctx.fillStyle='#a69f93'; ctx.fillRect(-700,1560,2500,24);
-    ctx.fillStyle=grad(0,1584,0,2100,[[0,'#6c7075'],[1,'#52565c']]); ctx.fillRect(-700,1584,2500,600);
+    Ln([[-700,1240],[1800,1240]],3.5,BG_OUT);
+    floor(1560,'#6c7075','#52565c');
     ctx.fillStyle='rgba(240,236,226,.7)'; for(let i=-6;i<20;i++) ctx.fillRect(i*200,1740,110,12);
-    RR(990,740,14,510,6); F('#4a4e54'); RR(920,720,55,16,8); F('#4a4e54');
+    RR(990,740,14,510,6); ol('#4a4e54',3.5); RR(924,720,58,16,8); ol('#4a4e54',3.5);
   },
   office(t){
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#e8ecef'],[1,'#d8e0e4']]); ctx.fillRect(-700,-700,2500,2260);
-    ctx.fillStyle='#6c8a98'; ctx.fillRect(-700,1140,2500,340); ctx.fillStyle='#597685'; ctx.fillRect(-700,1140,2500,10);
+    wall('#e8ecef','#d8e0e4');
+    ctx.fillStyle='#6c8a98'; ctx.fillRect(-700,1140,2500,340); Ln([[-700,1140],[1800,1140]],4,BG_OUT);
     floor(1480,'#d8d1c5','#beb5a6','rgba(155,146,130,.45)');
-    RR(50,820,240,660,6); F('#485761'); ctx.fillStyle='#86654d'; ctx.fillRect(64,834,212,646); E(254,1170,11,11); F('#dfbc68');
-    windowBox(700,420,280,290);
-    RR(355,610,270,170,8); F('#f7f9fa'); ctx.lineWidth=6; ctx.strokeStyle='#6c8a98'; ctx.stroke();
-    Ln([[390,730],[440,695],[490,710],[550,655],[595,670]],6,'#4d85a6');
-    clockFace(200,400,64,9,(t*2)%60,Math.floor(t)%60);
-    plant(940,1480,.95);
+    RR(32,820,210,660,6); ol('#485761',4); RR(46,834,182,646,4); ol('#86654d',3.5); E(204,1170,10,10); ol('#dfbc68',3);
+    windowBox(828,420,215,290);
+    clockFace(140,400,60,9,(t*2)%60,Math.floor(t)%60);
+    plant(940,1480,.92);
   },
   boss_room(t){
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#425663'],[1,'#536978']]); ctx.fillRect(-700,-700,2500,2260);
+    wall('#425663','#536978');
     floor(1480,'#7b5c46','#5c4230');
-    RR(60,400,240,360,8); F('#2f404c'); ctx.fillStyle=grad(0,414,0,746,[[0,'#a6cadc'],[1,'#e2eef4']]); ctx.fillRect(74,414,212,332);
-    RR(360,540,340,200,10); F('#9c7b48'); RR(374,554,312,172,4); F('#5e7787');
-    RR(780,420,240,420,8); F('#6b4d37'); const cols=['#c97b63','#528c85','#d4ba7a','#465e6b','#cf9463','#84a37d'];
-    for(let r=0;r<3;r++){ ctx.fillStyle='#4f3726'; ctx.fillRect(794,540+r*128,212,9); for(let b=0;b<6;b++){ ctx.fillStyle=cols[(b+r)%6]; ctx.fillRect(800+b*33,465+r*128+(b%3)*7,26,75-(b%3)*7); } }
-    plant(140,1480,.9);
+    windowBox(36,410,205,340);
+    RR(835,410,215,430,8); ol('#6b4d37',4); const cols=['#c97b63','#528c85','#d4ba7a','#465e6b','#cf9463','#84a37d'];
+    for(let r=0;r<3;r++){ ctx.fillStyle='#4f3726'; ctx.fillRect(848,530+r*128,189,9); for(let b=0;b<5;b++){ RR(854+b*36,460+r*128+(b%3)*6,28,70-(b%3)*6,3); ol(cols[(b+r)%6],2.5); } }
+    plant(135,1480,.9);
   },
   classroom(t){
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#f6ecd8'],[1,'#eadbc0']]); ctx.fillRect(-700,-700,2500,2260);
-    RR(100,420,880,360,12); F('#7b5b3e'); RR(118,438,844,324,6); F('#3d6655');
-    txt('ক খ গ   ১ ২ ৩',540,565,64,'rgba(255,255,255,.78)');
+    wall('#f6ecd8','#eadbc0');
+    RR(80,350,920,300,12); ol('#7b5b3e',4); RR(98,368,884,264,6); ol('#3d6655',3.5);
+    txt('ক খ গ   ১ ২ ৩',540,490,56,'rgba(255,255,255,.72)');
     floor(1480,'#caa57d','#a8835c','rgba(110,75,45,.25)');
-    clockFace(960,260,54,10,(t*2)%60,Math.floor(t)%60);
+    clockFace(955,235,50,10,(t*2)%60,Math.floor(t)%60);
   },
   park(t){
     sky('#90c7e0','#e5f2f7'); clouds(t);
     for(let i=0;i<8;i++){ E(-300+i*260,1240,220,120); F(i%2?'#88bd88':'#78b07a'); }
-    tree(-40,1300,1.15); tree(220,1280,0.92); tree(880,1290,1.15); tree(1220,1300,1.05);
-    ctx.fillStyle=grad(0,1260,0,2100,[[0,'#92c382'],[1,'#669c5f']]); ctx.fillRect(-700,1260,2500,900);
+    tree(-40,1300,1.15); tree(170,1280,0.92); tree(910,1290,1.15); tree(1220,1300,1.05);
+    floor(1260,'#92c382','#669c5f');
     ctx.fillStyle='#dacaa6'; B(); M(280,2000); Bz(410,1640,550,1460,640,1270); Lt(720,1270); Bz(700,1460,770,1640,840,2000); ctx.closePath(); ctx.fill();
   },
   village(t){
-    sky('#ecc88d','#f7ead2'); E(860,440,80,80); F('rgba(245,186,98,.82)');
+    sky('#ecc88d','#f7ead2'); E(900,360,74,74); F('rgba(245,186,98,.85)');
     for(let i=0;i<6;i++){ E(-200+i*300,1220,260,90); F('#92b578'); }
     ctx.fillStyle='#91b9cf'; ctx.fillRect(-700,1235,2500,65);
-    ctx.fillStyle=grad(0,1300,0,2100,[[0,'#9ebf75'],[1,'#76994d']]); ctx.fillRect(-700,1300,2500,900);
-    RR(40,980,310,270,6); F('#c69d6d'); B(); M(10,1000); Lt(195,845); Lt(380,1000); ctx.closePath(); F('#92774f'); RR(152,1110,78,140,4); F('#6b4f34');
-    for(const px of [960]){ Ln([[px,1310],[px+18,900]],16,'#8d724c'); for(let k=0;k<6;k++){ ctx.save(); ctx.translate(px+18,900); ctx.rotate(rad(k*60+10)); E(0,-62,16,72); F('#58945e'); ctx.restore(); } }
+    floor(1300,'#9ebf75','#76994d');
+    RR(18,1010,255,250,6); ol('#c69d6d',4); B(); M(-12,1028); Lt(145,885); Lt(300,1028); ctx.closePath(); ol('#92774f',4); RR(108,1135,66,125,4); ol('#6b4f34',3.5);
+    for(const px of [965]){ Ln([[px,1310],[px+18,900]],16,BG_OUT); Ln([[px,1310],[px+18,900]],10,'#8d724c'); for(let k=0;k<6;k++){ ctx.save(); ctx.translate(px+18,900); ctx.rotate(rad(k*60+10)); E(0,-62,16,72); ol('#58945e',3.5); ctx.restore(); } }
   },
   home(t){
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#f2ebe0'],[1,'#e4dacb']]); ctx.fillRect(-700,-700,2500,2260);
-    ctx.fillStyle='#d9cbb8'; ctx.fillRect(-700,1180,2500,300);
+    wall('#f2ebe0','#e4dacb');
+    ctx.fillStyle='#d9cbb8'; ctx.fillRect(-700,1180,2500,300); Ln([[-700,1180],[1800,1180]],3.5,BG_OUT);
     floor(1480,'#caa783','#a78460','rgba(120,82,52,.24)');
-    windowBox(700,430,270,300); RR(680,412,310,14,7); F('#7d5e43');
-    RR(70,480,240,175,8); F('#d8ba78'); RR(84,494,212,147,4); F('#9ab593');
-    RR(-40,1240,460,185,28); F('#546d87'); RR(-40,1195,460,82,26); F('#67809b');
-    RR(830,1370,180,110,10); F('#927053'); plant(920,1370,.72);
+    windowBox(828,430,215,290); RR(806,412,258,14,7); ol('#7d5e43',3.5);
+    RR(38,480,200,155,8); ol('#d8ba78',4); RR(52,494,172,127,4); ol('#9ab593',3);
+    RR(-50,1240,350,240,24); ol('#546d87',4); RR(-50,1195,350,82,22); ol('#67809b',4);
+    RR(850,1370,180,110,10); ol('#927053',4); plant(940,1370,.72);
   },
   hospital(t){
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#eef4f6'],[1,'#dfe9ec']]); ctx.fillRect(-700,-700,2500,2260);
-    ctx.fillStyle='#c4dedc'; ctx.fillRect(-700,1160,2500,320);
+    wall('#eef4f6','#dfe9ec');
+    ctx.fillStyle='#c4dedc'; ctx.fillRect(-700,1160,2500,320); Ln([[-700,1160],[1800,1160]],3.5,BG_OUT);
     floor(1480,'#e3eaed','#c6d2d8','rgba(150,170,180,.35)');
-    RR(840,410,116,116,18); F('#cf5b62'); ctx.fillStyle='#fff'; ctx.fillRect(884,432,28,72); ctx.fillRect(862,454,72,28);
-    RR(720,1220,340,140,16); F('#fbfdfd'); RR(720,1360,340,26,8); F('#a2b5c7');
-    Ln([[120,1480],[120,1040]],7,'#a2b5c7'); RR(92,1020,56,74,10); F('rgba(155,204,230,.75)');
+    RR(875,410,110,110,18); ol('#cf5b62',4); ctx.fillStyle='#fff'; ctx.fillRect(916,432,28,66); ctx.fillRect(896,451,68,28);
+    RR(760,1220,320,140,16); ol('#fbfdfd',4); RR(760,1360,320,26,8); ol('#a2b5c7',4);
+    Ln([[115,1480],[115,1040]],7,BG_OUT); RR(88,1020,54,74,10); ol('rgba(155,204,230,.9)',3.5);
   },
   temple(t){
-    ctx.fillStyle=grad(0,0,0,1480,[[0,'#f6e5cc'],[1,'#e6cca6']]); ctx.fillRect(-700,-700,2500,2260);
+    wall('#f6e5cc','#e6cca6');
     ctx.fillStyle='#d8b484'; ctx.fillRect(-700,1220,2500,260);
     floor(1480,'#caa074','#a67e54','rgba(120,76,42,.25)');
-    for(const px of [90,990]){ RR(px-36,340,72,1140,8); F('#d5aa76'); RR(px-48,320,96,36,8); F('#c49660'); RR(px-48,1440,96,42,8); F('#c49660'); }
-    Ln([[540,0],[540,110]],4,'#9e743f'); E(540,132,36,20); F('#d9a441'); E(540,124,18,10); F('rgba(255,230,150,.75)');
-    plant(220,1480,.78); plant(860,1480,.78);
+    for(const px of [90,990]){ RR(px-36,340,72,1140,8); ol('#d5aa76',4); RR(px-48,320,96,36,8); ol('#c49660',4); RR(px-48,1440,96,42,8); ol('#c49660',4); }
+    Ln([[540,0],[540,110]],4,BG_OUT); E(540,132,36,20); ol('#d9a441',3.5);
+    plant(205,1480,.78); plant(875,1480,.78);
   },
   studio(t){
     ctx.fillStyle=grad(0,0,0,1920,[[0,'#162033'],[1,'#22324f']]); ctx.fillRect(-700,-700,2500,3300);
@@ -1787,15 +1826,28 @@ const BG = {
 };
 function sittingProp(sceneName, x){
   if(['office','boss_room','classroom','hospital'].includes(sceneName)){
-    RR(x-135,1120,270,360,36); F('#2c323b');
+    RR(x-135,1120,270,360,36); ol('#2c323b',4);
   } else {
-    RR(x-175,1270,350,28,8); F('#9c6844'); RR(x-185,1335,370,32,8); F('#b37a4e');
-    RR(x-165,1335,16,225,4); F('#4a4e54'); RR(x+149,1335,16,225,4); F('#4a4e54');
+    RR(x-175,1270,350,28,8); ol('#9c6844',4); RR(x-185,1335,370,32,8); ol('#b37a4e',4);
+    RR(x-165,1335,16,225,4); ol('#4a4e54',3.5); RR(x+149,1335,16,225,4); ol('#4a4e54',3.5);
   }
+}
+function drawDesk(x){
+  // Spec 02 SC.desk(ctx, x): bold-outlined desk with laptop drawn IN FRONT of character
+  RR(x-225,1185,450,36,10); ol('#9e6f47',4);
+  RR(x-205,1221,410,339,8); ol('#7d5535',4);
+  RR(x-175,1255,350,240,8); ol('#6b472b',3.5);
+  // Laptop on desk
+  RR(x-105,1072,210,113,10); ol('#cfd8e3',4);
+  RR(x-92,1084,184,88,5); F('#4a5c70');
+  E(x,1128,12,12); F('rgba(255,255,255,.55)');
+  RR(x-120,1178,240,12,5); ol('#aeb9c7',3.5);
+  // Coffee mug
+  RR(x+132,1138,38,47,8); ol('#e85d56',3.5);
 }
 
 /* =====================================================================
-   FRAME RENDERING (Smooth Camera + Top Box + Crisp Scrim Captions)
+   FRAME RENDERING (Spec 03, 06, 07: Exact Camera, Motion, Captions, Tafat)
 ===================================================================== */
 function lineIndexAt(t){ const L=S.T.lines; for(let i=L.length-1;i>=0;i--) if(t>=L[i].a) return i; return 0; }
 
@@ -1816,16 +1868,24 @@ function camFor(L, t){
   }
   let c = [540, 960, 1];
   if(L.camera === 'medium'){
-    c = [clamp(fx, 350, 730), headY + 235, 1.38];
+    // Spec 07: 1 person = waist-up ×1.45 on focus; 2 people = centred ×1.22 so BOTH fit fully inside frame!
+    if(actors.length >= 2){
+      c = [540, 920, 1.22];
+    } else {
+      c = [clamp(fx, 360, 720), headY + 230, 1.45];
+    }
   } else if(L.camera === 'close'){
-    // Huge clear face while keeping shoulders & rich scene visible behind the character
-    c = [clamp(fx, 300, 780), headY + 95, 1.92];
+    // Spec 07: face fills frame ×2.2 centred on focus head
+    c = [clamp(fx, 290, 790), headY + 45, 2.2];
   } else if(L.camera === 'zoom_in'){
+    // Spec 07: eases from wide to ×1.6 over the line
     const k = smooth(lt / dur);
-    c = [lerp(540, clamp(fx, 350, 730), k), lerp(960, headY + 235, k), lerp(1, 1.42, k)];
+    const tx = actors.length >= 2 ? 540 : clamp(fx, 360, 720);
+    const ty = actors.length >= 2 ? 920 : headY + 210;
+    c = [lerp(540, tx, k), lerp(960, ty, k), lerp(1, 1.6, k)];
   }
-  // Gentle living breathing zoom
-  c[2] *= 1 + 0.011 * Math.sin(t * 0.9);
+  // Spec 07 breathing: zoom × (1 + 0.012 * sin(0.7 * t))
+  c[2] *= 1 + 0.012 * Math.sin(0.7 * t);
   return c;
 }
 
@@ -1833,9 +1893,9 @@ function renderStoryLine(i, t){
   const T = S.T, L = T.lines[i], prev = T.lines[i-1];
   const sameScene = prev && prev.scene === L.scene;
   let c = camFor(L, t);
-  // Smooth 0.55s ease-in-out camera pan/zoom on same scene
+  // Spec 07: inside same scene camera eases over 0.5 s (smoothstep)
   if(sameScene){
-    const k = ramp(t, L.a, L.a + 0.55);
+    const k = ramp(t, L.a, L.a + 0.5);
     if(k < 1){
       const pc = camFor(prev, prev.camera === 'zoom_in' ? L.a - 0.001 : t);
       c = [lerp(pc[0], c[0], k), lerp(pc[1], c[1], k), lerp(pc[2], c[2], k)];
@@ -1848,36 +1908,39 @@ function renderStoryLine(i, t){
   const targetScale = actorScaleForCount(actors.length);
   const prevScale = sameScene ? actorScaleForCount(Object.values(prev.st || {}).length) : targetScale;
   const scale = sameScene ? lerp(prevScale, targetScale, ramp(t, L.a, L.a + 0.35)) : targetScale;
+  let focusX = 540;
 
   for(const o of actors){
     const lk = S.T.chars[o.id];
     if(!lk) continue;
     const prevActor = prev && sameScene ? prev.st[o.id] : null;
     const r = computeActor(L, o, t, lk.seed || 1.37, prevActor);
+    if(o.id === L.focus || actors.length === 1) focusX = r.x;
     if(o.gesture === 'sit') sittingProp(L.scene, r.x);
     CF.drawCharacter(ctx, lk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
+    if(o.prop === 'desk') drawDesk(r.x);
   }
   ctx.restore();
 
-  // Optional emoji bubble / sign placed neatly in upper safe band (never covering face)
+  // Spec 03: Emoji bubble placed away from focused face & clear of right 140px UI zone (x <= 940)
   const a = ramp(t, L.a + 0.05, L.a + 0.3) * (1 - ramp(t, L.b - 0.2, L.b));
   if(L.emoji && a > 0){
-    const hasTopBox = (t < 3.0 && T.title) || Boolean(L.label);
     const pop = 0.72 + 0.28 * Math.min(1, (t - L.a - 0.05) / 0.22);
-    const ex = hasTopBox ? 925 : 540;
-    const ey = hasTopBox ? 340 : 270 + 6 * Math.sin(t * 2.2);
+    const ex = focusX >= 540 ? 185 : 855;
+    const ey = 370 + 8 * Math.sin(t * 2.2);
     ctx.save(); ctx.globalAlpha = a; ctx.translate(ex, ey); ctx.scale(pop, pop);
-    E(0, 0, 76, 76); F('rgba(255,255,255,.94)'); ctx.lineWidth = 5; ctx.strokeStyle = '#e9b949'; ctx.stroke();
-    emoji(L.emoji, 0, 5, 84); ctx.restore();
+    E(0, 0, 74, 74); ol('#ffffff', 5);
+    emoji(L.emoji, 0, 5, 82); ctx.restore();
   }
+  // Spec 03: Badge (red pill with white text & pop-in animation)
   if(L.sign && a > 0){
-    const y = (t < 3.0 && T.title) || L.label ? 345 : 275;
-    ctx.save(); ctx.globalAlpha = a; ctx.font = `700 46px ${FONT}`;
-    const w = Math.min(820, ctx.measureText(L.sign).width + 72);
-    const sc = 0.75 + 0.25 * Math.min(1, (t - L.a) / 0.2);
+    const y = 345;
+    ctx.save(); ctx.globalAlpha = a; ctx.font = `700 44px ${FONT}`;
+    const w = Math.min(780, ctx.measureText(L.sign).width + 72);
+    const sc = 0.72 + 0.28 * Math.min(1, (t - L.a) / 0.22);
     ctx.translate(540, y); ctx.scale(sc, sc);
-    RR(-w/2, -44, w, 88, 44); F('#c83e3b'); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd54a'; ctx.stroke();
-    txt(L.sign, 0, 3, 46, '#ffffff'); ctx.restore();
+    RR(-w/2, -42, w, 84, 42); ol('#d63638', 4);
+    txt(L.sign, 0, 3, 44, '#ffffff'); ctx.restore();
   }
 }
 
@@ -1897,22 +1960,23 @@ function drawTopTitle(i, t){
 
   const words = text.trim().split(/\s+/).filter(Boolean);
   if(!words.length) return;
-  const size = 62;
+  // Spec 03: Navy #1b2340 rounded box, 5px gold border #e9b949, size 58, y 150..290
+  const size = 58;
   ctx.save();
   ctx.font = `700 ${size}px ${FONT}`;
   const spaceW = ctx.measureText(' ').width;
   const widths = words.map(w => ctx.measureText(w).width);
   const totalW = widths.reduce((a,b)=>a+b, 0) + spaceW * Math.max(0, words.length - 1);
-  const scaleFit = totalW > 840 ? 840 / totalW : 1;
-  const boxW = Math.min(920, totalW * scaleFit + 76);
+  const scaleFit = totalW > 800 ? 800 / totalW : 1;
+  const boxW = Math.min(890, totalW * scaleFit + 76);
   const boxH = 112;
-  const yc = 195; // Safe zone: y 120..330
+  const yc = 215;
 
   ctx.globalAlpha = alpha;
   ctx.translate(540, yc);
-  RR(-boxW/2, -boxH/2, boxW, boxH, 22);
+  RR(-boxW/2, -boxH/2, boxW, boxH, 24);
   F('#1b2340');
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5;
   ctx.strokeStyle = '#e9b949';
   ctx.stroke();
 
@@ -1921,7 +1985,6 @@ function drawTopTitle(i, t){
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   words.forEach((w, idx) => {
-    // Key word (last word, or single word) highlighted in gold
     ctx.fillStyle = idx === words.length - 1 ? '#ffd54a' : '#ffffff';
     ctx.fillText(w, x, 4);
     x += widths[idx] + spaceW;
@@ -1936,96 +1999,105 @@ function wrapWords(words, size, maxw, gap){
 }
 
 function renderEndcard(i,t){
+  // Spec 03: Navy gradient, words fade in one by one at size 92, red "ফলো করুন <page>" pill
   const L=S.T.lines[i];
   ctx.fillStyle=grad(0,0,0,H,[[0,'#121d38'],[1,'#1f4362']]); ctx.fillRect(0,0,W,H);
   for(let k=0;k<24;k++){ const x=hash(k)*1080, y=((hash(k+50)*1920 - t*25)%2100+2100)%2100-90, r=20+hash(k+9)*65; E(x,y,r,r); F('rgba(233,185,73,.07)'); }
   const kin=ramp(t,L.a,L.a+0.45);
-  const g=ctx.createRadialGradient(540,520,10,540,520,260); g.addColorStop(0,`rgba(255,213,74,${0.3*kin})`); g.addColorStop(1,'rgba(255,213,74,0)'); ctx.fillStyle=g; ctx.fillRect(280,260,520,520);
-  ctx.save(); ctx.translate(540,520); ctx.scale(0.7+0.3*kin,0.7+0.3*kin);
-  if(L.emoji) emoji(L.emoji,0,0,180); else if(S.T.compare){ emoji(S.T.compare.left.emoji,-110,0,145); emoji(S.T.compare.right.emoji,110,0,145); } else emoji('✨',0,0,170);
+  const g=ctx.createRadialGradient(540,510,10,540,510,260); g.addColorStop(0,`rgba(255,213,74,${0.3*kin})`); g.addColorStop(1,'rgba(255,213,74,0)'); ctx.fillStyle=g; ctx.fillRect(280,250,520,520);
+  ctx.save(); ctx.translate(540,510); ctx.scale(0.7+0.3*kin,0.7+0.3*kin);
+  if(L.emoji) emoji(L.emoji,0,0,175); else if(S.T.compare){ emoji(S.T.compare.left.emoji,-110,0,145); emoji(S.T.compare.right.emoji,110,0,145); } else emoji('✨',0,0,170);
   ctx.restore();
-  const lines=wrapWords(L.words,86,880,24), lh=124, y0=990-(lines.length-1)*lh/2;
+  const lines=wrapWords(L.words,92,880,24), lh=128, y0=985-(lines.length-1)*lh/2;
   lines.forEach((ln,li)=>{
     const tot=ln.reduce((s,w)=>s+w.ww,0)+24*(ln.length-1); let x=540-tot/2;
     for(const w of ln){ const a=ramp(t,w.t0-0.12,w.t0+0.08); const cur=t>=w.t0&&t<w.t1+0.05;
-      ctx.save(); ctx.globalAlpha=a; ctx.translate(x+w.ww/2, y0+li*lh+26*(1-a)); if(cur) ctx.scale(1.08,1.08);
-      txt(w.w,0,0,86,cur?'#ffd54a':'#ffffff'); ctx.restore(); x+=w.ww+24; }
+      ctx.save(); ctx.globalAlpha=a; ctx.translate(x+w.ww/2, y0+li*lh+24*(1-a)); if(cur) ctx.scale(1.08,1.08);
+      txt(w.w,0,0,92,cur?'#ffd54a':'#ffffff'); ctx.restore(); x+=w.ww+24; }
   });
   const page=$('pageName').value.trim();
   if(page){
-    const a=ramp(t,L.start+0.4,L.start+0.8), sc=0.6+0.4*a;
+    const a=ramp(t,L.start+0.35,L.start+0.75), sc=0.65+0.35*a;
     ctx.save(); ctx.globalAlpha=a; ctx.translate(540,1520); ctx.scale(sc,sc);
-    ctx.font=`700 48px ${FONT}`; const w=ctx.measureText(page).width+250;
-    RR(-w/2,-58,w,116,58); F('#1b2340'); ctx.lineWidth=4; ctx.strokeStyle='#e9b949'; ctx.stroke();
-    txt('ফলো করুন',-w/2+125,3,38,'#ffd54a','center',600); txt(page,-w/2+240+(w-240)/2-10,3,48,'#fff','center');
+    const full = 'ফলো করুন ' + page;
+    ctx.font=`700 48px ${FONT}`; const w=Math.min(860, ctx.measureText(full).width+110);
+    RR(-w/2,-56,w,112,56); F('#d63638'); ctx.lineWidth=4; ctx.strokeStyle='#ffffff'; ctx.stroke();
+    txt(full,0,4,48,'#ffffff');
     ctx.restore();
   }
 }
 
 function renderCompare(i,t){
+  // Spec 06 exact Tafat Comparison layout (1080×1920)
   const T=S.T, L=T.lines[i], cmp=T.compare;
   BG.studio(t);
   const lc=cmp.left.color, rc=cmp.right.color;
   let g=ctx.createRadialGradient(160,650,40,160,650,640); g.addColorStop(0,sh(lc,1,.3)); g.addColorStop(1,sh(lc,1,0)); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   g=ctx.createRadialGradient(920,650,40,920,650,640); g.addColorStop(0,sh(rc,1,.3)); g.addColorStop(1,sh(rc,1,0)); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  // Top Navy + Gold Header Box
+  // y 150..290: Title box "X বনাম Y" with BOTH names in gold #ffd54a
   const hk=ramp(t,0,0.45);
-  ctx.save(); ctx.globalAlpha=hk; RR(80,120,920,112,22); F('#1b2340'); ctx.lineWidth=4; ctx.strokeStyle='#e9b949'; ctx.stroke();
-  ctx.font=`700 56px ${FONT}`; const ln_=ctx.measureText(cmp.left.name).width, rn_=ctx.measureText(cmp.right.name).width;
-  const totw=ln_+rn_+130; const scFit=totw>840?840/totw:1;
-  ctx.translate(540,178); ctx.scale(scFit,scFit);
+  ctx.save(); ctx.globalAlpha=hk; RR(80,155,920,118,24); F('#1b2340'); ctx.lineWidth=5; ctx.strokeStyle='#e9b949'; ctx.stroke();
+  ctx.font=`700 58px ${FONT}`; const ln_=ctx.measureText(cmp.left.name).width, rn_=ctx.measureText(cmp.right.name).width;
+  const totw=ln_+rn_+136; const scFit=totw>840?840/totw:1;
+  ctx.translate(540,216); ctx.scale(scFit,scFit);
   let hx_=-totw/2;
-  txt(cmp.left.name,hx_,0,56,'#ffd54a','left'); txt('বনাম',hx_+ln_+65,0,38,'#cfd8e3','center',600); txt(cmp.right.name,hx_+ln_+130,0,56,'#ffffff','left');
+  txt(cmp.left.name,hx_,0,58,'#ffd54a','left'); txt('বনাম',hx_+ln_+68,0,40,'#ffffff','center',600); txt(cmp.right.name,hx_+ln_+136,0,58,'#ffd54a','left');
   ctx.restore();
-  // Cards
+  // y 410..770: LEFT card (x 50..390) · red VS circle · RIGHT card (x 690..1030), slide in over 0.8 s
   const side=L.side, activeL=side==='left'||side==='both'||side==='intro', activeR=side==='right'||side==='both'||side==='intro';
-  for(const [sd,cx,item,act] of [[-1,210,cmp.left,activeL],[1,870,cmp.right,activeR]]){
-    const ink=ramp(t,0.1+(sd>0?0.2:0),0.65+(sd>0?0.2:0));
+  for(const [sd,cx,item,act] of [[-1,220,cmp.left,activeL],[1,860,cmp.right,activeR]]){
+    const ink=ramp(t,0.05+(sd>0?0.15:0),0.8);
     const pulse = act && side!=='intro' ? 1+0.03*Math.sin(t*6) : 1;
-    ctx.save(); ctx.translate(cx+sd*(1-ink)*480, 445); ctx.scale(pulse,pulse); ctx.globalAlpha=act||side==='none'?1:0.55;
+    ctx.save(); ctx.translate(cx+sd*(1-ink)*480, 580); ctx.scale(pulse,pulse); ctx.globalAlpha=act||side==='none'?1:0.55;
     if(act && side!=='intro'){ ctx.shadowColor=item.color; ctx.shadowBlur=40; }
-    RR(-160,-155,320,310,28); F('#ffffff'); ctx.shadowBlur=0;
-    RR(-160,-155,320,56,28); F(item.color); ctx.fillStyle=item.color; ctx.fillRect(-160,-122,320,24);
-    emoji(item.emoji,0,4,126);
-    ctx.font=`700 42px ${FONT}`; const nm=item.name; txt(nm,0,114,nm.length>10?34:42,'#1a2233');
+    RR(-170,-170,340,340,28); F('#ffffff'); ctx.shadowBlur=0;
+    RR(-170,-170,340,58,28); F(item.color); ctx.fillStyle=item.color; ctx.fillRect(-170,-136,340,24);
+    emoji(item.emoji,0,4,132);
+    ctx.font=`700 42px ${FONT}`; const nm=item.name; txt(nm,0,124,nm.length>10?34:42,'#1a2233');
     ctx.restore();
   }
-  // VS badge
-  const vk=ramp(t,0.55,0.85), vs=(0.5+0.5*vk)*(1+0.05*Math.sin(t*3));
-  ctx.save(); ctx.translate(540,445); ctx.scale(vs,vs); ctx.globalAlpha=vk;
-  E(0,0,64,64); ctx.fillStyle=grad(-64,-64,64,64,[[0,'#ffb703'],[1,'#e63946']]); ctx.fill(); ctx.lineWidth=7; ctx.strokeStyle='#fff'; ctx.stroke();
-  txt('VS',0,4,50,'#fff'); ctx.restore();
-  // Bullet chips stacked cleanly along sides (leaving center open for clear large presenter face)
-  for(const [sd,x0,list,col] of [[-1,36,L.lp,lc],[1,704,L.rp,rc]]){
-    const show=list.slice(-3);
+  // Red VS circle pops in at 0.6 s
+  const vk=ramp(t,0.6,0.9), vs=(0.5+0.5*vk)*(1+0.05*Math.sin(t*3));
+  ctx.save(); ctx.translate(540,580); ctx.scale(vs,vs); ctx.globalAlpha=vk;
+  E(0,0,66,66); F('#d63638'); ctx.lineWidth=7; ctx.strokeStyle='#ffffff'; ctx.stroke();
+  txt('VS',0,4,50,'#ffffff'); ctx.restore();
+  // y 820..1300: Bullet chips under each card — last 4 per side, Bangla size 32
+  for(const [sd,x0,list,col] of [[-1,42,L.lp,lc],[1,698,L.rp,rc]]){
+    const show=list.slice(-4);
     show.forEach((c,k)=>{
       const a=ramp(t,c.t-0.05,c.t+0.25), cur=c.i===i;
-      const y=645+k*118;
-      ctx.save(); ctx.globalAlpha=a*(cur?1:0.84); ctx.translate(x0+170+sd*(1-a)*110, y+48);
-      RR(-170,-48,340,96,18); F(cur?'#ffffff':'rgba(255,255,255,.9)');
-      RR(-170,-48,12,96,6); F(col);
+      const y=820+k*114;
+      ctx.save(); ctx.globalAlpha=a*(cur?1:0.84); ctx.translate(x0+170+sd*(1-a)*110, y+46);
+      RR(-170,-46,340,92,18); F(cur?'#ffffff':'rgba(255,255,255,.92)');
+      RR(-170,-46,12,92,6); F(col);
       ctx.font=`700 32px ${FONT}`; const words=c.text.split(/\s+/); let lines=[''];
       for(const w of words){ const tst=(lines[lines.length-1]+' '+w).trim(); if(ctx.measureText(tst).width>285 && lines[lines.length-1]) lines.push(w); else lines[lines.length-1]=tst; }
-      lines=lines.slice(0,2); lines.forEach((s,li)=>txt(s,-144,(li-(lines.length-1)/2)*38+2,32,'#1a2233','left'));
+      lines=lines.slice(0,2); lines.forEach((s,li)=>txt(s,-144,(li-(lines.length-1)/2)*36+2,32,'#1a2233','left'));
       ctx.restore();
     });
   }
-  // Clear-Face Presenter (scale 1.12 -> face ~237 px wide!)
+  // Centre presenter at scale 1.0, ground 1560, smooth pose/expr transitions + lip sync
   const o = L.st && Object.values(L.st)[0];
   const lk = S.T.chars[(o&&o.id)||Object.keys(S.T.chars)[0]];
   if(lk){
     const prev = S.T.lines[i-1];
     const prevActor = prev && prev.st ? Object.values(prev.st)[0] : null;
     const gest = o ? o.gesture : 'talk';
-    const exprObj = prevActor ? blendExpr(prevActor.expr, o ? o.expr : 'happy', ramp(t, L.a, L.a + 0.3)) : blendExpr(o ? o.expr : 'happy', o ? o.expr : 'happy', 1);
+    const bk = ramp(t, L.a, L.a + 0.35);
+    const exprObj = prevActor ? blendExpr(prevActor.expr, o ? o.expr : 'happy', bk) : blendExpr(o ? o.expr : 'happy', o ? o.expr : 'happy', 1);
     const targetTurn = side === 'left' ? -0.45 : (side === 'right' ? 0.45 : 0.12);
     const prevTurn = prev ? (prev.side === 'left' ? -0.45 : (prev.side === 'right' ? 0.45 : 0.12)) : targetTurn;
-    const turn = lerp(prevTurn, targetTurn, ramp(t, L.a, L.a + 0.3));
-    const pose = gesturePose(gest === 'point' && (side === 'intro' || side === 'both' || side === 'none') ? 'talk' : gest, t, lk.seed || 1.3, turn);
-    if(gest === 'point' && side === 'left'){ pose.armL = [1.45, 0.05]; pose.armR = [0.18, 0.15]; }
-    if(gest === 'point' && side === 'right'){ pose.armR = [1.45, 0.05]; pose.armL = [0.18, 0.15]; }
+    const turn = lerp(prevTurn, targetTurn, bk);
+    const makeCmpPose = (gName, sd, trn) => {
+      const ps = gesturePose(gName === 'point' && (sd === 'intro' || sd === 'both' || sd === 'none') ? 'talk' : gName, t, lk.seed || 1.3, trn);
+      if(gName === 'point' && sd === 'left'){ ps.armL = [1.45, 0.05]; ps.armR = [0.18, 0.15]; }
+      if(gName === 'point' && sd === 'right'){ ps.armR = [1.45, 0.05]; ps.armL = [0.18, 0.15]; }
+      return ps;
+    };
+    const tgtPose = makeCmpPose(gest, side, turn);
+    const pose = prevActor && bk < 1 ? blendPose(makeCmpPose(prevActor.gesture, prev.side, prevTurn), tgtPose, bk) : tgtPose;
     const talk = CF.talkFromLoudness(envAt(t));
-    CF.drawCharacter(ctx, lk, pose, 540, 1550, 1.12, t, exprObj, talk);
+    CF.drawCharacter(ctx, lk, pose, 540, GROUND, 1.0, t, exprObj, talk);
   }
 }
 
@@ -2036,40 +2108,40 @@ function renderFrame(t){
   const i=lineIndexAt(t), L=S.T.lines[i];
   const draw=(k,tt)=>{ const LL=S.T.lines[k]; if(LL.scene==='endcard') renderEndcard(k,tt); else if(S.plan.mode==='compare') renderCompare(k,tt); else renderStoryLine(k,tt); };
   draw(i,t);
-  // Smooth 0.35 s crossfade when scene changes
+  // Spec 07: 0.25 s crossfade when scene changes using offscreen buffer
   const prev=S.T.lines[i-1];
-  if(prev && prev.scene!==L.scene && t<L.a+0.35){
+  if(prev && prev.scene!==L.scene && t<L.a+0.25){
     if(!BUF){ BUF=document.createElement('canvas'); BUF.width=W; BUF.height=H; }
     const main=ctx; ctx=BUF.getContext('2d'); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H); draw(i-1,t); ctx=main;
-    ctx.save(); ctx.globalAlpha=1-smooth((t-L.a)/0.35); ctx.drawImage(BUF,0,0); ctx.restore();
+    ctx.save(); ctx.globalAlpha=1-smooth((t-L.a)/0.25); ctx.drawImage(BUF,0,0); ctx.restore();
   }
   // Subtle edge vignette
   const g=ctx.createRadialGradient(540,900,520,540,960,1260); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.22)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   // Top Title Box
   drawTopTitle(i, t);
-  // Bottom Stroke-Outlined Caption with soft readability scrim
+  // Bottom Stroke-Outlined Karaoke Caption (Spec 03)
   if($('optCaption').checked && L.scene!=='endcard') drawCaption(t);
 }
 
 function drawCaption(t){
   const L=S.T.lines; let si=-1;
-  for(let i=0;i<L.length;i++){ const nx=i+1<L.length?L[i+1].start:1e9; if(t>=L[i].start-0.1 && t<nx-0.1) si=i; }
+  // Spec 03: captions show from 0.12 s before line starts until just before next line
+  for(let i=0;i<L.length;i++){ const nx=i+1<L.length?L[i+1].start:1e9; if(t>=L[i].start-0.12 && t<nx-0.12) si=i; }
   if(si<0 || L[si].scene==='endcard') return;
-  const ln=L[si], size=62, gap=20, lh=84;
+  const ln=L[si], size=64, gap=20, lh=86;
   const rows=wrapWords(ln.words, size, 880, gap).slice(0, 2);
-  const yc=1645; // Safe zone clear of bottom 220px & sits below chest/beard in close-ups
-  const a=ramp(t, ln.start-0.1, ln.start+0.06);
-  // Soft bottom readability gradient so white/gold text stays crisp over bright clothes
+  const yc=1600; // Spec 03: centred at y = 1600, clear of bottom 220px & never covers face
+  const a=ramp(t, ln.start-0.12, ln.start+0.05);
   ctx.save();
-  ctx.fillStyle = grad(0, 1440, 0, 1920, [[0,'rgba(10,14,24,0)'],[0.45,'rgba(10,14,24,.42)'],[1,'rgba(10,14,24,.68)']]);
-  ctx.fillRect(0, 1440, W, 480);
-  ctx.translate(0, 14*(1-a));
+  ctx.fillStyle = grad(0, 1430, 0, 1920, [[0,'rgba(10,14,24,0)'],[0.45,'rgba(10,14,24,.38)'],[1,'rgba(10,14,24,.62)']]);
+  ctx.fillRect(0, 1430, W, 490);
+  ctx.translate(0, 12*(1-a));
   ctx.globalAlpha=a;
   ctx.font=`700 ${size}px ${FONT}`;
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.lineJoin='round';
-  ctx.lineWidth=11;
+  ctx.lineWidth=12;
   ctx.strokeStyle='#0a0e14';
   rows.forEach((r,ri)=>{
     const tot=r.reduce((s,w)=>s+w.ww,0)+gap*(r.length-1);
@@ -2081,7 +2153,7 @@ function drawCaption(t){
       ctx.save();
       ctx.translate(x+w.ww/2, y);
       if(cur) ctx.scale(1.08, 1.08);
-      ctx.globalAlpha = a * (cur || spoken ? 1 : 0.68);
+      ctx.globalAlpha = a * (cur || spoken ? 1 : 0.6);
       ctx.strokeText(w.w, 0, 0);
       ctx.fillStyle = cur ? '#ffd54a' : '#ffffff';
       ctx.fillText(w.w, 0, 0);
