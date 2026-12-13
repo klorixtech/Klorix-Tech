@@ -404,6 +404,7 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
     <div class="script-wrap">
       <div class="mini-head">
         <span>স্ক্রিপ্ট (প্রতি লাইনে একটি বাক্য — চাইলে নিজে লিখতে বা বদলাতে পারেন)</span>
+        <span id="scriptStats" style="font-size:11px;font-weight:700;color:var(--accent)"></span>
       </div>
       <textarea id="script" placeholder="এখানে ভয়েস ওভার আসবে। নিজের স্ক্রিপ্টও পেস্ট করতে পারেন।"></textarea>
     </div>
@@ -637,39 +638,61 @@ function fileToB64(file){
 /* =====================================================================
    STEP 2 — VOICEOVER SCRIPT
 ===================================================================== */
+function updateScriptStats(){
+  const el = $('scriptStats'); if(!el) return;
+  const lines = getLines();
+  if(!lines.length){ el.textContent = ''; return; }
+  const words = lines.reduce((sum, l) => sum + cleanWords(l).length, 0);
+  // Real Bangla TTS pace: ~2.15 words/sec + ~0.42s natural pause per line
+  const estSec = Math.max(3, Math.round(words / 2.15 + Math.max(0, lines.length - 1) * 0.42));
+  el.textContent = `${lines.length} লাইন · ${words} শব্দ · ~${estSec} সেকেন্ড`;
+}
+
 async function genScript(){
-  const sec = +$('duration').value, n = Math.round(sec/2.6), topic = $('topic').value.trim(), page = $('pageName').value.trim() || 'আমাদের পেজ';
+  const sec = +$('duration').value;
+  // Calibrated for real Bangla TTS pace (~2.15 words/sec + ~0.42s pause per line):
+  // 30s -> 8 lines (~54w), 40s -> 10 lines (~74w), 50s -> 13 lines (~94w), 60s -> 15 lines (~112w)
+  const n = Math.max(6, Math.round(sec / 3.9));
+  const targetWords = Math.round(sec * 1.85);
+  const minWords = Math.max(30, targetWords - 8);
+  const maxWords = targetWords + 6;
+  const topic = $('topic').value.trim(), page = $('pageName').value.trim() || 'আমাদের পেজ';
   const btn = $('btnScript'); btn.disabled = true; btn.textContent = 'লেখা হচ্ছে...';
   let prompt;
   if(S.mode==='story'){
     prompt = `You write viral Bangla voiceovers for short animated story videos (Facebook Reels, TikTok, Instagram).
 MODE: STORY. TOPIC: ${topic || 'Choose a fresh, emotional or surprising everyday-life story yourself (Bangladesh context). Avoid the most overused plots.'}
-LENGTH: about ${sec} seconds spoken, so exactly ${n} short sentences.
+STRICT DURATION BUDGET: The final Bangla TTS voiceover MUST finish in ~${sec} seconds (NOT longer!).
+- Write EXACTLY ${n} short sentences.
+- TOTAL word count across ALL ${n} lines combined MUST be strictly between ${minWords} and ${maxWords} Bangla words (average 6–7 words per sentence, NEVER exceed 9 words in any line).
 RULES:
-- Natural spoken Bangla, simple words, each sentence 4-12 words.
-- First sentence is a strong hook. Then a problem, a choice, a surprising twist near the end, and the LAST sentence is a one-line moral.
-- At most 3 characters, give the main character a Bangla name. Dialogue goes in quotes inside the sentence.
+- Natural, crisp spoken Bangla, simple everyday words.
+- Line 1 is a strong hook. Then a clear setup, a turning point/twist, an emotional moment, and the LAST sentence is a punchy one-line moral.
+- At most 2–3 characters, give the main character a Bangla name. Put spoken dialogue inside quotes so lip-sync works naturally.
 - No stage directions, no emojis, no numbering inside the lines.
 Return JSON only:
-{"title":"short Bangla title","topic":"...","lines":["sentence 1","sentence 2"],"caption":"2-4 line Bangla Facebook caption ending with a question for comments","hashtags":["#tag", "... 10-14 tags, Bangla and English"]}`;
+{"title":"short Bangla title (2-4 words)","topic":"...","lines":["sentence 1","sentence 2"],"caption":"2-3 line Bangla Facebook caption ending with a question for comments","hashtags":["#tag", "... 10-14 tags, Bangla and English"]}`;
   } else {
     prompt = `You write viral Bangla voiceovers for a comparison video page named "${page}" that explains the difference between two things.
 MODE: COMPARISON. TOPIC: ${topic || 'Choose two things people commonly confuse and that the audience will find useful or surprising (science, health, technology, daily life, nature, money). Do not choose political or religious-controversy topics.'}
-LENGTH: about ${sec} seconds spoken, so exactly ${n} short sentences.
+STRICT DURATION BUDGET: The final Bangla TTS voiceover MUST finish in ~${sec} seconds (NOT longer!).
+- Write EXACTLY ${n} short sentences.
+- TOTAL word count across ALL ${n} lines combined MUST be strictly between ${minWords} and ${maxWords} Bangla words (5–8 words per sentence).
 STRUCTURE:
-- Line 1: a hook question.
+- Line 1: a punchy hook question.
 - Line 2: says we will learn the difference between the two.
-- Next lines: one clear, ACCURATE difference per line, alternating sides, using simple analogies where helpful.
+- Next lines: one clear, ACCURATE difference per line, alternating sides, using simple words.
 - Last line exactly: "এমন আরও তফাৎ জানতে ফলো করুন ${page}।"
-RULES: Natural spoken Bangla, each sentence 5-14 words, facts must be correct and not exaggerated. No emojis.
+RULES: Natural spoken Bangla, facts must be accurate and crisp. No emojis.
 Return JSON only:
-{"title":"X বনাম Y","left":"X","right":"Y","topic":"...","lines":["..."],"caption":"2-4 line Bangla Facebook caption ending with a question","hashtags":["#tag", "... 10-14 tags"]}`;
+{"title":"X বনাম Y","left":"X","right":"Y","topic":"...","lines":["..."],"caption":"2-3 line Bangla Facebook caption ending with a question","hashtags":["#tag", "... 10-14 tags"]}`;
   }
   try{
-    const r = await gemini([{text:prompt}], {temperature:1.0});
+    const r = await gemini([{text:prompt}], {temperature:0.85});
     if(!Array.isArray(r.lines) || !r.lines.length) throw new Error('স্ক্রিপ্ট ফরম্যাট ঠিক নেই');
     S.scriptMeta = r;
     $('script').value = r.lines.map(s=>String(s).trim()).filter(Boolean).join('\n');
+    updateScriptStats();
     if(r.topic && !topic) $('topic').placeholder = 'AI-এর বাছাই: '+r.topic;
     const seo = (r.title?('শিরোনাম: '+r.title+'\n\n'):'') + (r.caption||'') + '\n\n' + (r.hashtags||[]).join(' ');
     $('seoBox').textContent = seo.trim(); $('seoBox').style.display='block'; $('seoHead').style.display='flex';
@@ -740,43 +763,106 @@ function cleanWords(text){
 }
 function computeTiming(lines){
   const N = lines.length, a0 = S.speechStart, a1 = S.speechEnd;
-  const chars = lines.map(l=>Math.max(4, l.replace(/\s/g,'').length));
-  const tot = chars.reduce((x,y)=>x+y,0);
-  const span = a1-a0;
-  const exp = chars.map(c=>span*c/tot);
-  const C = S.pauses; const M = C.length;
+  const weights = lines.map(l => {
+    const ch = l.replace(/\s/g,'').length;
+    const wd = cleanWords(l).length;
+    return Math.max(5, ch * 0.65 + wd * 2.2);
+  });
+  const tot = weights.reduce((x,y)=>x+y, 0) || 1;
+  const span = Math.max(0.5, a1 - a0);
+  const exp = weights.map(w => span * w / tot);
+  const cumExp = [];
+  let accExp = a0;
+  for(let i=0;i<N;i++){ accExp += exp[i]; cumExp.push(accExp); }
+
+  // Filter out intra-word micro-dips when plenty of longer pauses exist
+  let C = (S.pauses || []).slice();
+  if(C.length > N * 2.5){
+    const strong = C.filter(p => (p.e - p.s) >= 0.14);
+    if(strong.length >= N - 1) C = strong;
+  }
+  const M = C.length;
   let bounds = [];
-  if(N===1){ bounds=[]; }
-  else if(M >= N-1){
-    // dp[i][k]: best cost using line i ending at candidate k
-    const INF=1e18; const startOf = k => k<0 ? a0 : C[k].e; const endOf = k => k>=M ? a1 : C[k].s;
-    const dp = Array.from({length:N},()=>new Float64Array(M+1).fill(INF));
-    const bk = Array.from({length:N},()=>new Int32Array(M+1).fill(-2));
-    const segCost = (i,ks,ke) => { const d = endOf(ke)-startOf(ks); if(d<=0.05) return INF; const r=(d-exp[i])/exp[i]; return r*r; };
-    const bonus = k => k>=M ? 0 : 2.2*Math.min(C[k].e-C[k].s, 0.6);
-    for(let k=0;k<M;k++) dp[0][k] = segCost(0,-1,k) - bonus(k);
-    for(let i=1;i<N-1;i++) for(let k=i;k<M;k++){
-      let best=INF, arg=-2;
-      for(let j=i-1;j<k;j++){ if(dp[i-1][j]>=INF) continue; const v=dp[i-1][j]+segCost(i,j,k)-bonus(k); if(v<best){best=v;arg=j;} }
-      dp[i][k]=best; bk[i][k]=arg;
+
+  if(N === 1){
+    bounds = [];
+  } else if(M >= N - 1){
+    // Symmetric log-ratio duration cost + cumulative timeline anchor + gentle pause snap
+    // Prevents tiny-segment cheating so every line matches the spoken audio reliably
+    const INF = 1e18;
+    const startOf = k => k < 0 ? a0 : C[k].e;
+    const endOf = k => k >= M ? a1 : C[k].s;
+    const dp = Array.from({length:N}, () => new Float64Array(M+1).fill(INF));
+    const bk = Array.from({length:N}, () => new Int32Array(M+1).fill(-2));
+    const anchorScale = Math.max(2.0, span * 0.09);
+
+    const segCost = (i, ks, ke) => {
+      const s = startOf(ks), e = endOf(ke), d = e - s;
+      const minD = Math.max(0.35, exp[i] * 0.32);
+      if(d < minD) return INF;
+      const lr = Math.log(d / Math.max(0.25, exp[i]));
+      const durPen = lr * lr * 8.0;
+      const cumErr = (e - cumExp[i]) / anchorScale;
+      const posPen = cumErr * cumErr * 0.85;
+      const pauseBonus = ke < M ? 0.35 * Math.min(C[ke].e - C[ke].s, 0.5) : 0;
+      return durPen + posPen - pauseBonus;
+    };
+
+    for(let k=0; k<=M-(N-1); k++) dp[0][k] = segCost(0, -1, k);
+    for(let i=1; i<N-1; i++){
+      const maxK = M - (N - 1 - i);
+      for(let k=i; k<=maxK; k++){
+        let best = INF, arg = -2;
+        for(let j=i-1; j<k; j++){
+          if(dp[i-1][j] >= INF) continue;
+          const c = segCost(i, j, k);
+          if(c >= INF) continue;
+          const v = dp[i-1][j] + c;
+          if(v < best){ best = v; arg = j; }
+        }
+        dp[i][k] = best; bk[i][k] = arg;
+      }
     }
-    let best=INF,arg=-1;
-    for(let j=N-2;j<M;j++){ if(dp[N-2][j]>=INF) continue; const v=dp[N-2][j]+segCost(N-1,j,M); if(v<best){best=v;arg=j;} }
-    const ks=[]; let k=arg;
-    for(let i=N-2;i>=0;i--){ ks.unshift(k); k=bk[i][k]; }
-    bounds = ks.map(k=>({s:C[k].s, e:C[k].e}));
-  } else {
-    // not enough pauses: proportional split, snapped to pauses when close
-    let acc=a0;
-    for(let i=0;i<N-1;i++){
-      acc += exp[i]; let b={s:acc-0.05,e:acc+0.05};
-      const near = C.find(p=>Math.abs((p.s+p.e)/2-acc)<0.6); if(near) b={s:near.s,e:near.e};
+    let best = INF, arg = -1;
+    for(let j=N-2; j<M; j++){
+      if(dp[N-2][j] >= INF) continue;
+      const c = segCost(N-1, j, M);
+      if(c >= INF) continue;
+      const v = dp[N-2][j] + c;
+      if(v < best){ best = v; arg = j; }
+    }
+    if(arg >= 0){
+      const ks = []; let k = arg;
+      for(let i=N-2; i>=0; i--){ ks.unshift(k); k = bk[i][k]; }
+      bounds = ks.map(idx => ({s:C[idx].s, e:C[idx].e}));
+    }
+  }
+
+  // Fallback: proportional split snapped to nearest nearby pause
+  if(N > 1 && bounds.length !== N - 1){
+    bounds = [];
+    let acc = a0;
+    for(let i=0; i<N-1; i++){
+      acc += exp[i];
+      let b = {s: acc - 0.04, e: acc + 0.04};
+      let bestP = null, bestDist = 0.65;
+      for(const p of C){
+        const mid = (p.s + p.e) / 2;
+        const dist = Math.abs(mid - acc);
+        if(dist < bestDist && p.s > (i ? bounds[i-1].e + 0.35 : a0 + 0.35)){
+          bestDist = dist; bestP = p;
+        }
+      }
+      if(bestP) b = {s: bestP.s, e: bestP.e};
       bounds.push(b);
     }
   }
-  const out=[];
-  for(let i=0;i<N;i++){
-    out.push({s: i===0 ? a0 : bounds[i-1].e, e: i===N-1 ? a1 : bounds[i].s});
+
+  const out = [];
+  for(let i=0; i<N; i++){
+    const s = i === 0 ? a0 : bounds[i-1].e;
+    const e = i === N-1 ? a1 : bounds[i].s;
+    out.push({s, e: Math.max(s + 0.25, e)});
   }
   return out;
 }
@@ -1052,17 +1138,19 @@ return {LOOKS, EXPR, drawCharacter, drawHead, talkFromLoudness};
 /* =====================================================================
    SCENE PLAN (Gemini — Section 7 schema) + strict validation
 ===================================================================== */
-const SCENES = ['bedroom','street','office','boss_room','classroom','park','village','home','hospital','temple','studio','endcard'];
+const SCENES = ['tea_stall','restaurant','shop','night_street','bedroom','street','office','boss_room','classroom','park','village','home','hospital','temple','studio','endcard'];
 const LOOK_KEYS = Object.keys(CF.LOOKS);
 const GESTURES = ['stand','talk','point','wave','think','celebrate','shock','namaste','walk_in','walk_out','sit'];
 const EXPRS = Object.keys(CF.EXPR);
 const POSN = ['left','center','right'];
 const CAMS = ['wide','medium','close','zoom_in'];
 
+const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', hotel:'restaurant', dining:'restaurant', market:'shop', store:'shop', bazar:'shop', night:'night_street', road:'street', city:'street', school:'classroom', room:'home'};
 const LOOK_ALIAS = {young_man:'man', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man'};
-const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', jump:'celebrate', handshake:'namaste', give:'talk', phone:'think', cry:'shock', fall:'shock'};
-const EXPR_ALIAS = {shock:'surprised', think:'thinking', determined:'confident', pain:'sad'};
+const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', jump:'celebrate', handshake:'namaste', give:'talk', phone:'think', cry:'shock', fall:'shock', hug:'celebrate'};
+const EXPR_ALIAS = {shock:'surprised', think:'thinking', determined:'confident', pain:'sad', cry:'sad', emotional:'sad'};
 
+function normScene(v, def){ const s=String(v||'').toLowerCase().trim(); return SCENES.includes(s)?s:(SCENE_ALIAS[s]||def); }
 function normLook(v){ const s=String(v||'').toLowerCase(); return LOOK_KEYS.includes(s)?s:(LOOK_ALIAS[s]||'man'); }
 function normGesture(v){ const s=String(v||'').toLowerCase(); return GESTURES.includes(s)?s:(GESTURE_ALIAS[s]||'stand'); }
 function normExpr(v){ const s=String(v||'').toLowerCase(); return EXPRS.includes(s)?s:(EXPR_ALIAS[s]||'neutral'); }
@@ -1074,32 +1162,34 @@ async function makePlan(lines){
   const common = `Return JSON only, matching this schema exactly. "lines" MUST contain exactly ${N} objects, in the same order as the voiceover lines.`;
   let prompt;
   if(S.mode==='story'){
-    prompt = `You are the director of a short 2D flat-vector animated story video (9:16 Reel) with big, clear expressive faces. Plan every voiceover line.
+    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with big, expressive Clear-Face characters and rich atmospheric scenes. Plan every voiceover line carefully so every location, gesture, camera angle, and emotion matches the exact story beat.
 
 VOICEOVER LINES:
 ${numbered}
 
 ALLOWED VALUES
-- scene: ${SCENES.filter(s=>s!=='studio').join(', ')}  ("endcard" = big text card, use it ONLY for the final moral line)
+- scene: ${SCENES.filter(s=>s!=='studio').join(', ')}
+  * Pick the EXACT real-world location from the story: e.g. "tea_stall" for চায়ের দোকান, "restaurant" for রেস্তোরাঁ/হোটেল, "shop" for দোকান/বাজার, "night_street" for রাতের রাস্তা, "street" for দিনের রাস্তা, "office"/"boss_room" for অফিস/কোম্পানি, "village" for গ্রাম, "home"/"bedroom" for বাসা, "hospital" for হাসপাতাল, "temple" for মন্দির/প্রার্থনা।
+  * "endcard" = big moral text card — use it ONLY for the very last moral line!
 - character look: ${LOOK_KEYS.join(', ')}
 - gesture: ${GESTURES.join(', ')}
 - expr: ${EXPRS.join(', ')}
 - pos: ${POSN.join(', ')}
-- camera: wide, medium, close (face close-up of "focus"), zoom_in (slow push in)
+- camera: wide (full scene + characters), medium (upper body + background context), close (big emotional face close-up of "focus"), zoom_in (smooth slow push-in)
 
-DIRECTION RULES
-- Keep the same characters and their positions consistent; change scene only when the story's location changes.
-- At most 2 actors on screen per line so faces stay huge and clear. Only list actors visible in that line.
-- "speaking": true ONLY when the line contains that character's quoted dialogue.
-- "turn": number from -0.8 to 0.8 (character facing left is negative, right is positive, front is 0).
-- Use "close" on emotional beats and surprises, "wide" when introducing a new place.
-- "label": optional short Bangla top-box label (max 5 words, or "") for key scene moments.
-- "emoji": one fitting emoji (or ""). "sign": optional short badge text max 4 words (or "").
-- Give each character a distinct hex shirt color.
+DIRECTION RULES FOR SMOOTH, CINEMATIC STORYTELLING
+- Keep characters, looks, shirt colors, and left/right sides consistent throughout the whole story.
+- At most 2 actors on screen per line so faces stay big and clear. When 2 characters interact, put one on "left" (turn: 0.35) and one on "right" (turn: -0.35) looking at each other!
+- Camera rhythm: open every NEW location with "wide" so the viewer sees the environment clearly; follow with "medium" or "zoom_in" for conversation/action; use "close" ONLY on peak emotional/surprise beats (NEVER put "close" on more than 2 lines in a row).
+- Movement & acting: use "walk_in" when a character arrives, "walk_out" when leaving, "sit" when sitting at a tea stall/table/room, "namaste" for greetings/respect (সালাম/ধন্যবাদ), "shock" for twists, "celebrate" for reunion/joy, "think" for reflection.
+- "speaking": true whenever a line has that character speaking, asking, or replying (direct or indirect speech), so their mouth lip-syncs with the voiceover!
+- "label": optional 2-3 word Bangla chapter tag ONLY when time or place jumps (e.g. "কয়েক বছর পর", "চায়ের দোকান", "বিশাল রেস্তোরাঁ"), otherwise "" (keep empty on most lines so the frame stays clean!).
+- "emoji": sparse — use ONLY on 2-4 key emotional/story beats, otherwise "". "sign": "".
+- Give each character a distinct, pleasing hex shirt color.
 
 ${common}
-{"mode":"story","title":"short Bangla title","characters":[{"id":"c1","name":"রাফি","look":"man","shirt":"#3d7be0"}],
- "lines":[{"scene":"street","camera":"wide","focus":"c1","label":"","actors":[{"id":"c1","pos":"center","gesture":"talk","expr":"worried","speaking":false,"turn":0.2}],"emoji":"⏰","sign":""}]}`;
+{"mode":"story","title":"short Bangla title","characters":[{"id":"c1","name":"রিফাত","look":"man","shirt":"#3d7be0"},{"id":"c2","name":"চাচা","look":"old_man","shirt":"#e6c88a"}],
+ "lines":[{"scene":"tea_stall","camera":"wide","focus":"c1","label":"চায়ের দোকান","actors":[{"id":"c1","pos":"left","gesture":"sit","expr":"worried","speaking":false,"turn":0.35},{"id":"c2","pos":"right","gesture":"talk","expr":"happy","speaking":true,"turn":-0.35}],"emoji":"☕","sign":""}]}`;
   } else {
     const meta = S.scriptMeta||{};
     prompt = `You are designing a 2D animated comparison video (9:16 Reel) with a clear, expressive presenter in the center who points at the LEFT or RIGHT item card.
@@ -1120,7 +1210,7 @@ ${common}
  "characters":[{"id":"p","name":"","look":"man","shirt":"#3d7be0"}],
  "lines":[{"scene":"studio","side":"intro","left_point":"","right_point":"","actors":[{"id":"p","gesture":"talk","expr":"happy"}]}]}`;
   }
-  return await gemini([{text:prompt}], {temperature:0.7});
+  return await gemini([{text:prompt}], {temperature:0.65});
 }
 
 function pick(v, list, def){ return list.includes(v) ? v : def; }
@@ -1145,10 +1235,14 @@ function sanitizePlan(p, lines){
   for(let i=0;i<N;i++){
     const l = L[i] || L[L.length-1] || {};
     const o = {};
-    o.scene = pick(l.scene, SCENES, S.mode==='compare'?'studio':'home');
+    o.scene = normScene(l.scene, S.mode==='compare'?'studio':'home');
     if(S.mode==='compare' && o.scene!=='endcard') o.scene='studio';
     if(S.mode==='compare' && i===N-1) o.scene='endcard';
     o.camera = pick(l.camera, CAMS, 'wide');
+    // Avoid getting stuck on close-ups for 3+ consecutive lines so scenes stay visible
+    if(S.mode==='story' && o.camera==='close' && i>=2 && out[i-1].camera==='close' && out[i-2].camera==='close'){
+      o.camera = 'medium';
+    }
     o.label = typeof l.label==='string' ? l.label.trim().slice(0,38) : '';
     o.emoji = typeof l.emoji==='string' ? [...l.emoji].slice(0,2).join('') : '';
     o.sign = typeof l.sign==='string' ? l.sign.trim().slice(0,28) : '';
@@ -1322,56 +1416,77 @@ function blendExpr(nameA, nameB, k){
   };
 }
 
+function blendPose(a, b, k){
+  if(k <= 0) return a;
+  if(k >= 1) return b;
+  return {
+    armL: [lerp(a.armL[0], b.armL[0], k), lerp(a.armL[1], b.armL[1], k)],
+    armR: [lerp(a.armR[0], b.armR[0], k), lerp(a.armR[1], b.armR[1], k)],
+    legL: lerp(a.legL, b.legL, k),
+    legR: lerp(a.legR, b.legR, k),
+    lean: lerp(a.lean, b.lean, k),
+    tilt: lerp(a.tilt, b.tilt, k),
+    bob:  lerp(a.bob,  b.bob,  k),
+    turn: lerp(a.turn, b.turn, k),
+    look: [lerp(a.look[0], b.look[0], k), lerp(a.look[1], b.look[1], k)]
+  };
+}
+
 function gesturePose(gesture, t, seed, baseTurn){
-  const sway = 0.04 * Math.sin(t * 1.9 + seed);
-  const idleBob = 4 * Math.sin(t * 2 + seed);
-  const idleTilt = 0.03 * Math.sin(t * 1.4 + seed * 1.3);
+  const sway = 0.045 * Math.sin(t * 1.7 + seed);
+  const idleBob = 5 * Math.sin(t * 2.1 + seed) + 1.5 * Math.sin(t * 4.2 + seed);
+  const idleTilt = 0.032 * Math.sin(t * 1.35 + seed * 1.3);
   const p = {
-    armL: [0.18 + sway, 0.15],
-    armR: [0.18 - sway, 0.15],
+    armL: [0.18 + sway, 0.16 + 0.03 * Math.cos(t * 1.5 + seed)],
+    armR: [0.18 - sway, 0.16 + 0.03 * Math.sin(t * 1.6 + seed)],
     legL: 0.04,
     legR: 0.04,
-    lean: 0,
+    lean: 0.012 * Math.sin(t * 1.2 + seed),
     tilt: idleTilt,
     bob: idleBob,
     turn: baseTurn,
-    look: [clamp(baseTurn * 0.65, -0.5, 0.5), 0]
+    look: [clamp(baseTurn * 0.65, -0.5, 0.5), 0.04 * Math.sin(t * 1.1 + seed)]
   };
   switch(gesture){
     case 'talk':
-      p.armR = [0.6 + 0.25 * Math.sin(t * 4), 1.0];
-      p.armL = [0.24 + 0.08 * Math.sin(t * 3.1 + seed), 0.28];
+      p.armR = [0.56 + 0.22 * Math.sin(t * 3.4 + seed) + 0.08 * Math.sin(t * 6.1), 0.96 + 0.16 * Math.cos(t * 2.8 + seed)];
+      p.armL = [0.26 + 0.11 * Math.sin(t * 2.5 + seed + 1.2), 0.34 + 0.08 * Math.sin(t * 3.2)];
+      p.lean = 0.02 + 0.015 * Math.sin(t * 2.1 + seed);
       break;
     case 'point':
-      p.armR = [1.45, 0.05];
-      p.lean = 0.03;
+      p.armR = [1.42 + 0.06 * Math.sin(t * 3.2 + seed), 0.06];
+      p.lean = 0.035;
       break;
     case 'wave':
-      p.armR = [2.6, 0.3 + 0.35 * Math.sin(t * 9)];
+      p.armR = [2.55, 0.3 + 0.34 * Math.sin(t * 7.8)];
+      p.tilt = idleTilt + 0.04 * Math.sin(t * 3.9);
       break;
     case 'think':
-      p.armR = [0.3, 2.4];
-      p.turn = 0.5;
-      p.look = [0.65, -0.7];
+      p.armR = [0.32, 2.38 + 0.04 * Math.sin(t * 2.0)];
+      p.turn = clamp(baseTurn + 0.25, -0.65, 0.65);
+      p.look = [0.55, -0.65];
+      p.tilt = 0.05 + 0.02 * Math.sin(t * 1.3);
       break;
     case 'celebrate':
-      p.armL = [2.6, 0.2];
-      p.armR = [2.6, 0.2];
-      p.bob = 60 * Math.abs(Math.sin(t * 6));
+      p.armL = [2.52 + 0.12 * Math.sin(t * 6), 0.22];
+      p.armR = [2.52 - 0.12 * Math.sin(t * 6), 0.22];
+      p.bob = 46 * Math.abs(Math.sin(t * 5.2 + seed));
       break;
     case 'shock':
-      p.armL = [0.5, 0.3];
-      p.armR = [0.5, 0.3];
-      p.lean = -0.05;
+      p.armL = [0.58 + 0.05 * Math.sin(t * 8), 0.36];
+      p.armR = [0.58 - 0.05 * Math.sin(t * 8), 0.36];
+      p.lean = -0.055;
       break;
     case 'namaste':
-      p.armL = [0.55, 2.2];
-      p.armR = [0.55, 2.2];
+      p.armL = [0.55, 2.18];
+      p.armR = [0.55, 2.18];
+      p.lean = 0.03;
+      p.tilt = 0.04 * Math.sin(t * 1.8);
       break;
     case 'sit':
       p.bob = -55 + 2.5 * Math.sin(t * 1.8 + seed);
-      p.armL = [0.28 + sway, 0.45];
-      p.armR = [0.32 - sway, 0.55];
+      p.armL = [0.28 + sway, 0.48];
+      p.armR = [0.32 - sway, 0.56];
       break;
     default:
       break;
@@ -1381,40 +1496,64 @@ function gesturePose(gesture, t, seed, baseTurn){
 
 function computeActor(L, o, t, seed, prevActor){
   let x = o.x1;
-  let turn = o.turn;
-  const pose = gesturePose(o.gesture, t, seed, turn);
+  const targetPose = gesturePose(o.gesture, t, seed, o.turn);
 
+  // Smooth 0.42s pose blend from previous line's gesture so arms/head NEVER snap
+  let pose = targetPose;
+  if(prevActor){
+    const pk = ramp(t, L.a, L.a + 0.42);
+    if(pk < 1){
+      const fromPose = gesturePose(prevActor.gesture, t, seed, prevActor.turn);
+      pose = blendPose(fromPose, targetPose, pk);
+    }
+  }
+
+  // Smooth walk-cycle with eased stride ramp-in and ramp-out (zero foot/arm snap!)
   if(o.mv && t < o.mT1){
-    const k = clamp((t - o.mT0) / Math.max(0.01, o.mT1 - o.mT0));
+    const durM = Math.max(0.05, o.mT1 - o.mT0);
+    const k = clamp((t - o.mT0) / durM);
     x = lerp(o.x0, o.x1, smooth(k));
     if(t >= o.mT0){
-      const ph = t * 9.5;
-      const swing = 0.35 * Math.sin(ph);
-      pose.legL = swing;
-      pose.legR = -swing;
-      pose.armL = [0.18 - swing * 0.9, 0.22];
-      pose.armR = [0.18 + swing * 0.9, 0.22];
-      pose.bob = 14 * Math.abs(Math.cos(ph));
-      pose.turn = o.x1 >= o.x0 ? 0.55 : -0.55;
-      pose.look = [pose.turn * 0.6, 0];
+      const walkEnv = smooth(clamp(k / 0.18)) * smooth(clamp((1 - k) / 0.22));
+      const ph = (t - o.mT0) * 8.2 + seed;
+      const stride = 0.34 * Math.sin(ph) * walkEnv;
+      const dir = o.x1 >= o.x0 ? 1 : -1;
+      const walkPose = {
+        armL: [0.18 - stride * 0.95, 0.24 + 0.1 * Math.max(0, -Math.sin(ph))],
+        armR: [0.18 + stride * 0.95, 0.24 + 0.1 * Math.max(0,  Math.sin(ph))],
+        legL: stride,
+        legR: -stride,
+        lean: dir * 0.055 * walkEnv,
+        tilt: 0.025 * Math.sin(ph * 0.5) * walkEnv,
+        bob:  16 * Math.abs(Math.sin(ph)) * walkEnv,
+        turn: dir * 0.52,
+        look: [dir * 0.35, 0]
+      };
+      pose = blendPose(pose, walkPose, walkEnv);
     } else {
       x = o.x0;
     }
   }
 
-  // Smooth 0.3s expression blend when transitioning from previous line
-  const exprK = prevActor ? ramp(t, L.a, L.a + 0.3) : 1;
+  // Smooth 0.35s expression blend when transitioning from previous line
+  const exprK = prevActor ? ramp(t, L.a, L.a + 0.35) : 1;
   const exprObj = prevActor ? blendExpr(prevActor.expr, o.expr, exprK) : blendExpr(o.expr, o.expr, 1);
 
-  // Lip sync ONLY for the speaking character during their line
+  // Lip sync ONLY for the speaking character during their line + subtle natural speaking nod
   const isSpeaking = o.speaking && t >= L.start - 0.05 && t <= L.end + 0.05;
   const talk = isSpeaking ? CF.talkFromLoudness(envAt(t)) : 0;
+  if(talk > 0.08){
+    pose.tilt += talk * 0.045 * Math.sin(t * 7.2 + seed);
+    pose.bob += talk * 3.5;
+  }
 
   return {x, pose, exprObj, talk};
 }
 
 /* =====================================================================
    BACKGROUNDS (Warm, slightly desaturated flat-vector; ground y = 1560)
+   Mid-ground details placed around y = 620..1450 so scenes stay rich
+   and recognizable even in medium/close shots.
 ===================================================================== */
 function sky(top,bot){ ctx.fillStyle=grad(0,-600,0,1260,[[0,top],[1,bot]]); ctx.fillRect(-700,-700,2500,2100); }
 function clouds(t){
@@ -1436,56 +1575,176 @@ function clockFace(x,y,r,hh,mm,ss){
   Ln([[x,y],[x+Math.sin(sa)*r*.7,y-Math.cos(sa)*r*.7]],2.5,'#c85549'); E(x,y,6,6); F('#c85549');
 }
 const BG = {
+  tea_stall(t){
+    // Cozy Bangladeshi roadside tea stall (চায়ের দোকান)
+    sky('#f2c78e','#fae7c7'); clouds(t);
+    for(const tx of [-90,1150]) tree(tx,1280,1.05);
+    // Warm wooden stall structure spanning mid-ground so close-ups stay rich
+    RR(40,560,1000,920,10); F('#e3cfb2');
+    ctx.fillStyle='#c4a277'; ctx.fillRect(40,560,1000,72);
+    // Slanted tin/striped awning roof
+    B(); M(-20,610); Lt(50,480); Lt(1030,480); Lt(1100,610); ctx.closePath(); F('#9e4e3a');
+    for(let i=0;i<10;i++){ ctx.fillStyle=i%2?'#b55d47':'#e8d5b8'; ctx.fillRect(40+i*100,560,100,50); }
+    // Hanging warm string bulbs under canopy
+    Ln([[60,625],[540,655],[1020,625]],3,'#5c4534');
+    for(let i=0;i<7;i++){
+      const bx=120+i*140, by=632+Math.sin(i/6*Math.PI)*20;
+      E(bx,by+12,24,24); F(`rgba(255,220,120,${0.26+0.08*Math.sin(t*3+i)})`);
+      E(bx,by+10,9,11); F('#ffe596');
+    }
+    // Back wooden shelves with biscuit jars & tea tins (visible behind shoulders/head!)
+    for(const sy of [770,940]){
+      RR(110,sy,860,18,5); F('#8c623d');
+      for(let j=0;j<6;j++){
+        const jx=155+j*135;
+        RR(jx,sy-86,58,86,10); F(j%2?'rgba(250,242,222,.82)':'rgba(232,196,130,.85)');
+        RR(jx-4,sy-96,66,14,5); F(j%3===0?'#b5493a':'#3f6a7d');
+      }
+    }
+    // Wooden counter + steaming kettle + teacups
+    RR(70,1180,940,300,12); F('#7d5232'); RR(55,1165,970,28,8); F('#9e6c44');
+    // Kettle & gentle rising steam
+    RR(760,1095,88,70,18); F('#c8cfd6'); RR(842,1110,22,42,8); F('#9ea7b0');
+    for(let s=0;s<3;s++){
+      const sy=1075-((t*32+s*22)%65), sx=795+Math.sin(t*2.5+s)*12;
+      E(sx,sy,12,8); F(`rgba(255,255,255,${0.45*(1-((t*32+s*22)%65)/65)})`);
+    }
+    for(const cx of [210,280,680]){ RR(cx,1130,34,35,6); F('#fff8ee'); }
+    // Footpath ground
+    floor(1480,'#cfc0a8','#b5a489','rgba(110,85,55,.2)');
+  },
+  restaurant(t){
+    // Upscale warm Bangladeshi restaurant interior (রেস্তোরাঁ)
+    ctx.fillStyle=grad(0,0,0,1480,[[0,'#f4e8d6'],[1,'#e2cfb2']]); ctx.fillRect(-700,-700,2500,2260);
+    // Warm wood wainscoting lower wall
+    ctx.fillStyle='#8c6244'; ctx.fillRect(-700,1080,2500,400);
+    ctx.fillStyle='#b0825a'; ctx.fillRect(-700,1068,2500,18);
+    // Arched sunlit panoramic windows on left and right
+    for(const wx of [75,775]){
+      RR(wx-12,410,244,500,122); F('#c99d66');
+      RR(wx,424,220,476,110); F('#9dc5d8');
+      ctx.fillStyle='#c99d66'; ctx.fillRect(wx+106,424,8,476); ctx.fillRect(wx,670,220,8);
+    }
+    // Framed warm artwork in center upper wall
+    RR(380,470,320,220,10); F('#b88948'); RR(396,486,288,188,6); F('#d6b27c');
+    E(540,565,42,42); F('#e8cb8e');
+    // Hanging warm golden pendant lamps
+    for(const lx of [260,540,820]){
+      Ln([[lx,0],[lx,310]],4,'#4f3b2b');
+      E(lx,360,95,65); F(`rgba(255,224,138,${0.22+0.04*Math.sin(t*2+lx)})`);
+      B(); M(lx-44,340); Lt(lx+44,340); Lt(lx+24,295); Lt(lx-24,295); ctx.closePath(); F('#d9a441');
+    }
+    // Dining tables with cream cloth & warm flowers
+    for(const tx of [120,860]){
+      RR(tx-110,1215,220,165,14); F('#faf5ec'); RR(tx-118,1205,236,24,8); F('#b85346');
+      RR(tx-12,1165,24,42,6); F('#5c8a72'); E(tx,1158,18,14); F('#e37466');
+    }
+    floor(1480,'#d4be9e','#b89f7c','rgba(120,86,52,.22)');
+  },
+  shop(t){
+    // Local neighborhood shop / market (দোকান/বাজার)
+    sky('#96c8df','#e8f2f5'); clouds(t);
+    RR(60,540,960,940,10); F('#ede2d0');
+    // Striped shop awning
+    for(let i=0;i<8;i++){
+      RR(40+i*125,520,125,95,12); F(i%2?'#3b7a8c':'#f5ede0');
+    }
+    // Product shelves inside shop window
+    RR(120,680,840,480,10); F('#dce7ec');
+    for(const sy of [810,945,1075]){
+      ctx.fillStyle='#8c6543'; ctx.fillRect(136,sy,808,14);
+      const cols=['#d97b54','#6a9978','#e0b85c','#5c85a6','#c96b78'];
+      for(let b=0;b<8;b++){ RR(165+b*95,sy-68,58,68,6); F(cols[(b+sy)%cols.length]); }
+    }
+    RR(100,1210,880,270,10); F('#9c704c'); RR(86,1196,908,24,8); F('#b88960');
+    floor(1480,'#d4c9b8','#bab09f','rgba(110,100,88,.2)');
+  },
+  night_street(t){
+    // Warm moody evening / night city street (রাতের রাস্তা)
+    sky('#142038','#2a3e5e');
+    // Soft crescent moon & gentle twinkling stars
+    E(860,260,52,52); F('#f7e6b2'); E(884,248,46,46); F('#192742');
+    for(let s=0;s<18;s++){
+      const sx=hash(s*7)*1040+20, sy=80+hash(s*13)*420;
+      E(sx,sy,3.5,3.5); F(`rgba(255,248,220,${0.4+0.45*Math.sin(t*2.4+s)})`);
+    }
+    // City silhouette buildings with warm glowing windows
+    for(let i=0;i<10;i++){
+      const bx=-320+i*185, bw=145+hash(i)*65, bh=320+hash(i+5)*340;
+      ctx.fillStyle=i%2?'#22314a':'#1b283d'; ctx.fillRect(bx,1240-bh,bw,bh);
+      for(let wy=1240-bh+36;wy<1190;wy+=58){
+        for(let wx=bx+20;wx<bx+bw-36;wx+=42){
+          if(hash(wx+wy)>0.38){ ctx.fillStyle='rgba(252,216,126,.72)'; ctx.fillRect(wx,wy,22,30); }
+        }
+      }
+    }
+    // Glowing streetlamps with warm radial pools
+    for(const lx of [160,920]){
+      RR(lx-7,620,14,640,6); F('#3b4657');
+      RR(lx-32,605,64,20,10); F('#4d5a6e');
+      const g=ctx.createRadialGradient(lx,640,10,lx,760,280);
+      g.addColorStop(0,'rgba(255,218,125,.42)'); g.addColorStop(1,'rgba(255,218,125,0)');
+      ctx.fillStyle=g; ctx.fillRect(lx-280,500,560,560);
+      E(lx,628,22,12); F('#ffe8a3');
+    }
+    ctx.fillStyle=grad(0,1240,0,1560,[[0,'#4f5866'],[1,'#3b424f']]); ctx.fillRect(-700,1240,2500,320);
+    ctx.fillStyle=grad(0,1560,0,2100,[[0,'#2c313b'],[1,'#1e222a']]); ctx.fillRect(-700,1560,2500,600);
+    ctx.fillStyle='rgba(240,224,180,.55)'; for(let i=-4;i<16;i++) ctx.fillRect(i*200,1730,105,10);
+  },
   bedroom(t){
     ctx.fillStyle=grad(0,0,0,1480,[[0,'#f4ead8'],[1,'#e6d5bc']]); ctx.fillRect(-700,-700,2500,2260);
-    ctx.fillStyle='#dac5a5'; ctx.fillRect(-700,1260,2500,220);
+    ctx.fillStyle='#dac5a5'; ctx.fillRect(-700,1180,2500,300);
     floor(1480,'#b68a62','#8d6442','rgba(110,74,45,.25)');
-    windowBox(60,420,240,280);
-    clockFace(920,390,68,8,(t*2)%60,Math.floor(t)%60);
+    windowBox(60,420,250,300);
+    RR(370,560,240,165,8); F('#c8a26a'); RR(384,574,212,137,4); F('#95b2a0');
+    clockFace(920,410,68,8,(t*2)%60,Math.floor(t)%60);
     RR(-80,1260,390,210,18); F('#75583d'); RR(-80,1330,450,120,20); F('#f2ece2'); RR(-80,1360,450,100,20); F('#6b84ad'); RR(-30,1300,140,56,24); F('#fffdf8');
-    RR(840,860,220,620,6); F('#6c4d36'); ctx.fillStyle='#8c6648'; ctx.fillRect(854,874,192,606); E(1022,1180,10,10); F('#dfbc68');
+    RR(840,840,220,640,6); F('#6c4d36'); ctx.fillStyle='#8c6648'; ctx.fillRect(854,854,192,626); E(1022,1180,10,10); F('#dfbc68');
     plant(760,1480,.9);
   },
   street(t){
     sky('#8ec2dc','#e4eef2'); clouds(t);
-    for(let i=0;i<14;i++){ const bx=-500+i*170, bw=120+hash(i)*100, bh=240+hash(i+9)*260, cols=['#c4b9ab','#b6bec4','#cbbba8','#bac4c8','#c2b8aa'], c=cols[i%5];
+    for(let i=0;i<14;i++){ const bx=-500+i*170, bw=125+hash(i)*100, bh=340+hash(i+9)*320, cols=['#c9b8a6','#b6c1c9','#d1bea6','#bac7cc','#c7b9a8'], c=cols[i%5];
       ctx.fillStyle=c; ctx.fillRect(bx,1240-bh,bw,bh); ctx.fillStyle=sh(c,.9); ctx.fillRect(bx+bw-16,1240-bh,16,bh);
-      ctx.fillStyle='rgba(246,244,238,.65)'; for(let wy=1240-bh+30;wy<1200;wy+=52) for(let wx=bx+18;wx<bx+bw-40;wx+=40) ctx.fillRect(wx,wy,22,28); }
-    for(const tx of [-120,210,1060,1450]) tree(tx,1250,.9);
+      ctx.fillStyle='rgba(246,244,238,.72)'; for(let wy=1240-bh+34;wy<1200;wy+=54) for(let wx=bx+18;wx<bx+bw-40;wx+=40) ctx.fillRect(wx,wy,22,30); }
+    for(const tx of [-120,190,980,1380]) tree(tx,1260,1.02);
     ctx.fillStyle=grad(0,1240,0,1560,[[0,'#ded3c0'],[1,'#ccc0aa']]); ctx.fillRect(-700,1240,2500,320);
     ctx.fillStyle='#a69f93'; ctx.fillRect(-700,1560,2500,24);
     ctx.fillStyle=grad(0,1584,0,2100,[[0,'#6c7075'],[1,'#52565c']]); ctx.fillRect(-700,1584,2500,600);
     ctx.fillStyle='rgba(240,236,226,.7)'; for(let i=-6;i<20;i++) ctx.fillRect(i*200,1740,110,12);
-    RR(990,780,14,470,6); F('#4a4e54'); RR(920,760,55,16,8); F('#4a4e54');
+    RR(990,740,14,510,6); F('#4a4e54'); RR(920,720,55,16,8); F('#4a4e54');
   },
   office(t){
     ctx.fillStyle=grad(0,0,0,1480,[[0,'#e8ecef'],[1,'#d8e0e4']]); ctx.fillRect(-700,-700,2500,2260);
-    ctx.fillStyle='#6c8a98'; ctx.fillRect(-700,1160,2500,320); ctx.fillStyle='#597685'; ctx.fillRect(-700,1160,2500,10);
+    ctx.fillStyle='#6c8a98'; ctx.fillRect(-700,1140,2500,340); ctx.fillStyle='#597685'; ctx.fillRect(-700,1140,2500,10);
     floor(1480,'#d8d1c5','#beb5a6','rgba(155,146,130,.45)');
-    RR(50,840,240,640,6); F('#485761'); ctx.fillStyle='#86654d'; ctx.fillRect(64,854,212,626); E(254,1170,11,11); F('#dfbc68');
-    windowBox(720,420,260,270);
-    clockFace(200,390,64,9,(t*2)%60,Math.floor(t)%60);
+    RR(50,820,240,660,6); F('#485761'); ctx.fillStyle='#86654d'; ctx.fillRect(64,834,212,646); E(254,1170,11,11); F('#dfbc68');
+    windowBox(700,420,280,290);
+    RR(355,610,270,170,8); F('#f7f9fa'); ctx.lineWidth=6; ctx.strokeStyle='#6c8a98'; ctx.stroke();
+    Ln([[390,730],[440,695],[490,710],[550,655],[595,670]],6,'#4d85a6');
+    clockFace(200,400,64,9,(t*2)%60,Math.floor(t)%60);
     plant(940,1480,.95);
   },
   boss_room(t){
     ctx.fillStyle=grad(0,0,0,1480,[[0,'#425663'],[1,'#536978']]); ctx.fillRect(-700,-700,2500,2260);
     floor(1480,'#7b5c46','#5c4230');
-    RR(60,400,230,340,8); F('#2f404c'); ctx.fillStyle=grad(0,414,0,726,[[0,'#a6cadc'],[1,'#e2eef4']]); ctx.fillRect(74,414,202,312);
-    RR(780,420,240,380,8); F('#6b4d37'); const cols=['#c97b63','#528c85','#d4ba7a','#465e6b','#cf9463','#84a37d'];
-    for(let r=0;r<3;r++){ ctx.fillStyle='#4f3726'; ctx.fillRect(794,540+r*122,212,9); for(let b=0;b<6;b++){ ctx.fillStyle=cols[(b+r)%6]; ctx.fillRect(800+b*33,465+r*122+(b%3)*7,26,75-(b%3)*7); } }
+    RR(60,400,240,360,8); F('#2f404c'); ctx.fillStyle=grad(0,414,0,746,[[0,'#a6cadc'],[1,'#e2eef4']]); ctx.fillRect(74,414,212,332);
+    RR(360,540,340,200,10); F('#9c7b48'); RR(374,554,312,172,4); F('#5e7787');
+    RR(780,420,240,420,8); F('#6b4d37'); const cols=['#c97b63','#528c85','#d4ba7a','#465e6b','#cf9463','#84a37d'];
+    for(let r=0;r<3;r++){ ctx.fillStyle='#4f3726'; ctx.fillRect(794,540+r*128,212,9); for(let b=0;b<6;b++){ ctx.fillStyle=cols[(b+r)%6]; ctx.fillRect(800+b*33,465+r*128+(b%3)*7,26,75-(b%3)*7); } }
     plant(140,1480,.9);
   },
   classroom(t){
     ctx.fillStyle=grad(0,0,0,1480,[[0,'#f6ecd8'],[1,'#eadbc0']]); ctx.fillRect(-700,-700,2500,2260);
-    RR(100,320,880,320,12); F('#7b5b3e'); RR(118,338,844,284,6); F('#3d6655');
-    txt('ক খ গ   ১ ২ ৩',540,445,60,'rgba(255,255,255,.78)');
+    RR(100,420,880,360,12); F('#7b5b3e'); RR(118,438,844,324,6); F('#3d6655');
+    txt('ক খ গ   ১ ২ ৩',540,565,64,'rgba(255,255,255,.78)');
     floor(1480,'#caa57d','#a8835c','rgba(110,75,45,.25)');
-    clockFace(960,240,52,10,(t*2)%60,Math.floor(t)%60);
+    clockFace(960,260,54,10,(t*2)%60,Math.floor(t)%60);
   },
   park(t){
     sky('#90c7e0','#e5f2f7'); clouds(t);
     for(let i=0;i<8;i++){ E(-300+i*260,1240,220,120); F(i%2?'#88bd88':'#78b07a'); }
-    tree(-60,1300,1.1); tree(980,1290,1.15); tree(1320,1300,1);
+    tree(-40,1300,1.15); tree(220,1280,0.92); tree(880,1290,1.15); tree(1220,1300,1.05);
     ctx.fillStyle=grad(0,1260,0,2100,[[0,'#92c382'],[1,'#669c5f']]); ctx.fillRect(-700,1260,2500,900);
     ctx.fillStyle='#dacaa6'; B(); M(280,2000); Bz(410,1640,550,1460,640,1270); Lt(720,1270); Bz(700,1460,770,1640,840,2000); ctx.closePath(); ctx.fill();
   },
@@ -1494,14 +1753,15 @@ const BG = {
     for(let i=0;i<6;i++){ E(-200+i*300,1220,260,90); F('#92b578'); }
     ctx.fillStyle='#91b9cf'; ctx.fillRect(-700,1235,2500,65);
     ctx.fillStyle=grad(0,1300,0,2100,[[0,'#9ebf75'],[1,'#76994d']]); ctx.fillRect(-700,1300,2500,900);
-    RR(40,1040,280,230,6); F('#c69d6d'); B(); M(14,1058); Lt(180,920); Lt(346,1058); ctx.closePath(); F('#92774f'); RR(144,1135,74,135,4); F('#6b4f34');
-    for(const px of [980]){ Ln([[px,1310],[px+18,960]],15,'#8d724c'); for(let k=0;k<6;k++){ ctx.save(); ctx.translate(px+18,960); ctx.rotate(rad(k*60+10)); E(0,-55,15,65); F('#58945e'); ctx.restore(); } }
+    RR(40,980,310,270,6); F('#c69d6d'); B(); M(10,1000); Lt(195,845); Lt(380,1000); ctx.closePath(); F('#92774f'); RR(152,1110,78,140,4); F('#6b4f34');
+    for(const px of [960]){ Ln([[px,1310],[px+18,900]],16,'#8d724c'); for(let k=0;k<6;k++){ ctx.save(); ctx.translate(px+18,900); ctx.rotate(rad(k*60+10)); E(0,-62,16,72); F('#58945e'); ctx.restore(); } }
   },
   home(t){
     ctx.fillStyle=grad(0,0,0,1480,[[0,'#f2ebe0'],[1,'#e4dacb']]); ctx.fillRect(-700,-700,2500,2260);
+    ctx.fillStyle='#d9cbb8'; ctx.fillRect(-700,1180,2500,300);
     floor(1480,'#caa783','#a78460','rgba(120,82,52,.24)');
-    windowBox(700,410,270,290); RR(680,392,310,14,7); F('#7d5e43');
-    RR(70,450,200,145,8); F('#d8ba78'); RR(82,462,176,121,4); F('#9ab593');
+    windowBox(700,430,270,300); RR(680,412,310,14,7); F('#7d5e43');
+    RR(70,480,240,175,8); F('#d8ba78'); RR(84,494,212,147,4); F('#9ab593');
     RR(-40,1240,460,185,28); F('#546d87'); RR(-40,1195,460,82,26); F('#67809b');
     RR(830,1370,180,110,10); F('#927053'); plant(920,1370,.72);
   },
@@ -1509,17 +1769,15 @@ const BG = {
     ctx.fillStyle=grad(0,0,0,1480,[[0,'#eef4f6'],[1,'#dfe9ec']]); ctx.fillRect(-700,-700,2500,2260);
     ctx.fillStyle='#c4dedc'; ctx.fillRect(-700,1160,2500,320);
     floor(1480,'#e3eaed','#c6d2d8','rgba(150,170,180,.35)');
-    RR(840,380,110,110,18); F('#cf5b62'); ctx.fillStyle='#fff'; ctx.fillRect(881,400,28,70); ctx.fillRect(860,421,70,28);
+    RR(840,410,116,116,18); F('#cf5b62'); ctx.fillStyle='#fff'; ctx.fillRect(884,432,28,72); ctx.fillRect(862,454,72,28);
     RR(720,1220,340,140,16); F('#fbfdfd'); RR(720,1360,340,26,8); F('#a2b5c7');
     Ln([[120,1480],[120,1040]],7,'#a2b5c7'); RR(92,1020,56,74,10); F('rgba(155,204,230,.75)');
   },
   temple(t){
     ctx.fillStyle=grad(0,0,0,1480,[[0,'#f6e5cc'],[1,'#e6cca6']]); ctx.fillRect(-700,-700,2500,2260);
-    // warm prayer / temple arch framing outside the face area
     ctx.fillStyle='#d8b484'; ctx.fillRect(-700,1220,2500,260);
     floor(1480,'#caa074','#a67e54','rgba(120,76,42,.25)');
     for(const px of [90,990]){ RR(px-36,340,72,1140,8); F('#d5aa76'); RR(px-48,320,96,36,8); F('#c49660'); RR(px-48,1440,96,42,8); F('#c49660'); }
-    // soft warm hanging lamp high up
     Ln([[540,0],[540,110]],4,'#9e743f'); E(540,132,36,20); F('#d9a441'); E(540,124,18,10); F('rgba(255,230,150,.75)');
     plant(220,1480,.78); plant(860,1480,.78);
   },
@@ -1537,7 +1795,7 @@ function sittingProp(sceneName, x){
 }
 
 /* =====================================================================
-   FRAME RENDERING (Section 3 Camera + Section 4 Top Box & Captions)
+   FRAME RENDERING (Smooth Camera + Top Box + Crisp Scrim Captions)
 ===================================================================== */
 function lineIndexAt(t){ const L=S.T.lines; for(let i=L.length-1;i>=0;i--) if(t>=L[i].a) return i; return 0; }
 
@@ -1548,7 +1806,7 @@ function camFor(L, t){
   const actors = Object.values(L.st || {});
   const scale = actorScaleForCount(actors.length);
   const o = (L.st && L.st[L.focus]) || actors[0];
-  let fx = 540, headY = GROUND - 790 * scale; // shY(-640) - 150 = -790
+  let fx = 540, headY = GROUND - 790 * scale;
   if(o){
     const lk = S.T.chars[o.id];
     const kid = lk && lk.kid ? 0.78 : 1;
@@ -1558,15 +1816,16 @@ function camFor(L, t){
   }
   let c = [540, 960, 1];
   if(L.camera === 'medium'){
-    c = [clamp(fx, 360, 720), headY + 230, 1.5];
+    c = [clamp(fx, 350, 730), headY + 235, 1.38];
   } else if(L.camera === 'close'){
-    c = [clamp(fx, 260, 820), headY + 35, 2.4];
+    // Huge clear face while keeping shoulders & rich scene visible behind the character
+    c = [clamp(fx, 300, 780), headY + 95, 1.92];
   } else if(L.camera === 'zoom_in'){
     const k = smooth(lt / dur);
-    c = [lerp(540, clamp(fx, 360, 720), k), lerp(960, headY + 230, k), lerp(1, 1.5, k)];
+    c = [lerp(540, clamp(fx, 350, 730), k), lerp(960, headY + 235, k), lerp(1, 1.42, k)];
   }
-  // Gentle breathing motion (Section 3)
-  c[2] *= 1 + 0.012 * Math.sin(t);
+  // Gentle living breathing zoom
+  c[2] *= 1 + 0.011 * Math.sin(t * 0.9);
   return c;
 }
 
@@ -1574,9 +1833,9 @@ function renderStoryLine(i, t){
   const T = S.T, L = T.lines[i], prev = T.lines[i-1];
   const sameScene = prev && prev.scene === L.scene;
   let c = camFor(L, t);
-  // Smooth camera transition over 0.5 s on same scene
+  // Smooth 0.55s ease-in-out camera pan/zoom on same scene
   if(sameScene){
-    const k = ramp(t, L.a, L.a + 0.5);
+    const k = ramp(t, L.a, L.a + 0.55);
     if(k < 1){
       const pc = camFor(prev, prev.camera === 'zoom_in' ? L.a - 0.001 : t);
       c = [lerp(pc[0], c[0], k), lerp(pc[1], c[1], k), lerp(pc[2], c[2], k)];
@@ -1586,7 +1845,10 @@ function renderStoryLine(i, t){
   (BG[L.scene] || BG.home)(t);
 
   const actors = Object.values(L.st || {});
-  const scale = actorScaleForCount(actors.length);
+  const targetScale = actorScaleForCount(actors.length);
+  const prevScale = sameScene ? actorScaleForCount(Object.values(prev.st || {}).length) : targetScale;
+  const scale = sameScene ? lerp(prevScale, targetScale, ramp(t, L.a, L.a + 0.35)) : targetScale;
+
   for(const o of actors){
     const lk = S.T.chars[o.id];
     if(!lk) continue;
@@ -1601,12 +1863,12 @@ function renderStoryLine(i, t){
   const a = ramp(t, L.a + 0.05, L.a + 0.3) * (1 - ramp(t, L.b - 0.2, L.b));
   if(L.emoji && a > 0){
     const hasTopBox = (t < 3.0 && T.title) || Boolean(L.label);
-    const pop = 0.7 + 0.3 * Math.min(1, (t - L.a - 0.05) / 0.22);
-    const ex = hasTopBox ? 915 : 540;
-    const ey = hasTopBox ? 355 : 275 + 6 * Math.sin(t * 2.2);
+    const pop = 0.72 + 0.28 * Math.min(1, (t - L.a - 0.05) / 0.22);
+    const ex = hasTopBox ? 925 : 540;
+    const ey = hasTopBox ? 340 : 270 + 6 * Math.sin(t * 2.2);
     ctx.save(); ctx.globalAlpha = a; ctx.translate(ex, ey); ctx.scale(pop, pop);
-    E(0, 0, 82, 82); F('rgba(255,255,255,.95)'); ctx.lineWidth = 5; ctx.strokeStyle = '#e9b949'; ctx.stroke();
-    emoji(L.emoji, 0, 5, 92); ctx.restore();
+    E(0, 0, 76, 76); F('rgba(255,255,255,.94)'); ctx.lineWidth = 5; ctx.strokeStyle = '#e9b949'; ctx.stroke();
+    emoji(L.emoji, 0, 5, 84); ctx.restore();
   }
   if(L.sign && a > 0){
     const y = (t < 3.0 && T.title) || L.label ? 345 : 275;
@@ -1774,18 +2036,18 @@ function renderFrame(t){
   const i=lineIndexAt(t), L=S.T.lines[i];
   const draw=(k,tt)=>{ const LL=S.T.lines[k]; if(LL.scene==='endcard') renderEndcard(k,tt); else if(S.plan.mode==='compare') renderCompare(k,tt); else renderStoryLine(k,tt); };
   draw(i,t);
-  // 0.25 s crossfade when scene changes (Section 3)
+  // Smooth 0.35 s crossfade when scene changes
   const prev=S.T.lines[i-1];
-  if(prev && prev.scene!==L.scene && t<L.a+0.25){
+  if(prev && prev.scene!==L.scene && t<L.a+0.35){
     if(!BUF){ BUF=document.createElement('canvas'); BUF.width=W; BUF.height=H; }
     const main=ctx; ctx=BUF.getContext('2d'); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H); draw(i-1,t); ctx=main;
-    ctx.save(); ctx.globalAlpha=1-(t-L.a)/0.25; ctx.drawImage(BUF,0,0); ctx.restore();
+    ctx.save(); ctx.globalAlpha=1-smooth((t-L.a)/0.35); ctx.drawImage(BUF,0,0); ctx.restore();
   }
   // Subtle edge vignette
   const g=ctx.createRadialGradient(540,900,520,540,960,1260); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.22)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  // Top Title Box (Section 4)
+  // Top Title Box
   drawTopTitle(i, t);
-  // Bottom Stroke-Outlined Caption (Section 4)
+  // Bottom Stroke-Outlined Caption with soft readability scrim
   if($('optCaption').checked && L.scene!=='endcard') drawCaption(t);
 }
 
@@ -1793,18 +2055,21 @@ function drawCaption(t){
   const L=S.T.lines; let si=-1;
   for(let i=0;i<L.length;i++){ const nx=i+1<L.length?L[i+1].start:1e9; if(t>=L[i].start-0.1 && t<nx-0.1) si=i; }
   if(si<0 || L[si].scene==='endcard') return;
-  const ln=L[si], size=64, gap=20, lh=86;
+  const ln=L[si], size=62, gap=20, lh=84;
   const rows=wrapWords(ln.words, size, 880, gap).slice(0, 2);
-  const yc=1610; // Safe zone: y 1500..1700, clear of bottom 220px & never covers face
-  const a=ramp(t, ln.start-0.1, ln.start+0.05);
+  const yc=1645; // Safe zone clear of bottom 220px & sits below chest/beard in close-ups
+  const a=ramp(t, ln.start-0.1, ln.start+0.06);
+  // Soft bottom readability gradient so white/gold text stays crisp over bright clothes
   ctx.save();
+  ctx.fillStyle = grad(0, 1440, 0, 1920, [[0,'rgba(10,14,24,0)'],[0.45,'rgba(10,14,24,.42)'],[1,'rgba(10,14,24,.68)']]);
+  ctx.fillRect(0, 1440, W, 480);
   ctx.translate(0, 14*(1-a));
   ctx.globalAlpha=a;
   ctx.font=`700 ${size}px ${FONT}`;
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.lineJoin='round';
-  ctx.lineWidth=10;
+  ctx.lineWidth=11;
   ctx.strokeStyle='#0a0e14';
   rows.forEach((r,ri)=>{
     const tot=r.reduce((s,w)=>s+w.ww,0)+gap*(r.length-1);
@@ -1816,7 +2081,7 @@ function drawCaption(t){
       ctx.save();
       ctx.translate(x+w.ww/2, y);
       if(cur) ctx.scale(1.08, 1.08);
-      ctx.globalAlpha = a * (cur || spoken ? 1 : 0.6);
+      ctx.globalAlpha = a * (cur || spoken ? 1 : 0.68);
       ctx.strokeText(w.w, 0, 0);
       ctx.fillStyle = cur ? '#ffd54a' : '#ffffff';
       ctx.fillText(w.w, 0, 0);
@@ -1862,7 +2127,7 @@ async function generate(){
       const r=await gemini([{inline_data:{mime_type:S.audioFile.type||'audio/wav',data:b64}},{text:'Transcribe this Bangla voiceover exactly as spoken. Split it into sentences at natural pauses. Return JSON only: {"lines":["sentence", "..."]}'}],{temperature:0.1});
       lines=(r.lines||[]).map(s=>String(s).trim()).filter(Boolean);
       if(!lines.length) throw new Error('লেখা বের করা যায়নি');
-      $('script').value=lines.join('\n'); log('✓ লেখা পাওয়া গেছে: '+lines.length+' লাইন','ok');
+      $('script').value=lines.join('\n'); updateScriptStats(); log('✓ লেখা পাওয়া গেছে: '+lines.length+' লাইন','ok');
     }
     log('অডিওর বিরতি ধরে প্রতিটা লাইনের সময় মেলানো হচ্ছে...');
     S.times=computeTiming(lines);
@@ -1960,6 +2225,7 @@ async function exportVideo(){
 $('btnConnect').onclick=connect;
 $('modeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ $('modeSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.mode=b.dataset.mode; });
 $('btnScript').onclick=genScript;
+$('script').oninput=updateScriptStats;
 $('btnCopyScript').onclick=e=>copyText($('script').value,e.target);
 $('btnCopySeo').onclick=e=>copyText($('seoBox').textContent,e.target);
 $('drop').onclick=()=>$('audioFile').click();
