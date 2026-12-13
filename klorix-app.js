@@ -19,6 +19,7 @@ import {
   adminManualCredit,
   adminRejectDeposit,
   adminRemoveMember,
+  adminResetUserAiCvQuota,
   adminRevokeRole,
   adminSaveCatalogItem,
   adminSaveCertificate,
@@ -55,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261211d';
+} from './klorix-firebase.js?v=20261213a';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -72,13 +73,14 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261211d';
+} from './klorix-views-public.js?v=20261213a';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261211d';
+} from './klorix-views-workspace.js?v=20261213a';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213a';
 
 function getInitialTheme() {
   try {
@@ -836,6 +838,7 @@ function render() {
   const root = document.getElementById('app-view-root');
   if (!root) return;
 
+  unmountCvMakerStudio();
   updateNavbarUI();
 
   let activePortfolioMember = null;
@@ -884,7 +887,12 @@ function render() {
   }
 
   if (state.view === 'tool' && activeTool) {
-    mountCustomToolFrame(activeTool);
+    const isCvMakerTool = activeTool.actionUrl === 'builtin:cv' || activeTool.id === 'tool_inhouse_cv_maker';
+    if (isCvMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountCvMakerStudio(state);
+    } else {
+      mountCustomToolFrame(activeTool);
+    }
   }
 
   syncDynamicSeoAndSocial(activePortfolioMember, activeTool);
@@ -1772,11 +1780,11 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Built-in Live Tools (CV / QR)
+  // Built-in Live Tools (CV Workspace / QR Modal)
   const builtInBtn = target.closest('[data-launch-builtin]');
   if (builtInBtn) {
     const kind = builtInBtn.getAttribute('data-launch-builtin');
-    if (kind === 'builtin:cv') openModal('modal-cv');
+    if (kind === 'builtin:cv') navigate('#/tool/tool_inhouse_cv_maker');
     if (kind === 'builtin:qr') openModal('modal-qr');
     return;
   }
@@ -1907,6 +1915,23 @@ document.addEventListener('click', async (e) => {
     await adminRevokeRole(revokeUid);
     await refreshAdmin();
     showAdminToast('Admin access revoked.');
+    return;
+  }
+
+  const resetAiBtn = target.closest('[data-reset-ai-cv]');
+  if (resetAiBtn && state.isAdmin) {
+    const uid = resetAiBtn.getAttribute('data-reset-ai-cv') || '';
+    const email = resetAiBtn.getAttribute('data-reset-ai-email') || '';
+    if (uid) {
+      resetAiBtn.disabled = true;
+      try {
+        await adminResetUserAiCvQuota(uid, email, 3);
+        await refreshAdmin();
+        showAdminToast(`AI CV quota reset to 3/3 for ${email || uid}.`);
+      } catch (err) {
+        showAdminToast(err?.message || 'Could not reset AI CV quota.', true);
+      }
+    }
     return;
   }
 

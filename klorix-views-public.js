@@ -1,6 +1,8 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261213a';
+
 export function esc(val) {
   return String(val ?? '')
     .replace(/&/g, '&amp;')
@@ -950,7 +952,7 @@ export function renderOfferingCard(item, state = null) {
     !String(item.actionUrl || '').startsWith('builtin:') &&
     (String(item.category || '').toLowerCase().includes('external') ||
       (item.actionUrl && item.actionUrl.startsWith('http') && Number(item.price || 0) === 0));
-  const isLegacyModalBuiltIn = !hasCustomCode && (item.actionUrl === 'builtin:cv' || item.actionUrl === 'builtin:qr');
+  const isLegacyModalBuiltIn = !hasCustomCode && item.actionUrl === 'builtin:qr';
   const isWorkspaceTool = isInteractiveInHouseTool(item) && !isLegacyModalBuiltIn;
   const isFreeInHouse = item.itemType === 'tool' && !isExternalTool && Number(item.price || 0) === 0;
   const isUnlocked = Boolean(state && hasUnlockedToolAccess(state, item));
@@ -2733,6 +2735,7 @@ export function renderToolWorkspacePage(state, tool) {
   const isFree = Number(tool.price || 0) <= 0;
   const hasAccess = hasUnlockedToolAccess(state, tool);
   const isKeywordTool = tool.actionUrl === 'builtin:keyword-research' || tool.id === 'tool_inhouse_keyword_research';
+  const isCvMakerTool = tool.actionUrl === 'builtin:cv' || tool.id === 'tool_inhouse_cv_maker';
   const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
 
   // 1. ACCOUNT-REQUIRED GATE (Applies to ALL Free & Paid In-House Tools!)
@@ -2870,7 +2873,12 @@ export function renderToolWorkspacePage(state, tool) {
     `;
   }
 
-  // 3. BUILT-IN AD-FREE KLORIX KEYWORD RESEARCH STUDIO
+  // 3A. BUILT-IN FULL-SCREEN 12-TEMPLATE KLORIX CV & RESUME MAKER STUDIO
+  if (isCvMakerTool) {
+    return renderCvMakerWorkspaceHtml(state, tool);
+  }
+
+  // 3B. BUILT-IN AD-FREE KLORIX KEYWORD RESEARCH STUDIO
   if (isKeywordTool) {
     const kwState = state.kwTool || { topic: '', results: [], intentFilter: 'All', searchFilter: '' };
     const allResults = Array.isArray(kwState.results) ? kwState.results : [];

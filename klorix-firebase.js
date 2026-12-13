@@ -606,12 +606,13 @@ export const DEFAULT_CATALOG = [
     title: 'KLORIX CV & Resume Maker',
     category: 'In-House Tool',
     description:
-      'Build ATS-ready resumes and creative CVs directly inside KLORIX with live preview and instant PDF export using your wallet pass.',
-    deliverables: ['Live CV Builder', 'ATS Layouts', 'PDF Export'],
-    price: 150,
-    billingUnit: '30 Days',
+      'Full-screen A4 CV & Resume Studio with 12 modern & ATS templates, complete A-to-Z live customization, photo upload, Gemini AI Auto-Fill (3 free uses per Gmail), and instant PNG & PDF export — 100% Free for KLORIX account holders.',
+    deliverables: ['12 Pro & ATS Templates', 'AI Auto-Fill (3 Free)', 'Full-Screen A4 Preview', 'Instant PNG & PDF'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:cv',
     imageUrl: '',
+    toolHtmlCode: '',
     featured: true,
     isActive: true,
   },
@@ -1876,6 +1877,24 @@ export async function fetchPublicBundle() {
             };
           }
         }
+        // Auto-upgrade legacy CV Maker stub to Free full-screen AI CV Maker Studio if still on legacy stub copy
+        if (
+          raw.id === 'tool_inhouse_cv_maker' &&
+          raw.actionUrl === 'builtin:cv' &&
+          String(raw.description || '').includes('using your wallet pass')
+        ) {
+          const def = defaultById.get('tool_inhouse_cv_maker');
+          if (def) {
+            return {
+              ...raw,
+              title: def.title,
+              description: def.description,
+              deliverables: def.deliverables,
+              price: 0,
+              billingUnit: def.billingUnit,
+            };
+          }
+        }
         return raw;
       });
       const existingIds = new Set(fsItems.map((i) => i.id));
@@ -2202,10 +2221,48 @@ export async function saveOwnPortfolio(user, existing, input, isAdminUser = fals
   }
 }
 
+// ---------- AI CV AUTO-FILL QUOTA (3 FREE USES PER GMAIL) ----------
+export async function fetchUserAiCvQuota(uid, email = '') {
+  const isPrimary = isPrimaryAdmin(email);
+  if (!db || !uid) {
+    return { usedCount: 0, maxUses: 3, remaining: 3, isAdminUnlimited: isPrimary };
+  }
+  try {
+    const snap = await getDoc(doc(db, 'aiCvUsage', uid));
+    if (!snap.exists()) {
+      return { usedCount: 0, maxUses: 3, remaining: 3, isAdminUnlimited: isPrimary };
+    }
+    const d = snap.data() || {};
+    const usedCount = Math.max(0, Number(d.usedCount) || 0);
+    const maxUses = Math.max(1, Number(d.maxUses) || 3);
+    return {
+      usedCount,
+      maxUses,
+      remaining: isPrimary ? maxUses : Math.max(0, maxUses - usedCount),
+      isAdminUnlimited: isPrimary,
+    };
+  } catch {
+    return { usedCount: 0, maxUses: 3, remaining: 3, isAdminUnlimited: isPrimary };
+  }
+}
+
+export async function adminResetUserAiCvQuota(uid, email, maxUses = 3) {
+  if (!db || !uid) return;
+  const safeMax = Math.max(1, Math.min(100, Number(maxUses) || 3));
+  await setDoc(doc(db, 'aiCvUsage', uid), {
+    uid,
+    email: clamp(email || 'user@klorixtech.sites.bd', 160),
+    usedCount: 0,
+    maxUses: safeMax,
+    lastUsedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
 // ---------- ADMIN CRUD OPERATIONS ----------
 export async function fetchAdminBundle() {
   if (!db) return null;
-  const [usersSnap, adminsSnap, membersSnap, walletsSnap, txSnap, ordersSnap, svcSnap, certSnap, postSnap, inqSnap, slidesSnap] =
+  const [usersSnap, adminsSnap, membersSnap, walletsSnap, txSnap, ordersSnap, svcSnap, certSnap, postSnap, inqSnap, slidesSnap, aiUsageSnap] =
     await Promise.all([
       getDocs(query(collection(db, 'userAccounts'), limit(100))).catch(() => null),
       getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
@@ -2218,6 +2275,7 @@ export async function fetchAdminBundle() {
       getDocs(query(collection(db, 'posts'), limit(50))).catch(() => null),
       getDocs(query(collection(db, 'inquiries'), limit(100))).catch(() => null),
       getDocs(query(collection(db, 'heroSlides'), limit(20))).catch(() => null),
+      getDocs(query(collection(db, 'aiCvUsage'), limit(100))).catch(() => null),
     ]);
 
   const toArr = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : []);
@@ -2233,6 +2291,7 @@ export async function fetchAdminBundle() {
     posts: toArr(postSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
     inquiries: toArr(inqSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
     slides: toArr(slidesSnap).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)),
+    aiCvUsage: toArr(aiUsageSnap),
   };
 }
 

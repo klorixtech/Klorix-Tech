@@ -418,6 +418,17 @@ service cloud.firestore {
       data.updatedAt is timestamp;
     }
 
+    function isValidAiCvUsage(data) {
+      return data.keys().hasAll(['uid', 'email', 'usedCount', 'maxUses', 'lastUsedAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'usedCount', 'maxUses', 'lastUsedAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.usedCount is number && data.usedCount >= 0 && data.usedCount <= 100 &&
+        data.maxUses is number && data.maxUses >= 1 && data.maxUses <= 100 &&
+        data.lastUsedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // --- Collection: /admins/{uid} ---
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
@@ -766,6 +777,38 @@ service cloud.firestore {
         ]) &&
         isAdmin();
       allow delete: if false;
+    }
+
+    // --- Collection: /aiCvUsage/{uid} (Monotonic 3-Free-Use AI CV Quota per Gmail) ---
+    match /aiCvUsage/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && isValidAiCvUsage(incoming()) &&
+        incoming().uid == uid &&
+        incoming().lastUsedAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isVerified() &&
+            isOwner(uid) &&
+            incoming().usedCount == 1 &&
+            incoming().maxUses == 3
+          )
+        );
+      allow update: if isSignedIn() && isValidId(uid) && isValidAiCvUsage(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isVerified() &&
+            isOwner(uid) &&
+            incoming().email == existing().email &&
+            incoming().maxUses == existing().maxUses &&
+            incoming().usedCount == existing().usedCount + 1 &&
+            incoming().usedCount <= existing().maxUses &&
+            incoming().lastUsedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'lastUsedAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(uid) && isAdmin();
     }
   }
 }

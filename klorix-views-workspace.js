@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261211d';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261211d';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213a';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213a';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -640,7 +640,7 @@ export function renderDashboardView(state) {
                     const launchBtn =
                       matched && isInteractiveInHouseTool(matched)
                         ? `<a href="#/tool/${esc(matched.id)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool →</a>`
-                        : url === 'builtin:cv' || url === 'builtin:qr'
+                        : url === 'builtin:qr'
                           ? `<button type="button" data-launch-builtin="${esc(url)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool</button>`
                           : url && url.startsWith('http')
                             ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Open Tool ↗</a>`
@@ -1534,11 +1534,13 @@ export function renderAdminView(state) {
     posts: [],
     inquiries: [],
     slides: [],
+    aiCvUsage: [],
   };
   const tab = adminTab || 'users';
   const adminUids = new Set(data.admins.map((a) => a.uid));
   const memberByUid = new Map(data.members.map((m) => [m.uid, m]));
   const walletByUid = new Map(data.wallets.map((w) => [w.uid, w]));
+  const aiUsageByUid = new Map((data.aiCvUsage || []).map((a) => [a.uid, a]));
   const pendingDepositsCount = data.transactions.filter((t) => t.type === 'deposit' && t.status === 'pending').length;
 
   const tabBtn = (id, label) => `
@@ -1590,6 +1592,9 @@ export function renderAdminView(state) {
                       const isDelAdmin = adminUids.has(u.uid);
                       const mem = memberByUid.get(u.uid);
                       const wal = walletByUid.get(u.uid);
+                      const aiRow = aiUsageByUid.get(u.uid);
+                      const aiUsed = Number(aiRow?.usedCount || 0);
+                      const aiMax = Number(aiRow?.maxUses || 3);
                       const fieldId = `uav_${u.uid.slice(0, 10)}`;
                       const isComm = mem?.memberTier === 'community';
                       const canPf = mem ? mem.canCustomize !== false : true;
@@ -1626,13 +1631,18 @@ export function renderAdminView(state) {
                                     : ''
                                 }
                               </p>
-                              <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span>${mem ? ` · Slug: <span class="font-mono">${esc(mem.portfolioSlug)}</span>` : ''}</p>
+                              <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span> · AI CV: <span class="font-mono font-semibold ${isPrim ? 'text-emerald-600 dark:text-emerald-400' : aiUsed >= aiMax ? 'text-rose-600 dark:text-rose-400' : 'kx-text'}">${isPrim ? 'Unlimited' : `${aiUsed}/${aiMax}`}</span>${mem ? ` · Slug: <span class="font-mono">${esc(mem.portfolioSlug)}</span>` : ''}</p>
                             </div>
                           </div>
                           <div class="flex flex-wrap gap-2">
                             <button type="button" data-admin-edit-member="${esc(u.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">
                               Edit Full Profile &amp; Portfolio
                             </button>
+                            ${
+                              !isPrim && aiUsed > 0
+                                ? `<button type="button" data-reset-ai-cv="${esc(u.uid)}" data-reset-ai-email="${esc(u.email)}" class="rounded-lg border border-emerald-500/40 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">Reset AI CV (3)</button>`
+                                : ''
+                            }
                             ${
                               mem
                                 ? `<a href="#/portfolio/${esc(mem.portfolioSlug)}" class="kx-card rounded-lg px-3 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View Live ↗</a>`

@@ -1,0 +1,1583 @@
+// KLORIX TECH — Full-Screen 12-Template A4 CV & Resume Maker Studio
+// Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
+// Server-Side Gemini AI Auto-Fill (3 Free Uses per Gmail), Photo Upload, Instant Crisp PNG & A4 PDF Export.
+
+import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213a';
+
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const TPL = [
+  ['t1', 'Slate', '#5fb3d9', 0],
+  ['t2', 'Ring', '#f58634', 0],
+  ['t3', 'Navy', '#0b2a7a', 0],
+  ['t4', 'Banner', '#f5a000', 0],
+  ['t5', 'Timeline', '#e0a41a', 0],
+  ['t6', 'Diagonal', '#f2a900', 0],
+  ['t7', 'Wave', '#f2a900', 0],
+  ['t8', 'Clean', '#0f766e', 0],
+  ['t9', 'ATS Classic', '#1e3a8a', 1],
+  ['t10', 'ATS Photo', '#0f4c81', 1],
+  ['t11', 'ATS Modern', '#0f766e', 1],
+  ['t12', 'ATS Exec', '#334155', 1],
+];
+
+const TH = {
+  t1: 'linear-gradient(90deg,#2f3a4f 34%,#fff 34%)',
+  t2: 'radial-gradient(circle at 20% 24%,#f58634 0 19%,transparent 20%),linear-gradient(90deg,#262626 34%,#fff 34%)',
+  t3: 'linear-gradient(135deg,#0b2a7a 0 28%,#fff 28%)',
+  t4: 'linear-gradient(180deg,#f5a000 0 25%,#fff 25%),linear-gradient(90deg,#fff 66%,#2b2b2b 66%)',
+  t5: 'linear-gradient(90deg,#2c2c2e 34%,#fff 34% 40%,#e0a41a 40% 43%,#fff 43%)',
+  t6: 'linear-gradient(135deg,#f2a900 0 22%,#2b2b2b 22% 36%,#fff 36%)',
+  t7: 'linear-gradient(90deg,#2b2b2b 34%,#fff 34%)',
+  t8: 'linear-gradient(90deg,#eef1f5 34%,#fff 34%)',
+  t9: 'linear-gradient(180deg,#fff 0 20%,#1e3a8a 20% 24%,#fff 24% 48%,#e2e8f0 48% 52%,#fff 52% 74%,#e2e8f0 74% 78%,#fff 78%)',
+  t10: 'radial-gradient(circle at 80% 18%,#0f4c81 0 13%,transparent 14%),linear-gradient(180deg,#fff 0 32%,#0f4c81 32% 36%,#fff 36% 64%,#e2e8f0 64% 68%,#fff 68%)',
+  t11: 'linear-gradient(180deg,#0f766e 0 14%,#fff 14% 42%,#ccfbf1 42% 52%,#fff 52% 76%,#ccfbf1 76% 86%,#fff 86%)',
+  t12: 'radial-gradient(circle at 20% 18%,#334155 0 12%,transparent 13%),linear-gradient(180deg,#f1f5f9 0 32%,#334155 32% 36%,#fff 36% 66%,#e2e8f0 66% 70%,#fff 70%)',
+};
+
+const DEFAULT_SHOW = {
+  photo: true,
+  about: true,
+  core: true,
+  projects: true,
+  tech: true,
+  edu: true,
+  exp: true,
+  skills: true,
+  langs: true,
+  certs: true,
+  refs: true,
+};
+
+const SECTION_TOGGLE_LABELS = [
+  ['photo', 'ছবি (Photo)'],
+  ['about', 'Summary'],
+  ['core', 'Core Skills'],
+  ['projects', 'Projects'],
+  ['tech', 'Tech Skills'],
+  ['edu', 'Education'],
+  ['exp', 'Experience'],
+  ['skills', 'Skill Bars'],
+  ['langs', 'Languages'],
+  ['certs', 'Certificates'],
+  ['refs', 'References'],
+];
+
+const SAMPLE = {
+  tpl: 't3',
+  accent: '#0b2a7a',
+  photo: '',
+  show: { ...DEFAULT_SHOW },
+  name: 'Shanaj Parvin',
+  title: 'BBA & MBA in Accounting',
+  phone: '01937331972',
+  email: 'shanajparvin7028@gmail.com',
+  address: '72/3, Motijheel AGB Colony (1st Floor), Ideal Zone, Motijheel, Dhaka.',
+  web: '',
+  about:
+    'Accounting graduate with BBA and MBA degrees in Accounting from National University. Knowledge of accounting principles, financial reporting, record keeping, and financial data management. Proficient in Microsoft Excel and Google Sheets, with strong analytical, organizational, and attention-to-detail skills.',
+  core: [
+    { n: 'Financial Reporting and Record Keeping' },
+    { n: 'Financial Data Entry and Organization' },
+    { n: 'Analytical Thinking and Organization' },
+    { n: 'Data Accuracy, Confidentiality, and Attention to Detail' },
+    { n: 'Microsoft Excel and Google Sheets' },
+    { n: 'Accounting Records and Transaction Analysis' },
+  ],
+  projects: [
+    {
+      n: 'Accounting & Financial Reporting Project',
+      d: 'Prepared financial statements based on organized accounting records.\nAnalyzed transactions and compiled journal entries.\nPracticed account reconciliation to support accurate ledger records.',
+    },
+    {
+      n: 'Excel-Based Financial Data Management',
+      d: 'Organized financial datasets using Microsoft Excel.\nCreated summary reports using formulas, IF statements, and PivotTables.\nStructured accounting records to support reporting and decision-making.',
+    },
+  ],
+  tech: [
+    {
+      n: 'Spreadsheets & Office Applications',
+      d: 'Microsoft Excel (Vlookup, Pivot Table, IF formulas), Google Sheets, Microsoft Word, Microsoft PowerPoint',
+    },
+    { n: 'Accounting Software', d: 'QuickBooks Online (Learning), Xero (Learning)' },
+    { n: 'Productivity & Collaboration', d: 'Google Meet, Discord, Zoom, Google Drive' },
+  ],
+  edu: [
+    { deg: 'MBA in Accounting', inst: 'National University, Bangladesh', period: '2022', note: 'CGPA: 3.34 out of 4.00' },
+    { deg: 'BBA in Accounting', inst: 'National University, Bangladesh', period: '2021', note: 'CGPA: 3.39 out of 4.00' },
+    { deg: 'HSC', inst: "Debidwar Alhaj Jobeda Khatun Women's University College", period: '2017', note: 'GPA: 3.42 out of 5.00' },
+    { deg: 'SSC', inst: 'Debidwar Mofiz Uddin Ahommed Pilot Girls School', period: '2015', note: 'GPA: 4.72 out of 5.00' },
+  ],
+  exp: [],
+  skills: [],
+  langs: [],
+  certs: [],
+  refs: [],
+};
+
+const BLANK_CV = {
+  tpl: 't3',
+  accent: '#0b2a7a',
+  photo: '',
+  show: { ...DEFAULT_SHOW },
+  name: '',
+  title: '',
+  phone: '',
+  email: '',
+  address: '',
+  web: '',
+  about: '',
+  core: [],
+  projects: [],
+  tech: [],
+  edu: [],
+  exp: [],
+  skills: [],
+  langs: [],
+  certs: [],
+  refs: [],
+};
+
+const LS = {
+  core: ['মূল দক্ষতা (Core Skills)', [['n', 'দক্ষতা']], { n: '' }],
+  projects: [
+    'একাডেমিক ও প্রজেক্টসমূহ (Projects)',
+    [
+      ['n', 'প্রজেক্টের নাম'],
+      ['d', 'বিবরণ (প্রতি লাইনে একটি পয়েন্ট)', 'ta'],
+    ],
+    { n: '', d: '' },
+  ],
+  tech: [
+    'টেকনিক্যাল ও সফটওয়্যার স্কিল',
+    [
+      ['n', 'ক্যাটাগরি'],
+      ['d', 'স্কিলসমূহ', 'ta'],
+    ],
+    { n: '', d: '' },
+  ],
+  edu: [
+    'শিক্ষাগত যোগ্যতা (Education)',
+    [
+      ['deg', 'ডিগ্রি / বিষয়'],
+      ['inst', 'প্রতিষ্ঠান'],
+      ['period', 'সাল / সময়'],
+      ['note', 'ফলাফল / নোট'],
+    ],
+    { deg: '', inst: '', period: '', note: '' },
+  ],
+  exp: [
+    'কাজের অভিজ্ঞতা (Experience)',
+    [
+      ['role', 'পদবি'],
+      ['org', 'প্রতিষ্ঠান'],
+      ['period', 'সময়'],
+      ['desc', 'বিবরণ', 'ta'],
+    ],
+    { role: '', org: '', period: '', desc: '' },
+  ],
+  skills: [
+    'দক্ষতা লেভেলসহ (Skill Bars)',
+    [
+      ['n', 'দক্ষতার নাম'],
+      ['l', 'লেভেল', 'r'],
+    ],
+    { n: '', l: 75 },
+  ],
+  langs: [
+    'ভাষা (Languages)',
+    [
+      ['n', 'ভাষা'],
+      ['l', 'দক্ষতা (যেমন: Fluent / Native)'],
+    ],
+    { n: '', l: '' },
+  ],
+  certs: ['সার্টিফিকেট (Certifications)', [['n', 'সার্টিফিকেটের নাম']], { n: '' }],
+  refs: [
+    'রেফারেন্স (References)',
+    [
+      ['n', 'নাম'],
+      ['t', 'পদবি ও যোগাযোগ'],
+    ],
+    { n: '', t: '' },
+  ],
+};
+
+// Inject scoped CV Studio styles & Google Fonts once
+let stylesInjected = false;
+function ensureCvAssets() {
+  if (!document.getElementById('kxcv-google-fonts')) {
+    const link = document.createElement('link');
+    link.id = 'kxcv-google-fonts';
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Poppins:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
+    document.head.appendChild(link);
+  }
+  if (stylesInjected) return;
+  stylesInjected = true;
+
+  const st = document.createElement('style');
+  st.id = 'kxcv-studio-styles';
+  st.textContent = `
+    body.klorix-cv-fullscreen footer { display: none !important; }
+    body.klorix-cv-fullscreen #floating-whatsapp-btn { display: none !important; }
+    body.klorix-cv-fullscreen { overflow: hidden; }
+    body.klorix-cv-fullscreen #app-view-root { min-height: 0 !important; }
+
+    #kxcv-studio {
+      position: fixed;
+      top: 64px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      background: var(--kx-bg, #eef0f4);
+      font-family: 'Hind Siliguri', 'Poppins', 'Inter', sans-serif;
+    }
+    @media (min-width: 640px) {
+      #kxcv-studio { top: 72px; }
+    }
+    #kxcv-side {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      border-right: 1px solid var(--kx-border, #d9dde5);
+      background: var(--kx-card, #ffffff);
+    }
+    #kxcv-side-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 28px;
+      overscroll-behavior: contain;
+    }
+    #kxcv-right {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, rgba(14,165,233,0.06), transparent 60%), var(--kx-bg, #e8edf5);
+    }
+    html.dark #kxcv-right {
+      background: radial-gradient(circle at 50% 25%, rgba(0,210,255,0.07), transparent 60%), #070d1f;
+    }
+    #kxcv-stage {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    #kxcv-stage.is-fit {
+      align-items: center;
+      overflow: hidden;
+    }
+    #kxcv-box {
+      position: relative;
+      flex: none;
+    }
+    #kxcv-sheet {
+      transform-origin: 0 0;
+      position: absolute;
+      left: 0;
+      top: 0;
+      box-shadow: 0 14px 44px rgba(10, 20, 45, 0.24);
+      border-radius: 2px;
+    }
+    html.dark #kxcv-sheet {
+      box-shadow: 0 18px 54px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Accordion & form elements inside #kxcv-side */
+    #kxcv-side details.kxcv-acc {
+      border: 1px solid var(--kx-border, #d9dde5);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: var(--kx-card, #fff);
+      overflow: hidden;
+    }
+    #kxcv-side details.kxcv-acc > summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--kx-text, #1d2433);
+      user-select: none;
+    }
+    #kxcv-side details.kxcv-acc > summary::-webkit-details-marker { display: none; }
+    #kxcv-side details.kxcv-acc > summary::after {
+      content: "+";
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--kx-subtle, #64748b);
+    }
+    #kxcv-side details.kxcv-acc[open] > summary::after { content: "−"; }
+    #kxcv-side .kxcv-bd {
+      padding: 4px 14px 14px;
+      border-top: 1px solid var(--kx-border, rgba(148,163,184,0.2));
+    }
+    #kxcv-side label.kxcv-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--kx-subtle, #64748b);
+      margin: 9px 0 3px;
+    }
+    #kxcv-side input.kxcv-inp,
+    #kxcv-side textarea.kxcv-inp,
+    #kxcv-side select.kxcv-inp {
+      width: 100%;
+      border: 1px solid var(--kx-input-border, #cbd5e1);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font: 12.5px/1.45 'Hind Siliguri','Poppins',sans-serif;
+      color: var(--kx-text, #0f172a);
+      background: var(--kx-input-bg, #ffffff);
+    }
+    #kxcv-side textarea.kxcv-inp { min-height: 62px; resize: vertical; }
+    #kxcv-side input.kxcv-inp:focus,
+    #kxcv-side textarea.kxcv-inp:focus,
+    #kxcv-side select.kxcv-inp:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2,132,199,0.18);
+    }
+    #kxcv-side .kxcv-row {
+      border: 1px dashed var(--kx-border, #cbd5e1);
+      border-radius: 10px;
+      padding: 6px 10px 10px;
+      margin-top: 9px;
+      position: relative;
+      background: var(--kx-card-alt, rgba(248,250,252,0.7));
+    }
+    #kxcv-side .kxcv-del {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      border: 0;
+      background: rgba(239,68,68,0.14);
+      color: #dc2626;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 24px;
+      text-align: center;
+      font-weight: 700;
+    }
+    html.dark #kxcv-side .kxcv-del { color: #f87171; background: rgba(239,68,68,0.2); }
+    #kxcv-side .kxcv-add {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+      border: 1px dashed #0284c7;
+      color: #0284c7;
+      background: rgba(2,132,199,0.07);
+      border-radius: 8px;
+      cursor: pointer;
+      font: 600 12px/1.2 'Hind Siliguri','Poppins',sans-serif;
+    }
+    html.dark #kxcv-side .kxcv-add { color: #00D2FF; border-color: rgba(0,210,255,0.5); background: rgba(0,210,255,0.08); }
+
+    #kxcv-side .kxcv-tpl {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    #kxcv-side .kxcv-tpl button {
+      border: 2px solid var(--kx-border, #d9dde5);
+      background: var(--kx-card, #fff);
+      color: var(--kx-text, #0f172a);
+      border-radius: 8px;
+      padding: 4px 2px 5px;
+      cursor: pointer;
+      font: 600 10.5px/1.2 'Poppins',sans-serif;
+      position: relative;
+      transition: border-color .15s ease, transform .12s ease;
+    }
+    #kxcv-side .kxcv-tpl button.on {
+      border-color: #ea580c;
+      background: rgba(234,88,12,0.08);
+    }
+    #kxcv-side .kxcv-tpl i {
+      display: block;
+      height: 44px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+      border: 1px solid rgba(148,163,184,0.35);
+    }
+    #kxcv-side .kxcv-tpl .bdg {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      background: #10b981;
+      color: #fff;
+      font-size: 7.5px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
+      letter-spacing: .3px;
+    }
+
+    #kxcv-mobile-tabs { display: none; }
+    @media (max-width: 960px) {
+      #kxcv-studio {
+        display: block;
+        bottom: 54px;
+      }
+      #kxcv-side, #kxcv-right {
+        height: 100%;
+        width: 100%;
+        border: 0;
+      }
+      #kxcv-studio.mob-edit #kxcv-right { display: none; }
+      #kxcv-studio.mob-view #kxcv-side { display: none; }
+      #kxcv-mobile-tabs {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 54px;
+        z-index: 35;
+        background: var(--kx-card, #fff);
+        border-top: 1px solid var(--kx-border, #d9dde5);
+      }
+      #kxcv-mobile-tabs button {
+        flex: 1;
+        border: 0;
+        background: transparent;
+        font: 700 13px/1 'Hind Siliguri','Poppins',sans-serif;
+        color: var(--kx-subtle, #64748b);
+        cursor: pointer;
+      }
+      #kxcv-mobile-tabs button.on {
+        color: #ea580c;
+        box-shadow: inset 0 3px 0 #ea580c;
+      }
+    }
+
+    /* ===== SCOPED 12-TEMPLATE A4 CV SHEET (EXACT USER DESIGN) ===== */
+    .kx-cv {
+      width: 794px;
+      min-height: 1123px;
+      background: #fff;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: auto 1fr;
+      font: 13px/1.5 'Poppins','Hind Siliguri',sans-serif;
+      color: #222;
+      --sb: #2f3a4f;
+      --sf: #fff;
+      --h: #2f3a4f;
+      text-align: left;
+    }
+    .kx-cv * { box-sizing: border-box; }
+    .kx-cv .ph { grid-area: 1/1; background: var(--sb); padding: 36px 0 14px; display: flex; justify-content: center; }
+    .kx-cv .hd { grid-area: 1/2; padding: 50px 36px 14px; }
+    .kx-cv .sd, .kx-cv .mn { display: flex; flex-direction: column; justify-content: space-between; font-size: calc(13px * var(--k, 1)); }
+    .kx-cv .sd { grid-area: 2/1; background: var(--sb); color: var(--sf); padding: 10px 24px 30px; }
+    .kx-cv .mn { grid-area: 2/2; padding: 10px 36px 30px; }
+    .kx-cv .pic { width: 150px; height: 150px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 600; color: #fff; }
+    .kx-cv.no-photo .pic { display: none; }
+    .kx-cv .hd h1 { font-size: 30px; line-height: 1.1; margin: 0; font-weight: 700; text-transform: uppercase; color: var(--h); }
+    .kx-cv .hd p { letter-spacing: 3px; text-transform: uppercase; color: var(--a); margin: 8px 0 0; font-size: 12px; font-weight: 500; }
+    .kx-cv .sec { margin-bottom: 1.3em; }
+    .kx-cv .sec h3 { font-size: 1.08em; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 .7em; padding-bottom: 4px; border-bottom: 2px solid var(--a); font-weight: 600; }
+    .kx-cv .sd .sec h3 { color: var(--sf); }
+    .kx-cv .mn .sec h3 { color: var(--h); }
+    .kx-cv .it { margin-bottom: .8em; }
+    .kx-cv .it b { display: block; font-weight: 600; }
+    .kx-cv .it i { font-style: normal; color: #666; font-size: .885em; }
+    .kx-cv .it p { margin: 2px 0 0; font-size: .92em; white-space: pre-line; }
+    .kx-cv .sd .it i { color: inherit; opacity: .75; }
+    .kx-cv .bl { position: relative; padding-left: 1.1em; font-size: .92em; margin: .2em 0; word-break: break-word; }
+    .kx-cv .bl::before { content: ""; position: absolute; left: .15em; top: .62em; width: .32em; height: .32em; border-radius: 50%; background: var(--a); }
+    .kx-cv .ct div { margin-bottom: .5em; font-size: .92em; word-break: break-word; }
+    .kx-cv .ct small { display: block; color: var(--a); font-size: .77em; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    .kx-cv .sb { height: .4em; background: rgba(128,128,128,.35); border-radius: 3px; margin-top: 4px; }
+    .kx-cv .sb span { display: block; height: 100%; background: var(--a); border-radius: 3px; }
+    .kx-cv .about { white-space: pre-line; font-size: .96em; }
+    .kx-cv .ic, .kx-cv .shape { display: none; }
+
+    /* t1 rounded corners */
+    .kx-cv.t1 .ph { margin-bottom: 14px; border-radius: 0 0 70px 0; }
+    .kx-cv.t1 .sd { border-top-right-radius: 60px; padding-top: 24px; }
+    .kx-cv.t1 .pic { border-color: #cfd8e3; }
+
+    /* t2 dark + orange */
+    .kx-cv.t2 { --sb: #262626; --h: #262626; }
+    .kx-cv.t2 .ph { padding: 44px 0 32px; }
+    .kx-cv.t2 .pic { border: 0; width: 146px; height: 146px; box-shadow: 0 0 0 7px var(--sb), 0 0 0 14px var(--a); }
+    .kx-cv.t2 .sd { padding-top: 16px; }
+    .kx-cv.t2 .mn .sec h3 { background: #262626; color: #fff; border: 0; padding: 6px 16px 6px 36px; margin-left: -36px; border-radius: 0 24px 24px 0; }
+    .kx-cv.t2 .hd h1 { font-size: 34px; }
+    .kx-cv.t2 .mn .it { border-left: 2px solid #d1d5db; padding-left: 14px; margin-left: 4px; }
+
+    /* t3 navy */
+    .kx-cv.t3 { --sb: #fff; --sf: #1d2433; --h: var(--a); grid-template-rows: auto auto 1fr; }
+    .kx-cv.t3 .ph { grid-area: 1/1; background: #fff; position: relative; padding: 30px 0 28px; overflow: visible; }
+    .kx-cv.t3 .hd { grid-area: 2/1; padding: 0 14px 14px 22px; }
+    .kx-cv.t3 .sd { grid-area: 3/1; background: #f1f5fd; margin: 4px 10px 16px 8px; border-radius: 12px; padding: 16px 14px 18px 14px; }
+    .kx-cv.t3 .mn { grid-area: 1/2/4/3; padding: 38px 34px 28px 22px; }
+    .kx-cv.t3 .shape { display: block; position: absolute; left: 0; top: 0; width: 276px; height: 100%; z-index: 0; }
+    .kx-cv .shape .n { fill: var(--h); }
+    .kx-cv .shape .a { fill: none; stroke: #c7d5f2; stroke-width: 9; stroke-linecap: round; }
+    .kx-cv.t3 .pic { position: relative; z-index: 1; width: 204px; height: 204px; border: 6px solid #fff; box-shadow: 0 3px 14px rgba(11,42,122,.28); }
+    .kx-cv.t3 .hd h1 { font: 600 29px/1.05 'Oswald','Poppins',sans-serif; letter-spacing: .5px; color: var(--h); }
+    .kx-cv.t3 .hd p { color: #667085; letter-spacing: 1.5px; font-size: 10.5px; margin: 5px 0 0; }
+    .kx-cv .c3 { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .kx-cv .c3 div { display: flex; gap: 9px; align-items: flex-start; font-size: 11.5px; line-height: 1.35; word-break: break-word; }
+    .kx-cv .c3 svg { width: 16px; height: 16px; fill: var(--h); flex: none; margin-top: 1px; }
+    .kx-cv .c3 b { font-weight: 700; color: #1d2433; }
+    .kx-cv.t3 .sec h3 { display: flex; align-items: center; gap: calc(var(--k,1)*9px); background: none; border: 0; padding: 0; margin: 0 0 calc(var(--k,1)*10px); color: var(--h)!important; text-align: left; font: 500 calc(var(--k,1)*18px)/1.05 'Oswald','Poppins',sans-serif; letter-spacing: .4px; }
+    .kx-cv.t3 .mn .sec h3 { font-size: calc(var(--k,1)*23px); gap: calc(var(--k,1)*10px); }
+    .kx-cv.t3 .ic { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--h); flex: none; width: calc(var(--k,1)*29px); height: calc(var(--k,1)*29px); }
+    .kx-cv.t3 .mn .ic { width: calc(var(--k,1)*35px); height: calc(var(--k,1)*35px); }
+    .kx-cv.t3 .ic svg { width: 54%; height: 54%; fill: #fff; }
+    .kx-cv.t3 .mn .sec > :not(h3) { margin-left: calc(var(--k,1)*45px); }
+    .kx-cv.t3 .it b { color: var(--h); }
+    .kx-cv.t3 .mn .it i { font-style: italic; }
+    .kx-cv.t3 .sb span { background: var(--h); }
+
+    /* t4 banner */
+    .kx-cv.t4 { grid-template-columns: 1fr 260px; --sb: #2b2b2b; --h: #fff; }
+    .kx-cv.t4 .ph { grid-area: 1/2; }
+    .kx-cv.t4 .hd { grid-area: 1/1; background: var(--a); color: #fff; padding-top: 60px; }
+    .kx-cv.t4 .hd p { color: #fff; opacity: .9; }
+    .kx-cv.t4 .sd { grid-area: 2/2; }
+    .kx-cv.t4 .mn { grid-area: 2/1; }
+    .kx-cv.t4 .mn .sec h3 { background: var(--a); color: #2b2b2b; border: 0; padding: 5px 14px; letter-spacing: 3px; }
+    .kx-cv.t4 .sd .sec h3 { border: 1px solid var(--a); padding: 6px 10px; text-align: center; }
+
+    /* t5 timeline */
+    .kx-cv.t5 { --sb: #2c2c2e; --h: #2c2c2e; }
+    .kx-cv.t5 .hd h1 { letter-spacing: 2px; font-size: 32px; }
+    .kx-cv.t5 .mn .sec h3 { border: 0; border-left: 5px solid var(--a); padding: 2px 0 2px 10px; background: #f3f4f6; }
+    .kx-cv.t5 .mn .it { border-left: 2px solid #d1d5db; padding-left: 14px; margin-left: 5px; position: relative; }
+    .kx-cv.t5 .mn .it::before { content: ""; position: absolute; left: -6px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--a); }
+    .kx-cv.t5 .ph { border-bottom: 6px solid var(--a); }
+    .kx-cv.t5 .sd .sec h3 { border-bottom: 1px solid rgba(255,255,255,.3); }
+
+    /* t6 diagonal */
+    .kx-cv.t6 { --sb: #2b2b2b; --h: #2b2b2b; }
+    .kx-cv.t6 .ph { background: linear-gradient(135deg, var(--a) 0 38%, #2b2b2b 38%); }
+    .kx-cv.t6 .pic { border: 5px solid #fff; border-radius: 50% 50% 50% 10px; }
+    .kx-cv.t6 .hd { background: #f1f1f1; border-left: 6px solid var(--a); margin: 44px 0 10px; padding: 18px 28px; }
+    .kx-cv.t6 .hd p { color: #666; }
+    .kx-cv.t6 .sd .sec h3 { border: 0; border-left: 4px solid var(--a); padding-left: 8px; }
+    .kx-cv.t6 .mn .sec h3 { border: 0; border-bottom: 1px solid #ddd; display: flex; align-items: center; gap: 8px; }
+    .kx-cv.t6 .mn .sec h3::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--a); }
+
+    /* t7 wave */
+    .kx-cv.t7 { --sb: #2b2b2b; --h: #fff; }
+    .kx-cv.t7 .hd { background: #2b2b2b; color: #fff; border-bottom-left-radius: 90px; padding: 50px 36px 36px; }
+    .kx-cv.t7 .hd p { color: var(--a); }
+    .kx-cv.t7 .pic { border: 4px solid #fff; outline: 4px solid var(--a); }
+    .kx-cv.t7 .mn .sec h3 { color: #2b2b2b; border-bottom: 1px solid #999; font-weight: 700; }
+    .kx-cv.t7 .sd .sec h3 { border-bottom: 1px solid var(--a); }
+    .kx-cv.t7 .mn { padding-top: 22px; }
+
+    /* t8 clean light */
+    .kx-cv.t8 { --sb: #eef1f5; --sf: #1d2433; --h: #0f172a; }
+    .kx-cv.t8 .sd .it i { color: #555; }
+    .kx-cv.t8 .pic { border-color: #fff; box-shadow: 0 0 0 3px var(--a); }
+    .kx-cv.t8 .hd h1 { font-size: 34px; text-transform: none; letter-spacing: -.5px; }
+    .kx-cv.t8 .mn .sec h3 { border: 0; border-left: 4px solid var(--a); padding-left: 10px; color: var(--a); }
+    .kx-cv.t8 .sd .sec h3 { border: 0; color: var(--a); }
+
+    /* ATS FRIENDLY TEMPLATES (t9 - t12) */
+    .kx-cv.ats { display: flex; flex-direction: column; padding: 42px 48px; color: #111827; --h: var(--a); }
+    .kx-cv.ats .sd, .kx-cv.ats .mn { background: none; color: inherit; padding: 0; display: block; }
+    .kx-cv.ats .mn { order: 2; }
+    .kx-cv.ats .sd { order: 3; }
+    .kx-cv.ats .sec { margin-bottom: 1.15em; }
+    .kx-cv.ats .sec h3 { color: var(--a); border-bottom: 1.5px solid var(--a); padding-bottom: 3px; margin-bottom: .55em; font-size: 1.05em; letter-spacing: 1.2px; font-weight: 700; }
+    .kx-cv.ats .ats-c { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9em; color: #374151; margin-top: 8px; }
+    .kx-cv.ats .ats-c span:not(:last-child)::after { content: "•"; margin-left: 14px; color: var(--a); font-weight: 700; }
+    .kx-cv.ats .it-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .kx-cv.ats .it-hd b { font-size: 1em; color: #111827; }
+    .kx-cv.ats .it-hd span { font-size: .88em; color: #4b5563; font-weight: 600; white-space: nowrap; }
+    .kx-cv.ats .it i { display: block; color: #374151; font-style: italic; margin-bottom: 2px; }
+    .kx-cv.ats .sd .sec { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+    .kx-cv.ats .sd .sec h3 { width: 100%; margin-bottom: .4em; }
+    .kx-cv.ats .sd .sec .bl { width: calc(50% - 10px); margin: .12em 0; }
+    .kx-cv.ats .sd .sec .it { margin-bottom: .4em; width: calc(50% - 10px); }
+    .kx-cv.ats .sd .sec .it.fw { width: 100%; }
+    .kx-cv.ats .sb { display: none; }
+
+    .kx-cv.t9 .ph { display: none; }
+    .kx-cv.t9 .hd { padding: 0 0 14px; text-align: center; border-bottom: 2px solid var(--a); margin-bottom: 16px; }
+    .kx-cv.t9 .hd h1 { font-size: 28px; letter-spacing: 1px; color: var(--a); }
+    .kx-cv.t9 .hd p { margin: 4px 0 0; font-size: 12px; letter-spacing: 2px; color: #374151; font-weight: 600; }
+    .kx-cv.t9 .ats-c { justify-content: center; }
+
+    .kx-cv.t10 { display: grid !important; grid-template-columns: 1fr 125px; grid-template-rows: auto auto 1fr; padding: 40px 48px; }
+    .kx-cv.t10 .hd { grid-area: 1/1; padding: 0 20px 14px 0; border-bottom: 2px solid var(--a); margin-bottom: 16px; display: flex; flex-direction: column; justify-content: center; }
+    .kx-cv.t10 .ph { grid-area: 1/2; background: none; padding: 0 0 14px; border-bottom: 2px solid var(--a); margin-bottom: 16px; display: flex; justify-content: flex-end; align-items: center; }
+    .kx-cv.t10 .pic { width: 105px; height: 120px; border-radius: 6px; border: 2px solid var(--a); font-size: 32px; }
+    .kx-cv.t10 .mn { grid-area: 2/1/3/3; }
+    .kx-cv.t10 .sd { grid-area: 3/1/4/3; }
+    .kx-cv.t10 .hd h1 { font-size: 28px; color: var(--a); }
+    .kx-cv.t10 .hd p { margin: 4px 0 0; color: #4b5563; letter-spacing: 1.5px; }
+
+    .kx-cv.t11 .ph { display: none; }
+    .kx-cv.t11 .hd { padding: 0 0 14px; border-bottom: 3px solid var(--a); margin-bottom: 16px; }
+    .kx-cv.t11 .hd h1 { font-size: 31px; text-transform: none; letter-spacing: -.5px; color: #0f172a; }
+    .kx-cv.t11 .hd p { font-size: 13px; letter-spacing: 1px; color: var(--a); font-weight: 600; margin-top: 3px; }
+    .kx-cv.t11 .sec h3 { background: #f1f5f9; border: 0; border-left: 4px solid var(--a); padding: 4px 10px; color: #0f172a; }
+
+    .kx-cv.t12 { display: grid !important; grid-template-columns: 125px 1fr; grid-template-rows: auto auto 1fr; padding: 40px 48px; }
+    .kx-cv.t12 .ph { grid-area: 1/1; background: #f8fafc; padding: 16px 0 16px 16px; border-radius: 10px 0 0 10px; border-bottom: 3px solid var(--a); margin-bottom: 18px; display: flex; align-items: center; justify-content: flex-start; }
+    .kx-cv.t12 .pic { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--a); font-size: 30px; }
+    .kx-cv.t12 .hd { grid-area: 1/2; background: #f8fafc; padding: 16px 20px; border-radius: 0 10px 10px 0; border-bottom: 3px solid var(--a); margin-bottom: 18px; display: flex; flex-direction: column; justify-content: center; }
+    .kx-cv.t12 .mn { grid-area: 2/1/3/3; }
+    .kx-cv.t12 .sd { grid-area: 3/1/4/3; }
+    .kx-cv.t12 .hd h1 { font-size: 26px; color: #0f172a; }
+    .kx-cv.t12 .hd p { margin: 3px 0 0; color: var(--a); letter-spacing: 1.5px; font-weight: 600; }
+  `;
+  document.head.appendChild(st);
+}
+
+// Dynamically load html2canvas + jsPDF only when exporting (fast initial page load)
+const scriptCache = {};
+function loadScriptOnce(src) {
+  if (scriptCache[src]) return scriptCache[src];
+  scriptCache[src] = new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    el.src = src;
+    el.async = true;
+    el.onload = () => resolve();
+    el.onerror = () => reject(new Error(`Could not load export library: ${src}`));
+    document.head.appendChild(el);
+  });
+  return scriptCache[src];
+}
+
+async function ensureExportLibs() {
+  if (typeof window.html2canvas !== 'function') {
+    await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  }
+  if (!window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
+    await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  }
+}
+
+let activeCleanup = null;
+
+export function unmountCvMakerStudio() {
+  document.body.classList.remove('klorix-cv-fullscreen');
+  if (typeof activeCleanup === 'function') {
+    activeCleanup();
+    activeCleanup = null;
+  }
+}
+
+export function renderCvMakerWorkspaceHtml(state, tool) {
+  ensureCvAssets();
+  const logo = state.siteConfig?.logoUrl || './assets/aistudio/Logo_3bc2080d.png';
+  return `
+    <div id="kxcv-studio" class="mob-edit" data-tool-id="${esc(tool?.id || 'tool_inhouse_cv_maker')}">
+      <!-- LEFT PANEL: AI AUTO-FILL + FULL A-TO-Z CUSTOMIZER -->
+      <aside id="kxcv-side">
+        <div class="flex shrink-0 items-center justify-between gap-2 border-b kx-border px-4 py-2.5">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <a href="#/tools" class="kx-card-alt inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-text hover:border-sky-500" title="Back to KLORIX Tools">
+              ← Tools
+            </a>
+            <img src="${esc(logo)}" alt="KLORIX" class="hidden h-5 w-auto max-w-[82px] object-contain sm:block" />
+            <span class="truncate font-display text-sm font-extrabold kx-text">CV Maker</span>
+          </div>
+          <span id="kxcv-save-pill" class="rounded-md bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">Auto-Saved</span>
+        </div>
+
+        <div id="kxcv-side-scroll">
+          <!-- AI AUTO-FILL CARD (3 FREE USES PER GMAIL) -->
+          <div id="kxcv-ai-card" class="mb-3 rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/8 via-transparent to-orange-500/8 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-sky-600 to-orange-500 text-xs font-bold text-white">✦</span>
+                <h3 class="font-display text-[13px] font-extrabold kx-text">AI অটো সিভি সাজান (Gemini AI)</h3>
+              </div>
+              <span id="kxcv-ai-quota-badge" class="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]">
+                লোড হচ্ছে...
+              </span>
+            </div>
+            <p class="mt-1.5 text-[11px] leading-relaxed kx-muted">
+              আপনার এলোমেলো সব তথ্য (নাম, ঠিকানা, ফোন, পড়াশোনা, স্কিল, প্রজেক্ট বা অভিজ্ঞতা) একসাথে পেস্ট করুন — AI অটোমেটিক জায়গা মতো বসিয়ে দিবে! এরপর নিচ থেকে যেকোনো কিছু ম্যানুয়ালি এডিট ও ছবি যোগ করতে পারবেন।
+            </p>
+            <textarea
+              id="kxcv-ai-input"
+              rows="4"
+              maxlength="12000"
+              placeholder="উদাহরণ: আমার নাম রাকিব হাসান, ঢাকা মিরপুর থাকি, ফোন 017..., ইমেইল..., বিবিএ পাস করেছি ২০২৩ সালে সিজিপিএ ৩.৫০, এক্সেল, ক্যানভা ও ডিজিটাল মার্কেটিং পারি, ২ বছর সোশ্যাল মিডিয়া ম্যানেজার ছিলাম..."
+              class="kxcv-inp mt-2.5"
+            ></textarea>
+            <div class="mt-2.5 flex flex-wrap items-center gap-2">
+              <select id="kxcv-ai-lang" class="kxcv-inp !w-auto flex-1 text-[11px] font-semibold">
+                <option value="en">Output: Professional English (ATS Best)</option>
+                <option value="bn">Output: বাংলা (Bengali CV)</option>
+              </select>
+              <button
+                type="button"
+                id="kxcv-ai-run-btn"
+                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>✦ AI দিয়ে সাজান</span>
+              </button>
+            </div>
+            <div id="kxcv-ai-status" class="mt-2 hidden rounded-lg px-2.5 py-2 text-[11px] font-semibold"></div>
+          </div>
+
+          <!-- DYNAMIC FORM CONTAINER (TEMPLATES, SECTION TOGGLES, PERSONAL INFO & ALL LISTS) -->
+          <div id="kxcv-form"></div>
+        </div>
+      </aside>
+
+      <!-- RIGHT PANEL: FIT-TO-SCREEN A4 LIVE PREVIEW + ZOOM + PNG/PDF DOWNLOAD -->
+      <section id="kxcv-right">
+        <div class="kx-card flex shrink-0 flex-wrap items-center justify-between gap-2 border-x-0 border-t-0 px-3.5 py-2 sm:px-5">
+          <div class="flex items-center gap-2">
+            <span class="rounded-md bg-sky-500/12 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-sky-700 dark:text-[#00D2FF]">A4 Paper</span>
+            <span id="kxcv-active-tpl-label" class="text-xs font-bold kx-text">Navy</span>
+          </div>
+
+          <!-- ZOOM CONTROLS (Default Fit Page so full A4 never cuts off!) -->
+          <div class="flex items-center gap-1 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]">
+            <button type="button" id="kxcv-zoom-fit" class="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]" title="Fit entire A4 page on screen">Fit</button>
+            <button type="button" id="kxcv-zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom Out">−</button>
+            <span id="kxcv-zoom-pct" class="min-w-[42px] text-center font-mono text-[11px] font-bold kx-text">Fit</span>
+            <button type="button" id="kxcv-zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom In">+</button>
+            <button type="button" id="kxcv-zoom-100" class="rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]" title="Actual 100% size">100%</button>
+          </div>
+
+          <!-- DOWNLOAD BUTTONS RIGHT NEXT TO A4 PREVIEW -->
+          <div class="flex items-center gap-2">
+            <button type="button" id="kxcv-exp-png" class="kx-card-alt inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold kx-text transition-colors hover:border-sky-500">
+              <span>PNG ডাউনলোড</span>
+            </button>
+            <button type="button" id="kxcv-exp-pdf" class="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500">
+              <span>PDF ডাউনলোড</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="kxcv-export-toast" class="hidden border-b border-emerald-500/30 bg-emerald-500/12 px-4 py-1.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-200"></div>
+
+        <div id="kxcv-stage" class="is-fit">
+          <div id="kxcv-box">
+            <div id="kxcv-sheet" class="kx-cv"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- MOBILE BOTTOM TAB BAR -->
+    <div id="kxcv-mobile-tabs">
+      <button type="button" id="kxcv-tab-edit" class="on">তথ্য এডিট</button>
+      <button type="button" id="kxcv-tab-view">A4 প্রিভিউ ও ডাউনলোড</button>
+    </div>
+  `;
+}
+
+export function mountCvMakerStudio(state) {
+  unmountCvMakerStudio();
+  const studio = document.getElementById('kxcv-studio');
+  if (!studio) return;
+
+  ensureCvAssets();
+  document.body.classList.add('klorix-cv-fullscreen');
+
+  const uid = state.user?.uid || 'guest';
+  const email = state.user?.email || '';
+  const STORAGE_KEY = `klorix.cvmaker.v2.${uid}`;
+
+  let D = null;
+  try {
+    D = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  } catch {
+    D = null;
+  }
+  if (!D) {
+    D = JSON.parse(JSON.stringify(SAMPLE));
+    if (state.user?.displayName && !D._customized) {
+      // Keep Shanaj sample clean as default template showcase until user edits or uses AI/Blank
+    }
+  }
+  D.show = { ...DEFAULT_SHOW, ...(D.show || {}) };
+  for (const k in LS) D[k] = Array.isArray(D[k]) ? D[k] : [];
+
+  let zoomMode = 'fit'; // 'fit' | 'manual'
+  let manualZoom = 0.85;
+  let quotaState = { usedCount: 0, maxUses: 3, remaining: 3, isAdminUnlimited: Boolean(state.isAdmin && String(email).toLowerCase() === 'klorixtech@gmail.com') };
+  let confirmAction = null; // 'sample' | 'blank' | null
+
+  const save = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(D));
+      const pill = document.getElementById('kxcv-save-pill');
+      if (pill) {
+        pill.textContent = 'Saved ✓';
+        clearTimeout(pill._t);
+        pill._t = setTimeout(() => {
+          pill.textContent = 'Auto-Saved';
+        }, 1200);
+      }
+    } catch {
+      // Ignore storage quota issues
+    }
+  };
+
+  const setAiStatus = (msg, tone = 'info') => {
+    const el = document.getElementById('kxcv-ai-status');
+    if (!el) return;
+    if (!msg) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.className = `mt-2 rounded-lg px-2.5 py-2 text-[11px] font-semibold ${
+      tone === 'error'
+        ? 'border border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-200'
+        : tone === 'success'
+          ? 'border border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200'
+          : 'border border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-sky-200'
+    }`;
+    el.textContent = msg;
+  };
+
+  const renderQuotaBadge = () => {
+    const badge = document.getElementById('kxcv-ai-quota-badge');
+    const btn = document.getElementById('kxcv-ai-run-btn');
+    if (!badge) return;
+    if (quotaState.isAdminUnlimited) {
+      badge.className = 'rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300';
+      badge.textContent = 'ADMIN · UNLIMITED';
+      if (btn) btn.disabled = false;
+      return;
+    }
+    const rem = Math.max(0, quotaState.remaining);
+    if (rem > 0) {
+      badge.className = 'rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]';
+      badge.textContent = `${rem} / ${quotaState.maxUses} Free AI Left`;
+      if (btn) btn.disabled = false;
+    } else {
+      badge.className = 'rounded-md bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300';
+      badge.textContent = `0 / ${quotaState.maxUses} Free AI Used`;
+      if (btn) btn.disabled = true;
+    }
+  };
+
+  const showExportToast = (msg, isErr = false) => {
+    const el = document.getElementById('kxcv-export-toast');
+    if (!el) return;
+    el.className = isErr
+      ? 'border-b border-rose-500/35 bg-rose-500/12 px-4 py-1.5 text-center text-xs font-semibold text-rose-700 dark:text-rose-200'
+      : 'border-b border-emerald-500/30 bg-emerald-500/12 px-4 py-1.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-200';
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+  };
+
+  // Load real Firestore quota for signed-in Gmail account
+  if (uid && uid !== 'guest') {
+    fetchUserAiCvQuota(uid, email).then((q) => {
+      quotaState = q;
+      renderQuotaBadge();
+    });
+  } else {
+    renderQuotaBadge();
+  }
+
+  // Track which accordions are currently open so re-renders preserve user scroll/state
+  const openAccordions = new Set(['tpl', 'personal']);
+
+  const renderForm = () => {
+    const formEl = document.getElementById('kxcv-form');
+    if (!formEl) return;
+
+    const f = (k, l, ta) =>
+      `<label class="kxcv-lbl">${l}</label>${
+        ta
+          ? `<textarea class="kxcv-inp" data-k="${k}">${esc(D[k])}</textarea>`
+          : `<input class="kxcv-inp" data-k="${k}" value="${esc(D[k])}" />`
+      }`;
+    const noPh = ['t9', 't11'].includes(D.tpl);
+
+    let html = `
+      <details class="kxcv-acc" data-acc="tpl" ${openAccordions.has('tpl') ? 'open' : ''}>
+        <summary>১. টেমপ্লেট ও রং (12 Templates)</summary>
+        <div class="kxcv-bd">
+          <div class="kxcv-tpl">
+            ${TPL.map(
+              (t) => `
+              <button type="button" data-t="${t[0]}" class="${D.tpl === t[0] ? 'on' : ''}">
+                ${t[3] ? '<span class="bdg">ATS</span>' : ''}
+                <i style="background:${TH[t[0]]}"></i>
+                ${t[1]}
+              </button>
+            `,
+            ).join('')}
+          </div>
+          <label class="kxcv-lbl">অ্যাকসেন্ট রং (Accent Color)</label>
+          <div class="flex items-center gap-2">
+            <input type="color" data-k="accent" value="${esc(D.accent)}" class="h-9 w-14 cursor-pointer rounded-lg border kx-border bg-transparent p-0.5" />
+            <span class="font-mono text-xs kx-muted">${esc(D.accent)}</span>
+          </div>
+        </div>
+      </details>
+
+      <details class="kxcv-acc" data-acc="visibility" ${openAccordions.has('visibility') ? 'open' : ''}>
+        <summary>২. সিভিতে কোন সেকশন থাকবে / না থাকবে</summary>
+        <div class="kxcv-bd">
+          <p class="mt-1 text-[11px] kx-subtle">যেকোনো সেকশন এক ক্লিকে অন বা অফ করুন — ডাটা না মুছেই সিভি থেকে লুকাতে পারবেন।</p>
+          <div class="mt-2.5 grid grid-cols-2 gap-2">
+            ${SECTION_TOGGLE_LABELS.map(
+              ([key, label]) => `
+              <label class="kx-card-alt flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold kx-text">
+                <input type="checkbox" data-toggle-sec="${key}" ${D.show[key] !== false ? 'checked' : ''} class="h-3.5 w-3.5 accent-orange-600" />
+                <span class="truncate">${label}</span>
+              </label>
+            `,
+            ).join('')}
+          </div>
+        </div>
+      </details>
+
+      <details class="kxcv-acc" data-acc="personal" ${openAccordions.has('personal') ? 'open' : ''}>
+        <summary>৩. ব্যক্তিগত তথ্য ও ছবি (Personal Info)</summary>
+        <div class="kxcv-bd">
+          <label class="kxcv-lbl">প্রোফাইল ছবি ${noPh ? '<span style="color:#d97706">(এই ATS থিমে ছবি দেখানো হয় না)</span>' : ''}</label>
+          <div class="flex items-center gap-2">
+            ${
+              D.photo
+                ? `<img src="${esc(D.photo)}" alt="CV Photo" class="h-10 w-10 shrink-0 rounded-full border kx-border object-cover" />`
+                : `<div class="kx-card-alt flex h-10 w-10 shrink-0 items-center justify-center rounded-full border kx-border text-[10px] font-bold kx-subtle">IMG</div>`
+            }
+            <label class="kx-card-alt flex-1 cursor-pointer rounded-lg border border-dashed border-sky-500/50 px-3 py-2 text-center text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">
+              <span>ছবি আপলোড করুন</span>
+              <input type="file" id="kxcv-pf" accept="image/*" class="hidden" />
+            </label>
+            ${D.photo ? `<button type="button" data-rp class="rounded-lg border border-rose-500/40 px-2.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-300">মুছুন</button>` : ''}
+          </div>
+          ${f('name', 'পুরো নাম (Full Name)')}
+          ${f('title', 'পদবি / পেশা (Job Title / Headline)')}
+          ${f('phone', 'ফোন নাম্বার (Phone)')}
+          ${f('email', 'ইমেইল (Email)')}
+          ${f('address', 'পূর্ণ ঠিকানা (Address)')}
+          ${f('web', 'ওয়েবসাইট / পোর্টফোলিও / লিংকডইন')}
+          ${f('about', 'Professional Summary (নিজের সম্পর্কে)', true)}
+        </div>
+      </details>
+    `;
+
+    let secNum = 4;
+    for (const k in LS) {
+      const [title, fields] = LS[k];
+      const count = D[k].length;
+      const isHidden = D.show[k] === false;
+      html += `
+        <details class="kxcv-acc" data-acc="${k}" ${openAccordions.has(k) ? 'open' : ''}>
+          <summary>
+            <span>${secNum}. ${title} <span class="ml-1 font-mono text-[11px] kx-subtle">(${count})</span>${isHidden ? ' <span class="ml-1 text-[10px] text-amber-600">[Hidden]</span>' : ''}</span>
+          </summary>
+          <div class="kxcv-bd">
+            ${D[k]
+              .map(
+                (o, i) => `
+              <div class="kxcv-row">
+                <button type="button" class="kxcv-del" data-del="${k}:${i}" title="মুছুন" aria-label="মুছুন">×</button>
+                ${fields
+                  .map(([a, lbl, ty]) =>
+                    ty === 'ta'
+                      ? `<label class="kxcv-lbl">${lbl}</label><textarea class="kxcv-inp" data-l="${k}" data-i="${i}" data-k="${a}">${esc(o[a])}</textarea>`
+                      : ty === 'r'
+                        ? `<label class="kxcv-lbl">${lbl}: <span data-range-val="${k}:${i}">${Number(o[a]) || 0}</span>%</label><input type="range" min="10" max="100" step="5" data-l="${k}" data-i="${i}" data-k="${a}" value="${Number(o[a]) || 70}" class="w-full accent-orange-600" />`
+                        : `<label class="kxcv-lbl">${lbl}</label><input class="kxcv-inp" data-l="${k}" data-i="${i}" data-k="${a}" value="${esc(o[a])}" />`,
+                  )
+                  .join('')}
+              </div>
+            `,
+              )
+              .join('')}
+            <button type="button" class="kxcv-add" data-add="${k}">+ নতুন যোগ করুন</button>
+          </div>
+        </details>
+      `;
+      secNum += 1;
+    }
+
+    html += `
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" data-reset="blank" class="rounded-lg border border-slate-400/40 bg-slate-500/8 px-3 py-2 text-[11.5px] font-bold kx-text hover:border-orange-500">
+          ${confirmAction === 'blank' ? 'নিশ্চিত? আবার ক্লিক করুন' : 'নতুন খালি সিভি'}
+        </button>
+        <button type="button" data-reset="sample" class="rounded-lg border border-rose-500/35 bg-rose-500/8 px-3 py-2 text-[11.5px] font-bold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">
+          ${confirmAction === 'sample' ? 'নিশ্চিত? আবার ক্লিক করুন' : 'ডিফল্ট নমুনা'}
+        </button>
+      </div>
+    `;
+
+    formEl.innerHTML = html;
+  };
+
+  const A4H = 1123;
+  const A4W = 794;
+
+  const syncZoomUi = (scaleUsed) => {
+    const pctEl = document.getElementById('kxcv-zoom-pct');
+    const fitBtn = document.getElementById('kxcv-zoom-fit');
+    const stageEl = document.getElementById('kxcv-stage');
+    if (pctEl) pctEl.textContent = `${Math.round(scaleUsed * 100)}%`;
+    if (fitBtn) {
+      fitBtn.className =
+        zoomMode === 'fit'
+          ? 'rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]'
+          : 'rounded-md px-2.5 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]';
+    }
+    if (stageEl) {
+      stageEl.classList.toggle('is-fit', zoomMode === 'fit');
+    }
+  };
+
+  const fit = () => {
+    const c = document.getElementById('kxcv-sheet');
+    const stage = document.getElementById('kxcv-stage');
+    const box = document.getElementById('kxcv-box');
+    if (!c || !stage || !box) return;
+
+    const availW = Math.max(240, stage.clientWidth - 32);
+    const availH = Math.max(240, stage.clientHeight - 32);
+    const sheetH = Math.max(A4H, c.offsetHeight || A4H);
+
+    // FIT-TO-SCREEN: scales by BOTH width AND height so the entire A4 sheet is visible with zero cut-off!
+    const fitScale = Math.min(1, availW / A4W, availH / sheetH);
+    const s = zoomMode === 'fit' ? Math.max(0.25, fitScale) : Math.max(0.3, Math.min(1.8, manualZoom));
+
+    c.style.transform = `scale(${s})`;
+    box.style.width = `${Math.round(A4W * s)}px`;
+    box.style.height = `${Math.round(sheetH * s)}px`;
+    syncZoomUi(s);
+  };
+
+  const renderCv = () => {
+    const c = document.getElementById('kxcv-sheet');
+    if (!c) return;
+    const d = D;
+    const show = d.show || DEFAULT_SHOW;
+    const isATS = ['t9', 't10', 't11', 't12'].includes(d.tpl);
+    c.className = `kx-cv ${d.tpl}${isATS ? ' ats' : ''}${show.photo === false ? ' no-photo' : ''}`;
+    c.style.setProperty('--a', d.accent || '#0b2a7a');
+    c.style.setProperty('--k', '1');
+
+    const tplMeta = TPL.find((t) => t[0] === d.tpl);
+    const tplLabelEl = document.getElementById('kxcv-active-tpl-label');
+    if (tplLabelEl && tplMeta) tplLabelEl.textContent = tplMeta[1];
+
+    const ok = (o) => Object.values(o).some((v) => String(v ?? '').trim());
+    const L = (a, fn) => (Array.isArray(a) ? a.filter(ok).map(fn).join('') : '');
+    const IC = {
+      sum: 'M12 2a10 10 0 1 0 10 10h-2a8 8 0 1 1-8-8V2Zm0 5a5 5 0 1 0 5 5h-2a3 3 0 1 1-3-3V7Zm0 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z',
+      mon: 'M3 4h18v12H3V4Zm2 2v8h14V6H5Zm4 12h6v2H9v-2Z',
+      grad: 'M12 3 1 9l11 6 9-4.9V17h2V9L12 3ZM5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8-7-3.8Z',
+      case: 'M9 3a2 2 0 0 0-2 2v2H3a1 1 0 0 0-1 1v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1h-4V5a2 2 0 0 0-2-2H9Zm0 2h6v2H9V5Z',
+      globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 2.1V11H5.1A7 7 0 0 1 11 4.1ZM13 4.1A7 7 0 0 1 18.9 11H13V4.1ZM5.1 13H11v6.9A7 7 0 0 1 5.1 13Zm7.9 6.9V13h5.9A7 7 0 0 1 13 19.9Z',
+      ppl: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3 0-7 1.5-7 4v3h14v-3c0-2.5-4-4-7-4Zm7.5.1c.4 0 .8-.1 1.2-.1 2.8 0 6.3 1.4 6.3 3.8V20h-6v-3c0-1.5-.7-2.9-1.5-3.9Z',
+    };
+    const S = (t, b, ic) =>
+      b
+        ? `<div class="sec"><h3><span class="ic"><svg viewBox="0 0 24 24"><path d="${IC[ic] || ''}"/></svg></span><span>${t}</span></h3>${b}</div>`
+        : '';
+    const T3 = d.tpl === 't3';
+    const P = {
+      pin: 'M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z',
+      mail: 'M2 5h20v14H2V5Zm2 2v.5l8 5 8-5V7H4Zm16 10V10l-8 5-8-5v7h16Z',
+      tel: 'M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z',
+      web: 'M3.9 12a3.1 3.1 0 0 1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12ZM8 13h8v-2H8v2Zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10Z',
+    };
+    const r3 = (ic, l, v) =>
+      v ? `<div><svg viewBox="0 0 24 24"><path d="${P[ic]}"/></svg><span><b>${l}:</b> ${esc(v)}</span></div>` : '';
+    const c3 = `<div class="c3">${r3('pin', 'Address', d.address)}${r3('mail', 'Email', d.email)}${r3('tel', 'Phone', d.phone)}${r3('web', 'Web', d.web)}</div>`;
+    const atsC = `<div class="ats-c">${[d.phone, d.email, d.address, d.web]
+      .filter(Boolean)
+      .map((v) => `<span>${esc(v)}</span>`)
+      .join('')}</div>`;
+    const bl = (t) =>
+      String(t || '')
+        .split('\n')
+        .map((s) => s.replace(/^[\s·•\-]+/, '').trim())
+        .filter(Boolean)
+        .map((s) => `<div class="bl">${esc(s)}</div>`)
+        .join('');
+    const ini = (d.name || '?')
+      .trim()
+      .split(/\s+/)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase();
+    const ct = [
+      ['Phone', d.phone],
+      ['Email', d.email],
+      ['Address', d.address],
+      ['Web', d.web],
+    ]
+      .filter((a) => a[1])
+      .map((a) => `<div><small>${a[0]}</small>${esc(a[1])}</div>`)
+      .join('');
+
+    const expH =
+      show.exp !== false
+        ? L(d.exp, (e) =>
+            isATS
+              ? `<div class="it"><div class="it-hd"><b>${esc(e.role)}</b><span>${esc(e.period)}</span></div>${e.org ? `<i>${esc(e.org)}</i>` : ''}${e.desc ? `<p>${esc(e.desc)}</p>` : ''}</div>`
+              : `<div class="it"><b>${esc(e.role)}</b><i>${[e.org, e.period].filter(Boolean).map(esc).join(' | ')}</i>${e.desc ? `<p>${esc(e.desc)}</p>` : ''}</div>`,
+          )
+        : '';
+    const eduH =
+      show.edu !== false
+        ? L(d.edu, (e) =>
+            isATS
+              ? `<div class="it"><div class="it-hd"><b>${esc(e.deg)}</b><span>${esc(e.period)}</span></div>${e.inst ? `<i>${esc(e.inst)}</i>` : ''}${e.note ? `<p>${esc(e.note)}</p>` : ''}</div>`
+              : `<div class="it"><b>${esc(e.deg)}</b><i>${[e.inst, e.period].filter(Boolean).map(esc).join(' | ')}</i>${e.note ? `<p>${esc(e.note)}</p>` : ''}</div>`,
+          )
+        : '';
+    const sklH =
+      show.skills !== false
+        ? L(d.skills, (s) =>
+            isATS
+              ? `<div class="bl"><b>${esc(s.n)}</b> (${Number(s.l) || 0}%)</div>`
+              : `<div class="it"><b>${esc(s.n)}</b><div class="sb"><span style="width:${Number(s.l) || 0}%"></span></div></div>`,
+          )
+        : '';
+    const tchH =
+      show.tech !== false
+        ? L(d.tech, (s) => `<div class="it${isATS ? ' fw' : ''}"><b>${esc(s.n)}</b>${s.d ? `<p>${esc(s.d)}</p>` : ''}</div>`)
+        : '';
+    const coreH = show.core !== false ? L(d.core, (s) => `<div class="bl">${esc(s.n)}</div>`) : '';
+    const projH =
+      show.projects !== false
+        ? L(d.projects, (p) => `<div class="it"><b>${esc(p.n)}</b>${bl(p.d)}</div>`)
+        : '';
+    const langH =
+      show.langs !== false
+        ? L(d.langs, (s) => `<div class="it"><b>${esc(s.n)}</b><i>${esc(s.l)}</i></div>`)
+        : '';
+    const certH = show.certs !== false ? L(d.certs, (s) => `<div class="it">${esc(s.n)}</div>`) : '';
+    const refH =
+      show.refs !== false
+        ? L(d.refs, (e) => `<div class="it"><b>${esc(e.n)}</b><i>${esc(e.t)}</i></div>`)
+        : '';
+
+    const safePhotoStyle = d.photo && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.photo) ? `background-image:url('${d.photo}')` : '';
+
+    c.innerHTML = `
+      <div class="ph">
+        <svg class="shape" viewBox="0 0 276 262" preserveAspectRatio="none">
+          <path class="n" d="M0 0H276C190 8 70 60 0 205Z"/>
+          <path class="a" d="M0 236C12 218 34 204 58 197"/>
+        </svg>
+        <div class="pic" style="${safePhotoStyle}">${safePhotoStyle ? '' : esc(ini)}</div>
+      </div>
+      <div class="hd">
+        <h1>${esc(d.name || 'Your Name')}</h1>
+        ${d.title ? `<p>${esc(d.title)}</p>` : ''}
+        ${T3 ? c3 : isATS ? atsC : ''}
+      </div>
+      <div class="sd">
+        ${T3 || isATS ? '' : S('Contact', ct ? `<div class="ct">${ct}</div>` : '')}
+        ${S('Core Skills', coreH, 'mon')}
+        ${S('Skills', sklH, 'mon')}
+        ${S('Technical &amp; Software Skills', tchH, 'mon')}
+        ${S('Languages', langH, 'globe')}
+        ${S('Certifications', certH, 'grad')}
+      </div>
+      <div class="mn">
+        ${show.about !== false && String(d.about || '').trim() ? S('Professional Summary', `<div class="about">${esc(d.about)}</div>`, 'sum') : ''}
+        ${S('Academic Projects', projH, 'case')}
+        ${S('Experience', expH, 'case')}
+        ${S('Education', eduH, 'grad')}
+        ${S('References', refH, 'ppl')}
+      </div>
+    `;
+
+    // Auto-fit text scale so everything stays cleanly on ONE A4 page (0.45 -> 1.2)
+    let k = 1.2;
+    c.style.setProperty('--k', String(k));
+    while (k > 0.451 && c.offsetHeight > A4H + 0.5) {
+      k = Math.round((k - 0.01) * 100) / 100;
+      c.style.setProperty('--k', String(k));
+    }
+    fit();
+  };
+
+  // --- EXPORT PNG / PDF ---
+  const exportCv = async (type) => {
+    const btnPng = document.getElementById('kxcv-exp-png');
+    const btnPdf = document.getElementById('kxcv-exp-pdf');
+    if (btnPng) btnPng.disabled = true;
+    if (btnPdf) btnPdf.disabled = true;
+    showExportToast(type === 'pdf' ? 'হাই-কোয়ালিটি A4 PDF তৈরি হচ্ছে...' : 'হাই-রেজোলিউশন PNG তৈরি হচ্ছে...');
+
+    let wrap = null;
+    try {
+      await ensureExportLibs();
+      const src = document.getElementById('kxcv-sheet');
+      if (!src) throw new Error('CV sheet not found');
+      const clone = src.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.style.cssText += ';transform:none;position:static;box-shadow:none;width:794px;min-height:1123px;';
+      wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;left:-12000px;top:0;width:794px;pointer-events:none;z-index:-1;';
+      wrap.appendChild(clone);
+      document.body.appendChild(wrap);
+
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      await new Promise((r) => setTimeout(r, 150));
+
+      const canvas = await window.html2canvas(clone, {
+        scale: window.innerWidth < 900 ? 1.8 : 2.2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        width: 794,
+        windowWidth: 794,
+        scrollX: 0,
+        scrollY: 0,
+      });
+      const nm = (D.name || 'KLORIX_CV').trim().replace(/[^a-zA-Z0-9\u0980-\u09FF]+/g, '_') + '_CV';
+      if (type === 'png') {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `${nm}.png`;
+        a.click();
+        showExportToast('PNG সিভি সফলভাবে ডাউনলোড হয়েছে!');
+      } else {
+        const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+        const W = 210;
+        const H = 297;
+        const img = canvas.toDataURL('image/jpeg', 0.95);
+        const h = (canvas.height * W) / canvas.width;
+        if (h <= H + 0.5) {
+          pdf.addImage(img, 'JPEG', 0, 0, W, Math.min(h, H));
+        } else {
+          const w2 = (canvas.width * H) / canvas.height;
+          pdf.addImage(img, 'JPEG', (W - w2) / 2, 0, w2, H);
+        }
+        pdf.save(`${nm}.pdf`);
+        showExportToast('A4 PDF সিভি সফলভাবে ডাউনলোড হয়েছে!');
+      }
+    } catch (err) {
+      showExportToast(`ডাউনলোড করা যায়নি: ${err?.message || err}`, true);
+    } finally {
+      if (wrap) wrap.remove();
+      if (btnPng) btnPng.disabled = false;
+      if (btnPdf) btnPdf.disabled = false;
+    }
+  };
+
+  // --- GEMINI AI AUTO-FILL HANDLER ---
+  const handleAiAutoFill = async () => {
+    const inputEl = document.getElementById('kxcv-ai-input');
+    const langEl = document.getElementById('kxcv-ai-lang');
+    const runBtn = document.getElementById('kxcv-ai-run-btn');
+    const rawText = String(inputEl?.value || '').trim();
+
+    if (rawText.length < 15) {
+      setAiStatus('দয়া করে আপনার নাম, শিক্ষাগত যোগ্যতা, দক্ষতা বা অভিজ্ঞতার অন্তত কিছু তথ্য লিখুন বা পেস্ট করুন।', 'error');
+      return;
+    }
+    if (!quotaState.isAdminUnlimited && quotaState.remaining <= 0) {
+      setAiStatus('আপনার এই জিমেইল থেকে ৩ বার ফ্রি AI ব্যবহার হয়ে গেছে। এখন নিচের সব ফিল্ড থেকে ম্যানুয়ালি আনলিমিটেড এডিট করতে পারবেন।', 'error');
+      return;
+    }
+
+    const currentUser = auth?.currentUser;
+    if (!currentUser) {
+      setAiStatus('AI অটো-ফিল ব্যবহার করতে অনুগ্রহ করে আপনার জিমেইল অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।', 'error');
+      return;
+    }
+
+    const origLabel = runBtn?.innerHTML || '';
+    if (runBtn) {
+      runBtn.disabled = true;
+      runBtn.textContent = 'AI সাজাচ্ছে...';
+    }
+    setAiStatus('Gemini AI আপনার এলোমেলো তথ্যগুলো বিশ্লেষণ করে সিভির প্রতিটি সেকশনে সাজাচ্ছে...', 'info');
+
+    try {
+      const idToken = await currentUser.getIdToken();
+      const resp = await fetch('/api/cv/ai-parse', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          rawText,
+          outputLang: langEl?.value === 'bn' ? 'bn' : 'en',
+        }),
+      });
+
+      const contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('AI ব্যাকএন্ড সার্ভার এই হোস্টিংয়ে চালু নেই। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি সিভি তৈরি ও ডাউনলোড করতে পারবেন।');
+      }
+
+      const data = await resp.json();
+      if (data.usage) {
+        quotaState = data.usage;
+        renderQuotaBadge();
+      }
+      if (!resp.ok || !data.cvData) {
+        throw new Error(data.error || 'AI তথ্য সাজাতে পারেনি। আবার চেষ্টা করুন।');
+      }
+
+      // Preserve user's chosen template, accent color, uploaded photo, and visibility settings
+      const parsed = data.cvData;
+      D = {
+        ...D,
+        name: parsed.name || D.name,
+        title: parsed.title || '',
+        phone: parsed.phone || '',
+        email: parsed.email || email || '',
+        address: parsed.address || '',
+        web: parsed.web || '',
+        about: parsed.about || '',
+        core: Array.isArray(parsed.core) ? parsed.core : [],
+        projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+        tech: Array.isArray(parsed.tech) ? parsed.tech : [],
+        edu: Array.isArray(parsed.edu) ? parsed.edu : [],
+        exp: Array.isArray(parsed.exp) ? parsed.exp : [],
+        skills: Array.isArray(parsed.skills) ? parsed.skills : [],
+        langs: Array.isArray(parsed.langs) ? parsed.langs : [],
+        certs: Array.isArray(parsed.certs) ? parsed.certs : [],
+        refs: Array.isArray(parsed.refs) ? parsed.refs : [],
+        show: { ...DEFAULT_SHOW },
+      };
+
+      // Open Personal Info + populated sections so user can immediately review/edit
+      openAccordions.add('personal');
+      ['core', 'projects', 'tech', 'edu', 'exp'].forEach((k) => {
+        if (D[k].length > 0) openAccordions.add(k);
+      });
+
+      renderForm();
+      renderCv();
+      save();
+      setAiStatus(
+        `সফলভাবে AI দিয়ে আপনার সম্পূর্ণ সিভি সাজিয়ে বসানো হয়েছে! এখন আপনি নিচ থেকে যেকোনো তথ্য ম্যানুয়ালি এডিট করতে, ছবি বসাতে এবং PDF/PNG ডাউনলোড করতে পারবেন।`,
+        'success',
+      );
+    } catch (err) {
+      setAiStatus(err?.message || 'AI প্রসেস করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।', 'error');
+    } finally {
+      if (runBtn) {
+        runBtn.innerHTML = origLabel;
+        renderQuotaBadge();
+      }
+    }
+  };
+
+  // --- EVENT LISTENERS (Cleanly scoped & torn down on unmount) ---
+  const formEl = document.getElementById('kxcv-form');
+  const onFormInput = (e) => {
+    const t = e.target;
+    if (!t || t.type === 'file' || t.type === 'checkbox') return;
+    if (t.dataset.l) {
+      D[t.dataset.l][Number(t.dataset.i)][t.dataset.k] = t.value;
+    } else if (t.dataset.k) {
+      D[t.dataset.k] = t.value;
+    } else {
+      return;
+    }
+    if (t.type === 'range') {
+      const sp = formEl.querySelector(`[data-range-val="${t.dataset.l}:${t.dataset.i}"]`);
+      if (sp) sp.textContent = t.value;
+    }
+    renderCv();
+    save();
+  };
+
+  const onFormChange = (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.hasAttribute('data-toggle-sec')) {
+      const secKey = t.getAttribute('data-toggle-sec');
+      D.show[secKey] = Boolean(t.checked);
+      renderForm();
+      renderCv();
+      save();
+      return;
+    }
+    if (t.id === 'kxcv-pf') {
+      const fl = t.files?.[0];
+      if (!fl || !fl.type.startsWith('image/')) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const m = Math.min(1, 520 / Math.max(im.width, im.height));
+          const cn = document.createElement('canvas');
+          cn.width = Math.round(im.width * m);
+          cn.height = Math.round(im.height * m);
+          cn.getContext('2d').drawImage(im, 0, 0, cn.width, cn.height);
+          D.photo = cn.toDataURL('image/jpeg', 0.88);
+          D.show.photo = true;
+          renderForm();
+          renderCv();
+          save();
+        };
+        im.src = String(r.result || '');
+      };
+      r.readAsDataURL(fl);
+    }
+  };
+
+  const onFormClick = (e) => {
+    const accSummary = e.target.closest('details.kxcv-acc > summary');
+    if (accSummary) {
+      const det = accSummary.parentElement;
+      const key = det?.getAttribute('data-acc');
+      if (key) {
+        // Toggle runs right after click
+        setTimeout(() => {
+          if (det.open) openAccordions.add(key);
+          else openAccordions.delete(key);
+        }, 0);
+      }
+      return;
+    }
+
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.t) {
+      D.tpl = btn.dataset.t;
+      const found = TPL.find((a) => a[0] === D.tpl);
+      if (found) D.accent = found[2];
+      confirmAction = null;
+      renderForm();
+      renderCv();
+      save();
+    } else if (btn.dataset.add) {
+      const k = btn.dataset.add;
+      D[k].push({ ...LS[k][2] });
+      openAccordions.add(k);
+      confirmAction = null;
+      renderForm();
+      renderCv();
+      save();
+    } else if (btn.dataset.del) {
+      const [k, i] = btn.dataset.del.split(':');
+      D[k].splice(Number(i), 1);
+      confirmAction = null;
+      renderForm();
+      renderCv();
+      save();
+    } else if ('rp' in btn.dataset) {
+      D.photo = '';
+      renderForm();
+      renderCv();
+      save();
+    } else if (btn.dataset.reset) {
+      const kind = btn.dataset.reset;
+      if (confirmAction !== kind) {
+        confirmAction = kind;
+        renderForm();
+        return;
+      }
+      confirmAction = null;
+      D = JSON.parse(JSON.stringify(kind === 'blank' ? BLANK_CV : SAMPLE));
+      if (kind === 'blank' && email) D.email = email;
+      renderForm();
+      renderCv();
+      save();
+    }
+  };
+
+  const onStudioClick = (e) => {
+    const id = e.target.closest('button')?.id;
+    if (!id) return;
+    if (id === 'kxcv-ai-run-btn') {
+      handleAiAutoFill();
+    } else if (id === 'kxcv-zoom-fit') {
+      zoomMode = 'fit';
+      fit();
+    } else if (id === 'kxcv-zoom-100') {
+      zoomMode = 'manual';
+      manualZoom = 1.0;
+      fit();
+    } else if (id === 'kxcv-zoom-in') {
+      const curPct = parseInt(document.getElementById('kxcv-zoom-pct')?.textContent || '80', 10) / 100;
+      zoomMode = 'manual';
+      manualZoom = Math.min(1.8, Math.round((curPct + 0.12) * 100) / 100);
+      fit();
+    } else if (id === 'kxcv-zoom-out') {
+      const curPct = parseInt(document.getElementById('kxcv-zoom-pct')?.textContent || '80', 10) / 100;
+      zoomMode = 'manual';
+      manualZoom = Math.max(0.35, Math.round((curPct - 0.12) * 100) / 100);
+      fit();
+    } else if (id === 'kxcv-exp-png') {
+      exportCv('png');
+    } else if (id === 'kxcv-exp-pdf') {
+      exportCv('pdf');
+    }
+  };
+
+  const tabEditBtn = document.getElementById('kxcv-tab-edit');
+  const tabViewBtn = document.getElementById('kxcv-tab-view');
+  const setMobTab = (mode) => {
+    studio.classList.toggle('mob-edit', mode === 'edit');
+    studio.classList.toggle('mob-view', mode === 'view');
+    tabEditBtn?.classList.toggle('on', mode === 'edit');
+    tabViewBtn?.classList.toggle('on', mode === 'view');
+    if (mode === 'view') setTimeout(fit, 30);
+  };
+  const onMobEdit = () => setMobTab('edit');
+  const onMobView = () => setMobTab('view');
+
+  formEl?.addEventListener('input', onFormInput);
+  formEl?.addEventListener('change', onFormChange);
+  formEl?.addEventListener('click', onFormClick);
+  studio.addEventListener('click', onStudioClick);
+  tabEditBtn?.addEventListener('click', onMobEdit);
+  tabViewBtn?.addEventListener('click', onMobView);
+
+  const stageEl = document.getElementById('kxcv-stage');
+  let ro = null;
+  if (typeof ResizeObserver === 'function' && stageEl) {
+    ro = new ResizeObserver(() => fit());
+    ro.observe(stageEl);
+  }
+  window.addEventListener('resize', fit);
+
+  renderForm();
+  renderCv();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (document.getElementById('kxcv-sheet')) renderCv();
+    });
+  }
+
+  activeCleanup = () => {
+    formEl?.removeEventListener('input', onFormInput);
+    formEl?.removeEventListener('change', onFormChange);
+    formEl?.removeEventListener('click', onFormClick);
+    studio.removeEventListener('click', onStudioClick);
+    tabEditBtn?.removeEventListener('click', onMobEdit);
+    tabViewBtn?.removeEventListener('click', onMobView);
+    window.removeEventListener('resize', fit);
+    if (ro) ro.disconnect();
+  };
+}

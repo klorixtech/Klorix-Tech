@@ -25,6 +25,24 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          if (fs.existsSync(distDir)) {
+            const rootFiles = [
+              'klorix-app.js',
+              'klorix-firebase.js',
+              'klorix-views-public.js',
+              'klorix-views-workspace.js',
+              'klorix-cv-maker.js',
+              'robots.txt',
+              'sitemap.xml',
+              'site.webmanifest',
+            ];
+            for (const f of rootFiles) {
+              const srcFile = path.resolve(__dirname, f);
+              if (fs.existsSync(srcFile)) {
+                fs.copyFileSync(srcFile, path.resolve(distDir, f));
+              }
+            }
+          }
         },
       },
     ],
