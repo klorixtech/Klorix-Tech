@@ -239,11 +239,12 @@ function saveCustomTemplates(list) {
 
 function renderTplMiniSvg(base, accent) {
   const a = esc(accent || '#0b2a7a');
-  const bars = (x, y, w, n, fill = '#cbd5e1', gap = 7) =>
+  const bars = (x, y, w, n, fill = '#cbd5e1', gap = 6.5) =>
     Array.from({ length: n })
-      .map((_, i) => `<rect x="${x}" y="${y + i * gap}" width="${i === n - 1 ? Math.round(w * 0.68) : w}" height="3" rx="1.5" fill="${fill}"/>`)
+      .map((_, i) => `<rect x="${x}" y="${y + i * gap}" width="${i === n - 1 ? Math.round(w * 0.68) : w}" height="2.8" rx="1.4" fill="${fill}"/>`)
       .join('');
 
+  // ATS Templates (t9 - t12)
   if (base === 't9' || base === 't11') {
     const isMod = base === 't11';
     return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
@@ -281,65 +282,189 @@ function renderTplMiniSvg(base, accent) {
     </svg>`;
   }
 
+  // t3: Navy (Top-left curved corner + card sidebar + circle icon headings)
   if (base === 't3') {
     return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
       <rect width="100" height="140" fill="#ffffff"/>
-      <path d="M0 0H38C26 6 12 18 0 36Z" fill="${a}"/>
-      <circle cx="21" cy="21" r="12" fill="#94a3b8" stroke="#ffffff" stroke-width="2.2"/>
-      <rect x="6" y="38" width="28" height="4.5" rx="1.5" fill="${a}"/>
-      <rect x="6" y="45" width="22" height="2.5" rx="1" fill="#64748b"/>
-      <rect x="5" y="54" width="30" height="80" rx="4" fill="#eef4ff"/>
-      ${bars(9, 62, 22, 4, '#94a3b8', 7)}
-      ${bars(9, 96, 22, 4, '#94a3b8', 7)}
-      <circle cx="46" cy="18" r="3.5" fill="${a}"/><rect x="52" y="16" width="34" height="4" rx="1.5" fill="${a}"/>
-      ${bars(46, 26, 46, 3, '#cbd5e1', 6.5)}
-      <circle cx="46" cy="52" r="3.5" fill="${a}"/><rect x="52" y="50" width="30" height="4" rx="1.5" fill="${a}"/>
-      ${bars(46, 60, 46, 5, '#cbd5e1', 6.5)}
-      <circle cx="46" cy="100" r="3.5" fill="${a}"/><rect x="52" y="98" width="28" height="4" rx="1.5" fill="${a}"/>
-      ${bars(46, 108, 46, 4, '#cbd5e1', 6.5)}
+      <path d="M0 0H37C25 6 11 17 0 34Z" fill="${a}"/>
+      <circle cx="20" cy="20" r="11.5" fill="#94a3b8" stroke="#ffffff" stroke-width="2.2"/>
+      <rect x="6" y="37" width="27" height="4.5" rx="1.5" fill="${a}"/>
+      <rect x="6" y="44" width="21" height="2.4" rx="1" fill="#64748b"/>
+      <rect x="4.5" y="52" width="30" height="82" rx="4" fill="#f1f5fd"/>
+      ${bars(8.5, 60, 22, 4, '#94a3b8', 6.5)}
+      ${bars(8.5, 95, 22, 4, '#94a3b8', 6.5)}
+      <circle cx="45" cy="17" r="3.4" fill="${a}"/><rect x="51" y="15" width="32" height="3.8" rx="1.5" fill="${a}"/>
+      ${bars(45, 24, 47, 3, '#cbd5e1', 6)}
+      <circle cx="45" cy="50" r="3.4" fill="${a}"/><rect x="51" y="48" width="29" height="3.8" rx="1.5" fill="${a}"/>
+      ${bars(45, 57, 47, 5, '#cbd5e1', 6)}
+      <circle cx="45" cy="96" r="3.4" fill="${a}"/><rect x="51" y="94" width="27" height="3.8" rx="1.5" fill="${a}"/>
+      ${bars(45, 103, 47, 4, '#cbd5e1', 6)}
     </svg>`;
   }
 
+  // t4: Banner (Left orange header + Right dark sidebar + Boxed sidebar titles)
   if (base === 't4') {
     return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
       <rect width="100" height="140" fill="#ffffff"/>
-      <rect x="0" y="0" width="66" height="32" fill="${a}"/>
+      <rect x="0" y="0" width="66" height="31" fill="${a}"/>
       <rect x="66" y="0" width="34" height="140" fill="#2b2b2b"/>
-      <circle cx="83" cy="20" r="10.5" fill="#94a3b8" stroke="${a}" stroke-width="2"/>
-      <rect x="8" y="10" width="46" height="5.5" rx="2" fill="#ffffff"/>
-      <rect x="8" y="19" width="34" height="3" rx="1.5" fill="#ffffff" opacity="0.85"/>
-      <rect x="8" y="40" width="48" height="5" fill="${a}"/>
-      ${bars(8, 49, 50, 4, '#cbd5e1', 6.5)}
-      <rect x="8" y="80" width="48" height="5" fill="${a}"/>
-      ${bars(8, 89, 50, 5, '#cbd5e1', 6.5)}
-      <rect x="71" y="42" width="24" height="4" fill="none" stroke="${a}" stroke-width="1"/>
-      ${bars(71, 51, 24, 5, '#64748b', 7)}
-      <rect x="71" y="92" width="24" height="4" fill="none" stroke="${a}" stroke-width="1"/>
-      ${bars(71, 101, 24, 4, '#64748b', 7)}
+      <circle cx="83" cy="19" r="10.2" fill="#94a3b8" stroke="${a}" stroke-width="2"/>
+      <rect x="8" y="10" width="45" height="5.5" rx="2" fill="#ffffff"/>
+      <rect x="8" y="18.5" width="33" height="2.8" rx="1.4" fill="#ffffff" opacity="0.88"/>
+      <rect x="8" y="39" width="50" height="5.5" fill="${a}"/>
+      ${bars(8, 49, 50, 4, '#cbd5e1', 6.2)}
+      <rect x="8" y="79" width="50" height="5.5" fill="${a}"/>
+      ${bars(8, 89, 50, 5, '#cbd5e1', 6.2)}
+      <rect x="71" y="40" width="24" height="4.5" fill="none" stroke="${a}" stroke-width="1"/>
+      ${bars(71, 50, 24, 5, '#64748b', 6.5)}
+      <rect x="71" y="90" width="24" height="4.5" fill="none" stroke="${a}" stroke-width="1"/>
+      ${bars(71, 100, 24, 4, '#64748b', 6.5)}
     </svg>`;
   }
 
-  const sideBg = base === 't8' ? '#eef1f5' : base === 't1' ? '#2f3a4f' : '#262626';
-  const sideBar = base === 't8' ? '#94a3b8' : '#64748b';
-  const hdDark = base === 't7';
+  // t1: Slate (Rounded bottom-right .ph + white gap + rounded top-right .sd)
+  if (base === 't1') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <path d="M0 0H35V24Q35 35 23 35H0Z" fill="#2f3a4f"/>
+      <path d="M0 40H24Q35 40 35 51V140H0Z" fill="#2f3a4f"/>
+      <circle cx="17.5" cy="17.5" r="10" fill="#94a3b8" stroke="#cfd8e3" stroke-width="2"/>
+      <rect x="42" y="11" width="44" height="5.5" rx="1.5" fill="#2f3a4f"/>
+      <rect x="42" y="19.5" width="32" height="2.8" rx="1" fill="${a}"/>
+      <rect x="6" y="48" width="21" height="2.8" rx="1" fill="#ffffff" opacity="0.9"/>
+      <rect x="6" y="52.5" width="22" height="1" fill="${a}"/>
+      ${bars(6, 57, 22, 4, '#94a3b8', 6.5)}
+      <rect x="6" y="90" width="21" height="2.8" rx="1" fill="#ffffff" opacity="0.9"/>
+      <rect x="6" y="94.5" width="22" height="1" fill="${a}"/>
+      ${bars(6, 99, 22, 4, '#94a3b8', 6.5)}
+      <rect x="42" y="38" width="30" height="3.2" rx="1" fill="#2f3a4f"/>
+      <rect x="42" y="43" width="50" height="1.2" fill="${a}"/>
+      ${bars(42, 48, 50, 4, '#cbd5e1', 6.2)}
+      <rect x="42" y="79" width="30" height="3.2" rx="1" fill="#2f3a4f"/>
+      <rect x="42" y="84" width="50" height="1.2" fill="${a}"/>
+      ${bars(42, 89, 50, 5, '#cbd5e1', 6.2)}
+    </svg>`;
+  }
+
+  // t2: Ring (Dark sidebar + double ring + protruding dark rounded-right heading pills)
+  if (base === 't2') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <rect x="0" y="0" width="35" height="140" fill="#262626"/>
+      <circle cx="17.5" cy="19" r="11.8" fill="none" stroke="${a}" stroke-width="2.2"/>
+      <circle cx="17.5" cy="19" r="8.6" fill="#94a3b8"/>
+      <rect x="42" y="11" width="44" height="5.5" rx="1.5" fill="#262626"/>
+      <rect x="42" y="19.5" width="32" height="2.8" rx="1" fill="${a}"/>
+      <rect x="6" y="40" width="22" height="2.8" rx="1" fill="#ffffff" opacity="0.9"/>
+      <rect x="6" y="44" width="22" height="1" fill="${a}"/>
+      ${bars(6, 49, 23, 5, '#64748b', 6.5)}
+      <rect x="6" y="89" width="22" height="2.8" rx="1" fill="#ffffff" opacity="0.9"/>
+      <rect x="6" y="93" width="22" height="1" fill="${a}"/>
+      ${bars(6, 98, 23, 4, '#64748b', 6.5)}
+      <path d="M35 37H73A3.5 3.5 0 0 1 73 44H35Z" fill="#262626"/>
+      <rect x="42" y="48" width="1.2" height="22" fill="#d1d5db"/>
+      ${bars(46, 49, 46, 4, '#cbd5e1', 5.8)}
+      <path d="M35 77H71A3.5 3.5 0 0 1 71 84H35Z" fill="#262626"/>
+      <rect x="42" y="88" width="1.2" height="28" fill="#d1d5db"/>
+      ${bars(46, 89, 46, 5, '#cbd5e1', 5.8)}
+    </svg>`;
+  }
+
+  // t5: Timeline (Dark sidebar + horizontal accent bar under photo + left-striped gray headers + timeline dots)
+  if (base === 't5') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <rect x="0" y="0" width="35" height="140" fill="#2c2c2e"/>
+      <circle cx="17.5" cy="18" r="10" fill="#94a3b8" stroke="${a}" stroke-width="2"/>
+      <rect x="0" y="33" width="35" height="2.5" fill="${a}"/>
+      <rect x="42" y="11" width="44" height="5.5" rx="1.5" fill="#2c2c2e"/>
+      <rect x="42" y="19.5" width="32" height="2.8" rx="1" fill="${a}"/>
+      <rect x="6" y="43" width="22" height="2.8" rx="1" fill="#ffffff" opacity="0.9"/>
+      <rect x="6" y="47" width="22" height="0.8" fill="#64748b"/>
+      ${bars(6, 52, 23, 5, '#64748b', 6.5)}
+      <rect x="6" y="90" width="22" height="2.8" rx="1" fill="#ffffff" opacity="0.9"/>
+      <rect x="6" y="94" width="22" height="0.8" fill="#64748b"/>
+      ${bars(6, 99, 23, 4, '#64748b', 6.5)}
+      <rect x="42" y="37" width="50" height="6" fill="#f3f4f6"/>
+      <rect x="42" y="37" width="2.8" height="6" fill="${a}"/>
+      <line x1="45" y1="47" x2="45" y2="70" stroke="#d1d5db" stroke-width="1"/>
+      <circle cx="45" cy="50" r="2" fill="${a}"/>
+      <circle cx="45" cy="63" r="2" fill="${a}"/>
+      ${bars(50, 48, 42, 4, '#cbd5e1', 6)}
+      <rect x="42" y="77" width="50" height="6" fill="#f3f4f6"/>
+      <rect x="42" y="77" width="2.8" height="6" fill="${a}"/>
+      <line x1="45" y1="87" x2="45" y2="120" stroke="#d1d5db" stroke-width="1"/>
+      <circle cx="45" cy="90" r="2" fill="${a}"/>
+      <circle cx="45" cy="105" r="2" fill="${a}"/>
+      ${bars(50, 88, 42, 5, '#cbd5e1', 6)}
+    </svg>`;
+  }
+
+  // t6: Diagonal (38% diagonal corner on .ph + teardrop rounded-except-bottom-left photo + gray left-striped header + dot headings)
+  if (base === 't6') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <rect x="0" y="0" width="35" height="140" fill="#2b2b2b"/>
+      <polygon points="0,0 26,0 0,26" fill="${a}"/>
+      <path d="M17.5,8.5 A10,10 0 1 1 7.5,18.5 L7.5,26.5 Q7.5,28.5 9.5,28.5 L17.5,28.5 A10,10 0 0 0 17.5,8.5Z" fill="#94a3b8" stroke="#ffffff" stroke-width="1.8"/>
+      <circle cx="17.5" cy="18.5" r="10" fill="#94a3b8" stroke="#ffffff" stroke-width="1.8"/>
+      <rect x="35" y="9" width="65" height="18" fill="#f1f1f1"/>
+      <rect x="35" y="9" width="3" height="18" fill="${a}"/>
+      <rect x="42" y="13" width="44" height="5" rx="1.5" fill="#2b2b2b"/>
+      <rect x="42" y="20" width="30" height="2.6" rx="1" fill="#666666"/>
+      <rect x="6" y="42" width="2.2" height="5" fill="${a}"/><rect x="10" y="43" width="19" height="2.8" rx="1" fill="#ffffff"/>
+      ${bars(6, 51, 23, 5, '#64748b', 6.5)}
+      <rect x="6" y="90" width="2.2" height="5" fill="${a}"/><rect x="10" y="91" width="19" height="2.8" rx="1" fill="#ffffff"/>
+      ${bars(6, 99, 23, 4, '#64748b', 6.5)}
+      <circle cx="44" cy="39" r="2.3" fill="${a}"/><rect x="48" y="37.5" width="30" height="3.2" rx="1" fill="#2b2b2b"/>
+      <rect x="42" y="43" width="50" height="0.8" fill="#dddddd"/>
+      ${bars(42, 47, 50, 4, '#cbd5e1', 6.2)}
+      <circle cx="44" cy="79" r="2.3" fill="${a}"/><rect x="48" y="77.5" width="28" height="3.2" rx="1" fill="#2b2b2b"/>
+      <rect x="42" y="83" width="50" height="0.8" fill="#dddddd"/>
+      ${bars(42, 87, 50, 5, '#cbd5e1', 6.2)}
+    </svg>`;
+  }
+
+  // t7: Wave (Dark sidebar + Dark curved-bottom-left header banner + double white/gold photo border)
+  if (base === 't7') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <rect x="0" y="0" width="35" height="140" fill="#2b2b2b"/>
+      <path d="M35 0H100V31H60Q35 31 35 7Z" fill="#2b2b2b"/>
+      <circle cx="17.5" cy="19" r="11.2" fill="none" stroke="${a}" stroke-width="1.8"/>
+      <circle cx="17.5" cy="19" r="9.4" fill="#94a3b8" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="43" y="10" width="44" height="5.2" rx="1.5" fill="#ffffff"/>
+      <rect x="43" y="18.5" width="32" height="2.8" rx="1" fill="${a}"/>
+      <rect x="6" y="42" width="22" height="2.8" rx="1" fill="#ffffff" opacity="0.92"/>
+      <rect x="6" y="46" width="22" height="1" fill="${a}"/>
+      ${bars(6, 51, 23, 5, '#64748b', 6.5)}
+      <rect x="6" y="90" width="22" height="2.8" rx="1" fill="#ffffff" opacity="0.92"/>
+      <rect x="6" y="94" width="22" height="1" fill="${a}"/>
+      ${bars(6, 99, 23, 4, '#64748b', 6.5)}
+      <rect x="42" y="40" width="32" height="3.2" rx="1" fill="#2b2b2b"/>
+      <rect x="42" y="44.5" width="50" height="0.8" fill="#999999"/>
+      ${bars(42, 49, 50, 4, '#cbd5e1', 6.2)}
+      <rect x="42" y="80" width="30" height="3.2" rx="1" fill="#2b2b2b"/>
+      <rect x="42" y="84.5" width="50" height="0.8" fill="#999999"/>
+      ${bars(42, 89, 50, 5, '#cbd5e1', 6.2)}
+    </svg>`;
+  }
+
+  // t8: Clean Light (Light gray sidebar + left teal accent bars on headings)
   return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
     <rect width="100" height="140" fill="#ffffff"/>
-    <rect x="0" y="0" width="35" height="140" fill="${sideBg}"/>
-    ${base === 't6' ? `<polygon points="0,0 26,0 0,26" fill="${a}"/>` : ''}
-    ${hdDark ? `<path d="M35 0H100V30H54Q35 30 35 12Z" fill="#2b2b2b"/>` : ''}
-    ${base === 't6' ? `<rect x="40" y="9" width="54" height="17" fill="#f1f5f9"/><rect x="40" y="9" width="3" height="17" fill="${a}"/>` : ''}
-    <circle cx="17.5" cy="20" r="10.5" fill="#94a3b8" stroke="${base === 't1' ? '#cfd8e3' : a}" stroke-width="${base === 't2' ? '3' : '2'}"/>
-    ${base === 't5' ? `<rect x="0" y="34" width="35" height="2.5" fill="${a}"/>` : ''}
-    <rect x="42" y="12" width="44" height="5" rx="1.5" fill="${hdDark ? '#ffffff' : '#1e293b'}"/>
+    <rect x="0" y="0" width="35" height="140" fill="#eef1f5"/>
+    <circle cx="17.5" cy="19" r="10.2" fill="#94a3b8" stroke="${a}" stroke-width="1.6"/>
+    <rect x="42" y="12" width="44" height="5.2" rx="1.5" fill="#0f172a"/>
     <rect x="42" y="20" width="32" height="2.8" rx="1" fill="${a}"/>
     <rect x="6" y="42" width="22" height="3" rx="1" fill="${a}"/>
-    ${bars(6, 49, 23, 5, sideBar, 7)}
+    ${bars(6, 49, 23, 5, '#94a3b8', 6.5)}
     <rect x="6" y="90" width="22" height="3" rx="1" fill="${a}"/>
-    ${bars(6, 97, 23, 4, sideBar, 7)}
-    <rect x="42" y="39" width="32" height="3.8" rx="1" fill="${base === 't2' ? '#262626' : a}"/>
-    ${bars(42, 47, 50, 4, '#cbd5e1', 6.5)}
-    <rect x="42" y="79" width="32" height="3.8" rx="1" fill="${base === 't2' ? '#262626' : a}"/>
-    ${bars(42, 87, 50, 5, '#cbd5e1', 6.5)}
+    ${bars(6, 97, 23, 4, '#94a3b8', 6.5)}
+    <rect x="42" y="38" width="2.5" height="5" fill="${a}"/><rect x="46.5" y="39" width="28" height="3" rx="1" fill="${a}"/>
+    ${bars(42, 47, 50, 4, '#cbd5e1', 6.2)}
+    <rect x="42" y="78" width="2.5" height="5" fill="${a}"/><rect x="46.5" y="79" width="28" height="3" rx="1" fill="${a}"/>
+    ${bars(42, 87, 50, 5, '#cbd5e1', 6.2)}
   </svg>`;
 }
 
@@ -633,11 +758,10 @@ function ensureCvAssets() {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: minmax(360px, 415px) minmax(268px, 304px) minmax(440px, 1fr);
+      grid-template-columns: minmax(395px, 465px) 1fr;
     }
 
-    #kxcv-col-editor,
-    #kxcv-col-design {
+    #kxcv-col-editor {
       display: flex;
       flex-direction: column;
       min-height: 0;
@@ -645,10 +769,33 @@ function ensureCvAssets() {
       border-right: 1px solid var(--kx-border, #d8dee8);
       background: var(--kx-card, #ffffff);
     }
+
+    /* Exclusive Tab Panes (100% immune to Tailwind specificity conflicts) */
+    #kxcv-pane-ai,
+    #kxcv-pane-manual,
     #kxcv-col-design {
+      display: none !important;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #kxcv-pane-ai.is-active {
+      display: flex !important;
+      padding: 12px 14px 14px;
+      gap: 9px;
+    }
+    #kxcv-pane-manual.is-active {
+      display: block !important;
+      overflow-y: auto;
+      padding: 14px 14px 28px;
+      overscroll-behavior: contain;
+    }
+    #kxcv-col-design.is-active {
+      display: flex !important;
       background: var(--kx-card-alt, #f8fafc);
     }
-    html.dark #kxcv-col-design {
+    html.dark #kxcv-col-design.is-active {
       background: #0b152b;
     }
 
@@ -658,16 +805,6 @@ function ensureCvAssets() {
       overflow-y: auto;
       padding: 14px 14px 24px;
       overscroll-behavior: contain;
-    }
-
-    /* AI Mode fills left column cleanly with no endless scroll */
-    #kxcv-pane-ai {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      min-height: 0;
-      padding: 12px 14px 14px;
-      gap: 10px;
     }
     #kxcv-chat-log {
       flex: 1;
@@ -949,28 +1086,19 @@ function ensureCvAssets() {
 
     /* Responsive Breakpoints (Tablet & Mobile) */
     #kxcv-mobile-tabs { display: none; }
-    @media (max-width: 1180px) {
-      #kxcv-body {
-        grid-template-columns: minmax(320px, 370px) minmax(236px, 260px) 1fr;
-      }
-    }
     @media (max-width: 980px) {
       #kxcv-studio { bottom: 52px; }
       #kxcv-body {
         display: block;
         height: 100%;
       }
-      #kxcv-col-editor, #kxcv-col-design, #kxcv-right {
+      #kxcv-col-editor, #kxcv-right {
         height: 100%;
         width: 100%;
         border: 0;
       }
-      #kxcv-studio.mob-edit #kxcv-col-design,
       #kxcv-studio.mob-edit #kxcv-right { display: none; }
-      #kxcv-studio.mob-design #kxcv-col-editor,
-      #kxcv-studio.mob-design #kxcv-right { display: none; }
-      #kxcv-studio.mob-view #kxcv-col-editor,
-      #kxcv-studio.mob-view #kxcv-col-design { display: none; }
+      #kxcv-studio.mob-view #kxcv-col-editor { display: none; }
       #kxcv-mobile-tabs {
         display: flex;
         position: fixed;
@@ -986,7 +1114,7 @@ function ensureCvAssets() {
         flex: 1;
         border: 0;
         background: transparent;
-        font: 700 12.5px/1 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
+        font: 700 11.5px/1 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
         color: var(--kx-subtle, #64748b);
         cursor: pointer;
       }
@@ -1265,9 +1393,10 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
           </a>
           <span class="whitespace-nowrap font-display text-sm font-extrabold kx-text">CV Maker</span>
 
-          <div class="kxcv-seg" role="tablist" aria-label="এডিট মোড">
+          <div class="kxcv-seg" role="tablist" aria-label="ওয়ার্কস্পেস সেকশন">
             <button type="button" id="kxcv-mode-ai" class="on" role="tab" aria-selected="true">AI অটো সাজান</button>
             <button type="button" id="kxcv-mode-manual" role="tab" aria-selected="false">ম্যানুয়াল এডিট</button>
+            <button type="button" id="kxcv-mode-design" role="tab" aria-selected="false">টেমপ্লেট ও ডিজাইন</button>
           </div>
         </div>
 
@@ -1300,12 +1429,11 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
 
       <div id="kxcv-export-toast" class="hidden border-b border-emerald-500/30 bg-emerald-500/12 px-4 py-1.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-200"></div>
 
-      <!-- 3-COLUMN STUDIO BODY -->
+      <!-- CLEAN 2-COLUMN WORKSPACE (LEFT PANEL SWITCHES CLEANLY BETWEEN AI AUTO / MANUAL / TEMPLATES) -->
       <div id="kxcv-body">
-        <!-- COLUMN 1: AI AUTO CHAT OR MANUAL EDITOR -->
         <aside id="kxcv-col-editor">
-          <!-- MODE A: AI AUTO (GEMINI API CONNECT + TARGET JOB + MULTI-TURN CHAT) -->
-          <div id="kxcv-pane-ai">
+          <!-- MODE A: AI AUTO (API CONNECT + PHOTO UPLOAD/ADJUST + TARGET JOB + CHAT) -->
+          <div id="kxcv-pane-ai" class="is-active">
             <div class="flex shrink-0 items-center justify-between gap-2">
               <span class="font-display text-[13px] font-extrabold kx-text">AI সিভি চ্যাট (Gemini API)</span>
               <span id="kxcv-api-pill" class="text-[11px] font-bold kx-muted">API সংযুক্ত নয়</span>
@@ -1348,6 +1476,11 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
               </div>
             </div>
 
+            <!-- QUICK PHOTO UPLOAD & FACE-POSITION ADJUSTER INSIDE AI TAB -->
+            <div id="kxcv-ai-photo-bar" class="shrink-0 rounded-lg border kx-border bg-slate-50/70 px-2.5 py-2 dark:bg-[#081024]/70">
+              <div id="kxcv-ai-photo-row" class="flex items-center gap-2"></div>
+            </div>
+
             <!-- TARGET JOB + OUTPUT LANGUAGE -->
             <div class="grid shrink-0 grid-cols-1 gap-1.5 sm:grid-cols-2">
               <div>
@@ -1356,7 +1489,7 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
                   type="text"
                   id="kxcv-target-job"
                   maxlength="120"
-                  placeholder="যেমন: Python Developer / Bank Officer"
+                  placeholder="যেমন: Graphics Designer / Developer"
                   class="kxcv-inp !py-1.5 !text-[12px]"
                 />
               </div>
@@ -1379,7 +1512,7 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
                 id="kxcv-ai-input"
                 rows="3"
                 maxlength="14000"
-                placeholder="আপনার সব তথ্য একসাথে পেস্ট করুন (নাম, পড়াশোনা, স্কিল, প্রজেক্ট, অভিজ্ঞতা) — অথবা বলুন কোন জবের জন্য কী বদলাতে চান..."
+                placeholder="আপনার সব তথ্য একসাথে পেস্ট করুন (নাম, পড়াশোনা, স্কিল, প্রজেক্ট, অভিজ্ঞতা) — অথবা বলুন কী বদলাতে চান..."
                 class="kxcv-inp"
               ></textarea>
               <div class="mt-2 flex items-center justify-between gap-2">
@@ -1404,27 +1537,31 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
             </div>
           </div>
 
-          <!-- MODE B: MANUAL SECTION-BY-SECTION EDITOR -->
-          <div id="kxcv-pane-manual" class="kxcv-pane-scroll hidden">
+          <!-- MODE B: MANUAL SECTION-BY-SECTION EDITOR (NO CHAT BOX INSIDE!) -->
+          <div id="kxcv-pane-manual">
             <div id="kxcv-form"></div>
           </div>
-        </aside>
 
-        <!-- COLUMN 2: DEDICATED DESIGN, TEMPLATES (+ ADD CUSTOM), COLOR & SECTIONS STUDIO -->
-        <aside id="kxcv-col-design">
-          <div class="kxcv-pane-scroll">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="font-display text-[13px] font-extrabold kx-text">টেমপ্লেট ও ডিজাইন</h3>
-              <button type="button" id="kxcv-toggle-add-tpl" class="whitespace-nowrap rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">
-                + নতুন টেমপ্লেট
-              </button>
-            </div>
+          <!-- MODE C: TEMPLATES & DESIGN STUDIO (CLOSED UNLESS USER CLICKS TEMPLATES TAB) -->
+          <div id="kxcv-col-design">
+            <div class="kxcv-pane-scroll">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-display text-[13px] font-extrabold kx-text">টেমপ্লেট ও ডিজাইন</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="kxcv-toggle-add-tpl" class="whitespace-nowrap rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">
+                    + নতুন টেমপ্লেট
+                  </button>
+                  <button type="button" id="kxcv-close-design-btn" class="kx-card whitespace-nowrap rounded-md border kx-border px-2 py-1 text-[11px] font-bold kx-muted hover:text-sky-600" title="টেমপ্লেট বন্ধ করে এডিটরে ফিরুন">
+                    ✕ বন্ধ করুন
+                  </button>
+                </div>
+              </div>
 
-            <!-- INLINE CUSTOM TEMPLATE CREATOR -->
-            <div id="kxcv-add-tpl-box" class="mt-2.5 hidden rounded-xl border border-sky-500/35 bg-white p-3 dark:bg-[#081024]">
-              <div class="text-xs font-bold kx-text">নিজের নতুন টেমপ্লেট সেভ করুন</div>
-              <label class="kxcv-lbl">টেমপ্লেটের নাম</label>
-              <input type="text" id="kxcv-new-tpl-name" maxlength="22" placeholder="যেমন: My Tech Blue" class="kxcv-inp !py-1.5" />
+              <!-- INLINE CUSTOM TEMPLATE CREATOR -->
+              <div id="kxcv-add-tpl-box" class="mt-2.5 hidden rounded-xl border border-sky-500/35 bg-white p-3 dark:bg-[#081024]">
+                <div class="text-xs font-bold kx-text">নিজের নতুন টেমপ্লেট সেভ করুন</div>
+                <label class="kxcv-lbl">টেমপ্লেটের নাম</label>
+                <input type="text" id="kxcv-new-tpl-name" maxlength="22" placeholder="যেমন: My Tech Blue" class="kxcv-inp !py-1.5" />
               <div class="mt-1 grid grid-cols-2 gap-2">
                 <div>
                   <label class="kxcv-lbl">বেস লেআউট</label>
@@ -1494,10 +1631,11 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
               <p class="mt-0.5 text-[10.5px] kx-muted">অপ্রয়োজনীয় সেকশন বন্ধ রাখলে ১ পেজ A4 আরও পরিষ্কার থাকে।</p>
               <div id="kxcv-visibility-grid" class="mt-2 grid grid-cols-2 gap-1.5"></div>
             </div>
+            </div>
           </div>
         </aside>
 
-        <!-- COLUMN 3: LIVE STRICT 1-PAGE A4 PREVIEW -->
+        <!-- COLUMN 2: LIVE STRICT 1-PAGE A4 PREVIEW -->
         <section id="kxcv-right">
           <div class="flex shrink-0 items-center justify-between gap-2 border-b kx-border bg-white/70 px-4 py-1.5 text-[11.5px] dark:bg-[#0b152b]/90">
             <div class="flex items-center gap-2 kx-muted">
@@ -1569,8 +1707,9 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
 
     <!-- MOBILE BOTTOM TAB BAR -->
     <div id="kxcv-mobile-tabs">
-      <button type="button" id="kxcv-tab-edit" class="on">তথ্য / AI</button>
-      <button type="button" id="kxcv-tab-design">টেমপ্লেট ও রঙ</button>
+      <button type="button" id="kxcv-tab-ai" class="on">AI অটো</button>
+      <button type="button" id="kxcv-tab-manual">ম্যানুয়াল</button>
+      <button type="button" id="kxcv-tab-design">টেমপ্লেট</button>
       <button type="button" id="kxcv-tab-view">A4 প্রিভিউ</button>
     </div>
   `;
@@ -1660,18 +1799,25 @@ export function mountCvMakerStudio(state) {
     } catch {}
   };
 
+  let lastContentMode = 'ai'; // 'ai' | 'manual'
   const setEditorMode = (mode) => {
-    editorMode = mode === 'manual' ? 'manual' : 'ai';
+    editorMode = mode === 'manual' ? 'manual' : mode === 'design' ? 'design' : 'ai';
+    if (editorMode === 'ai' || editorMode === 'manual') lastContentMode = editorMode;
     const aiBtn = document.getElementById('kxcv-mode-ai');
     const manBtn = document.getElementById('kxcv-mode-manual');
+    const desBtn = document.getElementById('kxcv-mode-design');
     const paneAi = document.getElementById('kxcv-pane-ai');
     const paneMan = document.getElementById('kxcv-pane-manual');
+    const paneDes = document.getElementById('kxcv-col-design');
     aiBtn?.classList.toggle('on', editorMode === 'ai');
     manBtn?.classList.toggle('on', editorMode === 'manual');
+    desBtn?.classList.toggle('on', editorMode === 'design');
     aiBtn?.setAttribute('aria-selected', String(editorMode === 'ai'));
     manBtn?.setAttribute('aria-selected', String(editorMode === 'manual'));
-    paneAi?.classList.toggle('hidden', editorMode !== 'ai');
-    paneMan?.classList.toggle('hidden', editorMode !== 'manual');
+    desBtn?.setAttribute('aria-selected', String(editorMode === 'design'));
+    paneAi?.classList.toggle('is-active', editorMode === 'ai');
+    paneMan?.classList.toggle('is-active', editorMode === 'manual');
+    paneDes?.classList.toggle('is-active', editorMode === 'design');
   };
 
   const setAiStatus = (msg, tone = 'info') => {
@@ -2058,6 +2204,27 @@ export function mountCvMakerStudio(state) {
         ${
           D.photo
             ? `<button type="button" id="kxcv-rm-photo-design" class="rounded-lg border border-rose-500/35 px-2 py-2 text-[11px] font-bold text-rose-600 dark:text-rose-300">মুছুন</button>`
+            : ''
+        }
+      `;
+    }
+
+    const aiPhotoRow = document.getElementById('kxcv-ai-photo-row');
+    if (aiPhotoRow) {
+      aiPhotoRow.innerHTML = `
+        ${
+          D.photo
+            ? `<img src="${esc(D.photo)}" alt="Profile" class="h-9 w-9 shrink-0 rounded-full border kx-border object-cover" />`
+            : `<div class="kx-card flex h-9 w-9 shrink-0 items-center justify-center rounded-full border kx-border text-[9.5px] font-bold kx-subtle">ছবি</div>`
+        }
+        <label class="kx-card flex-1 cursor-pointer rounded-lg border border-dashed border-sky-500/50 px-2.5 py-1.5 text-center text-[11px] font-bold text-sky-700 hover:border-sky-500 dark:text-[#00D2FF]">
+          <span>${D.photo ? 'ছবি বদলান' : 'ছবি আপলোড করুন (ঐচ্ছিক)'}</span>
+          <input type="file" id="kxcv-pf-ai" accept="image/*" class="hidden" />
+        </label>
+        ${
+          D.photo
+            ? `<button type="button" id="kxcv-open-crop-ai" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-[11px] font-bold text-sky-700 dark:text-[#00D2FF]">অ্যাডজাস্ট</button>
+               <button type="button" id="kxcv-rm-photo-ai" class="rounded-lg border border-rose-500/35 px-2 py-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-300">মুছুন</button>`
             : ''
         }
       `;
@@ -2875,6 +3042,14 @@ export function mountCvMakerStudio(state) {
     }
   };
 
+  const onStudioChange = (e) => {
+    const t = e.target;
+    if (t?.id === 'kxcv-pf-ai') {
+      handlePhotoFileSelected(t.files?.[0]);
+      t.value = '';
+    }
+  };
+
   const onStudioClick = (e) => {
     const id = e.target.closest('button')?.id;
     if (!id) return;
@@ -2882,6 +3057,19 @@ export function mountCvMakerStudio(state) {
       setEditorMode('ai');
     } else if (id === 'kxcv-mode-manual' || id === 'kxcv-jump-manual') {
       setEditorMode('manual');
+    } else if (id === 'kxcv-mode-design') {
+      setEditorMode(editorMode === 'design' ? lastContentMode : 'design');
+    } else if (id === 'kxcv-close-design-btn') {
+      setEditorMode(lastContentMode);
+    } else if (id === 'kxcv-open-crop-ai') {
+      openPhotoCropModal();
+    } else if (id === 'kxcv-rm-photo-ai') {
+      D.photo = '';
+      sessionRawPhoto = '';
+      renderDesignPanel();
+      renderForm();
+      renderCv();
+      save();
     } else if (id === 'kxcv-api-connect-btn') {
       connectGeminiApi(false);
     } else if (id === 'kxcv-api-change-btn') {
@@ -3036,19 +3224,23 @@ export function mountCvMakerStudio(state) {
     }
   };
 
-  const tabEditBtn = document.getElementById('kxcv-tab-edit');
+  const tabAiBtn = document.getElementById('kxcv-tab-ai');
+  const tabManualBtn = document.getElementById('kxcv-tab-manual');
   const tabDesignBtn = document.getElementById('kxcv-tab-design');
   const tabViewBtn = document.getElementById('kxcv-tab-view');
   const setMobTab = (mode) => {
-    studio.classList.toggle('mob-edit', mode === 'edit');
-    studio.classList.toggle('mob-design', mode === 'design');
-    studio.classList.toggle('mob-view', mode === 'view');
-    tabEditBtn?.classList.toggle('on', mode === 'edit');
+    const isView = mode === 'view';
+    studio.classList.toggle('mob-edit', !isView);
+    studio.classList.toggle('mob-view', isView);
+    if (!isView) setEditorMode(mode);
+    tabAiBtn?.classList.toggle('on', mode === 'ai');
+    tabManualBtn?.classList.toggle('on', mode === 'manual');
     tabDesignBtn?.classList.toggle('on', mode === 'design');
-    tabViewBtn?.classList.toggle('on', mode === 'view');
-    if (mode === 'view') setTimeout(fit, 30);
+    tabViewBtn?.classList.toggle('on', isView);
+    if (isView) setTimeout(fit, 30);
   };
-  const onMobEdit = () => setMobTab('edit');
+  const onMobAi = () => setMobTab('ai');
+  const onMobManual = () => setMobTab('manual');
   const onMobDesign = () => setMobTab('design');
   const onMobView = () => setMobTab('view');
 
@@ -3059,6 +3251,7 @@ export function mountCvMakerStudio(state) {
   designEl?.addEventListener('input', onDesignInputOrChange);
   designEl?.addEventListener('change', onDesignInputOrChange);
   studio.addEventListener('click', onStudioClick);
+  studio.addEventListener('change', onStudioChange);
   cropModal?.addEventListener('click', onCropClick);
   cropModal?.addEventListener('input', onCropInput);
   cropCv?.addEventListener('pointerdown', onCropPointerDown);
@@ -3069,7 +3262,8 @@ export function mountCvMakerStudio(state) {
   apiKeyEl?.addEventListener('keydown', onApiKeyDown);
   apiRememberEl?.addEventListener('change', onRememberChange);
   aiInputEl?.addEventListener('keydown', onAiInputKeyDown);
-  tabEditBtn?.addEventListener('click', onMobEdit);
+  tabAiBtn?.addEventListener('click', onMobAi);
+  tabManualBtn?.addEventListener('click', onMobManual);
   tabDesignBtn?.addEventListener('click', onMobDesign);
   tabViewBtn?.addEventListener('click', onMobView);
 
@@ -3109,6 +3303,7 @@ export function mountCvMakerStudio(state) {
     designEl?.removeEventListener('input', onDesignInputOrChange);
     designEl?.removeEventListener('change', onDesignInputOrChange);
     studio.removeEventListener('click', onStudioClick);
+    studio.removeEventListener('change', onStudioChange);
     cropModal?.removeEventListener('click', onCropClick);
     cropModal?.removeEventListener('input', onCropInput);
     cropCv?.removeEventListener('pointerdown', onCropPointerDown);
@@ -3119,7 +3314,8 @@ export function mountCvMakerStudio(state) {
     apiKeyEl?.removeEventListener('keydown', onApiKeyDown);
     apiRememberEl?.removeEventListener('change', onRememberChange);
     aiInputEl?.removeEventListener('keydown', onAiInputKeyDown);
-    tabEditBtn?.removeEventListener('click', onMobEdit);
+    tabAiBtn?.removeEventListener('click', onMobAi);
+    tabManualBtn?.removeEventListener('click', onMobManual);
     tabDesignBtn?.removeEventListener('click', onMobDesign);
     tabViewBtn?.removeEventListener('click', onMobView);
     window.removeEventListener('resize', fit);
