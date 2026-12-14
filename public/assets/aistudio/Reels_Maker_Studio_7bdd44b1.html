@@ -157,10 +157,10 @@ input:focus,select:focus,textarea:focus{
 .row{display:flex;gap:8px;align-items:flex-end}
 .row>*{flex:1;min-width:0}
 
-/* Compact 3-field meta row in Script pane */
+/* Compact 2-field meta row in Script pane */
 .meta-grid{
   display:grid;
-  grid-template-columns:1.45fr 0.72fr 0.88fr;
+  grid-template-columns:1.8fr 1fr;
   gap:8px;
   margin-bottom:10px;
   flex:none;
@@ -389,10 +389,6 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
           <option value="50">৫০ সেকেন্ড</option>
           <option value="60">৬০ সেকেন্ড</option>
         </select>
-      </div>
-      <div>
-        <label for="pageName">পেজের নাম</label>
-        <input type="text" id="pageName" value="তফাৎ জোন">
       </div>
     </div>
 
@@ -645,6 +641,99 @@ function fileToB64(file){
 /* =====================================================================
    STEP 2 — VOICEOVER SCRIPT
 ===================================================================== */
+const RECENT_TOPICS_LS = 'rms_recent_topics_v1';
+const DEFAULT_CLICHE_BLOCKLIST = {
+  compare: ['মাখন বনাম ঘি', 'ঘি বনাম মাখন', 'মাখন ও ঘি', 'মাখন আর ঘি', 'Butter vs Ghee', 'ভাইরাস বনাম ব্যাকটেরিয়া'],
+  story: ['সততার পুরস্কার', 'কাঠুরের গল্প', 'লোভী কাঠুরে']
+};
+const COMPARE_CATEGORIES = [
+  'বিজ্ঞান ও দৈনন্দিন পদার্থবিজ্ঞান/রসায়ন (যেমন আলো, শব্দ, বিদ্যুৎ, চুম্বক, মহাকাশ বা তাপ)',
+  'মানবদেহ ও স্বাস্থ্য বিজ্ঞান (যেমন অঙ্গপ্রত্যঙ্গ, ঘুম, রক্তচাপ, রোগ প্রতিরোধ বা ওষুধ)',
+  'প্রযুক্তি, মোবাইল ও ইন্টারনেট (যেমন চার্জার, ব্যাটারি, সফটওয়্যার, নেটওয়ার্ক বা সাইবার নিরাপত্তা)',
+  'টাকা-পয়সা, ব্যাংকিং ও অর্থনীতি (যেমন কার্ড, সঞ্চয়, বিনিয়োগ, লোন বা মুদ্রাস্ফীতি)',
+  'প্রাণীজগৎ ও প্রকৃতি (যেমন পাখি, মাছ, গাছপালা, সরীসৃপ বা কীটপতঙ্গ)',
+  'আবহাওয়া, জলবায়ু ও ভূগোল (যেমন মেঘ, বাতাস, সমুদ্র, নদী, মরুভূমি বা ভূমিকম্প)',
+  'খাবার ও পুষ্টি — দুগ্ধজাত ছাড়া (যেমন ফল, শস্য, মসলা, মধু, চা-কফি বা রান্নার বিজ্ঞান)',
+  'মনোবিজ্ঞান ও মস্তিষ্কের আচরণ (যেমন স্মৃতি, মনোযোগ, আবেগ, অভ্যাস বা ঘুমের স্বপ্ন)',
+  'যানবাহন ও ইঞ্জিনিয়ারিং (যেমন ইঞ্জিন, টায়ার, বিমান, ট্রেন বা গিয়ার)',
+  'দৈনন্দিন কাগজপত্র ও বাস্তব জীবনের নিয়ম (যেমন পাসপোর্ট, বীমা, ওয়ারেন্টি, লাইসেন্স বা চুক্তি)',
+  'শিক্ষা, পড়াশোনা ও ক্যারিয়ার দক্ষতা (যেমন সিভি, ইন্টারভিউ, শেখার কৌশল বা সময় ব্যবস্থাপনা)',
+  'ব্যবসা, ব্র্যান্ডিং ও বাজারজাতকরণ (যেমন মার্কেটিং, পাইকারি-খুচরা, ব্র্যান্ড বা মুনাফা)',
+  'খেলাধুলা ও শরীরচর্চা (যেমন কার্ডিও, পেশী, স্ট্যামিনা বা ওয়ার্ম-আপ)',
+  'ইতিহাস ও অজানা আবিষ্কার (যেমন প্রাচীন উদ্ভাবন, যন্ত্র বা বিখ্যাত ভুল ধারণা)'
+];
+const STORY_ANGLES = [
+  'ছোট দোকানদার বা ক্ষুদ্র ব্যবসায়ীর সততা ও বুদ্ধিমত্তার গল্প',
+  'গ্রামের শিক্ষক ও ছাত্রের সম্পর্কের আবেগঘন ঘটনা',
+  'রিকশা, অটো বা বাস যাত্রায় অচেনা মানুষের হঠাৎ সাহায্য',
+  'হাসপাতাল বা ডাক্তারের চেম্বারের মানবিক মুহূর্ত',
+  'অফিস বা চাকরির ইন্টারভিউতে অপ্রত্যাশিত মোড়',
+  'বাবা-মায়ের নীরব ত্যাগ ও সন্তানের উপলব্ধির গল্প',
+  'প্রতিবেশীর সাথে ভুল বোঝাবুঝি থেকে বন্ধুত্বের গল্প',
+  'দূরে থাকা প্রিয়জনের হঠাৎ ফিরে আসার আবেগঘন গল্প',
+  'বৃষ্টি বা ঝড়ের রাতে বিপদে ধৈর্য ও সাহায্যের গল্প',
+  'অনলাইন প্রতারণা বা প্রযুক্তির ভুল বোঝাবুঝি থেকে শিক্ষার গল্প',
+  'ছোট শিশুর সরল কথায় বড়দের জীবনবোধ বদলে যাওয়ার গল্প',
+  'হারানো জিনিস ফেরত দেওয়ার অপ্রত্যাশিত ফলাফলের গল্প',
+  'বয়স্ক অভিভাবক ও তরুণ প্রজন্মের ভাবনার মেলবন্ধন',
+  'কঠিন পরিস্থিতিতে উপস্থিত বুদ্ধি খাটিয়ে সমাধান করার গল্প'
+];
+
+function loadRecentTopics(mode){
+  try{
+    const raw = JSON.parse(lsGet(RECENT_TOPICS_LS) || '{}');
+    const arr = Array.isArray(raw?.[mode]) ? raw[mode] : [];
+    return arr.map(s=>String(s||'').trim()).filter(Boolean).slice(-30);
+  }catch(_){ return []; }
+}
+function saveRecentTopic(mode, ...items){
+  try{
+    const raw = JSON.parse(lsGet(RECENT_TOPICS_LS) || '{}');
+    const cur = Array.isArray(raw?.[mode]) ? raw[mode].map(s=>String(s||'').trim()).filter(Boolean) : [];
+    for(const it of items){
+      const clean = String(it||'').trim();
+      if(clean && !cur.includes(clean)) cur.push(clean);
+    }
+    raw[mode] = cur.slice(-30);
+    lsSet(RECENT_TOPICS_LS, JSON.stringify(raw));
+  }catch(_){}
+}
+function normalizeTopicWords(str){
+  return String(str||'')
+    .toLowerCase()
+    .replace(/[।.,!?'"`~:;\-–—()/\\]+/g, ' ')
+    .replace(/\b(vs|versus)\b/gi, ' ')
+    .replace(/(?:^|\s)(বনাম|আর|ও|এবং|এর|তফাৎ|পার্থক্য|মধ্যে|নিয়ে|নিয়ে|সম্পর্কে)(?=\s|$)/g, ' ')
+    .split(/\s+/)
+    .map(w=>w.trim())
+    .filter(w=>w.length > 1);
+}
+function isRepeatedTopic(candidate, avoidList){
+  const candWords = normalizeTopicWords(candidate);
+  if(!candWords.length) return false;
+  const candSet = new Set(candWords);
+  // Explicitly block butter vs ghee when auto-picking unless user typed it
+  if((candSet.has('মাখন') && candSet.has('ঘি')) || (candSet.has('butter') && candSet.has('ghee'))) return true;
+  for(const prev of avoidList){
+    const pw = normalizeTopicWords(prev);
+    if(!pw.length) continue;
+    if(candWords.join(' ') === pw.join(' ')) return true;
+    const overlap = pw.filter(w=>candSet.has(w)).length;
+    if(overlap >= 2 && overlap >= Math.min(candWords.length, pw.length) * 0.65) return true;
+  }
+  return false;
+}
+function pickFreshCategory(mode){
+  const list = mode === 'story' ? STORY_ANGLES : COMPARE_CATEGORIES;
+  S.usedCatIdx = S.usedCatIdx || { story: [], compare: [] };
+  const recentCats = S.usedCatIdx[mode] || [];
+  const pool = list.map((_, idx)=>idx).filter(idx=>!recentCats.includes(idx));
+  const candidates = pool.length ? pool : list.map((_, idx)=>idx);
+  const chosenIdx = candidates[Math.floor(Math.random() * candidates.length)];
+  S.usedCatIdx[mode] = [...recentCats.slice(-Math.max(1, list.length - 4)), chosenIdx];
+  return list[chosenIdx];
+}
+
 function updateScriptStats(){
   const el = $('scriptStats'); if(!el) return;
   const lines = getLines();
@@ -663,25 +752,39 @@ async function genScript(){
   const targetWords = Math.round(sec * 1.85);
   const minWords = Math.max(30, targetWords - 8);
   const maxWords = targetWords + 6;
-  const topic = $('topic').value.trim(), page = $('pageName').value.trim() || 'আমাদের পেজ';
+  const topic = $('topic').value.trim();
   const btn = $('btnScript'); btn.disabled = true; btn.textContent = 'লেখা হচ্ছে...';
-  let prompt;
-  if(S.mode==='story'){
-    prompt = `You write viral Bangla voiceovers for short animated story videos (Facebook Reels, TikTok, Instagram).
-MODE: STORY. TOPIC: ${topic || 'Choose a fresh, emotional or surprising everyday-life story yourself (Bangladesh context). Avoid the most overused plots.'}
+  S.scriptMeta = null;
+
+  const recentUsed = loadRecentTopics(S.mode);
+  const avoidList = [...DEFAULT_CLICHE_BLOCKLIST[S.mode], ...recentUsed];
+  const recentStr = avoidList.slice(-24).join(' | ');
+
+  const buildPrompt = (chosenCategory, rejectedPrev = '') => {
+    const seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 900000 + 100000)}`;
+    if(S.mode === 'story'){
+      return `You write viral Bangla voiceovers for short animated story videos (Facebook Reels, TikTok, Instagram).
+MODE: STORY.
+${topic ? `USER TOPIC: ${topic}` : `CREATIVITY SEED: #${seed}
+MANDATORY STORY THEME / ANGLE (use this fresh direction): ${chosenCategory}
+FORBIDDEN / ALREADY USED TOPICS (NEVER repeat or make a similar plot to ANY of these): ${recentStr}${rejectedPrev ? `\nREJECTED DUPLICATE: "${rejectedPrev}" — YOU MUST choose a COMPLETELY DIFFERENT story & character names!` : ''}`}
 STRICT DURATION BUDGET: The final Bangla TTS voiceover MUST finish in ~${sec} seconds (NOT longer!).
 - Write EXACTLY ${n} short sentences.
 - TOTAL word count across ALL ${n} lines combined MUST be strictly between ${minWords} and ${maxWords} Bangla words (average 6–7 words per sentence, NEVER exceed 9 words in any line).
 RULES:
 - Natural, crisp spoken Bangla, simple everyday words.
 - Line 1 is a strong hook. Then a clear setup, a turning point/twist, an emotional moment, and the LAST sentence is a punchy one-line moral.
-- At most 2–3 characters, give the main character a Bangla name. Put spoken dialogue inside quotes so lip-sync works naturally.
+- At most 2–3 characters, give the main character a fresh Bangla name. Put spoken dialogue inside quotes so lip-sync works naturally.
 - No stage directions, no emojis, no numbering inside the lines.
 Return JSON only:
 {"title":"short Bangla title (2-4 words)","topic":"...","lines":["sentence 1","sentence 2"],"caption":"2-3 line Bangla Facebook caption ending with a question for comments","hashtags":["#tag", "... 10-14 tags, Bangla and English"]}`;
-  } else {
-    prompt = `You write viral Bangla voiceovers for a comparison video page named "${page}" that explains the difference between two things.
-MODE: COMPARISON. TOPIC: ${topic || 'Choose two things people commonly confuse and that the audience will find useful or surprising (science, health, technology, daily life, nature, money). Do not choose political or religious-controversy topics.'}
+    }
+    return `You write viral Bangla voiceovers for short comparison videos (Facebook Reels, TikTok, Instagram) that explain the difference between two things.
+MODE: COMPARISON.
+${topic ? `USER TOPIC: ${topic}` : `CREATIVITY SEED: #${seed}
+MANDATORY DOMAIN / CATEGORY FOR THIS VIDEO: ${chosenCategory}
+Choose two fresh, specific, commonly confused things STRICTLY inside that category that people will find genuinely useful or surprising. Do NOT choose political or religious-controversy topics.
+FORBIDDEN / ALREADY USED TOPICS (STRICTLY DO NOT pick "মাখন বনাম ঘি", "Butter vs Ghee", or ANY topic in this list): ${recentStr}${rejectedPrev ? `\nREJECTED DUPLICATE: "${rejectedPrev}" — YOU MUST pick a 100% NEW comparison pair from "${chosenCategory}"!` : ''}`}
 STRICT DURATION BUDGET: The final Bangla TTS voiceover MUST finish in ~${sec} seconds (NOT longer!).
 - Write EXACTLY ${n} short sentences.
 - TOTAL word count across ALL ${n} lines combined MUST be strictly between ${minWords} and ${maxWords} Bangla words (5–8 words per sentence).
@@ -689,18 +792,32 @@ STRUCTURE:
 - Line 1: a punchy hook question.
 - Line 2: says we will learn the difference between the two.
 - Next lines: one clear, ACCURATE difference per line, alternating sides, using simple words.
-- Last line exactly: "এমন আরও তফাৎ জানতে ফলো করুন ${page}।"
+- Last line: a crisp closing takeaway sentence (do NOT mention any specific page name).
 RULES: Natural spoken Bangla, facts must be accurate and crisp. No emojis.
 Return JSON only:
 {"title":"X বনাম Y","left":"X","right":"Y","topic":"...","lines":["..."],"caption":"2-3 line Bangla Facebook caption ending with a question","hashtags":["#tag", "... 10-14 tags"]}`;
-  }
+  };
+
   try{
-    const r = await gemini([{text:prompt}], {temperature:0.85});
+    const cat1 = pickFreshCategory(S.mode);
+    let r = await gemini([{text:buildPrompt(cat1)}], {temperature: topic ? 0.75 : 1.0});
     if(!Array.isArray(r.lines) || !r.lines.length) throw new Error('স্ক্রিপ্ট ফরম্যাট ঠিক নেই');
+
+    const label1 = [r.title, r.topic, r.left && r.right ? `${r.left} বনাম ${r.right}` : ''].filter(Boolean).join(' | ');
+    if(!topic && isRepeatedTopic(label1, avoidList)){
+      const cat2 = pickFreshCategory(S.mode);
+      const r2 = await gemini([{text:buildPrompt(cat2, r.title || r.topic || label1)}], {temperature: 1.15});
+      if(Array.isArray(r2?.lines) && r2.lines.length) r = r2;
+    }
+
     S.scriptMeta = r;
+    const finalLabel = r.title || r.topic || (r.left && r.right ? `${r.left} বনাম ${r.right}` : '');
+    if(!topic && finalLabel){
+      saveRecentTopic(S.mode, finalLabel, r.topic, r.left && r.right ? `${r.left} বনাম ${r.right}` : '');
+    }
     $('script').value = r.lines.map(s=>String(s).trim()).filter(Boolean).join('\n');
     updateScriptStats();
-    if(r.topic && !topic) $('topic').placeholder = 'AI-এর বাছাই: '+r.topic;
+    if((r.topic || r.title) && !topic) $('topic').placeholder = 'AI-এর বাছাই: '+(r.title || r.topic);
     const seo = (r.title?('শিরোনাম: '+r.title+'\n\n'):'') + (r.caption||'') + '\n\n' + (r.hashtags||[]).join(' ');
     $('seoBox').textContent = seo.trim(); $('seoBox').style.display='block'; $('seoHead').style.display='flex';
   }catch(e){ alert('স্ক্রিপ্ট তৈরি হয়নি: '+e.message); }
@@ -902,22 +1019,25 @@ const LOOKS = {
   woman_bun:  {skin:'#eab48f', hair:'#24140f', hairStyle:'bun',    top:'saree',  shirt:'#e0663a', pants:'#e0663a', shoe:'#6b2c2c', dupatta:'#f7c948', female:true},
   hijabi:     {skin:'#f0c09c', hair:'#24140f', hairStyle:'hijab',  hijab:'#2a8c82', top:'kameez', shirt:'#2f4f68', pants:'#2f4f68', shoe:'#222', female:true},
   old_man:    {skin:'#dba27c', hair:'#e8e6e1', hairStyle:'bald',   top:'panjabi',shirt:'#f0e4c8', pants:'#f4f1ea', shoe:'#6a4a2d', beard:true, glasses:true, female:false},
+  old_woman:  {skin:'#e2b28d', hair:'#dcdad5', hairStyle:'bun',    top:'saree',  shirt:'#7c9885', pants:'#7c9885', shoe:'#5c3c2e', dupatta:'#f2e3c6', glasses:true, female:true},
   boy:        {skin:'#e8b58d', hair:'#1f1410', hairStyle:'spiky',  top:'tshirt', shirt:'#f2a541', pants:'#2d3d5c', shoe:'#333', female:false, kid:true},
   girl:       {skin:'#f2c4a0', hair:'#2a1712', hairStyle:'ponytail',top:'tshirt',shirt:'#9b5de5', pants:'#3c3c5a', shoe:'#5a2b2b', female:true, kid:true},
   doctor:     {skin:'#e9b48c', hair:'#2b1b14', hairStyle:'short',  top:'coat',   shirt:'#7fb3d5', pants:'#2e3a4f', shoe:'#222', glasses:true, female:false},
+  boss:       {skin:'#e6b38a', hair:'#2b1b14', hairStyle:'short',  top:'shirt',  shirt:'#2c3e50', pants:'#1a2433', shoe:'#1f1916', glasses:false, female:false},
 };
 
 /* ---------- expression presets (all values 0..1 or -1..1) ---------- */
 const EXPR = {
-  neutral:  {brow:0,   browTilt:0,    eyeOpen:1,   smile:0.25, mouthOpen:0,   squint:0},
-  happy:    {brow:0.2, browTilt:0,    eyeOpen:0.9, smile:0.85, mouthOpen:0.15,squint:0.2},
-  laugh:    {brow:0.4, browTilt:0,    eyeOpen:0,   smile:1,    mouthOpen:0.6, squint:1},
-  surprised:{brow:1,   browTilt:0,    eyeOpen:1.25,smile:0,    mouthOpen:0.55,shape:'o'},
-  sad:      {brow:0.3, browTilt:1,    eyeOpen:0.75,smile:-0.7, mouthOpen:0,   look:[0,0.6]},
-  angry:    {brow:-0.4,browTilt:-1,   eyeOpen:0.8, smile:-0.5, mouthOpen:0.1},
-  thinking: {brow:0.4, browTilt:-0.5, eyeOpen:0.85,smile:0,    mouthOpen:0,   look:[0.7,-0.8], side:1},
-  worried:  {brow:0.6, browTilt:0.9,  eyeOpen:1,   smile:-0.35,mouthOpen:0.1},
-  confident:{brow:-0.1,browTilt:-0.2, eyeOpen:0.9, smile:0.6,  mouthOpen:0,   squint:0.25},
+  neutral:  {brow:0,   browTilt:0,    eyeOpen:1,   smile:0.25, mouthOpen:0,   squint:0,   tears:0, sweat:0},
+  happy:    {brow:0.2, browTilt:0,    eyeOpen:0.9, smile:0.85, mouthOpen:0.15,squint:0.2, tears:0, sweat:0},
+  laugh:    {brow:0.4, browTilt:0,    eyeOpen:0,   smile:1,    mouthOpen:0.6, squint:1,   tears:0, sweat:0},
+  surprised:{brow:1,   browTilt:0,    eyeOpen:1.25,smile:0,    mouthOpen:0.55,shape:'o',   tears:0, sweat:0},
+  sad:      {brow:0.35,browTilt:1,    eyeOpen:0.72,smile:-0.72,mouthOpen:0,   look:[0,0.6], tears:0.18, sweat:0},
+  crying:   {brow:0.55,browTilt:1.2,  eyeOpen:0.62,smile:-0.88,mouthOpen:0.22,squint:0.2, look:[0,0.45], tears:1, sweat:0},
+  angry:    {brow:-0.4,browTilt:-1,   eyeOpen:0.8, smile:-0.5, mouthOpen:0.1, tears:0, sweat:0},
+  thinking: {brow:0.4, browTilt:-0.5, eyeOpen:0.85,smile:0,    mouthOpen:0,   look:[0.7,-0.8], side:1, tears:0, sweat:0},
+  worried:  {brow:0.6, browTilt:0.9,  eyeOpen:1,   smile:-0.35,mouthOpen:0.1, tears:0, sweat:0.85},
+  confident:{brow:-0.1,browTilt:-0.2, eyeOpen:0.9, smile:0.6,  mouthOpen:0,   squint:0.25, tears:0, sweat:0},
 };
 
 /* ---------- path helpers ---------- */
@@ -1048,7 +1168,26 @@ function mouth(ctx,x,y,e,lk){
   }
   ctx.restore();
 }
-function drawHead(ctx, lk, e, turn, look, blink, skipBack=false){
+function drawTearDrop(ctx, x, y, r, alpha=0.9){
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 1.45);
+  ctx.bezierCurveTo(r * 0.95, -r * 0.2, r * 1.05, r * 0.85, 0, r * 1.05);
+  ctx.bezierCurveTo(-r * 1.05, r * 0.85, -r * 0.95, -r * 0.2, 0, -r * 1.45);
+  ctx.closePath();
+  ctx.fillStyle = '#7ad4ff';
+  ctx.fill();
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#266d9c';
+  ctx.stroke();
+  ell(ctx, -r * 0.28, r * 0.15, r * 0.28, r * 0.42, -0.25);
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.fill();
+  ctx.restore();
+}
+function drawHead(ctx, lk, e, turn, look, blink, skipBack=false, t=0){
   const sk=lk.skin, fx=turn*22;
   if(!skipBack || lk.hairStyle==='hijab' || lk.hairStyle==='bun') hairBack(ctx,lk);
   // ears (hidden by hijab)
@@ -1068,11 +1207,64 @@ function drawHead(ctx, lk, e, turn, look, blink, skipBack=false){
   const lookV = e.look||look;
   eye(ctx,-ex+fx,ey,-1,e,lk,lookV,blink,k*(turn>0.3?0.9:1));
   eye(ctx, ex+fx,ey, 1,e,lk,lookV,blink,k*(turn<-0.3?0.9:1));
-  ell(ctx,-62+fx,44,17,10); ctx.fillStyle='rgba(235,110,100,.28)'; ctx.fill();
-  ell(ctx, 62+fx,44,17,10); ctx.fill();
+
+  // Animated glistening tears when crying or deeply emotional!
+  const tearsAmt = clamp(e.tears || 0, 0, 1);
+  if(tearsAmt > 0.08){
+    for(const s of [-1, 1]){
+      const eyeCx = s * ex + fx;
+      // Watery glossy tear pool along lower eyelid
+      ctx.save();
+      ctx.globalAlpha *= 0.85 * tearsAmt;
+      ctx.beginPath();
+      ctx.moveTo(eyeCx - 20, ey + 11);
+      ctx.quadraticCurveTo(eyeCx, ey + 21, eyeCx + 20, ey + 11);
+      ctx.quadraticCurveTo(eyeCx, ey + 16, eyeCx - 20, ey + 11);
+      ctx.closePath();
+      ctx.fillStyle = '#9be0ff';
+      ctx.fill();
+      ctx.restore();
+
+      if(tearsAmt > 0.45){
+        // Wet shimmering tear trail down cheek
+        ctx.save();
+        ctx.globalAlpha *= 0.42 * tearsAmt;
+        ctx.beginPath();
+        ctx.moveTo(eyeCx + s * 10, ey + 15);
+        ctx.quadraticCurveTo(eyeCx + s * 16, ey + 55, eyeCx + s * 12, ey + 96);
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#9be0ff';
+        ctx.stroke();
+        ctx.restore();
+
+        // Two continuous animated falling tear droplets per eye
+        for(let d = 0; d < 2; d++){
+          const ph = ((t * 1.15 + (s > 0 ? 0.35 : 0) + d * 0.5) % 1);
+          const dy = ey + 18 + ph * 96;
+          const dx = eyeCx + s * (10 + Math.sin(ph * 4.5 + d) * 3.5);
+          const fade = ph < 0.12 ? ph / 0.12 : (ph > 0.82 ? (1 - ph) / 0.18 : 1);
+          drawTearDrop(ctx, dx, dy, (7.5 + (1 - ph) * 2.2) * k, fade * tearsAmt);
+        }
+      }
+    }
+  }
+
+  // Animated temple sweat drop when worried / exhausted / hot
+  const sweatAmt = clamp(e.sweat || 0, 0, 1);
+  if(sweatAmt > 0.35){
+    const sph = (t * 0.72) % 1;
+    const sFade = sph < 0.15 ? sph / 0.15 : (sph > 0.8 ? (1 - sph) / 0.2 : 1);
+    drawTearDrop(ctx, 84 + fx * 0.4, -56 + sph * 34, 8.2, sFade * sweatAmt * 0.9);
+  }
+
+  const blushAlpha = tearsAmt > 0.45 ? 0.42 : 0.28;
+  ell(ctx,-62+fx,44,18,11); ctx.fillStyle=`rgba(235,110,100,${blushAlpha})`; ctx.fill();
+  ell(ctx, 62+fx,44,18,11); ctx.fill();
   nose(ctx,fx*1.1,lk);
   if(lk.beard){ ctx.beginPath(); ctx.moveTo(-96,30); ctx.bezierCurveTo(-90,110,-40,150,0,152); ctx.bezierCurveTo(40,150,90,110,96,30); ctx.bezierCurveTo(80,80,50,98,0,98); ctx.bezierCurveTo(-50,98,-80,80,-96,30); ctx.closePath(); outlineFill(ctx,lk.hair,4); }
-  mouth(ctx,fx*0.9,80,e,lk);
+  const cryQuiver = tearsAmt > 0.5 ? Math.sin(t * 22) * 2.2 : 0;
+  mouth(ctx,fx*0.9,80 + cryQuiver,e,lk);
   if(lk.beard){ ctx.beginPath(); ctx.moveTo(-34+fx,70); ctx.quadraticCurveTo(-16+fx,54,0+fx,64); ctx.quadraticCurveTo(16+fx,54,34+fx,70); ctx.quadraticCurveTo(0+fx,62,-34+fx,70); ctx.closePath(); outlineFill(ctx,lk.hair,3); }
   if(lk.glasses){ ctx.lineWidth=5; ctx.strokeStyle='#3a2a1e'; for(const s of [-1,1]){ ell(ctx,s*ex+fx,ey,36,28); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(-8+fx,ey-4); ctx.lineTo(8+fx,ey-4); ctx.stroke(); }
 }
@@ -1211,42 +1403,158 @@ function drawHand(ctx, poseName, side, skin, ang){
   ctx.restore();
 }
 
-function drawHeldProp(ctx, propName, wr, side, t){
+function drawHeldProp(ctx, propName, wr, side, t, propScale=1.18){
   if(!propName || propName === 'desk' || propName === 'rickshaw') return;
   ctx.save();
   ctx.translate(wr[0], wr[1]);
+  ctx.scale(propScale, propScale);
   if(propName === 'book'){
     // Open notebook / ledger (খাতা/বই) with lined pages
-    ctx.rotate(side * -0.15);
-    ctx.beginPath(); ctx.roundRect(-48, -36, 48, 62, 6); outlineFill(ctx, '#f8f3e6', 3.5);
-    ctx.beginPath(); ctx.roundRect(0, -36, 48, 62, 6); outlineFill(ctx, '#fffcf2', 3.5);
-    ctx.beginPath(); ctx.roundRect(-52, -40, 104, 70, 8); ctx.lineWidth = 4; ctx.strokeStyle = '#6b4226'; ctx.stroke();
-    for(let ly = -22; ly <= 14; ly += 11){
-      ctx.beginPath(); ctx.moveTo(-40, ly); ctx.lineTo(-8, ly); ctx.moveTo(8, ly); ctx.lineTo(40, ly);
-      ctx.lineWidth = 2.2; ctx.strokeStyle = '#9ea8b8'; ctx.stroke();
+    ctx.rotate(side * -0.14);
+    ctx.beginPath(); ctx.roundRect(-52, -40, 52, 68, 6); outlineFill(ctx, '#f8f3e6', 3.6);
+    ctx.beginPath(); ctx.roundRect(0, -40, 52, 68, 6); outlineFill(ctx, '#fffcf2', 3.6);
+    ctx.beginPath(); ctx.roundRect(-56, -44, 112, 76, 8); ctx.lineWidth = 4.2; ctx.strokeStyle = '#6b4226'; ctx.stroke();
+    for(let ly = -24; ly <= 16; ly += 11){
+      ctx.beginPath(); ctx.moveTo(-42, ly); ctx.lineTo(-8, ly); ctx.moveTo(8, ly); ctx.lineTo(42, ly);
+      ctx.lineWidth = 2.4; ctx.strokeStyle = '#9ea8b8'; ctx.stroke();
     }
   } else if(propName === 'tea_cup'){
     // Steaming warm ceramic tea cup
-    ctx.beginPath(); ctx.roundRect(-24, -18, 48, 42, 10); outlineFill(ctx, '#fff7eb', 3.6);
-    ctx.beginPath(); ctx.ellipse(24, 2, 10, 14, 0, -Math.PI/2, Math.PI/2); ctx.lineWidth = 5; ctx.strokeStyle = OUT; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, -14, 20, 6, 0, 0, TAU); ctx.fillStyle = '#9c5a2b'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-26, -22, 52, 46, 10); outlineFill(ctx, '#fff7eb', 3.6);
+    ctx.beginPath(); ctx.ellipse(26, 2, 11, 15, 0, -Math.PI/2, Math.PI/2); ctx.lineWidth = 5; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -18, 22, 6.5, 0, 0, TAU); ctx.fillStyle = '#9c5a2b'; ctx.fill();
     for(let k = 0; k < 2; k++){
-      const sy = -28 - ((t * 28 + k * 18) % 36);
-      const sx = -6 + k * 12 + Math.sin(t * 3 + k) * 5;
-      ell(ctx, sx, sy, 6, 4); ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fill();
+      const sy = -32 - ((t * 28 + k * 18) % 38);
+      const sx = -7 + k * 14 + Math.sin(t * 3 + k) * 5;
+      ell(ctx, sx, sy, 6.5, 4.5); ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
     }
   } else if(propName === 'phone'){
-    // Crisp smartphone
+    // Crisp glowing smartphone (highly readable on phone screens!)
     ctx.rotate(side * 0.12);
-    ctx.beginPath(); ctx.roundRect(-20, -44, 40, 74, 8); outlineFill(ctx, '#263042', 3.5);
-    ctx.beginPath(); ctx.roundRect(-15, -36, 30, 56, 4); ctx.fillStyle = '#7ec4eb'; ctx.fill();
-    ell(ctx, 0, 24, 3, 3); ctx.fillStyle = '#98a6b8'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-27, -56, 54, 96, 11); outlineFill(ctx, '#1f2937', 3.8);
+    ctx.beginPath(); ctx.roundRect(-22, -47, 44, 74, 5); ctx.fillStyle = '#7cd2ff'; ctx.fill();
+    // Screen UI details (status bar, call/msg bubble, app tiles)
+    ctx.fillStyle = '#2563eb'; ctx.fillRect(-17, -41, 34, 12);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-16, -24, 32, 18);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-16, 0, 14, 14);
+    ctx.fillStyle = '#f59e0b'; ctx.fillRect(2, 0, 14, 14);
+    // Subtle pulsing screen ring/signal waves
+    const pulse = 0.55 + 0.45 * Math.sin(t * 6);
+    ctx.save(); ctx.globalAlpha *= pulse;
+    ctx.beginPath(); ctx.arc(28, -42, 12, -0.9, 0.7); ctx.lineWidth = 3; ctx.strokeStyle = '#ffd54a'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(28, -42, 20, -0.9, 0.7); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd54a'; ctx.stroke();
+    ctx.restore();
+    ell(ctx, 0, 33, 3.5, 3.5); ctx.fillStyle = '#9ca3af'; ctx.fill();
+  } else if(propName === 'wallet'){
+    // Classic brown leather wallet with peeking green Taka notes & card
+    ctx.rotate(side * -0.12);
+    ctx.beginPath(); ctx.roundRect(-36, -42, 58, 32, 5); outlineFill(ctx, '#4ea36b', 3.2);
+    ctx.beginPath(); ctx.roundRect(-42, -26, 84, 54, 10); outlineFill(ctx, '#7c4a26', 3.8);
+    ctx.beginPath(); ctx.roundRect(14, -8, 32, 20, 6); outlineFill(ctx, '#5e361a', 3.2);
+    ell(ctx, 25, 2, 4.5, 4.5); outlineFill(ctx, '#e9b949', 2);
   } else if(propName === 'money'){
     // Crisp stack of Taka notes with red band
-    ctx.rotate(side * -0.18);
-    ctx.beginPath(); ctx.roundRect(-38, -22, 76, 42, 6); outlineFill(ctx, '#4ea36b', 3.5);
-    ctx.beginPath(); ctx.roundRect(-32, -16, 64, 30, 4); ctx.lineWidth = 2.5; ctx.strokeStyle = '#2d6e44'; ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(-10, -22, 20, 42, 2); outlineFill(ctx, '#d64545', 3);
+    ctx.rotate(side * -0.16);
+    ctx.beginPath(); ctx.roundRect(-44, -26, 88, 48, 7); outlineFill(ctx, '#4ea36b', 3.6);
+    ctx.beginPath(); ctx.roundRect(-36, -19, 72, 34, 4); ctx.lineWidth = 2.8; ctx.strokeStyle = '#2d6e44'; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-12, -26, 24, 48, 2); outlineFill(ctx, '#d64545', 3.2);
+    ell(ctx, 0, -2, 8, 8); ctx.fillStyle = '#fde68a'; ctx.fill();
+  } else if(propName === 'letter'){
+    // Sealed cream envelope / letter with wax seal
+    ctx.rotate(side * -0.1);
+    ctx.beginPath(); ctx.roundRect(-44, -30, 88, 58, 6); outlineFill(ctx, '#fff7e8', 3.6);
+    ctx.beginPath(); ctx.moveTo(-42, -28); ctx.lineTo(0, 6); ctx.lineTo(42, -28);
+    ctx.lineWidth = 3.2; ctx.strokeStyle = OUT; ctx.stroke();
+    ell(ctx, 0, 5, 9, 9); outlineFill(ctx, '#d64545', 2.6);
+  } else if(propName === 'document'){
+    // Official certificate / paper file with golden seal
+    ctx.rotate(side * -0.08);
+    ctx.beginPath(); ctx.roundRect(-36, -54, 72, 92, 6); outlineFill(ctx, '#ffffff', 3.6);
+    ctx.fillStyle = '#3d7be0'; ctx.fillRect(-26, -42, 52, 10);
+    for(let ly = -22; ly <= 10; ly += 10){
+      ctx.beginPath(); ctx.moveTo(-26, ly); ctx.lineTo(24, ly); ctx.lineWidth = 3; ctx.strokeStyle = '#94a3b8'; ctx.stroke();
+    }
+    ell(ctx, 16, 22, 11, 11); outlineFill(ctx, '#e9b949', 2.6);
+  } else if(propName === 'medicine'){
+    // Medicine bottle with white medical cross label + blister strip
+    ctx.beginPath(); ctx.roundRect(-24, -38, 48, 64, 10); outlineFill(ctx, '#e0f2fe', 3.6);
+    ctx.beginPath(); ctx.roundRect(-18, -50, 36, 15, 5); outlineFill(ctx, '#dc2626', 3.4);
+    ctx.beginPath(); ctx.roundRect(-20, -18, 40, 30, 4); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(-4, -13, 8, 20); ctx.fillRect(-10, -7, 20, 8);
+  } else if(propName === 'food'){
+    // Warm food packet / plate with steam
+    ctx.beginPath(); ctx.ellipse(0, 4, 46, 18, 0, 0, TAU); outlineFill(ctx, '#f8fafc', 3.6);
+    ctx.beginPath(); ctx.ellipse(0, -4, 34, 16, 0, Math.PI, TAU); outlineFill(ctx, '#f59e0b', 3.4);
+    ell(ctx, -12, -8, 9, 6); outlineFill(ctx, '#22c55e', 2.4);
+    ell(ctx, 12, -9, 10, 6); outlineFill(ctx, '#ef4444', 2.4);
+    for(let k = 0; k < 2; k++){
+      const sy = -24 - ((t * 24 + k * 16) % 30);
+      ell(ctx, -8 + k * 16, sy, 5.5, 4); ctx.fillStyle = 'rgba(255,255,255,0.68)'; ctx.fill();
+    }
+  } else if(propName === 'water_bottle'){
+    // Clear blue water bottle
+    ctx.beginPath(); ctx.roundRect(-18, -44, 36, 76, 11); outlineFill(ctx, '#bae6fd', 3.6);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-15, -14, 30, 42);
+    ctx.beginPath(); ctx.roundRect(-11, -56, 22, 14, 4); outlineFill(ctx, '#0284c7', 3.2);
+  } else if(propName === 'flower'){
+    // Vibrant red rose with green stem & leaves
+    ctx.rotate(side * -0.15);
+    ctx.beginPath(); ctx.moveTo(0, 20); ctx.quadraticCurveTo(-4, -18, 0, -52); ctx.lineWidth = 6; ctx.strokeStyle = '#2e7d32'; ctx.stroke();
+    ell(ctx, -14, -14, 13, 6, -0.5); outlineFill(ctx, '#4caf50', 2.6);
+    ell(ctx, 14, -22, 13, 6, 0.5); outlineFill(ctx, '#4caf50', 2.6);
+    ell(ctx, -10, -58, 13, 13); outlineFill(ctx, '#e11d48', 3);
+    ell(ctx, 10, -58, 13, 13); outlineFill(ctx, '#e11d48', 3);
+    ell(ctx, 0, -66, 15, 15); outlineFill(ctx, '#f43f5e', 3.2);
+    ell(ctx, 0, -66, 6, 6); ctx.fillStyle = '#fb7185'; ctx.fill();
+  } else if(propName === 'gift'){
+    // Wrapped gift box with gold ribbon & bow
+    ctx.beginPath(); ctx.roundRect(-36, -34, 72, 64, 8); outlineFill(ctx, '#e11d48', 3.8);
+    ctx.beginPath(); ctx.roundRect(-40, -44, 80, 18, 6); outlineFill(ctx, '#f43f5e', 3.6);
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(-8, -44, 16, 74); ctx.fillRect(-36, -8, 72, 14);
+    ell(ctx, -12, -52, 12, 8, -0.35); outlineFill(ctx, '#fbbf24', 2.8);
+    ell(ctx, 12, -52, 12, 8, 0.35); outlineFill(ctx, '#fbbf24', 2.8);
+  } else if(propName === 'key'){
+    // Golden brass key
+    ctx.rotate(side * -0.25);
+    ell(ctx, -20, -24, 18, 18); outlineFill(ctx, '#f59e0b', 3.6);
+    ell(ctx, -20, -24, 7, 7); ctx.fillStyle = '#1e293b'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-4, -30, 52, 12, 5); outlineFill(ctx, '#f59e0b', 3.4);
+    ctx.beginPath(); ctx.roundRect(22, -18, 8, 14, 3); outlineFill(ctx, '#f59e0b', 3);
+    ctx.beginPath(); ctx.roundRect(36, -18, 8, 18, 3); outlineFill(ctx, '#f59e0b', 3);
+  } else if(propName === 'ring'){
+    // Open velvet ring box with sparkling diamond ring
+    ctx.beginPath(); ctx.roundRect(-30, -14, 60, 40, 8); outlineFill(ctx, '#991b1b', 3.5);
+    ctx.beginPath(); ctx.roundRect(-28, -44, 56, 32, 8); outlineFill(ctx, '#b91c1c', 3.5);
+    ell(ctx, 0, -14, 13, 13); ctx.lineWidth = 5; ctx.strokeStyle = '#fbbf24'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(9, -24); ctx.lineTo(0, -16); ctx.lineTo(-9, -24); ctx.closePath();
+    outlineFill(ctx, '#e0f2fe', 2.6);
+  } else if(propName === 'watch'){
+    // Classic wristwatch held up
+    ctx.beginPath(); ctx.roundRect(-12, -52, 24, 96, 6); outlineFill(ctx, '#4a3121', 3.4);
+    ell(ctx, 0, -4, 24, 24); outlineFill(ctx, '#e9b949', 3.6);
+    ell(ctx, 0, -4, 18, 18); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, -16); ctx.moveTo(0, -4); ctx.lineTo(10, -4);
+    ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+  } else if(propName === 'laptop'){
+    // Portable laptop held under arm / open
+    ctx.rotate(side * -0.1);
+    ctx.beginPath(); ctx.roundRect(-50, -42, 100, 62, 8); outlineFill(ctx, '#cbd5e1', 3.6);
+    ctx.beginPath(); ctx.roundRect(-42, -34, 84, 46, 4); ctx.fillStyle = '#38bdf8'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-58, 18, 116, 12, 5); outlineFill(ctx, '#94a3b8', 3.4);
+  } else if(propName === 'pen'){
+    // Sleek blue/gold pen
+    ctx.rotate(0.55);
+    ctx.beginPath(); ctx.roundRect(-7, -54, 14, 82, 6); outlineFill(ctx, '#1d4ed8', 3.2);
+    ctx.beginPath(); ctx.moveTo(-7, 28); ctx.lineTo(0, 44); ctx.lineTo(7, 28); ctx.closePath(); outlineFill(ctx, '#fbbf24', 2.8);
+  } else if(propName === 'torch'){
+    // Flashlight / torch with glowing light beam
+    ctx.rotate(side * -0.35);
+    ctx.save(); ctx.globalAlpha *= 0.35;
+    ctx.beginPath(); ctx.moveTo(30, -16); ctx.lineTo(145, -62); ctx.lineTo(145, 42); ctx.lineTo(30, 8); ctx.closePath();
+    ctx.fillStyle = '#fef08a'; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.roundRect(-34, -14, 54, 24, 6); outlineFill(ctx, '#334155', 3.4);
+    ctx.beginPath(); ctx.roundRect(16, -20, 18, 36, 5); outlineFill(ctx, '#f59e0b', 3.4);
   } else if(propName === 'bag'){
     // Leather satchel / cloth bag hanging from wrist
     ctx.beginPath(); ctx.arc(0, 14, 18, Math.PI, 0); ctx.lineWidth = 6; ctx.strokeStyle = OUT; ctx.stroke();
@@ -1255,9 +1563,9 @@ function drawHeldProp(ctx, propName, wr, side, t){
     ctx.beginPath(); ctx.roundRect(-8, 34, 16, 14, 3); outlineFill(ctx, '#e9b949', 2.8);
   } else if(propName === 'umbrella'){
     // Open umbrella held overhead
-    ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -220); ctx.lineWidth = 7; ctx.strokeStyle = OUT; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-125, -185); ctx.quadraticCurveTo(0, -295, 125, -185);
-    ctx.quadraticCurveTo(60, -205, 0, -185); ctx.quadraticCurveTo(-60, -205, -125, -185);
+    ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -230); ctx.lineWidth = 7; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-132, -192); ctx.quadraticCurveTo(0, -305, 132, -192);
+    ctx.quadraticCurveTo(64, -214, 0, -192); ctx.quadraticCurveTo(-64, -214, -132, -192);
     ctx.closePath(); outlineFill(ctx, '#2b4a78', 4.5);
   }
   ctx.restore();
@@ -1378,23 +1686,29 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
     ctx.beginPath(); ctx.moveTo(el[0] - 10, el[1]); ctx.quadraticCurveTo(el[0], el[1] + 5, el[0] + 10, el[1]);
     ctx.lineWidth = 2.6; ctx.strokeStyle = sleeve ? tone(sleeve, 0.7) : tone(lk.skin, 0.72); ctx.stroke();
 
-    // Draw held prop on right hand (behind fingers when gripping)
-    const activeHandPose = (s === 1 && p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw') ? 'hold' : hPose;
-    if(s === 1 && p.heldProp) drawHeldProp(ctx, p.heldProp, wr, s, t);
+    // Draw held prop on right hand (offset slightly outward so the object pops clearly!)
+    const hasHandProp = s === 1 && p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw';
+    const activeHandPose = hasHandProp ? 'hold' : hPose;
 
     // 5-finger v4 hand aligned to forearm direction
     const handRot = Math.atan2(wr[1] - el[1], wr[0] - el[0]) + Math.PI / 2;
+    if(hasHandProp && p.heldProp === 'umbrella') drawHeldProp(ctx, p.heldProp, wr, s, t, 1.15);
     ctx.save(); ctx.translate(wr[0], wr[1]);
     drawHand(ctx, activeHandPose, s, lk.skin, handRot);
     ctx.restore();
+    // Draw hand-held objects IN FRONT of the palm so phone/wallet/ring/letter/money are never hidden!
+    if(hasHandProp && p.heldProp !== 'umbrella'){
+      const propPos = [wr[0] + 10, wr[1] - 14];
+      drawHeldProp(ctx, p.heldProp, propPos, s, t, 1.18);
+    }
   }
   // head
-  ctx.save(); ctx.translate(0,shY-150); ctx.rotate(p.tilt); drawHead(ctx,lk,e,p.turn,p.look,blink,true); ctx.restore();
+  ctx.save(); ctx.translate(0,shY-150); ctx.rotate(p.tilt); drawHead(ctx,lk,e,p.turn,p.look,blink,true,t); ctx.restore();
   ctx.restore(); ctx.restore();
 }
 /* lip-sync helper: audio loudness (0..1) → mouth opening */
 function talkFromLoudness(v){ return v<0.06?0:clamp(0.15+v*0.85); }
-return {LOOKS, EXPR, HANDS, drawCharacter, drawHead, drawHand, talkFromLoudness};
+return {LOOKS, EXPR, HANDS, drawCharacter, drawHead, drawHand, drawHeldProp, talkFromLoudness};
 })();
 
 /* =====================================================================
@@ -1402,18 +1716,21 @@ return {LOOKS, EXPR, HANDS, drawCharacter, drawHead, drawHand, talkFromLoudness}
 ===================================================================== */
 const SCENES = ['tea_stall','restaurant','shop','market','night_street','bedroom','street','office','boss_room','classroom','park','village','home','hospital','mosque','temple','studio','endcard'];
 const LOOK_KEYS = Object.keys(CF.LOOKS);
-const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','namaste','sit','sit_talk','walk','walk_in','walk_out','ride_rickshaw'];
+const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','cry','show_prop','pickup','namaste','sit','sit_talk','walk','walk_in','walk_out','ride_rickshaw'];
 const EXPRS = Object.keys(CF.EXPR);
 const POSN = ['left','center','right'];
 const CAMS = ['wide','medium','close','zoom_in'];
-const PROPS = ['', 'desk', 'rickshaw', 'book', 'tea_cup', 'phone', 'money', 'bag', 'umbrella'];
+const WEATHERS = ['', 'rain', 'storm', 'sun', 'breeze', 'fireflies', 'sparkles', 'hearts'];
+const PROPS = ['', 'desk', 'rickshaw', 'book', 'tea_cup', 'phone', 'wallet', 'money', 'letter', 'document', 'medicine', 'food', 'water_bottle', 'flower', 'gift', 'key', 'ring', 'watch', 'laptop', 'pen', 'torch', 'bag', 'umbrella'];
 const SHIRT_PALETTE = ['#3d7be0','#e0663a','#2a8c82','#d9486a','#9b5de5','#e09f3e','#4f772d','#577590'];
+const OUTDOOR_SCENES = new Set(['street','night_street','tea_stall','market','park','village']);
 
 const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park'};
-const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'old_man', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'boss', teacher:'man'};
-const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'talk', speak:'talk', phone:'talk', cry:'shock', weep:'shock', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
-const EXPR_ALIAS = {shock:'surprised', shocked:'surprised', think:'thinking', thoughtful:'thinking', determined:'confident', proud:'confident', pain:'sad', cry:'sad', crying:'sad', emotional:'sad', tearful:'sad', smile:'happy', smiling:'happy', joy:'laugh', excited:'laugh', calm:'neutral', fear:'worried', scared:'worried', nervous:'worried'};
-const PROP_ALIAS = {notebook:'book', diary:'book', ledger:'book', khata:'book', paper:'book', cup:'tea_cup', tea:'tea_cup', chai:'tea_cup', coffee:'tea_cup', mug:'tea_cup', mobile:'phone', smartphone:'phone', call:'phone', cash:'money', taka:'money', note:'money', notes:'money', wallet:'money', briefcase:'bag', backpack:'bag', cycle:'rickshaw', bicycle:'rickshaw', van:'rickshaw', table:'desk', laptop:'desk', rain:'umbrella'};
+const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', mother:'old_woman', grandmother:'old_woman', grandma:'old_woman', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'old_man', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'boss', teacher:'man'};
+const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'show_prop', hand_over:'show_prop', offer:'show_prop', hold:'show_prop', hold_up:'show_prop', show:'show_prop', pick_up:'pickup', found:'pickup', bend:'pickup', speak:'talk', phone:'show_prop', crying:'cry', weep:'cry', weeping:'cry', sob:'cry', wipe_tears:'cry', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
+const EXPR_ALIAS = {shock:'surprised', shocked:'surprised', think:'thinking', thoughtful:'thinking', determined:'confident', proud:'confident', pain:'sad', cry:'crying', weep:'crying', weeping:'crying', sobbing:'crying', tearful:'crying', tears:'crying', emotional:'sad', smile:'happy', smiling:'happy', joy:'laugh', excited:'laugh', calm:'neutral', fear:'worried', scared:'worried', nervous:'worried', tired:'worried', hot:'worried'};
+const PROP_ALIAS = {notebook:'book', diary:'book', ledger:'book', khata:'book', paper:'document', certificate:'document', file:'document', resume:'document', cv:'document', form:'document', envelope:'letter', mail:'letter', note_letter:'letter', cup:'tea_cup', tea:'tea_cup', chai:'tea_cup', coffee:'tea_cup', mug:'tea_cup', mobile:'phone', smartphone:'phone', cellphone:'phone', iphone:'phone', call:'phone', purse:'wallet', moneybag:'wallet', cash:'money', taka:'money', note:'money', notes:'money', pills:'medicine', tablet:'medicine', drug:'medicine', syrup:'medicine', plate:'food', lunch:'food', bread:'food', rice:'food', meal:'food', water:'water_bottle', bottle:'water_bottle', glass:'water_bottle', rose:'flower', bouquet:'flower', present:'gift', box:'gift', keys:'key', diamond:'ring', gold_ring:'ring', jewelry:'ring', clock:'watch', wristwatch:'watch', computer:'laptop', pencil:'pen', flashlight:'torch', lantern:'torch', briefcase:'bag', backpack:'bag', cycle:'rickshaw', bicycle:'rickshaw', van:'rickshaw', table:'desk'};
+const WEATHER_ALIAS = {rainy:'rain', raining:'rain', drizzle:'rain', shower:'rain', heavy_rain:'storm', thunderstorm:'storm', lightning:'storm', thunder:'storm', windy:'breeze', wind:'breeze', leaves:'breeze', sunny:'sun', hot:'sun', sunshine:'sun', glow:'sparkles', magic:'sparkles', star:'sparkles', stars:'fireflies', love:'hearts', heart:'hearts', romantic:'hearts'};
 
 function inferSceneFromBangla(text){
   const t = String(text || '');
@@ -1427,7 +1744,7 @@ function inferSceneFromBangla(text){
   if(/বাজার|হাট|সবজি|ফল\s*বিক্রি/.test(t)) return 'market';
   if(/দোকান|মার্কেট|বিক্রি|কিনতে/.test(t)) return 'shop';
   if(/বস|মালিক|কেবিন|ইন্টারভিউ|চেয়ারম্যান/.test(t)) return 'boss_room';
-  if(/অফিস|কোম্পানি|চাকরি|ম্যানেজার|ল্যাপটপ|ডেস্ক/.test(t)) return 'office';
+  if(/অফিস|কোম্পানি|চাকরি|ম্যানেজার|ডেস্ক/.test(t)) return 'office';
   if(/রাত|সন্ধ্যা|অন্ধকার|চাঁদ|রাতের/.test(t)) return 'night_street';
   if(/পার্ক|বাগান|গাছের\s*নিচে|বেঞ্চ/.test(t)) return 'park';
   if(/গ্রাম|মাঠ|নদী|কৃষক|খেত|ধান/.test(t)) return 'village';
@@ -1437,18 +1754,54 @@ function inferSceneFromBangla(text){
   return '';
 }
 
+function inferWeatherFromBangla(text){
+  const t = String(text || '');
+  if(!t) return '';
+  if(/ঝড়|ঝড়|বজ্র|বিদ্যুৎ\s*চমক|কালবৈশাখী|তুমুল\s*বৃষ্টি|প্রবল\s*বৃষ্টি|ঝুম\s*বৃষ্টি/.test(t)) return 'storm';
+  if(/বৃষ্টি|বর্ষা|ভিজ|ভেজা|ফোঁটা|টিপটিপ|বাদল|শ্রাবণ/.test(t)) return 'rain';
+  if(/রোদ|কড়া\s*রোদ|কড়া\s*রোদ|গরম|সূর্য|রৌদ্র|ঘাম/.test(t)) return 'sun';
+  if(/বাতাস|হাওয়া|হাওয়া|পাতা\s*উড়|পাতা\s*উড়/.test(t)) return 'breeze';
+  if(/জোনাকি|তারার|রাতের\s*আকাশ/.test(t)) return 'fireflies';
+  if(/ভালোবাসা|ভালবাসা|জড়িয়ে\s*ধর|জড়িয়ে\s*ধর|বুকে\s*জড়|ভালোবাসে/.test(t)) return 'hearts';
+  if(/পুরস্কার|সফল|স্বপ্ন\s*পূরণ|জিতে|চমৎকার|আনন্দ/.test(t)) return 'sparkles';
+  return '';
+}
+
+function inferCryingFromBangla(text){
+  const t = String(text || '');
+  return /কাঁদ|কান্না|কানতে|কেঁদে|অশ্রু|চোখ\s*মুছ|চোখ\s*ভিজ|ফুঁপিয়ে|ফুঁপিয়ে|চোখ.{0,14}(?:পানি|জল)|নয়ন.{0,6}(?:জল|পানি)/.test(t);
+}
+
 function inferPropFromBangla(text, sceneName=''){
   const t = String(text || '');
   if(!t) return '';
   if(/রিকশা|রিক্সা|প্যাডেল|ভ্যান/.test(t)) return 'rickshaw';
-  if(/খাতা|বই|ডায়েরি|ডায়েরি|পাতা|হিসাব|নোটবুক/.test(t)) return 'book';
-  if(/ফোন|মোবাইল|কল\s*দিল|মেসেজ/.test(t)) return 'phone';
+  if(/মোবাইল|ফোন|স্মার্টফোন|কল\s*দিল|কল\s*এল|রিং\s*বাজ|মেসেজ/.test(t)) return 'phone';
+  if(/মানিব্যাগ|ওয়ালেট|ওয়ালেট|পার্স/.test(t)) return 'wallet';
   if(/টাকা|ভাড়া|ভাড়া|বেতন|নোট|পয়সা|পয়সা|বাকি/.test(t)) return 'money';
-  if(/চায়ের\s*কাপ|চায়ের\s*কাপ|এক\s*কাপ\s*চা|চা\s*খে/.test(t)) return 'tea_cup';
-  if(/ছাতা|বৃষ্টি/.test(t)) return 'umbrella';
+  if(/আংটি|গহনা|সোনা|হীরা/.test(t)) return 'ring';
+  if(/চাবি/.test(t)) return 'key';
+  if(/ঘড়ি|ঘড়ি/.test(t)) return 'watch';
+  if(/চিঠি|খাম/.test(t)) return 'letter';
+  if(/সার্টিফিকেট|দলিল|কাগজ|ফাইল|ফর্ম|সিভি|রিপোর্ট/.test(t)) return 'document';
+  if(/ওষুধ|মেডিসিন|ট্যাবলেট|সিরাপ/.test(t)) return 'medicine';
+  if(/উপহার|গিফট|বক্স/.test(t)) return 'gift';
+  if(/ফুল|গোলাপ/.test(t)) return 'flower';
+  if(/খাবার|ভাত|রুটি|বিরিয়ানি|বিরিয়ানি|টিফিন|খাবারের\s*প্যাকেট|ফল\s*নিয়ে/.test(t)) return 'food';
+  if(/পানির\s*বোতল|বোতল|এক\s*গ্লাস\s*পানি|পানি\s*খা/.test(t)) return 'water_bottle';
+  if(/চায়ের\s*কাপ|চায়ের\s*কাপ|এক\s*কাপ\s*চা|চা\s*খে|কফি/.test(t)) return 'tea_cup';
+  if(/খাতা|বই|ডায়েরি|ডায়েরি|পাতা|হিসাব|নোটবুক/.test(t)) return 'book';
+  if(/কলম/.test(t)) return 'pen';
+  if(/টর্চ|হারিকেন|বাতি/.test(t)) return 'torch';
+  if(/ছাতা/.test(t)) return 'umbrella';
+  if(/ল্যাপটপ/.test(t)) return (sceneName === 'office' || sceneName === 'boss_room') ? 'desk' : 'laptop';
   if(/ব্যাগ|বস্তা|বাজারের/.test(t)) return 'bag';
-  if(/ডেস্ক|ল্যাপটপ|কম্পিউটার/.test(t) || ((sceneName === 'office' || sceneName === 'boss_room') && /বসে|কাজ\s*কর/.test(t))) return 'desk';
+  if(/ডেস্ক|কম্পিউটার/.test(t) || ((sceneName === 'office' || sceneName === 'boss_room') && /বসে|কাজ\s*কর/.test(t))) return 'desk';
   return '';
+}
+
+function isPropHighlightLine(text){
+  return /কুড়িয়ে|কুড়িয়ে|তুলে\s*নিল|হাতে\s*নিল|হাতে|দেখাল|দেখালো|ফেরত\s*দিল|উপহার|পেল|পেয়েছে|পেয়েছে|পড়ে\s*ছিল|পড়ে\s*ছিল|খুঁজে\s*পেল|বের\s*করল|দিল\s*এক/.test(String(text || ''));
 }
 
 function normScene(v, def, lineText=''){
@@ -1478,6 +1831,7 @@ function normScene(v, def, lineText=''){
   if(byText) return byText;
   return def;
 }
+function normWeather(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return WEATHERS.includes(s)?s:(WEATHER_ALIAS[s]||''); }
 function normProp(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return PROPS.includes(s)?s:(PROP_ALIAS[s]||''); }
 function normLook(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return LOOK_KEYS.includes(s)?s:(LOOK_ALIAS[s]||'man'); }
 function normGesture(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return GESTURES.includes(s)?s:(GESTURE_ALIAS[s]||'stand'); }
@@ -1490,7 +1844,7 @@ async function makePlan(lines){
   const common = `Return valid JSON only. "lines" MUST be an array of EXACTLY ${N} objects (index 0 to ${N-1}), one per voiceover line.`;
   let prompt;
   if(S.mode==='story'){
-    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with Clear-Face v4 characters (5-finger expressive hands, knees, sitting, pedaling) and real 2D vector action props. Plan EVERY SINGLE voiceover line (0..${N-1}) so every action is SHOWN through real 2D animation and props — NEVER use floating emojis!
+    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with Clear-Face v4 characters (animated crying tears, sweat drops, 5-finger hands, knees, sitting, pedaling), live weather/VFX effects, and 22 real 2D vector hand-held objects. Plan EVERY SINGLE voiceover line (0..${N-1}) so the visuals match EVERY detail spoken in the voiceover — NEVER use floating emojis!
 
 VOICEOVER LINES (${N} lines total):
 ${numbered}
@@ -1499,30 +1853,37 @@ ALLOWED VALUES
 - scene (MUST vary across the story — NEVER stick to one single scene!): ${SCENES.filter(s=>s!=='studio').join(', ')}
   * Match the real place: "tea_stall" (চায়ের দোকান), "restaurant" (রেস্তোরাঁ), "market"/"shop" (বাজার/দোকান), "mosque" (মসজিদ), "temple" (মন্দির), "night_street" (রাতের রাস্তা), "street" (রাস্তা/শহর), "office"/"boss_room" (অফিস/বস), "village" (গ্রাম), "home"/"bedroom" (বাসা), "hospital" (হাসপাতাল), "park" (পার্ক), "classroom" (স্কুল)।
   * Use "endcard" ONLY on the very last moral line (index ${N-1}).
+- weather (CRITICAL — match spoken atmosphere!): "", "rain", "storm", "sun", "breeze", "fireflies", "sparkles", "hearts"
+  * If the line (or ongoing outdoor scene) mentions rain/বৃষ্টি/ভিজছে, ALWAYS set "weather": "rain" (or "storm" for ঝড়/তুমুল বৃষ্টি/বজ্র)!
+  * Use "sun" for hot sun/রোদ, "breeze" for wind/পাতা উড়া, "hearts" for emotional love/hug, "sparkles" for triumph/award.
 - character look: ${LOOK_KEYS.join(', ')}
 - gesture: ${GESTURES.join(', ')}
+  * Use "cry" with expr "crying" whenever a character is crying/weeping/wiping tears (কাঁদছে/চোখের পানি)!
+  * Use "pickup" when picking up a found object from the ground (কুড়িয়ে পাওয়া), and "show_prop" when holding up, showing, or handing over an object (ফোন/মানিব্যাগ/টাকা/আংটি/চিঠি হাতে)!
   * Use "ride_rickshaw" with prop "rickshaw" whenever someone is driving/pulling/riding a rickshaw!
   * Use "sit"/"sit_talk" when seated, "explain"/"point"/"point_up"/"thumbs_up"/"count" for rich 5-finger hand acting, "walk_in"/"walk_out"/"walk" for movement, "namaste"/"shock"/"celebrate"/"think" for emotion.
 - expr: ${EXPRS.join(', ')}
+  * CRITICAL: Whenever a character cries/weeps/has tears, ALWAYS set "expr": "crying" (this renders real animated teardrops falling down their cheeks!).
 - pos: ${POSN.join(', ')}
-- prop: "", "rickshaw", "desk", "book", "tea_cup", "phone", "money", "bag", "umbrella"
-  * ALWAYS attach the matching 2D prop when the line mentions a rickshaw ("rickshaw"), notebook/book ("book"), tea ("tea_cup"), phone ("phone"), money/fare ("money"), bag ("bag"), umbrella/rain ("umbrella"), or office desk ("desk")!
+- prop: "", "phone", "wallet", "money", "book", "letter", "document", "tea_cup", "water_bottle", "food", "medicine", "flower", "gift", "key", "ring", "watch", "laptop", "pen", "torch", "bag", "umbrella", "desk", "rickshaw"
+  * CRITICAL: Whenever a line mentions ANY object (like mobile phone -> "phone", wallet -> "wallet", cash -> "money", letter -> "letter", medicine -> "medicine", ring -> "ring", key -> "key", gift -> "gift", flower -> "flower", food -> "food", book -> "book", umbrella -> "umbrella", etc.), ALWAYS attach that prop to the character holding/finding/receiving it! Keep the prop attached on follow-up lines while they still hold it!
+- prop_spotlight: true/false — set true on the key line where a character finds, picks up, or holds up an important object so the camera shows a crisp 2D vector close-up callout of that object.
 - camera: wide, medium, close, zoom_in
 
 DIRECTION RULES
-- NO emojis! Always leave "emoji": "" in story mode — show everything through real 2D animation, props, and Bangla text!
-- Define ALL key characters (2–3) in "characters", each with a DIFFERENT hex shirt color.
-- Put 1 or 2 actors on screen per line. When 2 characters interact, put one on "left" (turn: 0.35) and one on "right" (turn: -0.35). If riding a rickshaw together, actor 0 drives ("ride_rickshaw", prop: "rickshaw") and actor 1 rides as passenger ("sit").
-- Change "scene" whenever the story moves to a new place or time! Open new places with "wide"; use "medium"/"zoom_in" for dialogue/action; use "close" for peak emotion (never >2 close-ups in a row).
+- NO emojis! Always leave "emoji": "" in story mode — show everything through real 2D animation, weather, tears, props, and Bangla text!
+- Define ALL key characters (2–3) in "characters", each with a DIFFERENT hex shirt color and accurate look ("woman"/"girl"/"hijabi"/"old_woman" for female characters, "man"/"boy"/"old_man"/"boss"/"doctor" for male characters).
+- Put 1 or 2 actors on screen per line. When 2 characters interact, put one on "left" (turn: 0.35) and one on "right" (turn: -0.35).
+- Change "scene" whenever the story moves to a new place or time! Open new places with "wide"; use "medium"/"zoom_in" for dialogue/action; use "close" when a character cries or shows peak emotion (never >2 close-ups in a row).
 - Set "speaking": true ONLY when that character is actually speaking dialogue in that line.
-- Optional "label" (2-3 crisp Bangla words on location/time jump, e.g. "কয়েক বছর পর"), optional "sign" (short Bangla time/fact badge like "২০ মিনিট পর" or "").
+- Optional "label" (2-3 crisp Bangla words on location/time jump, e.g. "বৃষ্টির বিকেল"), optional "sign" (short Bangla time/fact badge like "২০ মিনিট পর" or "").
 
 ${common}
 Example shape (2 lines shown — YOUR output MUST have all ${N} lines):
-{"mode":"story","title":"সততার হিসাব","characters":[{"id":"c1","name":"রহিম","look":"man","shirt":"#3d7be0"},{"id":"c2","name":"যাত্রী","look":"old_man","shirt":"#e09f3e"}],
+{"mode":"story","title":"হারানো মোবাইল","characters":[{"id":"c1","name":"রহিম","look":"man","shirt":"#3d7be0"},{"id":"c2","name":"নুসরাত","look":"woman","shirt":"#d9486a"}],
  "lines":[
-  {"scene":"street","camera":"wide","focus":"c1","label":"সকালের শহর","sign":"","emoji":"","actors":[{"id":"c1","pos":"center","gesture":"ride_rickshaw","expr":"neutral","speaking":false,"turn":0.35,"prop":"rickshaw"},{"id":"c2","pos":"left","gesture":"sit","expr":"happy","speaking":false,"turn":0.35,"prop":""}]},
-  {"scene":"street","camera":"medium","focus":"c1","label":"","sign":"","emoji":"","actors":[{"id":"c1","pos":"left","gesture":"explain","expr":"surprised","speaking":true,"turn":0.35,"prop":"book"},{"id":"c2","pos":"right","gesture":"thumbs_up","expr":"happy","speaking":false,"turn":-0.35,"prop":"money"}]}
+  {"scene":"street","weather":"rain","camera":"wide","focus":"c1","prop_spotlight":true,"label":"বৃষ্টির রাস্তা","sign":"","emoji":"","actors":[{"id":"c1","pos":"center","gesture":"pickup","expr":"surprised","speaking":false,"turn":0.25,"prop":"phone"}]},
+  {"scene":"street","weather":"rain","camera":"close","focus":"c2","prop_spotlight":false,"label":"","sign":"","emoji":"","actors":[{"id":"c1","pos":"left","gesture":"show_prop","expr":"happy","speaking":true,"turn":0.35,"prop":"phone"},{"id":"c2","pos":"right","gesture":"cry","expr":"crying","speaking":false,"turn":-0.35,"prop":""}]}
  ]}`;
   } else {
     const meta = S.scriptMeta||{};
@@ -1564,14 +1925,19 @@ function inferLineEmotionAndGesture(text, isDialogue, prop=''){
     const expr = /কষ্ট|টান|ঘাম|ক্লান্ত|দুঃখ/.test(t) ? 'worried' : (/হাসি|খুশি|আনন্দ/.test(t) ? 'happy' : 'neutral');
     return { expr, gesture: 'ride_rickshaw' };
   }
+  if(inferCryingFromBangla(t)){
+    return { expr: 'crying', gesture: 'cry' };
+  }
   let expr = 'neutral', gesture = isDialogue ? 'explain' : 'stand';
   if(/অবাক|চমকে|বিস্ম|হঠাৎ|নেই/.test(t)){ expr = 'surprised'; gesture = 'shock'; }
-  else if(/ভয়|ভয়ে|চিন্তা|টান|কষ্ট|দুঃখ|কাঁদ|চোখ\s*মুছ|বিপদ/.test(t)){ expr = /চোখ\s*মুছ|কাঁদ|দুঃখ|কষ্ট/.test(t) ? 'sad' : 'worried'; gesture = isDialogue ? 'talk' : 'think'; }
+  else if(/ভয়|ভয়ে|চিন্তা|টান|কষ্ট|দুঃখ|বিপদ|ক্লান্ত|ঘাম/.test(t)){ expr = /দুঃখ|কষ্ট/.test(t) ? 'sad' : 'worried'; gesture = isDialogue ? 'talk' : 'think'; }
   else if(/জড়িয়ে|জড়িয়ে|হাসি|মৃদু\s*হেসে|খুশি|আনন্দ|জিত|মালিক|সফল|পুরস্কার/.test(t)){ expr = /হাসি|আনন্দ/.test(t) ? 'laugh' : 'happy'; gesture = /জড়িয়ে|জড়িয়ে|জিত|সফল/.test(t) ? 'celebrate' : (isDialogue ? 'thumbs_up' : 'wave'); }
   else if(/সালাম|নমস্কার|ধন্যবাদ|দোয়া|দোয়া|ক্ষমা/.test(t)){ expr = 'happy'; gesture = 'namaste'; }
   else if(/প্রথম|দ্বিতীয়|হিসাব|টাকা|গুন|তিন|চার|পাঁচ/.test(t)){ expr = 'confident'; gesture = 'count'; }
   else if(/ভাব|বুঝ|মনে|আসল|প্রতীক|শিক্ষা|বিশ্বাস/.test(t)){ expr = 'thinking'; gesture = 'point_up'; }
-  if(/এলো|এসে|হাজির|ঢুক|আস/.test(t)) gesture = 'walk_in';
+  if(prop && prop !== 'desk' && /কুড়িয়ে|কুড়িয়ে|তুলে\s*নিল|পড়ে\s*ছিল|পড়ে\s*ছিল/.test(t)) gesture = 'pickup';
+  else if(prop && prop !== 'desk' && isPropHighlightLine(t)) gesture = 'show_prop';
+  else if(/এলো|এসে|হাজির|ঢুক|আস/.test(t)) gesture = 'walk_in';
   else if(/ছাড়লো|ছাড়লো|চলে\s*গেল|ফিরে\s*গেল|বেরিয়ে/.test(t)) gesture = 'walk_out';
   else if(/হাঁট|চল|ঘুরে/.test(t)) gesture = 'walk';
   else if(/বসতো|বসে|চেয়ারে|বেঞ্চে/.test(t)) gesture = isDialogue ? 'sit_talk' : 'sit';
@@ -1587,23 +1953,25 @@ function smartStoryPlan(lines){
     if(chars.some(c => c.id === id)) return;
     chars.push({ id, name, look, shirt: SHIRT_PALETTE[chars.length % SHIRT_PALETTE.length] });
   };
-  const mainLook = /মেয়ে|মেয়ে|আপা|বোন|রিনা|মিনা|তানিয়া|আশা|মা\s/.test(full) && !/ছেলে|রিফাত|রহিম|করিম|রাফি|রিকশা/.test(full) ? 'woman' : (/ছোট\s*ছেলে|বাচ্চা|শিশু/.test(full) ? 'boy' : 'man');
+  const mainLook = /মেয়ে|মেয়ে|আপা|বোন|রিনা|মিনা|তানিয়া|আশা|নুসরাত|সুমাইয়া|মা\s/.test(full) && !/ছেলে|রিফাত|রহিম|করিম|রাফি|রিকশা/.test(full) ? 'woman' : (/ছোট\s*ছেলে|বাচ্চা|শিশু/.test(full) ? 'boy' : 'man');
   addChar('c1', 'মূল চরিত্র', mainLook);
   if(/চাচা|দাদা|বয়স্ক|বয়স্ক|বৃদ্ধ|দোকানদার|বাবা|রিকশাওয়ালা|রিকশাওয়ালা/.test(full)) addChar('c2', 'চাচা', 'old_man');
   else if(/দাদি|নানি|বৃদ্ধা|মা/.test(full)) addChar('c2', 'মা', 'old_woman');
+  else if(/মেয়ে|মেয়ে|আপা|বোন|স্ত্রী/.test(full) && mainLook !== 'woman') addChar('c2', 'মেয়েটি', 'woman');
   else if(/ডাক্তার/.test(full)) addChar('c2', 'ডাক্তার', 'doctor');
-  else if(/ম্যানেজার|বস|মালিক|সাহেব|যাত্রী/.test(full)) addChar('c2', 'যাত্রী', 'man');
+  else if(/ম্যানেজার|বস|মালিক|সাহেব|যাত্রী/.test(full)) addChar('c2', 'ম্যানেজার', 'boss');
   else addChar('c2', 'সঙ্গী', mainLook === 'woman' ? 'man' : 'woman');
-  if(/ম্যানেজার|বস|মালিক/.test(full) && !chars.some(c => c.id === 'c3')) addChar('c3', 'ম্যানেজার', 'doctor');
+  if(/ম্যানেজার|বস|মালিক/.test(full) && !chars.some(c => c.id === 'c3')) addChar('c3', 'ম্যানেজার', 'boss');
 
   const fallbackCycle = ['street', 'tea_stall', 'office', 'park', 'home'];
   let curScene = '';
   for(const ln of lines){ const sc = inferSceneFromBangla(ln); if(sc){ curScene = sc; break; } }
   if(!curScene) curScene = 'street';
+  let curWeather = '';
 
   const outLines = lines.map((ln, i) => {
     if(i === N - 1 && N >= 4){
-      return { scene:'endcard', camera:'wide', focus:'c1', label:'', sign:'', emoji:'', actors:[] };
+      return { scene:'endcard', weather:'', prop_spotlight:false, camera:'wide', focus:'c1', label:'', sign:'', emoji:'', actors:[] };
     }
     const inferred = inferSceneFromBangla(ln);
     let sceneChanged = false;
@@ -1614,13 +1982,23 @@ function smartStoryPlan(lines){
       const next = fallbackCycle[(Math.floor(i / Math.max(3, Math.ceil(N / 3)))) % fallbackCycle.length];
       if(next !== curScene){ curScene = next; sceneChanged = true; }
     }
+    const infW = inferWeatherFromBangla(ln);
+    if(infW) curWeather = infW;
+    else if(!OUTDOOR_SCENES.has(curScene) && (curWeather === 'rain' || curWeather === 'storm' || curWeather === 'breeze' || curWeather === 'sun')) curWeather = '';
+    else if(curWeather === 'sparkles' || curWeather === 'hearts') curWeather = '';
+    const weather = infW || curWeather;
+
     const prop = inferPropFromBangla(ln, curScene);
+    const isCry = inferCryingFromBangla(ln);
     const hasDialogue = /বলল|বলতেন|বলতো|জিজ্ঞেস|উত্তর|ডেকে|বলে/.test(ln);
-    const mentionsC2 = chars[1] && (/চাচা|দাদা|বয়স্ক|বয়স্ক|দোকানদার|মা|বাবা|ডাক্তার|যাত্রী|বন্ধু|স্ত্রী|রিকশাওয়ালা|রিকশাওয়ালা/.test(ln));
+    const mentionsFemale = /মেয়ে|মেয়ে|আপা|বোন|মা|স্ত্রী/.test(ln);
+    const mentionsC2 = chars[1] && (/চাচা|দাদা|বয়স্ক|বয়স্ক|দোকানদার|মা|বাবা|ডাক্তার|যাত্রী|বন্ধু|স্ত্রী|মেয়ে|মেয়ে|রিকশাওয়ালা|রিকশাওয়ালা/.test(ln));
     const mentionsC3 = chars[2] && (/ম্যানেজার|বস|মালিক|কোম্পানি/.test(ln));
     const { expr, gesture } = inferLineEmotionAndGesture(ln, hasDialogue, prop);
-    const twoPeople = chars.length >= 2 && (mentionsC2 || mentionsC3 || (i > 0 && i % 2 === 1 && !/শহর\s*ছাড়|হাঁট|চোখ\s*মুছ/.test(ln)));
+    const twoPeople = chars.length >= 2 && (mentionsC2 || mentionsC3 || (i > 0 && i % 2 === 1 && !/শহর\s*ছাড়|হাঁট/.test(ln)));
     const partner = mentionsC3 ? chars[2] : (chars[1] || chars[0]);
+    const c2IsFemale = CF.LOOKS[partner.look]?.female;
+    const cryOnPartner = isCry && twoPeople && mentionsFemale && c2IsFemale && !CF.LOOKS[chars[0].look]?.female;
     const c2Speaking = hasDialogue && (mentionsC2 || mentionsC3) && !/রিফাত\s*বল|জিজ্ঞেস\s*করল/.test(ln);
     const c1Speaking = hasDialogue && !c2Speaking;
 
@@ -1628,20 +2006,21 @@ function smartStoryPlan(lines){
       ? (twoPeople
           ? [
               { id:chars[0].id, pos:'center', gesture:'ride_rickshaw', expr, speaking:c1Speaking, turn:0.35, prop:'rickshaw' },
-              { id:partner.id, pos:'left', gesture:c2Speaking?'sit_talk':'sit', expr:c2Speaking?'happy':'neutral', speaking:c2Speaking, turn:0.35, prop:'' }
+              { id:partner.id, pos:'left', gesture:c2Speaking?'sit_talk':'sit', expr:cryOnPartner?'crying':(c2Speaking?'happy':'neutral'), speaking:c2Speaking, turn:0.35, prop:'' }
             ]
           : [{ id:chars[0].id, pos:'center', gesture:'ride_rickshaw', expr, speaking:c1Speaking, turn:0.35, prop:'rickshaw' }])
       : (twoPeople
           ? [
-              { id:chars[0].id, pos:'left', gesture: c1Speaking ? 'explain' : (['walk_in','walk_out','sit','sit_talk','shock','celebrate','thumbs_up','count'].includes(gesture) ? gesture : 'stand'), expr, speaking:c1Speaking, turn:0.35, prop },
-              { id:partner.id, pos:'right', gesture: c2Speaking ? 'talk' : (['namaste','celebrate','thumbs_up'].includes(gesture) ? gesture : 'stand'), expr: c2Speaking ? 'happy' : 'neutral', speaking:c2Speaking, turn:-0.35, prop:'' }
+              { id:chars[0].id, pos:'left', gesture: cryOnPartner ? 'talk' : (c1Speaking ? (prop ? 'show_prop' : 'explain') : (['walk_in','walk_out','sit','sit_talk','shock','cry','show_prop','pickup','celebrate','thumbs_up','count'].includes(gesture) ? gesture : 'stand')), expr: cryOnPartner ? 'worried' : expr, speaking:c1Speaking, turn:0.35, prop },
+              { id:partner.id, pos:'right', gesture: cryOnPartner ? 'cry' : (c2Speaking ? 'talk' : (['namaste','celebrate','thumbs_up'].includes(gesture) ? gesture : 'stand')), expr: cryOnPartner ? 'crying' : (c2Speaking ? 'happy' : 'neutral'), speaking:c2Speaking, turn:-0.35, prop:'' }
             ]
           : [
               { id:chars[0].id, pos:'center', gesture, expr, speaking:c1Speaking, turn:0.18, prop }
             ]);
 
-    const camera = (i === 0 || sceneChanged || prop === 'rickshaw') ? 'wide' : (expr === 'surprised' || expr === 'sad' ? 'close' : (i % 3 === 2 ? 'zoom_in' : 'medium'));
-    return { scene: curScene, camera, focus: c2Speaking ? partner.id : chars[0].id, label: '', sign: '', emoji: '', actors };
+    const focusId = cryOnPartner ? partner.id : (c2Speaking ? partner.id : chars[0].id);
+    const camera = (i === 0 || sceneChanged || prop === 'rickshaw') ? 'wide' : (isCry || expr === 'surprised' || expr === 'sad' ? 'close' : (i % 3 === 2 ? 'zoom_in' : 'medium'));
+    return { scene: curScene, weather, prop_spotlight: Boolean(prop && prop !== 'desk' && prop !== 'rickshaw' && isPropHighlightLine(ln)), camera, focus: focusId, label: '', sign: '', emoji: '', actors };
   });
 
   return { mode:'story', title: S.scriptMeta?.title || $('topic').value.trim() || 'আজকের গল্প', characters: chars, lines: outLines };
@@ -1694,6 +2073,8 @@ function sanitizePlan(p, lines){
 
   const out=[];
   let prevStoryScene = 'home';
+  let activeOutdoorWeather = '';
+  let prevHeldProp = '';
   for(let i=0;i<N;i++){
     const l = L[i] || L[L.length-1] || {};
     const o = {};
@@ -1735,13 +2116,78 @@ function sanitizePlan(p, lines){
     if(!o.actors.length && o.scene!=='endcard'){
       o.actors=[{id:chars[0].id,pos:'center',gesture:'talk',expr:'neutral',speaking:false,prop:'',turn:0.15}];
     }
-    // Auto-enrich real 2D props from Bangla line if AI forgot to attach them (e.g. rickshaw, notebook, money, tea_cup)
+
+    // Weather & VFX sync (AI choice + Bangla voiceover guarantee + outdoor continuity!)
+    const rawWeather = normWeather(l.weather || l.fx || l.atmosphere || '');
+    const inferredWeather = S.mode === 'story' && o.scene !== 'endcard' ? inferWeatherFromBangla(lines[i]) : '';
+    if(inferredWeather){
+      o.weather = inferredWeather;
+      if(['rain','storm','breeze','sun'].includes(inferredWeather)) activeOutdoorWeather = inferredWeather;
+    } else if(rawWeather){
+      o.weather = rawWeather;
+      if(['rain','storm','breeze','sun'].includes(rawWeather)) activeOutdoorWeather = rawWeather;
+    } else if(S.mode === 'story' && OUTDOOR_SCENES.has(o.scene) && activeOutdoorWeather){
+      o.weather = activeOutdoorWeather;
+    } else {
+      o.weather = '';
+      if(!OUTDOOR_SCENES.has(o.scene)) activeOutdoorWeather = '';
+    }
+    if(S.mode === 'story' && o.weather && ['rain','storm'].includes(o.weather) && ['home','bedroom','office','boss_room'].includes(o.scene) && /রাস্তা|বাইরে|ভিজ|বৃষ্টিতে/.test(lines[i])){
+      o.scene = 'street';
+    }
+    if(o.scene === 'endcard') o.weather = '';
+
+    o.prop_spotlight = Boolean(l.prop_spotlight || l.spotlight);
+
+    // Auto-enrich real 2D props, crying tears & voiceover action sync in Story mode!
     if(S.mode === 'story' && o.scene !== 'endcard' && o.actors.length){
-      const inferredProp = inferPropFromBangla(lines[i], o.scene);
+      const lineText = lines[i] || '';
+      const inferredProp = inferPropFromBangla(lineText, o.scene);
       const hasAnyProp = o.actors.some(a => a.prop);
       if(!hasAnyProp && inferredProp){
-        o.actors[0].prop = inferredProp;
+        // Attach prop to speaking actor if available, else focused/first actor
+        const spIdx = o.actors.findIndex(a => a.speaking);
+        const targetIdx = spIdx >= 0 ? spIdx : 0;
+        o.actors[targetIdx].prop = inferredProp;
+        if(inferredProp !== 'desk' && inferredProp !== 'rickshaw' && isPropHighlightLine(lineText)){
+          o.actors[targetIdx].gesture = /কুড়িয়ে|কুড়িয়ে|তুলে\s*নিল|পড়ে\s*ছিল|পড়ে\s*ছিল/.test(lineText) ? 'pickup' : 'show_prop';
+          o.prop_spotlight = true;
+        }
+      } else if(!hasAnyProp && prevHeldProp && /এটা|ওটা|জিনিসটা|ফোনটা|ব্যাগটা|টাকাটা|আংটিটা|চিঠিটা|হাতে|ফেরত|দিয়ে|দিয়ে|নিয়ে|নিয়ে/.test(lineText)){
+        o.actors[0].prop = prevHeldProp;
       }
+
+      const activePropActor = o.actors.find(a => a.prop && a.prop !== 'desk' && a.prop !== 'rickshaw');
+      if(activePropActor){
+        prevHeldProp = activePropActor.prop;
+        if(isPropHighlightLine(lineText)){
+          o.prop_spotlight = true;
+          if(['stand','think'].includes(activePropActor.gesture)) activePropActor.gesture = 'show_prop';
+        }
+      } else if(!/হাতে|ফেরত/.test(lineText)){
+        prevHeldProp = '';
+      }
+
+      // Guarantee real animated crying tears whenever the voiceover says someone is crying!
+      if(inferCryingFromBangla(lineText)){
+        const mentionsFemale = /মেয়ে|মেয়ে|আপা|বোন|মা|স্ত্রী|নুসরাত|রিনা|মিনা|আশা/.test(lineText);
+        let cryActor = o.actors.find(a => a.expr === 'crying' || a.gesture === 'cry');
+        if(!cryActor && mentionsFemale){
+          cryActor = o.actors.find(a => {
+            const ch = chars.find(c => c.id === a.id);
+            return ch && CF.LOOKS[ch.look]?.female;
+          });
+        }
+        if(!cryActor) cryActor = o.actors.find(a => a.expr === 'sad' || a.expr === 'worried') || o.actors[0];
+        if(cryActor){
+          cryActor.expr = 'crying';
+          if(!['ride_rickshaw','walk_in','walk_out','sit','sit_talk'].includes(cryActor.gesture)){
+            cryActor.gesture = 'cry';
+          }
+          if(!l.focus) o.focus = cryActor.id;
+        }
+      }
+
       // If any actor has rickshaw prop OR ride_rickshaw gesture, sync them cleanly and frame in wide shot!
       const rickIdx = o.actors.findIndex(a => a.prop === 'rickshaw' || a.gesture === 'ride_rickshaw');
       if(rickIdx >= 0){
@@ -1751,7 +2197,7 @@ function sanitizePlan(p, lines){
         if(o.scene === 'home' || o.scene === 'bedroom') o.scene = 'street';
       }
     }
-    o.focus = resolveCharId(l.focus) || (o.actors[0]?.id || chars[0].id);
+    o.focus = o.focus || resolveCharId(l.focus) || (o.actors[0]?.id || chars[0].id);
     out.push(o);
   }
 
@@ -1913,6 +2359,8 @@ function blendExpr(nameA, nameB, k){
     smile: lerp(a.smile, b.smile, k),
     mouthOpen: lerp(a.mouthOpen, b.mouthOpen, k),
     squint: lerp(a.squint, b.squint, k),
+    tears: lerp(a.tears || 0, b.tears || 0, k),
+    sweat: lerp(a.sweat || 0, b.sweat || 0, k),
     shape: k >= 0.5 ? b.shape : a.shape,
     look: (a.look || b.look) ? [lerp(la[0], lb[0], k), lerp(la[1], lb[1], k)] : undefined
   };
@@ -2029,6 +2477,39 @@ function gesturePose(gesture, t, seed, baseTurn){
       p.handR = 'open';
       p.lean = -0.055;
       break;
+    case 'cry': {
+      // Emotional crying posture: shoulders gently sobbing, left hand raised wiping cheek/tears
+      const sob = Math.sin(t * 6.5 + seed);
+      p.armL = [0.46, 2.18 + 0.14 * Math.sin(t * 3.4 + seed)];
+      p.armR = [0.22 + sway, 0.36];
+      p.handL = 'open';
+      p.handR = 'relaxed';
+      p.lean = 0.045;
+      p.tilt = -0.08 + 0.03 * sob;
+      p.bob = 5 * Math.abs(sob);
+      p.look = [0, 0.45];
+      break;
+    }
+    case 'show_prop':
+      // Clearly lifts and presents the held object (phone/wallet/money/ring/letter) outward!
+      p.armR = [0.92 + 0.08 * Math.sin(t * 2.6 + seed), 0.76 + 0.06 * Math.cos(t * 2.4)];
+      p.armL = [0.24 + sway, 0.32];
+      p.handR = 'hold';
+      p.handL = 'open';
+      p.lean = 0.025;
+      break;
+    case 'pickup': {
+      // Gentle lean down & lift up holding the found object clearly
+      const lift = 0.5 + 0.5 * Math.sin(t * 2.2 + seed);
+      p.armR = [0.78 + 0.22 * lift, 0.65 + 0.32 * lift];
+      p.armL = [0.26, 0.35];
+      p.handR = 'hold';
+      p.handL = 'relaxed';
+      p.lean = 0.08 - 0.05 * lift;
+      p.tilt = 0.06 * (1 - lift);
+      p.bob = 8 * lift;
+      break;
+    }
     case 'namaste':
       p.armL = [0.52, 2.22];
       p.armR = [0.52, 2.22];
@@ -2089,10 +2570,18 @@ function computeActor(L, o, t, seed, prevActor){
   let x = o.x1;
   const targetPose = gesturePose(o.gesture, t, seed, o.turn);
   targetPose.heldProp = o.prop || '';
-  if(o.prop && o.prop !== 'desk' && o.prop !== 'rickshaw' && !['talk','explain','point','point_up','thumbs_up','count','wave','celebrate'].includes(o.gesture)){
-    // Raise right forearm slightly so held book/phone/tea_cup/money is clearly visible!
-    targetPose.armR = [0.48, 0.88];
-    targetPose.handR = 'hold';
+  if(o.prop && o.prop !== 'desk' && o.prop !== 'rickshaw'){
+    if(o.prop === 'umbrella'){
+      targetPose.armR = [0.64, 1.32];
+      targetPose.handR = 'hold';
+    } else if(o.prop === 'bag'){
+      targetPose.armR = [0.34, 0.25];
+      targetPose.handR = 'hold';
+    } else if(!['show_prop','pickup','wave','celebrate'].includes(o.gesture)){
+      // Always hold phone/wallet/money/book/letter/ring clearly forward & raised so viewer sees it unmistakably!
+      targetPose.armR = [0.84 + 0.08 * Math.sin(t * 2.8 + seed), 0.82 + 0.06 * Math.cos(t * 2.4 + seed)];
+      targetPose.handR = 'hold';
+    }
   }
 
   // Smooth 0.35s pose blend from previous line's gesture (Spec 07 — never snap)
@@ -2583,6 +3072,171 @@ function camFor(L, t){
   return c;
 }
 
+/* =====================================================================
+   WEATHER, ATMOSPHERE & OBJECT SPOTLIGHT VFX (100% 2D Vector — Zero Emojis)
+===================================================================== */
+function drawWeatherAndFx(weather, t){
+  if(!weather) return;
+  ctx.save();
+  if(weather === 'rain' || weather === 'storm'){
+    const heavy = weather === 'storm';
+    // Cool overcast rainy atmosphere tint
+    ctx.fillStyle = heavy ? 'rgba(20, 34, 58, 0.34)' : 'rgba(30, 52, 82, 0.2)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Dark animated rain clouds at top of sky
+    for(let c = 0; c < 6; c++){
+      const cx = ((c * 240 + t * (heavy ? 45 : 22)) % 1460) - 180;
+      const cy = 95 + (c % 2) * 32;
+      const col = heavy ? 'rgba(42, 54, 74, 0.88)' : 'rgba(72, 90, 115, 0.72)';
+      E(cx, cy, 130, 56); F(col);
+      E(cx + 85, cy - 22, 105, 50); F(col);
+      E(cx - 75, cy + 8, 90, 44); F(col);
+    }
+
+    // Periodic dramatic lightning flash during storm
+    if(heavy){
+      const lp = (t * 0.42) % 1;
+      if(lp > 0.84 && lp < 0.91){
+        const flashA = Math.sin(((lp - 0.84) / 0.07) * Math.PI);
+        ctx.fillStyle = `rgba(235, 246, 255, ${0.32 * flashA})`;
+        ctx.fillRect(0, 0, W, H);
+        // Jagged 2D vector lightning bolt in upper corner
+        ctx.save(); ctx.globalAlpha = flashA * 0.92;
+        Ln([[820, 40], [760, 220], [835, 235], [740, 470]], 11, '#fff9c4');
+        Ln([[820, 40], [760, 220], [835, 235], [740, 470]], 5, '#ffffff');
+        ctx.restore();
+      }
+    }
+
+    // Multi-layer diagonal falling raindrops (back + front layers)
+    const count = heavy ? 115 : 78;
+    const slant = heavy ? -28 : -16;
+    ctx.lineCap = 'round';
+    for(let k = 0; k < count; k++){
+      const speed = (heavy ? 1280 : 960) + hash(k * 3) * 440;
+      const len = (heavy ? 58 : 42) + hash(k * 7) * 28;
+      const rx = ((hash(k * 11) * (W + 320) + t * slant * 5) % (W + 320) + (W + 320)) % (W + 320) - 160;
+      const ry = ((hash(k * 17) * (H + 200) + t * speed) % (H + 200)) - 100;
+      const front = k % 3 === 0;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + slant, ry + len);
+      ctx.lineWidth = front ? 3.4 : 2.1;
+      ctx.strokeStyle = front ? 'rgba(215, 238, 255, 0.72)' : 'rgba(180, 214, 245, 0.44)';
+      ctx.stroke();
+    }
+
+    // Animated rain splash ripples along ground/puddles (y ≈ 1490..1620)
+    for(let r = 0; r < 14; r++){
+      const ph = (t * 2.4 + hash(r * 23)) % 1;
+      const sx = 60 + hash(r * 31) * 960;
+      const sy = 1500 + hash(r * 41) * 115;
+      const radX = 8 + ph * 34;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, radX, radX * 0.28, 0, 0, TAU);
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = `rgba(220, 242, 255, ${(1 - ph) * 0.65})`;
+      ctx.stroke();
+    }
+  } else if(weather === 'sun'){
+    // Warm golden sunlit rays from top-right + drifting dust motes
+    const sg = ctx.createRadialGradient(960, 120, 30, 960, 120, 980);
+    sg.addColorStop(0, 'rgba(255, 232, 145, 0.42)');
+    sg.addColorStop(0.5, 'rgba(255, 214, 110, 0.14)');
+    sg.addColorStop(1, 'rgba(255, 214, 110, 0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    for(let k = 0; k < 5; k++){
+      const a = 0.08 + 0.04 * Math.sin(t * 1.5 + k);
+      ctx.fillStyle = `rgba(255, 240, 180, ${a})`;
+      B(); M(980, -40); Lt(180 + k * 190, 1300); Lt(310 + k * 190, 1300); ctx.closePath(); ctx.fill();
+    }
+  } else if(weather === 'breeze'){
+    // Gentle breeze streaks & drifting 2D vector leaves
+    for(let k = 0; k < 14; k++){
+      const lx = ((hash(k * 9) * 1300 + t * (160 + hash(k) * 90)) % 1320) - 120;
+      const ly = 260 + hash(k * 13) * 1150 + Math.sin(t * 2.4 + k) * 45;
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(t * 2.2 + k);
+      E(0, 0, 18, 8); ol(k % 2 ? '#589c5e' : '#c9933b', 2.4);
+      ctx.restore();
+    }
+  } else if(weather === 'fireflies'){
+    for(let k = 0; k < 22; k++){
+      const fx = 60 + hash(k * 19) * 960 + Math.sin(t * 1.2 + k) * 38;
+      const fy = 260 + hash(k * 29) * 1180 + Math.cos(t * 1.5 + k * 2) * 32;
+      const glow = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.6 + k * 1.7));
+      E(fx, fy, 16, 16); F(`rgba(255, 232, 128, ${0.22 * glow})`);
+      E(fx, fy, 5, 5); F(`rgba(255, 248, 196, ${0.9 * glow})`);
+    }
+  } else if(weather === 'sparkles'){
+    for(let k = 0; k < 18; k++){
+      const sx = 90 + hash(k * 17) * 900;
+      const sy = 260 + ((hash(k * 23) * 1100 - t * 55) % 1100 + 1100) % 1100;
+      const pulse = 0.4 + 0.6 * Math.abs(Math.sin(t * 3.8 + k));
+      const sr = (12 + hash(k) * 10) * pulse;
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = pulse * 0.9;
+      B(); M(0, -sr); Lt(sr * 0.28, -sr * 0.28); Lt(sr, 0); Lt(sr * 0.28, sr * 0.28);
+      Lt(0, sr); Lt(-sr * 0.28, sr * 0.28); Lt(-sr, 0); Lt(-sr * 0.28, -sr * 0.28);
+      ctx.closePath(); F('#ffd54a');
+      ctx.restore();
+    }
+  } else if(weather === 'hearts'){
+    // Crisp 2D vector floating hearts (NOT raw OS emojis!)
+    for(let k = 0; k < 12; k++){
+      const hxPos = 120 + hash(k * 13) * 840 + Math.sin(t * 2 + k) * 26;
+      const hyPos = 1420 - ((t * (95 + hash(k) * 55) + hash(k * 7) * 1100) % 1100);
+      const hr = 14 + hash(k * 5) * 10;
+      const fade = hyPos < 420 ? clamp((hyPos - 260) / 160) : 1;
+      ctx.save(); ctx.translate(hxPos, hyPos); ctx.globalAlpha = 0.82 * fade;
+      B(); M(0, hr * 0.35);
+      Bz(0, -hr * 0.45, -hr, -hr * 0.45, -hr, hr * 0.15);
+      Bz(-hr, hr * 0.72, 0, hr * 1.05, 0, hr * 1.35);
+      Bz(0, hr * 1.05, hr, hr * 0.72, hr, hr * 0.15);
+      Bz(hr, -hr * 0.45, 0, -hr * 0.45, 0, hr * 0.35);
+      ctx.closePath(); ol('#e11d48', 2.8);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+const PROP_BN_LABEL = {
+  phone:'মোবাইল ফোন', wallet:'মানিব্যাগ', money:'টাকা', book:'বই / খাতা', letter:'চিঠি',
+  document:'কাগজপত্র', tea_cup:'চায়ের কাপ', water_bottle:'পানির বোতল', food:'খাবার',
+  medicine:'ওষুধ', flower:'ফুল', gift:'উপহার', key:'চাবি', ring:'আংটি', watch:'ঘড়ি',
+  laptop:'ল্যাপটপ', pen:'কলম', torch:'টর্চ', bag:'ব্যাগ', umbrella:'ছাতা'
+};
+
+function drawPropSpotlight(propName, t, L, sideRight = true){
+  if(!propName || !PROP_BN_LABEL[propName]) return;
+  const a = ramp(t, L.a + 0.08, L.a + 0.34) * (1 - ramp(t, L.b - 0.18, L.b));
+  if(a <= 0.02) return;
+  const pop = 0.65 + 0.35 * Math.min(1, (t - L.a) / 0.28);
+  const bx = sideRight ? 885 : 195;
+  const by = 455 + 6 * Math.sin(t * 2.8);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(bx, by);
+  ctx.scale(pop, pop);
+  // Crisp navy & gold circular 2D vector close-up medallion showing the object clearly
+  E(0, 8, 118, 118); F('rgba(10, 16, 30, 0.25)');
+  E(0, 0, 112, 112); ol('#1b2340', 5);
+  E(0, 0, 99, 99); ctx.lineWidth = 4; ctx.strokeStyle = '#e9b949'; ctx.stroke();
+  // Subtle glow behind object
+  const rg = ctx.createRadialGradient(0, 0, 8, 0, 0, 86);
+  rg.addColorStop(0, 'rgba(255, 224, 130, 0.34)');
+  rg.addColorStop(1, 'rgba(255, 224, 130, 0)');
+  E(0, 0, 88, 88); F(rg);
+  CF.drawHeldProp(ctx, propName, [0, 6], 1, t, 1.38);
+  // Crisp Bangla object label pill under medallion
+  const lbl = PROP_BN_LABEL[propName];
+  ctx.font = `700 28px ${FONT}`;
+  const pw = Math.max(150, ctx.measureText(lbl).width + 38);
+  RR(-pw / 2, 92, pw, 44, 22); ol('#e9b949', 3.5);
+  txt(lbl, 0, 115, 27, '#141c2e', 'center', 700);
+  ctx.restore();
+}
+
 function renderStoryLine(i, t){
   const T = S.T, L = T.lines[i], prev = T.lines[i-1];
   const sameScene = prev && prev.scene === L.scene;
@@ -2639,6 +3293,17 @@ function renderStoryLine(i, t){
     }
   }
   ctx.restore();
+
+  // Live weather & atmospheric VFX synced with voiceover (rain, storm+lightning, sun rays, breeze, sparkles, hearts!)
+  if(L.weather) drawWeatherAndFx(L.weather, t);
+
+  // Clean 2D vector object spotlight callout when a key object (e.g. found mobile phone, wallet, ring) is highlighted
+  if(L.prop_spotlight){
+    const propActor = actors.find(a => a.prop && PROP_BN_LABEL[a.prop]);
+    if(propActor){
+      drawPropSpotlight(propActor.prop, t, L, (propActor.x1 || 540) <= 580);
+    }
+  }
 
   // Optional crisp red text badge (for times/counts like "২০ মিনিট দেরি") — NO floating emojis in Story mode!
   const a = ramp(t, L.a + 0.05, L.a + 0.3) * (1 - ramp(t, L.b - 0.2, L.b));
@@ -2738,16 +3403,6 @@ function renderEndcard(i,t){
       ctx.save(); ctx.globalAlpha=a; ctx.translate(x+w.ww/2, y0+li*lh+24*(1-a)); if(cur) ctx.scale(1.08,1.08);
       txt(w.w,0,0,92,cur?'#ffd54a':'#ffffff'); ctx.restore(); x+=w.ww+24; }
   });
-  const page=$('pageName').value.trim();
-  if(page){
-    const a=ramp(t,L.start+0.35,L.start+0.75), sc=0.65+0.35*a;
-    ctx.save(); ctx.globalAlpha=a; ctx.translate(540,1520); ctx.scale(sc,sc);
-    const full = 'ফলো করুন ' + page;
-    ctx.font=`700 48px ${FONT}`; const w=Math.min(860, ctx.measureText(full).width+110);
-    RR(-w/2,-56,w,112,56); F('#d63638'); ctx.lineWidth=4; ctx.strokeStyle='#ffffff'; ctx.stroke();
-    txt(full,0,4,48,'#ffffff');
-    ctx.restore();
-  }
 }
 
 function renderCompare(i,t){
@@ -3022,9 +3677,21 @@ async function exportVideo(){
    EVENTS
 ===================================================================== */
 $('btnConnect').onclick=connect;
-$('modeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ $('modeSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.mode=b.dataset.mode; });
+$('modeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  $('modeSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  S.mode=b.dataset.mode;
+  if(!$('topic').value.trim()){
+    $('topic').placeholder = S.mode==='compare'
+      ? 'যেমন: ভাইরাস বনাম ব্যাকটেরিয়া / ডেবিট বনাম ক্রেডিট কার্ড'
+      : 'যেমন: সততার পুরস্কার / শিক্ষকের উপহার';
+  }
+});
 $('btnScript').onclick=genScript;
-$('script').oninput=updateScriptStats;
+$('script').oninput=()=>{
+  if(!$('script').value.trim()) S.scriptMeta = null;
+  updateScriptStats();
+};
 $('btnCopyScript').onclick=e=>copyText($('script').value,e.target);
 $('btnCopySeo').onclick=e=>copyText($('seoBox').textContent,e.target);
 $('drop').onclick=()=>$('audioFile').click();
