@@ -2,7 +2,7 @@
 // Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
 // Server-Side Gemini AI Auto-Fill (3 Free Uses per Gmail), Photo Upload, Instant Crisp PNG & A4 PDF Export.
 
-import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213p';
+import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213q';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

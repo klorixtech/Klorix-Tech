@@ -1078,9 +1078,192 @@ function drawHead(ctx, lk, e, turn, look, blink, skipBack=false){
 }
 
 /* =====================================================================
-   BODY (front / 3-4 view)
+   BODY & HANDS (Clear-Face v4: 5-finger 15-pose hands, knees, sit/pedal,
+   detailed clothes/shoes, and hand-held 2D vector action props)
 ===================================================================== */
-const POSE_DEFAULT = {armL:[0.18,0.15], armR:[0.18,0.15], legL:0.04, legR:0.04, lean:0, tilt:0, bob:0, turn:0.15, look:[0.15,0]};
+const HANDS = ['relaxed','open','wave','point','fist','thumbs_up','pray','hold','ok','count1','count2','count3','count4','count5'];
+
+function drawHand(ctx, poseName, side, skin, ang){
+  const p = HANDS.includes(poseName) ? poseName : 'relaxed';
+  const s = side; // -1 left, +1 right
+  const nail = tone(skin, 1.14);
+  const crease = tone(skin, 0.72);
+  ctx.save();
+  ctx.rotate(ang);
+  ctx.scale(s, 1);
+
+  if(p === 'pray'){
+    // Side-profile joined palm for namaste/dua
+    ctx.beginPath();
+    ctx.moveTo(-14, 18); ctx.quadraticCurveTo(-18, -6, -6, -42);
+    ctx.quadraticCurveTo(4, -50, 12, -38); ctx.quadraticCurveTo(18, -10, 14, 18);
+    ctx.closePath(); outlineFill(ctx, skin, 3.8);
+    ctx.beginPath(); ctx.moveTo(-4, -34); ctx.lineTo(-4, 10); ctx.lineWidth = 2.6; ctx.strokeStyle = crease; ctx.stroke();
+    ctx.restore(); return;
+  }
+
+  // Finger configuration: [index, middle, ring, pinky] -> true = straight, false = curled
+  let straight = [false, false, false, false];
+  let thumbMode = 'fold'; // 'out' | 'up' | 'fold' | 'ok'
+  let spread = 1;
+  switch(p){
+    case 'relaxed':   straight = [true, true, true, true]; thumbMode = 'out'; spread = 0.45; break;
+    case 'open':      straight = [true, true, true, true]; thumbMode = 'out'; spread = 1.05; break;
+    case 'wave':      straight = [true, true, true, true]; thumbMode = 'out'; spread = 1.35; break;
+    case 'point':     straight = [true, false, false, false]; thumbMode = 'fold'; spread = 0.7; break;
+    case 'fist':      straight = [false, false, false, false]; thumbMode = 'fold'; break;
+    case 'thumbs_up': straight = [false, false, false, false]; thumbMode = 'up'; break;
+    case 'hold':      straight = [false, false, false, false]; thumbMode = 'fold'; break;
+    case 'ok':        straight = [false, true, true, true]; thumbMode = 'ok'; spread = 1.1; break;
+    case 'count1':    straight = [true, false, false, false]; thumbMode = 'fold'; spread = 0.85; break;
+    case 'count2':    straight = [true, true, false, false]; thumbMode = 'fold'; spread = 1.05; break;
+    case 'count3':    straight = [true, true, true, false]; thumbMode = 'fold'; spread = 1.05; break;
+    case 'count4':    straight = [true, true, true, true]; thumbMode = 'fold'; spread = 1.05; break;
+    case 'count5':    straight = [true, true, true, true]; thumbMode = 'out'; spread = 1.25; break;
+  }
+
+  const drawThumb = (mode) => {
+    ctx.save();
+    if(mode === 'up'){
+      ctx.beginPath();
+      ctx.moveTo(-18, 4); ctx.quadraticCurveTo(-28, -14, -22, -46);
+      ctx.quadraticCurveTo(-15, -56, -7, -46); ctx.quadraticCurveTo(-4, -22, -6, 4);
+      ctx.closePath(); outlineFill(ctx, skin, 3.6);
+      ell(ctx, -15, -44, 4.5, 6, 0.08); ctx.fillStyle = nail; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-22, -24); ctx.lineTo(-10, -22); ctx.lineWidth = 2.2; ctx.strokeStyle = crease; ctx.stroke();
+    } else if(mode === 'out'){
+      ctx.beginPath();
+      ctx.moveTo(-16, 12); ctx.quadraticCurveTo(-36, 4, -40, -14);
+      ctx.quadraticCurveTo(-38, -24, -28, -20); ctx.quadraticCurveTo(-18, -10, -12, 6);
+      ctx.closePath(); outlineFill(ctx, skin, 3.5);
+      ctx.beginPath(); ctx.moveTo(-28, -8); ctx.lineTo(-22, -2); ctx.lineWidth = 2; ctx.strokeStyle = crease; ctx.stroke();
+    } else if(mode === 'ok'){
+      ctx.beginPath();
+      ctx.moveTo(-18, 8); ctx.quadraticCurveTo(-30, -12, -14, -26);
+      ctx.quadraticCurveTo(-2, -32, 4, -18); ctx.quadraticCurveTo(-6, -12, -10, 6);
+      ctx.closePath(); outlineFill(ctx, skin, 3.5);
+    } else {
+      // Folded thumb across curled fingers
+      ctx.beginPath();
+      ctx.moveTo(-20, 8); ctx.quadraticCurveTo(-22, -12, -2, -12);
+      ctx.quadraticCurveTo(10, -12, 10, -2); ctx.quadraticCurveTo(2, 6, -16, 12);
+      ctx.closePath(); outlineFill(ctx, skin, 3.5);
+    }
+    ctx.restore();
+  };
+
+  // 1) Thumb behind palm when pointing out/sideways
+  if(thumbMode === 'out') drawThumb('out');
+
+  // 2) Palm fill + outline (~1.05x wrist width so fingers stay crisp on phone)
+  ctx.beginPath();
+  ctx.roundRect(-22, -10, 44, 34, 14);
+  outlineFill(ctx, skin, 3.8);
+
+  // 3) Straight fingers drawn pinky -> index (3 down to 0), each individually outlined
+  const fSpecs = [
+    { x: -13, len: 34, w: 9.2, tilt: -0.14 * spread }, // index
+    { x:  -4, len: 39, w: 9.4, tilt: -0.04 * spread }, // middle
+    { x:   5, len: 36, w: 9.0, tilt:  0.07 * spread }, // ring
+    { x:  14, len: 29, w: 8.2, tilt:  0.18 * spread }, // pinky
+  ];
+  for(let fi = 3; fi >= 0; fi--){
+    if(!straight[fi]) continue;
+    const f = fSpecs[fi];
+    ctx.save();
+    ctx.translate(f.x, -8);
+    ctx.rotate(f.tilt);
+    ctx.beginPath();
+    ctx.roundRect(-f.w * 0.5, -f.len, f.w, f.len + 6, f.w * 0.48);
+    outlineFill(ctx, skin, 3.2);
+    // Nail + joint crease
+    ell(ctx, 0, -f.len + 5.5, f.w * 0.34, 4.2); ctx.fillStyle = nail; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-f.w * 0.32, -f.len * 0.52); ctx.lineTo(f.w * 0.32, -f.len * 0.52);
+    ctx.lineWidth = 1.8; ctx.strokeStyle = crease; ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4) Palm patch hides finger roots + subtle palm line
+  ctx.beginPath();
+  ctx.roundRect(-19, -7, 38, 28, 11);
+  ctx.fillStyle = skin; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-11, 2); ctx.quadraticCurveTo(0, 7, 12, 3);
+  ctx.lineWidth = 2; ctx.strokeStyle = crease; ctx.stroke();
+
+  // 5) Curled fingers as outlined knuckle pads in front of palm
+  for(let fi = 3; fi >= 0; fi--){
+    if(straight[fi]) continue;
+    const f = fSpecs[fi];
+    if(p === 'ok' && fi === 0){
+      // Index curving to meet thumb in OK ring
+      ctx.beginPath(); ctx.ellipse(-10, -20, 9.5, 7.5, -0.4, 0, TAU);
+      outlineFill(ctx, skin, 3.2);
+      continue;
+    }
+    ctx.beginPath();
+    ctx.roundRect(f.x - f.w * 0.55, -14, f.w * 1.1, 16, 5.5);
+    outlineFill(ctx, tone(skin, 0.96), 3.1);
+  }
+
+  // 6) Thumb last when folded across fingers or raised
+  if(thumbMode !== 'out') drawThumb(thumbMode);
+
+  ctx.restore();
+}
+
+function drawHeldProp(ctx, propName, wr, side, t){
+  if(!propName || propName === 'desk' || propName === 'rickshaw') return;
+  ctx.save();
+  ctx.translate(wr[0], wr[1]);
+  if(propName === 'book'){
+    // Open notebook / ledger (খাতা/বই) with lined pages
+    ctx.rotate(side * -0.15);
+    ctx.beginPath(); ctx.roundRect(-48, -36, 48, 62, 6); outlineFill(ctx, '#f8f3e6', 3.5);
+    ctx.beginPath(); ctx.roundRect(0, -36, 48, 62, 6); outlineFill(ctx, '#fffcf2', 3.5);
+    ctx.beginPath(); ctx.roundRect(-52, -40, 104, 70, 8); ctx.lineWidth = 4; ctx.strokeStyle = '#6b4226'; ctx.stroke();
+    for(let ly = -22; ly <= 14; ly += 11){
+      ctx.beginPath(); ctx.moveTo(-40, ly); ctx.lineTo(-8, ly); ctx.moveTo(8, ly); ctx.lineTo(40, ly);
+      ctx.lineWidth = 2.2; ctx.strokeStyle = '#9ea8b8'; ctx.stroke();
+    }
+  } else if(propName === 'tea_cup'){
+    // Steaming warm ceramic tea cup
+    ctx.beginPath(); ctx.roundRect(-24, -18, 48, 42, 10); outlineFill(ctx, '#fff7eb', 3.6);
+    ctx.beginPath(); ctx.ellipse(24, 2, 10, 14, 0, -Math.PI/2, Math.PI/2); ctx.lineWidth = 5; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -14, 20, 6, 0, 0, TAU); ctx.fillStyle = '#9c5a2b'; ctx.fill();
+    for(let k = 0; k < 2; k++){
+      const sy = -28 - ((t * 28 + k * 18) % 36);
+      const sx = -6 + k * 12 + Math.sin(t * 3 + k) * 5;
+      ell(ctx, sx, sy, 6, 4); ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fill();
+    }
+  } else if(propName === 'phone'){
+    // Crisp smartphone
+    ctx.rotate(side * 0.12);
+    ctx.beginPath(); ctx.roundRect(-20, -44, 40, 74, 8); outlineFill(ctx, '#263042', 3.5);
+    ctx.beginPath(); ctx.roundRect(-15, -36, 30, 56, 4); ctx.fillStyle = '#7ec4eb'; ctx.fill();
+    ell(ctx, 0, 24, 3, 3); ctx.fillStyle = '#98a6b8'; ctx.fill();
+  } else if(propName === 'money'){
+    // Crisp stack of Taka notes with red band
+    ctx.rotate(side * -0.18);
+    ctx.beginPath(); ctx.roundRect(-38, -22, 76, 42, 6); outlineFill(ctx, '#4ea36b', 3.5);
+    ctx.beginPath(); ctx.roundRect(-32, -16, 64, 30, 4); ctx.lineWidth = 2.5; ctx.strokeStyle = '#2d6e44'; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-10, -22, 20, 42, 2); outlineFill(ctx, '#d64545', 3);
+  } else if(propName === 'bag'){
+    // Leather satchel / cloth bag hanging from wrist
+    ctx.beginPath(); ctx.arc(0, 14, 18, Math.PI, 0); ctx.lineWidth = 6; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-42, 16, 84, 68, 12); outlineFill(ctx, '#8c5a34', 4);
+    ctx.beginPath(); ctx.roundRect(-42, 16, 84, 24, 10); outlineFill(ctx, '#a66d42', 3.5);
+    ctx.beginPath(); ctx.roundRect(-8, 34, 16, 14, 3); outlineFill(ctx, '#e9b949', 2.8);
+  } else if(propName === 'umbrella'){
+    // Open umbrella held overhead
+    ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -220); ctx.lineWidth = 7; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-125, -185); ctx.quadraticCurveTo(0, -295, 125, -185);
+    ctx.quadraticCurveTo(60, -205, 0, -185); ctx.quadraticCurveTo(-60, -205, -125, -185);
+    ctx.closePath(); outlineFill(ctx, '#2b4a78', 4.5);
+  }
+  ctx.restore();
+}
+
+const POSE_DEFAULT = {armL:[0.18,0.15], armR:[0.18,0.15], handL:'relaxed', handR:'relaxed', legL:0.04, legR:0.04, kneeL:0, kneeR:0, sit:false, pedal:false, pedalPhase:0, lean:0, tilt:0, bob:0, turn:0.15, look:[0.15,0], heldProp:''};
 function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', talk=0){
   const p=Object.assign({},POSE_DEFAULT,pose||{});
   const e=Object.assign({},EXPR.neutral,typeof exprName==='string'?(EXPR[exprName]||{}):(exprName||{}));
@@ -1088,50 +1271,122 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
   const blink = ((t+ (lk.seed||0))%3.4)<0.14 ? Math.sin(((t+(lk.seed||0))%3.4)/0.14*Math.PI) : 0;
   const kid=lk.kid?0.78:1;
   ctx.save(); ctx.translate(x,ground); ctx.scale(scale*kid,scale*kid);
-  // shadow
-  ell(ctx,0,0,120,18); ctx.fillStyle='rgba(0,0,0,.15)'; ctx.fill();
+  // ground shadow (lighter when riding rickshaw)
+  if(!p.pedal){ ell(ctx,0,0,120,18); ctx.fillStyle='rgba(0,0,0,.15)'; ctx.fill(); }
   ctx.translate(0,-p.bob);
-  const hipY=-330, shY=-640;
-  // legs
-  const legW=60;
-  for(const [s,a] of [[-1,p.legL],[1,p.legR]]){
-    const hip=[s*40,hipY], foot=seg(hip,322,s*a);
-    tube(ctx,[hip,foot],legW,lk.pants);
-    ctx.save(); ctx.translate(foot[0],foot[1]-6); ell(ctx,s*16,0,46,22); outlineFill(ctx,lk.shoe); ctx.restore();
+  const sitDrop = p.sit ? 86 : 0;
+  const hipY = -330 + sitDrop, shY = -640 + sitDrop;
+  // two-segment legs with knees (v4: thigh + shin + knee crease + shoe sole & laces)
+  const legW = 58;
+  for(const [s, a, kn, idx] of [[-1, p.legL, p.kneeL || 0, 0], [1, p.legR, p.kneeR || 0, 1]]){
+    const hip = [s * 40, hipY];
+    let knee, foot;
+    if(p.pedal){
+      // Pedaling rickshaw: circular crank motion synced to pedalPhase
+      const ph = (p.pedalPhase || 0) + idx * Math.PI;
+      const fx = (p.turn >= 0 ? 1 : -1) * (58 + 38 * Math.cos(ph));
+      const fy = -56 + 34 * Math.sin(ph);
+      foot = [fx + s * 14, fy];
+      knee = [(hip[0] + foot[0]) * 0.5 + (p.turn >= 0 ? 52 : -52), (hip[1] + foot[1]) * 0.5 - 32];
+    } else if(p.sit){
+      // Seated on chair/desk: thighs foreshortened toward viewer, feet planted on ground
+      knee = [s * 68, hipY + 92];
+      foot = [s * 62, -10];
+    } else {
+      knee = seg(hip, 162, s * a);
+      foot = seg(knee, 160, s * (a - kn));
+    }
+    tube(ctx, [hip, knee, foot], legW, lk.pants);
+    // Knee crease detail
+    ctx.beginPath(); ctx.moveTo(knee[0] - 14, knee[1]); ctx.quadraticCurveTo(knee[0], knee[1] + 5, knee[0] + 14, knee[1]);
+    ctx.lineWidth = 3; ctx.strokeStyle = tone(lk.pants, 0.72); ctx.stroke();
+    // Shoe with light sole line and laces
+    ctx.save(); ctx.translate(foot[0], foot[1] - 6);
+    const shoeDir = p.pedal ? (p.turn >= 0 ? 1 : -1) : s;
+    ell(ctx, shoeDir * 16, 0, 46, 22); outlineFill(ctx, lk.shoe);
+    // Light sole strip
+    ctx.beginPath(); ctx.moveTo(shoeDir * 16 - 38, 13); ctx.quadraticCurveTo(shoeDir * 16, 22, shoeDir * 16 + 38, 13);
+    ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = '#ebe4d8'; ctx.stroke();
+    // Shoe laces
+    ctx.lineWidth = 2.6; ctx.strokeStyle = '#f5f0e6';
+    for(let lc = -1; lc <= 1; lc++){
+      ctx.beginPath(); ctx.moveTo(shoeDir * (8 + lc * 7), -12); ctx.lineTo(shoeDir * (14 + lc * 7), -5); ctx.stroke();
+    }
+    ctx.restore();
   }
   ctx.save(); ctx.rotate(p.lean);
   // long hair hangs BEHIND the body
   if(lk.hairStyle==='long'||lk.hairStyle==='ponytail'){ ctx.save(); ctx.translate(0,shY-150); ctx.rotate(p.tilt); hairBack(ctx,lk); ctx.restore(); }
   // torso
   const long = lk.top==='kameez'||lk.top==='panjabi'||lk.top==='saree'||lk.top==='coat';
-  const bottom = long? -170 : hipY+20;
+  const bottom = long ? (p.sit ? hipY + 90 : -170) : hipY + 20;
+  const baseFill = lk.top==='coat' ? '#f4f7fa' : lk.shirt;
   ctx.beginPath();
   ctx.moveTo(-108,shY+20); ctx.quadraticCurveTo(-110,shY,-80,shY-6); ctx.lineTo(80,shY-6); ctx.quadraticCurveTo(110,shY,108,shY+20);
   ctx.lineTo(long?112:92,bottom); ctx.lineTo(long?-112:-92,bottom); ctx.closePath();
-  outlineFill(ctx, lk.top==='coat'?'#f4f7fa':lk.shirt);
-  ctx.save(); ctx.clip(); ctx.fillStyle=tone(lk.top==='coat'?'#f4f7fa':lk.shirt,0.86); ctx.fillRect(-130,shY-20,44,700); ctx.restore();
+  outlineFill(ctx, baseFill);
+  ctx.save(); ctx.clip();
+  ctx.fillStyle=tone(baseFill,0.86); ctx.fillRect(-130,shY-20,44,700);
+  // Subtle waist cloth folds (v4)
+  ctx.lineWidth = 3; ctx.strokeStyle = tone(baseFill, 0.74);
+  ctx.beginPath(); ctx.moveTo(-78, hipY - 26); ctx.quadraticCurveTo(-48, hipY - 16, -24, hipY - 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(76, hipY - 24); ctx.quadraticCurveTo(46, hipY - 14, 26, hipY - 20); ctx.stroke();
+  ctx.restore();
   if(lk.top==='shirt'){
+    // Placket + buttons + chest pocket + belt with gold buckle (v4)
     ctx.beginPath(); ctx.moveTo(0,shY-4); ctx.lineTo(0,hipY+10); ctx.lineWidth=3; ctx.strokeStyle=tone(lk.shirt,0.7); ctx.stroke();
+    for(const by of [55, 110, 165, 220]){ ell(ctx, 0, shY + by, 4.5, 4.5); ctx.fillStyle = tone(lk.shirt, 0.55); ctx.fill(); }
+    ctx.beginPath(); ctx.roundRect(28, shY + 72, 44, 48, 6); outlineFill(ctx, tone(lk.shirt, 0.94), 3);
+    ctx.beginPath(); ctx.moveTo(28, shY + 86); ctx.lineTo(72, shY + 86); ctx.lineWidth = 2.5; ctx.strokeStyle = tone(lk.shirt, 0.68); ctx.stroke();
     for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(0,shY+6); ctx.lineTo(s*44,shY-8); ctx.lineTo(s*30,shY+34); ctx.closePath(); outlineFill(ctx,tone(lk.shirt,1.12),4); }
     ctx.beginPath(); ctx.roundRect(-94,hipY-6,188,24,6); outlineFill(ctx,'#3a2a20',4);
+    ctx.beginPath(); ctx.roundRect(-16,hipY-8,32,28,5); outlineFill(ctx,'#e9b949',3.2);
   }
   if(lk.top==='coat'){
     ctx.beginPath(); ctx.moveTo(-30,shY-4); ctx.lineTo(0,shY+80); ctx.lineTo(30,shY-4); ctx.lineTo(30,bottom); ctx.lineTo(-30,bottom); ctx.closePath(); outlineFill(ctx,lk.shirt,4);
     ctx.beginPath(); ctx.moveTo(-60,shY+40); ctx.bezierCurveTo(-70,shY+170,40,shY+170,30,shY+70); ctx.lineWidth=6; ctx.strokeStyle='#444'; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(42, shY + 135, 44, 46, 6); outlineFill(ctx, '#e9eff5', 3);
   }
-  if(lk.top==='panjabi'){ ctx.beginPath(); ctx.moveTo(0,shY-4); ctx.lineTo(0,shY+110); ctx.lineWidth=4; ctx.strokeStyle=tone(lk.shirt,0.75); ctx.stroke(); for(const yy of [30,60,90]){ ell(ctx,0,shY+yy,5,5); ctx.fillStyle='#b08d57'; ctx.fill(); } }
-  if(lk.top==='tshirt'){ ctx.beginPath(); ctx.moveTo(-36,shY-6); ctx.quadraticCurveTo(0,shY+30,36,shY-6); ctx.lineWidth=5; ctx.strokeStyle=OUT; ctx.stroke(); }
+  if(lk.top==='panjabi'){ ctx.beginPath(); ctx.moveTo(0,shY-4); ctx.lineTo(0,shY+118); ctx.lineWidth=4; ctx.strokeStyle=tone(lk.shirt,0.75); ctx.stroke(); for(const yy of [30,60,90]){ ell(ctx,0,shY+yy,5,5); ctx.fillStyle='#b08d57'; ctx.fill(); } }
+  if(lk.top==='tshirt'){
+    ctx.beginPath(); ctx.moveTo(-36,shY-6); ctx.quadraticCurveTo(0,shY+30,36,shY-6); ctx.lineWidth=5; ctx.strokeStyle=OUT; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(30, shY + 76, 40, 42, 6); outlineFill(ctx, tone(lk.shirt, 0.92), 2.8);
+  }
   if(lk.dupatta){ ctx.beginPath(); ctx.moveTo(-100,shY+10); ctx.bezierCurveTo(-20,shY+150,60,shY+150,104,shY); ctx.lineTo(112,shY+60); ctx.bezierCurveTo(60,shY+220,-40,shY+220,-108,shY+80); ctx.closePath(); outlineFill(ctx,lk.dupatta,4); }
   // neck
   ctx.beginPath(); ctx.roundRect(-30,shY-60,60,70,14); outlineFill(ctx,lk.skin,4);
   ell(ctx,0,shY-44,32,14); ctx.fillStyle=tone(lk.skin,0.8); ctx.fill();
-  // arms
-  for(const [s,arm] of [[-1,p.armL],[1,p.armR]]){
-    const sh=[s*100,shY+22]; const el=seg(sh,150,s*arm[0]); const wr=seg(el,140,s*(arm[0]+arm[1]));
-    const sleeve = lk.top==='coat'?'#f4f7fa':(lk.top==='tshirt'?null:lk.shirt);
-    if(sleeve) tube(ctx,[sh,el,wr],46,sleeve); else { tube(ctx,[sh,el,wr],40,lk.skin); tube(ctx,[sh,seg(sh,70,s*arm[0])],50,lk.shirt); }
-    ell(ctx,wr[0],wr[1]+6,27,30); outlineFill(ctx,lk.skin,4);
-    ell(ctx,wr[0]-s*20,wr[1]-4,11,16,s*0.5); outlineFill(ctx,lk.skin,3.5);
+  // arms + elbow creases + cuffs + 5-finger hands (v4)
+  for(const [s, arm, hPose] of [[-1, p.armL, p.handL], [1, p.armR, p.handR]]){
+    const sh = [s * 100, shY + 22];
+    const el = seg(sh, 150, s * arm[0]);
+    const faAng = s * (arm[0] + arm[1]);
+    const wr = seg(el, 140, faAng);
+    const sleeve = lk.top==='coat' ? '#f4f7fa' : (lk.top==='tshirt' ? null : lk.shirt);
+    if(sleeve){
+      tube(ctx, [sh, el, wr], 46, sleeve);
+      // Sleeve cuff near wrist
+      const cfPt = seg(el, 128, faAng);
+      ctx.save(); ctx.translate(cfPt[0], cfPt[1]); ctx.rotate(-faAng);
+      ctx.beginPath(); ctx.roundRect(-24, -7, 48, 14, 5); outlineFill(ctx, tone(sleeve, 1.08), 3);
+      ctx.restore();
+    } else {
+      tube(ctx, [sh, el, wr], 40, lk.skin);
+      tube(ctx, [sh, seg(sh, 72, s * arm[0])], 50, lk.shirt);
+    }
+    // Elbow crease
+    ctx.beginPath(); ctx.moveTo(el[0] - 10, el[1]); ctx.quadraticCurveTo(el[0], el[1] + 5, el[0] + 10, el[1]);
+    ctx.lineWidth = 2.6; ctx.strokeStyle = sleeve ? tone(sleeve, 0.7) : tone(lk.skin, 0.72); ctx.stroke();
+
+    // Draw held prop on right hand (behind fingers when gripping)
+    const activeHandPose = (s === 1 && p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw') ? 'hold' : hPose;
+    if(s === 1 && p.heldProp) drawHeldProp(ctx, p.heldProp, wr, s, t);
+
+    // 5-finger v4 hand aligned to forearm direction
+    const handRot = Math.atan2(wr[1] - el[1], wr[0] - el[0]) + Math.PI / 2;
+    ctx.save(); ctx.translate(wr[0], wr[1]);
+    drawHand(ctx, activeHandPose, s, lk.skin, handRot);
+    ctx.restore();
   }
   // head
   ctx.save(); ctx.translate(0,shY-150); ctx.rotate(p.tilt); drawHead(ctx,lk,e,p.turn,p.look,blink,true); ctx.restore();
@@ -1139,7 +1394,7 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
 }
 /* lip-sync helper: audio loudness (0..1) → mouth opening */
 function talkFromLoudness(v){ return v<0.06?0:clamp(0.15+v*0.85); }
-return {LOOKS, EXPR, drawCharacter, drawHead, talkFromLoudness};
+return {LOOKS, EXPR, HANDS, drawCharacter, drawHead, drawHand, talkFromLoudness};
 })();
 
 /* =====================================================================
@@ -1147,17 +1402,18 @@ return {LOOKS, EXPR, drawCharacter, drawHead, talkFromLoudness};
 ===================================================================== */
 const SCENES = ['tea_stall','restaurant','shop','market','night_street','bedroom','street','office','boss_room','classroom','park','village','home','hospital','mosque','temple','studio','endcard'];
 const LOOK_KEYS = Object.keys(CF.LOOKS);
-const GESTURES = ['stand','talk','point','wave','think','celebrate','shock','namaste','walk','walk_in','walk_out','sit'];
+const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','namaste','sit','sit_talk','walk','walk_in','walk_out','ride_rickshaw'];
 const EXPRS = Object.keys(CF.EXPR);
 const POSN = ['left','center','right'];
 const CAMS = ['wide','medium','close','zoom_in'];
-const PROPS = ['', 'desk'];
+const PROPS = ['', 'desk', 'rickshaw', 'book', 'tea_cup', 'phone', 'money', 'bag', 'umbrella'];
 const SHIRT_PALETTE = ['#3d7be0','#e0663a','#2a8c82','#d9486a','#9b5de5','#e09f3e','#4f772d','#577590'];
 
 const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park'};
 const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'old_man', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'boss', teacher:'man'};
-const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'talk', speak:'talk', phone:'think', cry:'shock', weep:'shock', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit'};
-const EXPR_ALIAS = {shock:'surprised', shocked:'surprised', think:'thinking', thoughtful:'thinking', determined:'confident', proud:'confident', pain:'sad', cry:'sad', crying:'sad', emotional:'sad', tearful:'sad', smile:'happy', smiling:'happy', joy:'excited', calm:'neutral', fear:'worried', scared:'worried', nervous:'worried'};
+const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'talk', speak:'talk', phone:'talk', cry:'shock', weep:'shock', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
+const EXPR_ALIAS = {shock:'surprised', shocked:'surprised', think:'thinking', thoughtful:'thinking', determined:'confident', proud:'confident', pain:'sad', cry:'sad', crying:'sad', emotional:'sad', tearful:'sad', smile:'happy', smiling:'happy', joy:'laugh', excited:'laugh', calm:'neutral', fear:'worried', scared:'worried', nervous:'worried'};
+const PROP_ALIAS = {notebook:'book', diary:'book', ledger:'book', khata:'book', paper:'book', cup:'tea_cup', tea:'tea_cup', chai:'tea_cup', coffee:'tea_cup', mug:'tea_cup', mobile:'phone', smartphone:'phone', call:'phone', cash:'money', taka:'money', note:'money', notes:'money', wallet:'money', briefcase:'bag', backpack:'bag', cycle:'rickshaw', bicycle:'rickshaw', van:'rickshaw', table:'desk', laptop:'desk', rain:'umbrella'};
 
 function inferSceneFromBangla(text){
   const t = String(text || '');
@@ -1176,8 +1432,22 @@ function inferSceneFromBangla(text){
   if(/পার্ক|বাগান|গাছের\s*নিচে|বেঞ্চ/.test(t)) return 'park';
   if(/গ্রাম|মাঠ|নদী|কৃষক|খেত|ধান/.test(t)) return 'village';
   if(/ঘুম|বিছানা|শোবার|স্বপ্ন|সকালে\s*ঘুম/.test(t)) return 'bedroom';
-  if(/রাস্তা|শহর|বাস|রিকশা|রাস্তায়|রাস্তায়|পথে|হাঁট/.test(t)) return 'street';
+  if(/রিকশা|রাস্তা|শহর|বাস|রাস্তায়|রাস্তায়|পথে|হাঁট/.test(t)) return 'street';
   if(/বাসা|বাড়ি|বাড়ি|ঘর|পরিবার|ড্রয়িং/.test(t)) return 'home';
+  return '';
+}
+
+function inferPropFromBangla(text, sceneName=''){
+  const t = String(text || '');
+  if(!t) return '';
+  if(/রিকশা|রিক্সা|প্যাডেল|ভ্যান/.test(t)) return 'rickshaw';
+  if(/খাতা|বই|ডায়েরি|ডায়েরি|পাতা|হিসাব|নোটবুক/.test(t)) return 'book';
+  if(/ফোন|মোবাইল|কল\s*দিল|মেসেজ/.test(t)) return 'phone';
+  if(/টাকা|ভাড়া|ভাড়া|বেতন|নোট|পয়সা|পয়সা|বাকি/.test(t)) return 'money';
+  if(/চায়ের\s*কাপ|চায়ের\s*কাপ|এক\s*কাপ\s*চা|চা\s*খে/.test(t)) return 'tea_cup';
+  if(/ছাতা|বৃষ্টি/.test(t)) return 'umbrella';
+  if(/ব্যাগ|বস্তা|বাজারের/.test(t)) return 'bag';
+  if(/ডেস্ক|ল্যাপটপ|কম্পিউটার/.test(t) || ((sceneName === 'office' || sceneName === 'boss_room') && /বসে|কাজ\s*কর/.test(t))) return 'desk';
   return '';
 }
 
@@ -1201,13 +1471,14 @@ function normScene(v, def, lineText=''){
     if(/park|gard|bench/.test(s)) return 'park';
     if(/vill|farm|rural|field/.test(s)) return 'village';
     if(/bed|sleep/.test(s)) return 'bedroom';
-    if(/street|road|city|outside|outdoor|bus|walk/.test(s)) return 'street';
+    if(/street|road|city|outside|outdoor|bus|walk|rickshaw/.test(s)) return 'street';
     if(/home|house|living|room|indoors|family/.test(s)) return 'home';
   }
   const byText = inferSceneFromBangla(lineText);
   if(byText) return byText;
   return def;
 }
+function normProp(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return PROPS.includes(s)?s:(PROP_ALIAS[s]||''); }
 function normLook(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return LOOK_KEYS.includes(s)?s:(LOOK_ALIAS[s]||'man'); }
 function normGesture(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return GESTURES.includes(s)?s:(GESTURE_ALIAS[s]||'stand'); }
 function normExpr(v){ const s=String(v||'').toLowerCase().trim().replace(/[\s-]+/g,'_'); return EXPRS.includes(s)?s:(EXPR_ALIAS[s]||'neutral'); }
@@ -1219,40 +1490,43 @@ async function makePlan(lines){
   const common = `Return valid JSON only. "lines" MUST be an array of EXACTLY ${N} objects (index 0 to ${N-1}), one per voiceover line.`;
   let prompt;
   if(S.mode==='story'){
-    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with expressive Clear-Face characters and cohesive bold-outlined scenes. Plan EVERY SINGLE voiceover line (0..${N-1}) so locations, characters, gestures, camera angles, props, and emotions change naturally with the story.
+    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with Clear-Face v4 characters (5-finger expressive hands, knees, sitting, pedaling) and real 2D vector action props. Plan EVERY SINGLE voiceover line (0..${N-1}) so every action is SHOWN through real 2D animation and props — NEVER use floating emojis!
 
 VOICEOVER LINES (${N} lines total):
 ${numbered}
 
 ALLOWED VALUES
 - scene (MUST vary across the story — NEVER stick to one single scene!): ${SCENES.filter(s=>s!=='studio').join(', ')}
-  * Match the story place: "tea_stall" (চায়ের দোকান), "restaurant" (রেস্তোরাঁ/হোটেল), "market"/"shop" (বাজার/দোকান), "mosque" (মসজিদ), "temple" (মন্দির), "night_street" (রাতের রাস্তা), "street" (রাস্তা/শহর), "office"/"boss_room" (অফিস/কোম্পানি/বস), "village" (গ্রাম), "home"/"bedroom" (বাসা), "hospital" (হাসপাতাল), "park" (পার্ক), "classroom" (স্কুল)।
+  * Match the real place: "tea_stall" (চায়ের দোকান), "restaurant" (রেস্তোরাঁ), "market"/"shop" (বাজার/দোকান), "mosque" (মসজিদ), "temple" (মন্দির), "night_street" (রাতের রাস্তা), "street" (রাস্তা/শহর), "office"/"boss_room" (অফিস/বস), "village" (গ্রাম), "home"/"bedroom" (বাসা), "hospital" (হাসপাতাল), "park" (পার্ক), "classroom" (স্কুল)।
   * Use "endcard" ONLY on the very last moral line (index ${N-1}).
 - character look: ${LOOK_KEYS.join(', ')}
 - gesture: ${GESTURES.join(', ')}
+  * Use "ride_rickshaw" with prop "rickshaw" whenever someone is driving/pulling/riding a rickshaw!
+  * Use "sit"/"sit_talk" when seated, "explain"/"point"/"point_up"/"thumbs_up"/"count" for rich 5-finger hand acting, "walk_in"/"walk_out"/"walk" for movement, "namaste"/"shock"/"celebrate"/"think" for emotion.
 - expr: ${EXPRS.join(', ')}
 - pos: ${POSN.join(', ')}
-- prop: "" or "desk"
+- prop: "", "rickshaw", "desk", "book", "tea_cup", "phone", "money", "bag", "umbrella"
+  * ALWAYS attach the matching 2D prop when the line mentions a rickshaw ("rickshaw"), notebook/book ("book"), tea ("tea_cup"), phone ("phone"), money/fare ("money"), bag ("bag"), umbrella/rain ("umbrella"), or office desk ("desk")!
 - camera: wide, medium, close, zoom_in
 
 DIRECTION RULES
-- Define ALL key characters (usually 2–3) in "characters", each with a DIFFERENT hex shirt color.
-- Put 1 or 2 actors on screen per line matching who is in that beat. When 2 characters talk/meet, put one on "left" (turn: 0.35) and one on "right" (turn: -0.35).
-- Change "scene" whenever the story moves to a new place or time! Vary cameras: open new places with "wide", dialogue with "medium"/"zoom_in", emotional twists with "close" (never >2 close-ups in a row).
-- Use "walk_in", "walk_out", "walk", "sit", "namaste", "talk", "point", "shock", "celebrate", "think" to match actions.
+- NO emojis! Always leave "emoji": "" in story mode — show everything through real 2D animation, props, and Bangla text!
+- Define ALL key characters (2–3) in "characters", each with a DIFFERENT hex shirt color.
+- Put 1 or 2 actors on screen per line. When 2 characters interact, put one on "left" (turn: 0.35) and one on "right" (turn: -0.35). If riding a rickshaw together, actor 0 drives ("ride_rickshaw", prop: "rickshaw") and actor 1 rides as passenger ("sit").
+- Change "scene" whenever the story moves to a new place or time! Open new places with "wide"; use "medium"/"zoom_in" for dialogue/action; use "close" for peak emotion (never >2 close-ups in a row).
 - Set "speaking": true ONLY when that character is actually speaking dialogue in that line.
-- Optional "label" (2-3 Bangla words on location/time jump), sparse "emoji" (2-4 beats), optional "sign".
+- Optional "label" (2-3 crisp Bangla words on location/time jump, e.g. "কয়েক বছর পর"), optional "sign" (short Bangla time/fact badge like "২০ মিনিট পর" or "").
 
 ${common}
-Example shape (with 2 lines shown — YOUR output MUST have all ${N} lines):
-{"mode":"story","title":"শিরোনাম","characters":[{"id":"c1","name":"রিফাত","look":"man","shirt":"#3d7be0"},{"id":"c2","name":"চাচা","look":"old_man","shirt":"#e09f3e"}],
+Example shape (2 lines shown — YOUR output MUST have all ${N} lines):
+{"mode":"story","title":"সততার হিসাব","characters":[{"id":"c1","name":"রহিম","look":"man","shirt":"#3d7be0"},{"id":"c2","name":"যাত্রী","look":"old_man","shirt":"#e09f3e"}],
  "lines":[
-  {"scene":"tea_stall","camera":"wide","focus":"c1","label":"চায়ের দোকান","sign":"","emoji":"☕","actors":[{"id":"c1","pos":"left","gesture":"sit","expr":"worried","speaking":false,"turn":0.35,"prop":""},{"id":"c2","pos":"right","gesture":"talk","expr":"happy","speaking":true,"turn":-0.35,"prop":""}]},
-  {"scene":"restaurant","camera":"medium","focus":"c1","label":"কয়েক বছর পর","sign":"","emoji":"✨","actors":[{"id":"c1","pos":"left","gesture":"walk_in","expr":"surprised","speaking":false,"turn":0.35,"prop":""},{"id":"c2","pos":"right","gesture":"celebrate","expr":"happy","speaking":true,"turn":-0.35,"prop":""}]}
+  {"scene":"street","camera":"wide","focus":"c1","label":"সকালের শহর","sign":"","emoji":"","actors":[{"id":"c1","pos":"center","gesture":"ride_rickshaw","expr":"neutral","speaking":false,"turn":0.35,"prop":"rickshaw"},{"id":"c2","pos":"left","gesture":"sit","expr":"happy","speaking":false,"turn":0.35,"prop":""}]},
+  {"scene":"street","camera":"medium","focus":"c1","label":"","sign":"","emoji":"","actors":[{"id":"c1","pos":"left","gesture":"explain","expr":"surprised","speaking":true,"turn":0.35,"prop":"book"},{"id":"c2","pos":"right","gesture":"thumbs_up","expr":"happy","speaking":false,"turn":-0.35,"prop":"money"}]}
  ]}`;
   } else {
     const meta = S.scriptMeta||{};
-    prompt = `You are designing a 2D animated comparison video (9:16 Reel) with a clear, expressive presenter in the center who points at the LEFT or RIGHT item card.
+    prompt = `You are designing a 2D animated comparison video (9:16 Reel) with a clear, expressive v4 presenter in the center who points at the LEFT or RIGHT item card.
 
 VOICEOVER LINES (${N} lines total):
 ${numbered}
@@ -1261,14 +1535,14 @@ ${meta.left?`Known items: LEFT = ${meta.left}, RIGHT = ${meta.right}`:''}
 For each line decide:
 - "side": "intro" (hook/introduction), "left", "right", "both" or "none"
 - "left_point" / "right_point": a SHORT Bangla bullet (max 6 words) summarizing what this line says about that item, or "" if nothing new
-- presenter gesture: one of point, talk, think, shock, wave, stand, celebrate; expr one of ${EXPRS.join(', ')}
+- presenter gesture: one of point, point_up, explain, talk, think, count, thumbs_up, shock, wave, stand, celebrate; expr one of ${EXPRS.join(', ')}
 - the LAST line (index ${N-1}) uses scene "endcard"; every other line uses scene "studio".
 Pick a fitting emoji and a distinct hex color for each item.
 
 ${common}
 {"mode":"compare","title":"X বনাম Y","compare":{"left":{"name":"X","emoji":"🦠","color":"#e63946"},"right":{"name":"Y","emoji":"🧫","color":"#2a9d8f"}},
  "characters":[{"id":"p","name":"","look":"man","shirt":"#3d7be0"}],
- "lines":[{"scene":"studio","side":"intro","left_point":"","right_point":"","actors":[{"id":"p","gesture":"talk","expr":"happy"}]}]}`;
+ "lines":[{"scene":"studio","side":"intro","left_point":"","right_point":"","actors":[{"id":"p","gesture":"explain","expr":"happy"}]}]}`;
   }
   const minLines = Math.max(2, Math.ceil(N * 0.55));
   return await gemini([{text:prompt}], {
@@ -1284,18 +1558,23 @@ ${common}
 
 function pick(v, list, def){ return list.includes(v) ? v : def; }
 
-function inferLineEmotionAndGesture(text, isDialogue){
+function inferLineEmotionAndGesture(text, isDialogue, prop=''){
   const t = String(text || '');
-  let expr = 'neutral', gesture = isDialogue ? 'talk' : 'stand';
+  if(prop === 'rickshaw'){
+    const expr = /কষ্ট|টান|ঘাম|ক্লান্ত|দুঃখ/.test(t) ? 'worried' : (/হাসি|খুশি|আনন্দ/.test(t) ? 'happy' : 'neutral');
+    return { expr, gesture: 'ride_rickshaw' };
+  }
+  let expr = 'neutral', gesture = isDialogue ? 'explain' : 'stand';
   if(/অবাক|চমকে|বিস্ম|হঠাৎ|নেই/.test(t)){ expr = 'surprised'; gesture = 'shock'; }
   else if(/ভয়|ভয়ে|চিন্তা|টান|কষ্ট|দুঃখ|কাঁদ|চোখ\s*মুছ|বিপদ/.test(t)){ expr = /চোখ\s*মুছ|কাঁদ|দুঃখ|কষ্ট/.test(t) ? 'sad' : 'worried'; gesture = isDialogue ? 'talk' : 'think'; }
-  else if(/জড়িয়ে|জড়িয়ে|হাসি|মৃদু\s*হেসে|খুশি|আনন্দ|জিত|মালিক|সফল|পুরস্কার/.test(t)){ expr = 'happy'; gesture = /জড়িয়ে|জড়িয়ে|জিত|সফল/.test(t) ? 'celebrate' : (isDialogue ? 'talk' : 'happy' && 'wave'); }
+  else if(/জড়িয়ে|জড়িয়ে|হাসি|মৃদু\s*হেসে|খুশি|আনন্দ|জিত|মালিক|সফল|পুরস্কার/.test(t)){ expr = /হাসি|আনন্দ/.test(t) ? 'laugh' : 'happy'; gesture = /জড়িয়ে|জড়িয়ে|জিত|সফল/.test(t) ? 'celebrate' : (isDialogue ? 'thumbs_up' : 'wave'); }
   else if(/সালাম|নমস্কার|ধন্যবাদ|দোয়া|দোয়া|ক্ষমা/.test(t)){ expr = 'happy'; gesture = 'namaste'; }
-  else if(/ভাব|বুঝ|মনে|আসল|প্রতীক|শিক্ষা|বিশ্বাস/.test(t)){ expr = 'thinking'; gesture = 'think'; }
+  else if(/প্রথম|দ্বিতীয়|হিসাব|টাকা|গুন|তিন|চার|পাঁচ/.test(t)){ expr = 'confident'; gesture = 'count'; }
+  else if(/ভাব|বুঝ|মনে|আসল|প্রতীক|শিক্ষা|বিশ্বাস/.test(t)){ expr = 'thinking'; gesture = 'point_up'; }
   if(/এলো|এসে|হাজির|ঢুক|আস/.test(t)) gesture = 'walk_in';
   else if(/ছাড়লো|ছাড়লো|চলে\s*গেল|ফিরে\s*গেল|বেরিয়ে/.test(t)) gesture = 'walk_out';
   else if(/হাঁট|চল|ঘুরে/.test(t)) gesture = 'walk';
-  else if(/বসতো|বসে|চেয়ারে|বেঞ্চে/.test(t)) gesture = 'sit';
+  else if(/বসতো|বসে|চেয়ারে|বেঞ্চে/.test(t)) gesture = isDialogue ? 'sit_talk' : 'sit';
   return { expr, gesture };
 }
 
@@ -1308,18 +1587,14 @@ function smartStoryPlan(lines){
     if(chars.some(c => c.id === id)) return;
     chars.push({ id, name, look, shirt: SHIRT_PALETTE[chars.length % SHIRT_PALETTE.length] });
   };
-  // Primary protagonist
-  const mainLook = /মেয়ে|মেয়ে|আপা|বোন|রিনা|মিনা|তানিয়া|আশা|মা\s/.test(full) && !/ছেলে|রিফাত|রহিম|করিম|রাফি/.test(full) ? 'woman' : (/ছোট\s*ছেলে|বাচ্চা|শিশু/.test(full) ? 'boy' : 'man');
+  const mainLook = /মেয়ে|মেয়ে|আপা|বোন|রিনা|মিনা|তানিয়া|আশা|মা\s/.test(full) && !/ছেলে|রিফাত|রহিম|করিম|রাফি|রিকশা/.test(full) ? 'woman' : (/ছোট\s*ছেলে|বাচ্চা|শিশু/.test(full) ? 'boy' : 'man');
   addChar('c1', 'মূল চরিত্র', mainLook);
-  // Secondary characters detected from Bangla story cues
-  if(/চাচা|দাদা|বয়স্ক|বয়স্ক|বৃদ্ধ|দোকানদার|বাবা/.test(full)) addChar('c2', 'চাচা', 'old_man');
+  if(/চাচা|দাদা|বয়স্ক|বয়স্ক|বৃদ্ধ|দোকানদার|বাবা|রিকশাওয়ালা|রিকশাওয়ালা/.test(full)) addChar('c2', 'চাচা', 'old_man');
   else if(/দাদি|নানি|বৃদ্ধা|মা/.test(full)) addChar('c2', 'মা', 'old_woman');
   else if(/ডাক্তার/.test(full)) addChar('c2', 'ডাক্তার', 'doctor');
-  else if(/ইমাম|হুজুর/.test(full)) addChar('c2', 'ইমাম', 'imam');
-  else if(/পুলিশ/.test(full)) addChar('c2', 'পুলিশ', 'police');
-  else if(/ম্যানেজার|বস|মালিক|সাহেব/.test(full)) addChar('c2', 'ম্যানেজার', 'boss');
+  else if(/ম্যানেজার|বস|মালিক|সাহেব|যাত্রী/.test(full)) addChar('c2', 'যাত্রী', 'man');
   else addChar('c2', 'সঙ্গী', mainLook === 'woman' ? 'man' : 'woman');
-  if(/ম্যানেজার|বস|মালিক/.test(full) && !chars.some(c => c.look === 'boss')) addChar('c3', 'ম্যানেজার', 'boss');
+  if(/ম্যানেজার|বস|মালিক/.test(full) && !chars.some(c => c.id === 'c3')) addChar('c3', 'ম্যানেজার', 'doctor');
 
   const fallbackCycle = ['street', 'tea_stall', 'office', 'park', 'home'];
   let curScene = '';
@@ -1328,7 +1603,7 @@ function smartStoryPlan(lines){
 
   const outLines = lines.map((ln, i) => {
     if(i === N - 1 && N >= 4){
-      return { scene:'endcard', camera:'wide', focus:'c1', label:'', sign:'', emoji:'✨', actors:[] };
+      return { scene:'endcard', camera:'wide', focus:'c1', label:'', sign:'', emoji:'', actors:[] };
     }
     const inferred = inferSceneFromBangla(ln);
     let sceneChanged = false;
@@ -1336,32 +1611,37 @@ function smartStoryPlan(lines){
       curScene = inferred;
       sceneChanged = true;
     } else if(!inferred && i > 0 && i % Math.max(3, Math.ceil(N / 3)) === 0){
-      // Avoid monotonous single room when script has no explicit location words
       const next = fallbackCycle[(Math.floor(i / Math.max(3, Math.ceil(N / 3)))) % fallbackCycle.length];
       if(next !== curScene){ curScene = next; sceneChanged = true; }
     }
+    const prop = inferPropFromBangla(ln, curScene);
     const hasDialogue = /বলল|বলতেন|বলতো|জিজ্ঞেস|উত্তর|ডেকে|বলে/.test(ln);
-    const mentionsC2 = chars[1] && (/চাচা|দাদা|বয়স্ক|বয়স্ক|দোকানদার|মা|বাবা|ডাক্তার|ইমাম|পুলিশ|বন্ধু|স্ত্রী/.test(ln));
+    const mentionsC2 = chars[1] && (/চাচা|দাদা|বয়স্ক|বয়স্ক|দোকানদার|মা|বাবা|ডাক্তার|যাত্রী|বন্ধু|স্ত্রী|রিকশাওয়ালা|রিকশাওয়ালা/.test(ln));
     const mentionsC3 = chars[2] && (/ম্যানেজার|বস|মালিক|কোম্পানি/.test(ln));
-    const { expr, gesture } = inferLineEmotionAndGesture(ln, hasDialogue);
+    const { expr, gesture } = inferLineEmotionAndGesture(ln, hasDialogue, prop);
     const twoPeople = chars.length >= 2 && (mentionsC2 || mentionsC3 || (i > 0 && i % 2 === 1 && !/শহর\s*ছাড়|হাঁট|চোখ\s*মুছ/.test(ln)));
     const partner = mentionsC3 ? chars[2] : (chars[1] || chars[0]);
     const c2Speaking = hasDialogue && (mentionsC2 || mentionsC3) && !/রিফাত\s*বল|জিজ্ঞেস\s*করল/.test(ln);
     const c1Speaking = hasDialogue && !c2Speaking;
-    const prop = (curScene === 'office' || curScene === 'boss_room') && gesture === 'sit' ? 'desk' : '';
 
-    const actors = twoPeople
-      ? [
-          { id:chars[0].id, pos:'left', gesture: c1Speaking ? 'talk' : (gesture==='walk_in'||gesture==='walk_out'||gesture==='sit'||gesture==='shock'||gesture==='celebrate' ? gesture : 'stand'), expr, speaking:c1Speaking, turn:0.35, prop },
-          { id:partner.id, pos:'right', gesture: c2Speaking ? 'talk' : (gesture==='namaste'||gesture==='celebrate' ? gesture : 'stand'), expr: c2Speaking ? 'happy' : 'neutral', speaking:c2Speaking, turn:-0.35, prop:'' }
-        ]
-      : [
-          { id:chars[0].id, pos:'center', gesture, expr, speaking:c1Speaking, turn:0.18, prop }
-        ];
+    const actors = prop === 'rickshaw'
+      ? (twoPeople
+          ? [
+              { id:chars[0].id, pos:'center', gesture:'ride_rickshaw', expr, speaking:c1Speaking, turn:0.35, prop:'rickshaw' },
+              { id:partner.id, pos:'left', gesture:c2Speaking?'sit_talk':'sit', expr:c2Speaking?'happy':'neutral', speaking:c2Speaking, turn:0.35, prop:'' }
+            ]
+          : [{ id:chars[0].id, pos:'center', gesture:'ride_rickshaw', expr, speaking:c1Speaking, turn:0.35, prop:'rickshaw' }])
+      : (twoPeople
+          ? [
+              { id:chars[0].id, pos:'left', gesture: c1Speaking ? 'explain' : (['walk_in','walk_out','sit','sit_talk','shock','celebrate','thumbs_up','count'].includes(gesture) ? gesture : 'stand'), expr, speaking:c1Speaking, turn:0.35, prop },
+              { id:partner.id, pos:'right', gesture: c2Speaking ? 'talk' : (['namaste','celebrate','thumbs_up'].includes(gesture) ? gesture : 'stand'), expr: c2Speaking ? 'happy' : 'neutral', speaking:c2Speaking, turn:-0.35, prop:'' }
+            ]
+          : [
+              { id:chars[0].id, pos:'center', gesture, expr, speaking:c1Speaking, turn:0.18, prop }
+            ]);
 
-    const camera = (i === 0 || sceneChanged) ? 'wide' : (expr === 'surprised' || expr === 'sad' ? 'close' : (i % 3 === 2 ? 'zoom_in' : 'medium'));
-    const emoji = i === 0 ? '✨' : (expr === 'surprised' ? '😲' : (expr === 'sad' ? '🥹' : (gesture === 'celebrate' ? '❤️' : '')));
-    return { scene: curScene, camera, focus: c2Speaking ? partner.id : chars[0].id, label: '', sign: '', emoji, actors };
+    const camera = (i === 0 || sceneChanged || prop === 'rickshaw') ? 'wide' : (expr === 'surprised' || expr === 'sad' ? 'close' : (i % 3 === 2 ? 'zoom_in' : 'medium'));
+    return { scene: curScene, camera, focus: c2Speaking ? partner.id : chars[0].id, label: '', sign: '', emoji: '', actors };
   });
 
   return { mode:'story', title: S.scriptMeta?.title || $('topic').value.trim() || 'আজকের গল্প', characters: chars, lines: outLines };
@@ -1369,7 +1649,6 @@ function smartStoryPlan(lines){
 
 function sanitizePlan(p, lines){
   const N = lines.length;
-  // Unwrap if AI returned array or nested {plan: ...}
   if(Array.isArray(p)) p = { mode: S.mode, lines: p };
   if(p && typeof p === 'object' && p.plan && typeof p.plan === 'object' && !Array.isArray(p.lines)) p = p.plan;
   p = p && typeof p==='object' ? p : {};
@@ -1381,7 +1660,6 @@ function sanitizePlan(p, lines){
     const obj = (c && typeof c === 'object') ? c : { name: String(c || '') };
     const look = normLook(obj.look||obj.type||obj.role);
     let shirt = /^#[0-9a-f]{3,6}$/i.test(obj.shirt||'') ? obj.shirt.toLowerCase() : (CF.LOOKS[look]?.shirt || SHIRT_PALETTE[i % SHIRT_PALETTE.length]).toLowerCase();
-    // Ensure every character has a distinct shirt colour (Spec 01)
     if(usedShirts.has(shirt)){
       shirt = SHIRT_PALETTE.find(col => !usedShirts.has(col.toLowerCase())) || SHIRT_PALETTE[i % SHIRT_PALETTE.length];
     }
@@ -1410,7 +1688,6 @@ function sanitizePlan(p, lines){
         : (Array.isArray(p.shots) ? p.shots
         : (Array.isArray(p.storyboard) ? p.storyboard : [])));
 
-  // If AI returned a collapsed/short list (< 50% of lines in story mode), fall back to smart Bangla story plan
   if(S.mode === 'story' && L.length < Math.max(1, Math.floor(N * 0.5))){
     return sanitizePlan(smartStoryPlan(lines), lines);
   }
@@ -1430,13 +1707,13 @@ function sanitizePlan(p, lines){
       o.camera = 'medium';
     }
     o.label = typeof l.label==='string' ? l.label.trim().slice(0,38) : '';
-    o.emoji = typeof l.emoji==='string' ? [...l.emoji].slice(0,2).join('') : '';
+    // Story mode uses real 2D animation + props (NO floating emojis!)
+    o.emoji = S.mode==='story' ? '' : (typeof l.emoji==='string' ? [...l.emoji].slice(0,2).join('') : '');
     o.sign = typeof l.sign==='string' ? l.sign.trim().slice(0,28) : (typeof l.badge==='string' ? l.badge.trim().slice(0,28) : '');
     o.side = pick(l.side, ['intro','left','right','both','none'], 'none');
     o.left_point = typeof l.left_point==='string' ? l.left_point.trim().slice(0,40) : '';
     o.right_point = typeof l.right_point==='string' ? l.right_point.trim().slice(0,40) : '';
     const acts = Array.isArray(l.actors) ? l.actors : (Array.isArray(l.characters) ? l.characters : []);
-    // Max 2 actors on screen in 9:16 so faces stay large and clear
     const mappedActors = [];
     for(const rawA of acts){
       if(!rawA) continue;
@@ -1449,7 +1726,7 @@ function sanitizePlan(p, lines){
         gesture: normGesture(a.gesture || a.pose || a.action || a.move),
         expr: normExpr(a.expr || a.expression || a.emotion),
         speaking: !!a.speaking,
-        prop: pick(String(a.prop||'').toLowerCase(), PROPS, ''),
+        prop: normProp(a.prop),
         turn: typeof a.turn==='number' && isFinite(a.turn) ? clamp(a.turn,-0.85,0.85) : null
       });
       if(mappedActors.length >= 2) break;
@@ -1458,11 +1735,26 @@ function sanitizePlan(p, lines){
     if(!o.actors.length && o.scene!=='endcard'){
       o.actors=[{id:chars[0].id,pos:'center',gesture:'talk',expr:'neutral',speaking:false,prop:'',turn:0.15}];
     }
+    // Auto-enrich real 2D props from Bangla line if AI forgot to attach them (e.g. rickshaw, notebook, money, tea_cup)
+    if(S.mode === 'story' && o.scene !== 'endcard' && o.actors.length){
+      const inferredProp = inferPropFromBangla(lines[i], o.scene);
+      const hasAnyProp = o.actors.some(a => a.prop);
+      if(!hasAnyProp && inferredProp){
+        o.actors[0].prop = inferredProp;
+      }
+      // If any actor has rickshaw prop OR ride_rickshaw gesture, sync them cleanly and frame in wide shot!
+      const rickIdx = o.actors.findIndex(a => a.prop === 'rickshaw' || a.gesture === 'ride_rickshaw');
+      if(rickIdx >= 0){
+        o.actors[rickIdx].prop = 'rickshaw';
+        o.actors[rickIdx].gesture = 'ride_rickshaw';
+        if(o.camera === 'close') o.camera = 'wide';
+        if(o.scene === 'home' || o.scene === 'bedroom') o.scene = 'street';
+      }
+    }
     o.focus = resolveCharId(l.focus) || (o.actors[0]?.id || chars[0].id);
     out.push(o);
   }
 
-  // Safety net: if AI got stuck on 1 single scene for an entire story (>=5 lines) while Bangla text mentions multiple places, apply those location changes!
   if(S.mode === 'story' && N >= 5){
     const nonEnd = out.filter(x => x.scene !== 'endcard');
     const uniqueScenes = new Set(nonEnd.map(x => x.scene));
@@ -1632,47 +1924,93 @@ function blendPose(a, b, k){
   return {
     armL: [lerp(a.armL[0], b.armL[0], k), lerp(a.armL[1], b.armL[1], k)],
     armR: [lerp(a.armR[0], b.armR[0], k), lerp(a.armR[1], b.armR[1], k)],
+    handL: k >= 0.5 ? b.handL : a.handL,
+    handR: k >= 0.5 ? b.handR : a.handR,
     legL: lerp(a.legL, b.legL, k),
     legR: lerp(a.legR, b.legR, k),
+    kneeL: lerp(a.kneeL || 0, b.kneeL || 0, k),
+    kneeR: lerp(a.kneeR || 0, b.kneeR || 0, k),
+    sit: k >= 0.5 ? !!b.sit : !!a.sit,
+    pedal: k >= 0.5 ? !!b.pedal : !!a.pedal,
+    pedalPhase: k >= 0.5 ? (b.pedalPhase || 0) : (a.pedalPhase || 0),
     lean: lerp(a.lean, b.lean, k),
     tilt: lerp(a.tilt, b.tilt, k),
     bob:  lerp(a.bob,  b.bob,  k),
     turn: lerp(a.turn, b.turn, k),
-    look: [lerp(a.look[0], b.look[0], k), lerp(a.look[1], b.look[1], k)]
+    look: [lerp(a.look[0], b.look[0], k), lerp(a.look[1], b.look[1], k)],
+    heldProp: k >= 0.5 ? (b.heldProp || '') : (a.heldProp || '')
   };
 }
 
 function gesturePose(gesture, t, seed, baseTurn){
   const sway = 0.045 * Math.sin(t * 1.7 + seed);
-  const idleBob = 5 * Math.sin(t * 2.1 + seed) + 1.5 * Math.sin(t * 4.2 + seed);
-  const idleTilt = 0.032 * Math.sin(t * 1.35 + seed * 1.3);
+  const idleBob = 4 * Math.sin(t * 2.0 + seed);
+  const idleTilt = 0.03 * Math.sin(t * 1.3 + seed * 1.3);
   const p = {
     armL: [0.18 + sway, 0.16 + 0.03 * Math.cos(t * 1.5 + seed)],
     armR: [0.18 - sway, 0.16 + 0.03 * Math.sin(t * 1.6 + seed)],
+    handL: 'relaxed',
+    handR: 'relaxed',
     legL: 0.04,
     legR: 0.04,
+    kneeL: 0,
+    kneeR: 0,
+    sit: false,
+    pedal: false,
+    pedalPhase: 0,
     lean: 0.012 * Math.sin(t * 1.2 + seed),
     tilt: idleTilt,
     bob: idleBob,
     turn: baseTurn,
-    look: [clamp(baseTurn * 0.65, -0.5, 0.5), 0.04 * Math.sin(t * 1.1 + seed)]
+    look: [clamp(baseTurn * 0.65, -0.5, 0.5), 0.04 * Math.sin(t * 1.1 + seed)],
+    heldProp: ''
   };
   switch(gesture){
     case 'talk':
       p.armR = [0.56 + 0.22 * Math.sin(t * 3.4 + seed) + 0.08 * Math.sin(t * 6.1), 0.96 + 0.16 * Math.cos(t * 2.8 + seed)];
       p.armL = [0.26 + 0.11 * Math.sin(t * 2.5 + seed + 1.2), 0.34 + 0.08 * Math.sin(t * 3.2)];
+      p.handR = Math.sin(t * 2.6 + seed) > -0.15 ? 'open' : 'relaxed';
+      p.handL = 'relaxed';
       p.lean = 0.02 + 0.015 * Math.sin(t * 2.1 + seed);
       break;
+    case 'explain':
+      p.armL = [0.58 + 0.16 * Math.sin(t * 3.0 + seed + 0.8), 0.88 + 0.12 * Math.cos(t * 2.4)];
+      p.armR = [0.58 + 0.16 * Math.cos(t * 3.0 + seed), 0.88 + 0.12 * Math.sin(t * 2.4)];
+      p.handL = 'open';
+      p.handR = 'open';
+      p.lean = 0.025 + 0.014 * Math.sin(t * 1.9 + seed);
+      break;
     case 'point':
-      p.armR = [1.42 + 0.06 * Math.sin(t * 3.2 + seed), 0.06];
+      p.armR = [1.45 + 0.06 * Math.sin(t * 3.2 + seed), 0.05];
+      p.handR = 'point';
       p.lean = 0.035;
       break;
+    case 'point_up':
+      p.armR = [1.05, 1.55 + 0.08 * Math.sin(t * 3.4 + seed)];
+      p.handR = 'point';
+      p.lean = 0.02;
+      break;
+    case 'thumbs_up':
+      p.armR = [0.78, 1.05 + 0.07 * Math.sin(t * 3.0 + seed)];
+      p.handR = 'thumbs_up';
+      p.lean = 0.02;
+      break;
+    case 'count': {
+      const cnt = (Math.floor(t * 1.35 + seed) % 5) + 1;
+      p.armR = [0.76 + 0.08 * Math.sin(t * 2.8), 1.22 + 0.08 * Math.cos(t * 2.8)];
+      p.armL = [0.32, 0.55];
+      p.handR = 'count' + cnt;
+      p.handL = 'open';
+      break;
+    }
     case 'wave':
-      p.armR = [2.55, 0.3 + 0.34 * Math.sin(t * 7.8)];
+      p.armR = [2.52, 0.3 + 0.34 * Math.sin(t * 7.8)];
+      p.handR = 'wave';
       p.tilt = idleTilt + 0.04 * Math.sin(t * 3.9);
       break;
     case 'think':
       p.armR = [0.32, 2.38 + 0.04 * Math.sin(t * 2.0)];
+      p.handR = 'relaxed';
       p.turn = clamp(baseTurn + 0.25, -0.65, 0.65);
       p.look = [0.55, -0.65];
       p.tilt = 0.05 + 0.02 * Math.sin(t * 1.3);
@@ -1680,34 +2018,67 @@ function gesturePose(gesture, t, seed, baseTurn){
     case 'celebrate':
       p.armL = [2.52 + 0.12 * Math.sin(t * 6), 0.22];
       p.armR = [2.52 - 0.12 * Math.sin(t * 6), 0.22];
-      p.bob = 46 * Math.abs(Math.sin(t * 5.2 + seed));
+      p.handL = 'fist';
+      p.handR = 'fist';
+      p.bob = 44 * Math.abs(Math.sin(t * 5.2 + seed));
       break;
     case 'shock':
-      p.armL = [0.58 + 0.05 * Math.sin(t * 8), 0.36];
-      p.armR = [0.58 - 0.05 * Math.sin(t * 8), 0.36];
+      p.armL = [0.72 + 0.05 * Math.sin(t * 8), 0.72];
+      p.armR = [0.72 - 0.05 * Math.sin(t * 8), 0.72];
+      p.handL = 'open';
+      p.handR = 'open';
       p.lean = -0.055;
       break;
     case 'namaste':
-      p.armL = [0.55, 2.18];
-      p.armR = [0.55, 2.18];
+      p.armL = [0.52, 2.22];
+      p.armR = [0.52, 2.22];
+      p.handL = 'pray';
+      p.handR = 'pray';
       p.lean = 0.03;
       p.tilt = 0.04 * Math.sin(t * 1.8);
       break;
     case 'walk': {
       const ph = t * 7.8 + seed;
-      const st = 0.32 * Math.sin(ph);
+      const st = 0.34 * Math.sin(ph);
       p.legL = st; p.legR = -st;
-      p.armL = [0.18 - st * 0.9, 0.24];
-      p.armR = [0.18 + st * 0.9, 0.24];
-      p.bob = 15 * Math.abs(Math.sin(ph));
+      p.kneeL = Math.max(0, -Math.cos(ph)) * 0.42;
+      p.kneeR = Math.max(0,  Math.cos(ph)) * 0.42;
+      p.armL = [0.18 - st * 0.9, 0.28];
+      p.armR = [0.18 + st * 0.9, 0.28];
+      p.bob = 14 * Math.abs(Math.sin(ph));
       p.lean = (baseTurn >= 0 ? 1 : -1) * 0.045;
       break;
     }
     case 'sit':
-      p.bob = -55 + 2.5 * Math.sin(t * 1.8 + seed);
+      p.sit = true;
+      p.bob = 2.5 * Math.sin(t * 1.8 + seed);
       p.armL = [0.28 + sway, 0.48];
       p.armR = [0.32 - sway, 0.56];
       break;
+    case 'sit_talk':
+      p.sit = true;
+      p.bob = 2.5 * Math.sin(t * 1.8 + seed);
+      p.armL = [0.34 + sway, 0.62];
+      p.armR = [0.56 + 0.18 * Math.sin(t * 3.4 + seed), 0.95 + 0.14 * Math.cos(t * 2.8 + seed)];
+      p.handL = 'relaxed';
+      p.handR = Math.sin(t * 2.6 + seed) > -0.15 ? 'open' : 'relaxed';
+      break;
+    case 'ride_rickshaw': {
+      // Seated on rickshaw saddle, leaning slightly forward, hands gripping handlebars, legs pedaling!
+      const dir = baseTurn >= 0 ? 1 : -1;
+      p.sit = true;
+      p.pedal = true;
+      p.pedalPhase = t * 6.4 + seed;
+      p.bob = 6 + 5 * Math.sin(t * 9.5 + seed);
+      p.lean = dir * 0.13 + 0.02 * Math.sin(t * 6.4);
+      p.turn = dir * 0.48;
+      p.look = [dir * 0.4, 0.06];
+      p.armL = dir > 0 ? [-0.45, 0.18] : [0.95, 0.15];
+      p.armR = dir > 0 ? [0.95, 0.15] : [-0.45, 0.18];
+      p.handL = 'hold';
+      p.handR = 'hold';
+      break;
+    }
     default:
       break;
   }
@@ -1717,6 +2088,12 @@ function gesturePose(gesture, t, seed, baseTurn){
 function computeActor(L, o, t, seed, prevActor){
   let x = o.x1;
   const targetPose = gesturePose(o.gesture, t, seed, o.turn);
+  targetPose.heldProp = o.prop || '';
+  if(o.prop && o.prop !== 'desk' && o.prop !== 'rickshaw' && !['talk','explain','point','point_up','thumbs_up','count','wave','celebrate'].includes(o.gesture)){
+    // Raise right forearm slightly so held book/phone/tea_cup/money is clearly visible!
+    targetPose.armR = [0.48, 0.88];
+    targetPose.handR = 'hold';
+  }
 
   // Smooth 0.35s pose blend from previous line's gesture (Spec 07 — never snap)
   let pose = targetPose;
@@ -1724,12 +2101,13 @@ function computeActor(L, o, t, seed, prevActor){
     const pk = ramp(t, L.a, L.a + 0.35);
     if(pk < 1){
       const fromPose = gesturePose(prevActor.gesture, t, seed, prevActor.turn);
+      fromPose.heldProp = prevActor.prop || '';
       pose = blendPose(fromPose, targetPose, pk);
     }
   }
 
-  // Smooth walk-cycle with eased stride ramp-in and ramp-out (zero foot/arm snap!)
-  if(o.mv && t < o.mT1){
+  // Smooth walk-cycle with eased stride ramp-in and ramp-out + v4 knee bends
+  if(o.mv && t < o.mT1 && o.gesture !== 'ride_rickshaw'){
     const durM = Math.max(0.05, o.mT1 - o.mT0);
     const k = clamp((t - o.mT0) / durM);
     x = lerp(o.x0, o.x1, smooth(k));
@@ -1741,13 +2119,21 @@ function computeActor(L, o, t, seed, prevActor){
       const walkPose = {
         armL: [0.18 - stride * 0.95, 0.24 + 0.1 * Math.max(0, -Math.sin(ph))],
         armR: [0.18 + stride * 0.95, 0.24 + 0.1 * Math.max(0,  Math.sin(ph))],
+        handL: 'relaxed',
+        handR: o.prop && o.prop !== 'desk' ? 'hold' : 'relaxed',
         legL: stride,
         legR: -stride,
+        kneeL: Math.max(0, -Math.cos(ph)) * 0.42 * walkEnv,
+        kneeR: Math.max(0,  Math.cos(ph)) * 0.42 * walkEnv,
+        sit: false,
+        pedal: false,
+        pedalPhase: 0,
         lean: dir * 0.055 * walkEnv,
         tilt: 0.025 * Math.sin(ph * 0.5) * walkEnv,
         bob:  16 * Math.abs(Math.sin(ph)) * walkEnv,
         turn: dir * 0.52,
-        look: [dir * 0.35, 0]
+        look: [dir * 0.35, 0],
+        heldProp: o.prop || ''
       };
       pose = blendPose(pose, walkPose, walkEnv);
     } else {
@@ -1921,7 +2307,8 @@ const BG = {
     }
     ctx.fillStyle=grad(0,1240,0,1560,[[0,'#4f5866'],[1,'#3b424f']]); ctx.fillRect(-700,1240,2500,320);
     floor(1560,'#2c313b','#1e222a');
-    ctx.fillStyle='rgba(240,224,180,.55)'; for(let i=-4;i<16;i++) ctx.fillRect(i*200,1730,105,10);
+    const rdShift = ((t * 165) % 200);
+    ctx.fillStyle='rgba(240,224,180,.55)'; for(let i=-5;i<18;i++) ctx.fillRect(i*200 - rdShift,1730,105,10);
   },
   mosque(t){
     // Serene mosque prayer hall (Spec 02) — calm warm center wall, side Islamic arches & low prayer mat
@@ -1957,7 +2344,8 @@ const BG = {
     ctx.fillStyle=grad(0,1240,0,1560,[[0,'#ded3c0'],[1,'#ccc0aa']]); ctx.fillRect(-700,1240,2500,320);
     Ln([[-700,1240],[1800,1240]],3.5,BG_OUT);
     floor(1560,'#6c7075','#52565c');
-    ctx.fillStyle='rgba(240,236,226,.7)'; for(let i=-6;i<20;i++) ctx.fillRect(i*200,1740,110,12);
+    const rdShift = ((t * 165) % 200);
+    ctx.fillStyle='rgba(240,236,226,.7)'; for(let i=-6;i<22;i++) ctx.fillRect(i*200 - rdShift,1740,110,12);
     RR(990,740,14,510,6); ol('#4a4e54',3.5); RR(924,720,58,16,8); ol('#4a4e54',3.5);
   },
   office(t){
@@ -2050,6 +2438,108 @@ function drawDesk(x){
   RR(x+132,1138,38,47,8); ol('#e85d56',3.5);
 }
 
+function drawSpokedWheel(wx, wy, r, rot){
+  // Spinning cycle-rickshaw spoked wheel with bold #2a1b17 tire & metallic rim
+  E(wx, wy, r, r); ctx.lineWidth = 18; ctx.strokeStyle = BG_OUT; ctx.stroke();
+  E(wx, wy, r - 6, r - 6); ctx.lineWidth = 7; ctx.strokeStyle = '#cfd6de'; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#5a6370';
+  for(let k = 0; k < 10; k++){
+    const a = rot + k * Math.PI / 5;
+    Ln([[wx, wy], [wx + Math.cos(a) * (r - 10), wy + Math.sin(a) * (r - 10)]], 3, '#5a6370');
+  }
+  E(wx, wy, 14, 14); ol('#e9b949', 3.5);
+}
+
+function drawRickshawBack(cx, t, dir=1){
+  // Authentic Bangladeshi 2D vector rickshaw — BACK layer (behind passenger & driver)
+  const bounce = 5 * Math.sin(t * 9.5);
+  const wheelRot = dir * t * 5.6;
+  ctx.save();
+  ctx.translate(cx, GROUND);
+  ctx.scale(dir, 1);
+  // Ground shadow + animated speed streaks
+  E(-30, 8, 395, 24); F('rgba(0,0,0,0.2)');
+  const spOff = (t * 420) % 260;
+  for(let k = 0; k < 3; k++){
+    const sx = -260 - ((spOff + k * 95) % 260);
+    Ln([[sx, -22 - k * 28], [sx - 75, -22 - k * 28]], 4, 'rgba(255,255,255,0.45)');
+  }
+  ctx.translate(0, -bounce);
+  // Far-side rear wheel
+  ctx.save(); ctx.globalAlpha = 0.72;
+  drawSpokedWheel(-230, -142, 134, wheelRot + 0.35);
+  ctx.restore();
+  // Colorful curved Bangladeshi rickshaw hood / canopy (crimson + gold trim + teal piping)
+  B();
+  M(-365, -235); Bz(-395, -520, -295, -720, -125, -725);
+  Lt(-70, -680); Bz(-155, -575, -185, -420, -175, -235);
+  ctx.closePath(); ol('#c94038', 5);
+  // Decorative golden hood ribs & teal rim stripe
+  Ln([[-340, -340], [-145, -708]], 5, '#f2c14e');
+  Ln([[-285, -265], [-108, -692]], 5, '#f2c14e');
+  B(); M(-125, -725); Lt(-70, -680); Bz(-105, -600, -135, -455, -140, -245);
+  ctx.lineWidth = 10; ctx.strokeStyle = '#2a8c82'; ctx.stroke();
+  // Tiny swinging gold tassels along canopy rim
+  for(let k = 0; k < 4; k++){
+    const tx = -90 - k * 14, ty = -665 + k * 42;
+    E(tx, ty + 14, 7, 11); ol('#f2c14e', 2.5);
+  }
+  // Passenger cabin cushioned backrest + seat bench
+  RR(-335, -395, 165, 175, 18); ol('#9c2b29', 4.5);
+  RR(-320, -270, 215, 58, 16); ol('#e6b34d', 4.5);
+  // Main structural steel frame connecting passenger cabin to front fork & saddle
+  Ln([[-190, -165], [140, -165], [275, -395]], 12, BG_OUT);
+  Ln([[-190, -165], [140, -165], [275, -395]], 6, '#2a8c82');
+  Ln([[140, -165], [115, -335]], 12, BG_OUT);
+  Ln([[140, -165], [115, -335]], 6, '#394657');
+  // Driver leather saddle right under driver hips
+  RR(76, -356, 86, 26, 12); ol('#4a3121', 4);
+  ctx.restore();
+}
+
+function drawRickshawFront(cx, t, dir=1){
+  // Authentic Bangladeshi 2D vector rickshaw — FRONT layer (over driver's legs & cabin side)
+  const bounce = 5 * Math.sin(t * 9.5);
+  const wheelRot = dir * t * 5.6;
+  const pedalPh = t * 6.4;
+  ctx.save();
+  ctx.translate(cx, GROUND - bounce);
+  ctx.scale(dir, 1);
+  // Passenger cabin painted decorative side-panel (rickshaw art motif)
+  RR(-340, -245, 250, 120, 16); ol('#2a8c82', 4.5);
+  RR(-322, -228, 214, 86, 10); ol('#f2c14e', 3.5);
+  // Stylized vector lotus/diamond motif on rickshaw side-panel
+  B(); M(-215, -214); Lt(-175, -185); Lt(-215, -156); Lt(-255, -185); ctx.closePath(); ol('#c94038', 3.5);
+  E(-215, -185, 14, 14); ol('#fff8e6', 3);
+  // Footrest bar
+  RR(-105, -135, 110, 20, 8); ol('#5a6370', 3.5);
+  // Front fork + mudguard + classic chrome headlamp
+  Ln([[275, -395], [335, -142]], 14, BG_OUT);
+  Ln([[275, -395], [335, -142]], 7, '#2a8c82');
+  // Front mudguard arc
+  ctx.beginPath(); ctx.arc(335, -142, 144, Math.PI * 1.05, Math.PI * 1.85);
+  ctx.lineWidth = 14; ctx.strokeStyle = BG_OUT; ctx.stroke();
+  ctx.lineWidth = 7; ctx.strokeStyle = '#c94038'; ctx.stroke();
+  // Handlebar stem + curved handlebar + rubber grip + brass bell
+  Ln([[275, -395], [250, -475], [202, -462]], 13, BG_OUT);
+  Ln([[275, -395], [250, -475], [202, -462]], 6.5, '#d4dce6');
+  RR(184, -472, 34, 18, 7); ol('#2b2f38', 3.5);
+  E(240, -488, 12, 10); ol('#e9b949', 3);
+  // Chrome headlamp on front stem
+  RR(276, -425, 36, 28, 9); ol('#dce3eb', 3.5);
+  E(312, -411, 8, 13); ol('#ffe899', 2.5);
+  // Chain guard + rotating pedal crank
+  RR(120, -184, 105, 36, 18); ol('#3a4859', 4);
+  const px = 190 + 38 * Math.cos(pedalPh), py = -166 + 34 * Math.sin(pedalPh);
+  Ln([[190, -166], [px, py]], 9, BG_OUT);
+  Ln([[190, -166], [px, py]], 4, '#cfd6de');
+  RR(px - 22, py - 8, 44, 16, 6); ol('#2b2f38', 3.5);
+  // Near-side large rear wheel & front wheel (spinning!)
+  drawSpokedWheel(-205, -138, 138, wheelRot);
+  drawSpokedWheel(335, -138, 126, wheelRot * 1.08);
+  ctx.restore();
+}
+
 /* =====================================================================
    FRAME RENDERING (Spec 03, 06, 07: Exact Camera, Motion, Captions, Tafat)
 ===================================================================== */
@@ -2060,7 +2550,8 @@ function actorScaleForCount(count){ return count >= 2 ? 1.1 : 1.3; }
 function camFor(L, t){
   const lt = t - L.a, dur = Math.max(0.5, L.b - L.a);
   const actors = Object.values(L.st || {});
-  const scale = actorScaleForCount(actors.length);
+  const hasRickshaw = actors.some(a => a.prop === 'rickshaw' || a.gesture === 'ride_rickshaw');
+  const scale = hasRickshaw ? 1.0 : actorScaleForCount(actors.length);
   const o = (L.st && L.st[L.focus]) || actors[0];
   let fx = 540, headY = GROUND - 790 * scale;
   if(o){
@@ -2071,24 +2562,23 @@ function camFor(L, t){
     headY = GROUND - (790 + (r.pose.bob || 0)) * scale * kid;
   }
   let c = [540, 960, 1];
-  if(L.camera === 'medium'){
-    // Spec 07: 1 person = waist-up ×1.45 on focus; 2 people = centred ×1.22 so BOTH fit fully inside frame!
+  if(hasRickshaw){
+    // Keep the entire 2D rickshaw + driver (+ passenger) beautifully framed!
+    c = [540, 960, L.camera === 'zoom_in' ? lerp(0.95, 1.18, smooth(lt / dur)) : 0.96];
+  } else if(L.camera === 'medium'){
     if(actors.length >= 2){
       c = [540, 920, 1.22];
     } else {
       c = [clamp(fx, 360, 720), headY + 230, 1.45];
     }
   } else if(L.camera === 'close'){
-    // Spec 07: face fills frame ×2.2 centred on focus head
     c = [clamp(fx, 290, 790), headY + 45, 2.2];
   } else if(L.camera === 'zoom_in'){
-    // Spec 07: eases from wide to ×1.6 over the line
     const k = smooth(lt / dur);
     const tx = actors.length >= 2 ? 540 : clamp(fx, 360, 720);
     const ty = actors.length >= 2 ? 920 : headY + 210;
     c = [lerp(540, tx, k), lerp(960, ty, k), lerp(1, 1.6, k)];
   }
-  // Spec 07 breathing: zoom × (1 + 0.012 * sin(0.7 * t))
   c[2] *= 1 + 0.012 * Math.sin(0.7 * t);
   return c;
 }
@@ -2097,7 +2587,6 @@ function renderStoryLine(i, t){
   const T = S.T, L = T.lines[i], prev = T.lines[i-1];
   const sameScene = prev && prev.scene === L.scene;
   let c = camFor(L, t);
-  // Spec 07: inside same scene camera eases over 0.5 s (smoothstep)
   if(sameScene){
     const k = ramp(t, L.a, L.a + 0.5);
     if(k < 1){
@@ -2109,34 +2598,50 @@ function renderStoryLine(i, t){
   (BG[L.scene] || BG.home)(t);
 
   const actors = Object.values(L.st || {});
-  const targetScale = actorScaleForCount(actors.length);
-  const prevScale = sameScene ? actorScaleForCount(Object.values(prev.st || {}).length) : targetScale;
-  const scale = sameScene ? lerp(prevScale, targetScale, ramp(t, L.a, L.a + 0.35)) : targetScale;
-  let focusX = 540;
+  const rickActor = actors.find(a => a.prop === 'rickshaw' || a.gesture === 'ride_rickshaw');
 
-  for(const o of actors){
-    const lk = S.T.chars[o.id];
-    if(!lk) continue;
-    const prevActor = prev && sameScene ? prev.st[o.id] : null;
-    const r = computeActor(L, o, t, lk.seed || 1.37, prevActor);
-    if(o.id === L.focus || actors.length === 1) focusX = r.x;
-    if(o.gesture === 'sit') sittingProp(L.scene, r.x);
-    CF.drawCharacter(ctx, lk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
-    if(o.prop === 'desk') drawDesk(r.x);
+  if(rickActor){
+    // Real 2D Bangladeshi rickshaw scene: back layer -> passenger -> pedaling driver -> front layer
+    const dir = (rickActor.turn || 0.35) >= 0 ? 1 : -1;
+    const rCx = 520 + 22 * Math.sin(t * 1.1);
+    drawRickshawBack(rCx, t, dir);
+    // Passenger sitting inside rickshaw cabin (if a 2nd character is in the scene)
+    for(const o of actors){
+      if(o === rickActor) continue;
+      const lk = S.T.chars[o.id]; if(!lk) continue;
+      const prevActor = prev && sameScene ? prev.st[o.id] : null;
+      const r = computeActor(L, o, t, lk.seed || 1.37, prevActor);
+      r.pose.sit = true; r.pose.pedal = false;
+      CF.drawCharacter(ctx, lk, r.pose, rCx - dir * 195, GROUND - 165, 0.92, t, r.exprObj, r.talk);
+    }
+    // Driver sitting on rickshaw saddle & pedaling
+    const dlk = S.T.chars[rickActor.id];
+    if(dlk){
+      const prevActor = prev && sameScene ? prev.st[rickActor.id] : null;
+      const r = computeActor(L, rickActor, t, dlk.seed || 1.37, prevActor);
+      r.pose.sit = true; r.pose.pedal = true; r.pose.pedalPhase = t * 6.4;
+      CF.drawCharacter(ctx, dlk, r.pose, rCx + dir * 118, GROUND - 95, 0.96, t, r.exprObj, r.talk);
+    }
+    drawRickshawFront(rCx, t, dir);
+  } else {
+    const targetScale = actorScaleForCount(actors.length);
+    const prevScale = sameScene ? actorScaleForCount(Object.values(prev.st || {}).length) : targetScale;
+    const scale = sameScene ? lerp(prevScale, targetScale, ramp(t, L.a, L.a + 0.35)) : targetScale;
+
+    for(const o of actors){
+      const lk = S.T.chars[o.id];
+      if(!lk) continue;
+      const prevActor = prev && sameScene ? prev.st[o.id] : null;
+      const r = computeActor(L, o, t, lk.seed || 1.37, prevActor);
+      if(o.gesture === 'sit' || o.gesture === 'sit_talk') sittingProp(L.scene, r.x);
+      CF.drawCharacter(ctx, lk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
+      if(o.prop === 'desk') drawDesk(r.x);
+    }
   }
   ctx.restore();
 
-  // Spec 03: Emoji bubble placed away from focused face & clear of right 140px UI zone (x <= 940)
+  // Optional crisp red text badge (for times/counts like "২০ মিনিট দেরি") — NO floating emojis in Story mode!
   const a = ramp(t, L.a + 0.05, L.a + 0.3) * (1 - ramp(t, L.b - 0.2, L.b));
-  if(L.emoji && a > 0){
-    const pop = 0.72 + 0.28 * Math.min(1, (t - L.a - 0.05) / 0.22);
-    const ex = focusX >= 540 ? 185 : 855;
-    const ey = 370 + 8 * Math.sin(t * 2.2);
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(ex, ey); ctx.scale(pop, pop);
-    E(0, 0, 74, 74); ol('#ffffff', 5);
-    emoji(L.emoji, 0, 5, 82); ctx.restore();
-  }
-  // Spec 03: Badge (red pill with white text & pop-in animation)
   if(L.sign && a > 0){
     const y = 345;
     ctx.save(); ctx.globalAlpha = a; ctx.font = `700 44px ${FONT}`;
@@ -2210,7 +2715,21 @@ function renderEndcard(i,t){
   const kin=ramp(t,L.a,L.a+0.45);
   const g=ctx.createRadialGradient(540,510,10,540,510,260); g.addColorStop(0,`rgba(255,213,74,${0.3*kin})`); g.addColorStop(1,'rgba(255,213,74,0)'); ctx.fillStyle=g; ctx.fillRect(280,250,520,520);
   ctx.save(); ctx.translate(540,510); ctx.scale(0.7+0.3*kin,0.7+0.3*kin);
-  if(L.emoji) emoji(L.emoji,0,0,175); else if(S.T.compare){ emoji(S.T.compare.left.emoji,-110,0,145); emoji(S.T.compare.right.emoji,110,0,145); } else emoji('✨',0,0,170);
+  if(S.T.compare){
+    emoji(S.T.compare.left.emoji,-110,0,145); emoji(S.T.compare.right.emoji,110,0,145);
+  } else {
+    // Crisp 2D vector gold emblem medallion (no raw OS emoji in Story endcard!)
+    E(0,0,86,86); ol('#1b2340',5);
+    E(0,0,68,68); ctx.lineWidth=4; ctx.strokeStyle='#e9b949'; ctx.stroke();
+    B();
+    for(let p=0;p<10;p++){
+      const ang = p*Math.PI/5 - Math.PI/2;
+      const rr = p%2===0 ? 44 : 20;
+      if(p===0) M(Math.cos(ang)*rr, Math.sin(ang)*rr);
+      else Lt(Math.cos(ang)*rr, Math.sin(ang)*rr);
+    }
+    ctx.closePath(); ol('#ffd54a',4);
+  }
   ctx.restore();
   const lines=wrapWords(L.words,92,880,24), lh=128, y0=985-(lines.length-1)*lh/2;
   lines.forEach((ln,li)=>{
