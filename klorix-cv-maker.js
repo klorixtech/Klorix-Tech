@@ -1,10 +1,12 @@
-// KLORIX TECH — Full-Screen 12-Template A4 CV & Resume Maker Studio
-// Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
-// Google AI Studio Gemini API Connect (Silent Free-Tier Failover) + Interactive AI CV Chat Box, Photo Upload, Instant Crisp PNG & A4 PDF Export.
+// KLORIX TECH — 3-Column Full-Screen A4 CV & Resume Maker Studio
+// Features: AI Auto / Manual Mode Switch, Dedicated Visual Template & Color Studio (+ Custom Templates),
+// Interactive Photo Crop & Face-Position Adjuster, Strict 1-Page A4 Auto-Fit, Target-Job Gemini AI Chat (BYOK),
+// Crisp Zoom Controls, and 1-Page PNG & A4 PDF Export.
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const CV_API_KEY_LS = 'klorix.cvmaker.gemini_key';
 const REELS_SHARED_KEY_LS = 'rms_key';
+const CUSTOM_TPLS_LS = 'klorix.cvmaker.custom_tpls.v1';
 
 function lsGet(k) {
   try {
@@ -95,66 +97,66 @@ function sanitizeParsedCv(raw) {
     email: cleanStr(src.email, 140),
     address: cleanStr(src.address, 260),
     web: cleanStr(src.web, 220),
-    about: cleanStr(src.about, 900),
+    about: cleanStr(src.about, 750),
     core: arr(src.core)
-      .slice(0, 12)
-      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 140) }))
+      .slice(0, 8)
+      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 110) }))
       .filter((o) => o.n),
     projects: arr(src.projects)
-      .slice(0, 8)
+      .slice(0, 5)
       .map((o) => ({
-        n: cleanStr(o?.n || o?.name || o?.title, 140),
-        d: cleanStr(Array.isArray(o?.d) ? o.d.join('\n') : o?.d || o?.desc || o?.description, 650),
+        n: cleanStr(o?.n || o?.name || o?.title, 120),
+        d: cleanStr(Array.isArray(o?.d) ? o.d.join('\n') : o?.d || o?.desc || o?.description, 480),
       }))
       .filter((o) => o.n || o.d),
     tech: arr(src.tech)
-      .slice(0, 8)
+      .slice(0, 6)
       .map((o) => ({
-        n: cleanStr(o?.n || o?.category || o?.name, 120),
-        d: cleanStr(Array.isArray(o?.d) ? o.d.join(', ') : o?.d || o?.items || o?.skills, 400),
+        n: cleanStr(o?.n || o?.category || o?.name, 90),
+        d: cleanStr(Array.isArray(o?.d) ? o.d.join(', ') : o?.d || o?.items || o?.skills, 320),
       }))
       .filter((o) => o.n || o.d),
     edu: arr(src.edu)
-      .slice(0, 8)
+      .slice(0, 5)
       .map((o) => ({
         deg: cleanStr(o?.deg || o?.degree, 120),
-        inst: cleanStr(o?.inst || o?.institution || o?.school, 180),
+        inst: cleanStr(o?.inst || o?.institution || o?.school, 160),
         period: cleanStr(o?.period || o?.year, 50),
-        note: cleanStr(o?.note || o?.gpa || o?.cgpa || o?.result, 140),
+        note: cleanStr(o?.note || o?.gpa || o?.cgpa || o?.result, 120),
       }))
       .filter((o) => o.deg || o.inst),
     exp: arr(src.exp)
-      .slice(0, 8)
+      .slice(0, 5)
       .map((o) => ({
-        role: cleanStr(o?.role || o?.title || o?.position, 120),
-        org: cleanStr(o?.org || o?.co || o?.company || o?.organization, 160),
-        period: cleanStr(o?.period || o?.duration, 60),
-        desc: cleanStr(Array.isArray(o?.desc) ? o.desc.join('\n') : o?.desc || o?.description, 650),
+        role: cleanStr(o?.role || o?.title || o?.position, 110),
+        org: cleanStr(o?.org || o?.co || o?.company || o?.organization, 140),
+        period: cleanStr(o?.period || o?.duration, 50),
+        desc: cleanStr(Array.isArray(o?.desc) ? o.desc.join('\n') : o?.desc || o?.description, 480),
       }))
       .filter((o) => o.role || o.org),
     skills: arr(src.skills)
-      .slice(0, 10)
+      .slice(0, 7)
       .map((o) => ({
-        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 80),
+        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 70),
         l: Math.max(10, Math.min(100, Math.round(Number(o?.l ?? o?.p ?? o?.level ?? 75) || 75))),
       }))
       .filter((o) => o.n),
     langs: arr(src.langs)
-      .slice(0, 8)
+      .slice(0, 5)
       .map((o) => ({
-        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 60),
-        l: cleanStr(o?.l || o?.level || '', 60),
+        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 50),
+        l: cleanStr(o?.l || o?.level || '', 50),
       }))
       .filter((o) => o.n),
     certs: arr(src.certs)
-      .slice(0, 10)
-      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name || o?.title, 180) }))
+      .slice(0, 6)
+      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name || o?.title, 150) }))
       .filter((o) => o.n),
     refs: arr(src.refs)
-      .slice(0, 5)
+      .slice(0, 3)
       .map((o) => ({
-        n: cleanStr(o?.n || o?.name, 100),
-        t: cleanStr(o?.t || o?.title || o?.contact || o?.details, 220),
+        n: cleanStr(o?.n || o?.name, 90),
+        t: cleanStr(o?.t || o?.title || o?.contact || o?.details, 180),
       }))
       .filter((o) => o.n || o.t),
   };
@@ -171,42 +173,175 @@ function summarizeCvCounts(cv) {
   if (skillCnt) parts.push('দক্ষতা');
   if (cv.certs?.length) parts.push(`${cv.certs.length}টি সার্টিফিকেট`);
   return parts.length
-    ? `✓ আপনার সিভি সুন্দরভাবে সাজানো হয়েছে (${parts.join(', ')})। চাইলে চ্যাট করে আরও কিছু যোগ বা পরিবর্তন করতে পারেন।`
+    ? `✓ ১ পেজ A4 ফরম্যাটে আপনার সিভি সাজানো হয়েছে (${parts.join(', ')})। চাইলে আরও কোনো পরিবর্তন চ্যাট করে বলুন বা ম্যানুয়াল এডিটে কাস্টমাইজ করুন।`
     : '✓ সিভির তথ্য আপডেট করা হয়েছে!';
 }
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const TPL = [
-  ['t1', 'Slate', '#5fb3d9', 0],
-  ['t2', 'Ring', '#f58634', 0],
-  ['t3', 'Navy', '#0b2a7a', 0],
-  ['t4', 'Banner', '#f5a000', 0],
-  ['t5', 'Timeline', '#e0a41a', 0],
-  ['t6', 'Diagonal', '#f2a900', 0],
-  ['t7', 'Wave', '#f2a900', 0],
-  ['t8', 'Clean', '#0f766e', 0],
-  ['t9', 'ATS Classic', '#1e3a8a', 1],
-  ['t10', 'ATS Photo', '#0f4c81', 1],
-  ['t11', 'ATS Modern', '#0f766e', 1],
-  ['t12', 'ATS Exec', '#334155', 1],
+const BUILTIN_TPLS = [
+  { id: 't1', base: 't1', name: 'Slate', accent: '#5fb3d9', ats: 0, font: 'sans' },
+  { id: 't2', base: 't2', name: 'Ring', accent: '#f58634', ats: 0, font: 'sans' },
+  { id: 't3', base: 't3', name: 'Navy', accent: '#0b2a7a', ats: 0, font: 'sans' },
+  { id: 't4', base: 't4', name: 'Banner', accent: '#f5a000', ats: 0, font: 'sans' },
+  { id: 't5', base: 't5', name: 'Timeline', accent: '#e0a41a', ats: 0, font: 'sans' },
+  { id: 't6', base: 't6', name: 'Diagonal', accent: '#f2a900', ats: 0, font: 'sans' },
+  { id: 't7', base: 't7', name: 'Wave', accent: '#f2a900', ats: 0, font: 'sans' },
+  { id: 't8', base: 't8', name: 'Clean', accent: '#0f766e', ats: 0, font: 'sans' },
+  { id: 't9', base: 't9', name: 'ATS Classic', accent: '#1e3a8a', ats: 1, font: 'sans' },
+  { id: 't10', base: 't10', name: 'ATS Photo', accent: '#0f4c81', ats: 1, font: 'sans' },
+  { id: 't11', base: 't11', name: 'ATS Modern', accent: '#0f766e', ats: 1, font: 'sans' },
+  { id: 't12', base: 't12', name: 'ATS Exec', accent: '#334155', ats: 1, font: 'sans' },
 ];
 
-const TH = {
-  t1: 'linear-gradient(90deg,#2f3a4f 34%,#fff 34%)',
-  t2: 'radial-gradient(circle at 20% 24%,#f58634 0 19%,transparent 20%),linear-gradient(90deg,#262626 34%,#fff 34%)',
-  t3: 'linear-gradient(135deg,#0b2a7a 0 28%,#fff 28%)',
-  t4: 'linear-gradient(180deg,#f5a000 0 25%,#fff 25%),linear-gradient(90deg,#fff 66%,#2b2b2b 66%)',
-  t5: 'linear-gradient(90deg,#2c2c2e 34%,#fff 34% 40%,#e0a41a 40% 43%,#fff 43%)',
-  t6: 'linear-gradient(135deg,#f2a900 0 22%,#2b2b2b 22% 36%,#fff 36%)',
-  t7: 'linear-gradient(90deg,#2b2b2b 34%,#fff 34%)',
-  t8: 'linear-gradient(90deg,#eef1f5 34%,#fff 34%)',
-  t9: 'linear-gradient(180deg,#fff 0 20%,#1e3a8a 20% 24%,#fff 24% 48%,#e2e8f0 48% 52%,#fff 52% 74%,#e2e8f0 74% 78%,#fff 78%)',
-  t10: 'radial-gradient(circle at 80% 18%,#0f4c81 0 13%,transparent 14%),linear-gradient(180deg,#fff 0 32%,#0f4c81 32% 36%,#fff 36% 64%,#e2e8f0 64% 68%,#fff 68%)',
-  t11: 'linear-gradient(180deg,#0f766e 0 14%,#fff 14% 42%,#ccfbf1 42% 52%,#fff 52% 76%,#ccfbf1 76% 86%,#fff 86%)',
-  t12: 'radial-gradient(circle at 20% 18%,#334155 0 12%,transparent 13%),linear-gradient(180deg,#f1f5f9 0 32%,#334155 32% 36%,#fff 36% 66%,#e2e8f0 66% 70%,#fff 70%)',
+const COLOR_SWATCHES = [
+  ['#0b2a7a', 'Navy'],
+  ['#1e3a8a', 'Royal'],
+  ['#0f766e', 'Teal'],
+  ['#0284c7', 'Sky'],
+  ['#f2a900', 'Gold'],
+  ['#ea580c', 'Orange'],
+  ['#be123c', 'Crimson'],
+  ['#334155', 'Slate'],
+];
+
+const FONT_FAMILIES = {
+  sans: "'Poppins','Hind Siliguri',sans-serif",
+  editorial: "'Lora','Hind Siliguri',Georgia,serif",
+  modern: "'Plus Jakarta Sans','Hind Siliguri',sans-serif",
 };
+
+function loadCustomTemplates() {
+  try {
+    const raw = JSON.parse(lsGet(CUSTOM_TPLS_LS) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((t) => t && t.id && t.name && BUILTIN_TPLS.some((b) => b.id === t.base))
+      .slice(0, 20)
+      .map((t) => ({
+        id: String(t.id),
+        base: String(t.base),
+        name: cleanStr(t.name, 22),
+        accent: /^#[0-9a-f]{3,6}$/i.test(t.accent || '') ? t.accent : '#0b2a7a',
+        ats: BUILTIN_TPLS.find((b) => b.id === t.base)?.ats || 0,
+        font: FONT_FAMILIES[t.font] ? t.font : 'sans',
+        custom: true,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomTemplates(list) {
+  lsSet(CUSTOM_TPLS_LS, JSON.stringify(list));
+}
+
+function renderTplMiniSvg(base, accent) {
+  const a = esc(accent || '#0b2a7a');
+  const bars = (x, y, w, n, fill = '#cbd5e1', gap = 7) =>
+    Array.from({ length: n })
+      .map((_, i) => `<rect x="${x}" y="${y + i * gap}" width="${i === n - 1 ? Math.round(w * 0.68) : w}" height="3" rx="1.5" fill="${fill}"/>`)
+      .join('');
+
+  if (base === 't9' || base === 't11') {
+    const isMod = base === 't11';
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <rect x="${isMod ? 10 : 25}" y="11" width="${isMod ? 52 : 50}" height="6" rx="2" fill="${isMod ? '#0f172a' : a}"/>
+      <rect x="${isMod ? 10 : 20}" y="20" width="${isMod ? 38 : 60}" height="3" rx="1.5" fill="${isMod ? a : '#64748b'}"/>
+      <rect x="10" y="28" width="80" height="1.8" fill="${a}"/>
+      ${isMod ? `<rect x="10" y="36" width="80" height="6" fill="#f1f5f9"/><rect x="10" y="36" width="3" height="6" fill="${a}"/>` : `<rect x="10" y="36" width="34" height="3.5" rx="1" fill="${a}"/><rect x="10" y="41" width="80" height="1" fill="${a}"/>`}
+      ${bars(10, 46, 80, 3, '#cbd5e1', 6)}
+      ${isMod ? `<rect x="10" y="68" width="80" height="6" fill="#f1f5f9"/><rect x="10" y="68" width="3" height="6" fill="${a}"/>` : `<rect x="10" y="68" width="30" height="3.5" rx="1" fill="${a}"/><rect x="10" y="73" width="80" height="1" fill="${a}"/>`}
+      ${bars(10, 78, 80, 4, '#cbd5e1', 6)}
+      <rect x="10" y="106" width="28" height="3.5" rx="1" fill="${a}"/>
+      <rect x="10" y="111" width="80" height="1" fill="${a}"/>
+      ${bars(10, 116, 36, 3, '#94a3b8', 6)}
+      ${bars(54, 116, 36, 3, '#94a3b8', 6)}
+    </svg>`;
+  }
+
+  if (base === 't10' || base === 't12') {
+    const leftPic = base === 't12';
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      ${leftPic ? `<rect x="8" y="8" width="84" height="28" rx="4" fill="#f8fafc"/>` : ''}
+      ${leftPic ? `<circle cx="21" cy="22" r="9.5" fill="#94a3b8" stroke="${a}" stroke-width="2"/>` : `<rect x="72" y="10" width="18" height="22" rx="2.5" fill="#94a3b8" stroke="${a}" stroke-width="1.6"/>`}
+      <rect x="${leftPic ? 36 : 10}" y="13" width="46" height="5.5" rx="2" fill="${leftPic ? '#0f172a' : a}"/>
+      <rect x="${leftPic ? 36 : 10}" y="22" width="36" height="3" rx="1.5" fill="${leftPic ? a : '#64748b'}"/>
+      <rect x="10" y="38" width="80" height="1.8" fill="${a}"/>
+      <rect x="10" y="45" width="34" height="3.5" rx="1" fill="${a}"/>
+      ${bars(10, 52, 80, 3, '#cbd5e1', 6)}
+      <rect x="10" y="74" width="30" height="3.5" rx="1" fill="${a}"/>
+      ${bars(10, 81, 80, 4, '#cbd5e1', 6)}
+      <rect x="10" y="109" width="28" height="3.5" rx="1" fill="${a}"/>
+      ${bars(10, 116, 36, 3, '#94a3b8', 6)}
+      ${bars(54, 116, 36, 3, '#94a3b8', 6)}
+    </svg>`;
+  }
+
+  if (base === 't3') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <path d="M0 0H38C26 6 12 18 0 36Z" fill="${a}"/>
+      <circle cx="21" cy="21" r="12" fill="#94a3b8" stroke="#ffffff" stroke-width="2.2"/>
+      <rect x="6" y="38" width="28" height="4.5" rx="1.5" fill="${a}"/>
+      <rect x="6" y="45" width="22" height="2.5" rx="1" fill="#64748b"/>
+      <rect x="5" y="54" width="30" height="80" rx="4" fill="#eef4ff"/>
+      ${bars(9, 62, 22, 4, '#94a3b8', 7)}
+      ${bars(9, 96, 22, 4, '#94a3b8', 7)}
+      <circle cx="46" cy="18" r="3.5" fill="${a}"/><rect x="52" y="16" width="34" height="4" rx="1.5" fill="${a}"/>
+      ${bars(46, 26, 46, 3, '#cbd5e1', 6.5)}
+      <circle cx="46" cy="52" r="3.5" fill="${a}"/><rect x="52" y="50" width="30" height="4" rx="1.5" fill="${a}"/>
+      ${bars(46, 60, 46, 5, '#cbd5e1', 6.5)}
+      <circle cx="46" cy="100" r="3.5" fill="${a}"/><rect x="52" y="98" width="28" height="4" rx="1.5" fill="${a}"/>
+      ${bars(46, 108, 46, 4, '#cbd5e1', 6.5)}
+    </svg>`;
+  }
+
+  if (base === 't4') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <rect x="0" y="0" width="66" height="32" fill="${a}"/>
+      <rect x="66" y="0" width="34" height="140" fill="#2b2b2b"/>
+      <circle cx="83" cy="20" r="10.5" fill="#94a3b8" stroke="${a}" stroke-width="2"/>
+      <rect x="8" y="10" width="46" height="5.5" rx="2" fill="#ffffff"/>
+      <rect x="8" y="19" width="34" height="3" rx="1.5" fill="#ffffff" opacity="0.85"/>
+      <rect x="8" y="40" width="48" height="5" fill="${a}"/>
+      ${bars(8, 49, 50, 4, '#cbd5e1', 6.5)}
+      <rect x="8" y="80" width="48" height="5" fill="${a}"/>
+      ${bars(8, 89, 50, 5, '#cbd5e1', 6.5)}
+      <rect x="71" y="42" width="24" height="4" fill="none" stroke="${a}" stroke-width="1"/>
+      ${bars(71, 51, 24, 5, '#64748b', 7)}
+      <rect x="71" y="92" width="24" height="4" fill="none" stroke="${a}" stroke-width="1"/>
+      ${bars(71, 101, 24, 4, '#64748b', 7)}
+    </svg>`;
+  }
+
+  const sideBg = base === 't8' ? '#eef1f5' : base === 't1' ? '#2f3a4f' : '#262626';
+  const sideBar = base === 't8' ? '#94a3b8' : '#64748b';
+  const hdDark = base === 't7';
+  return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+    <rect width="100" height="140" fill="#ffffff"/>
+    <rect x="0" y="0" width="35" height="140" fill="${sideBg}"/>
+    ${base === 't6' ? `<polygon points="0,0 26,0 0,26" fill="${a}"/>` : ''}
+    ${hdDark ? `<path d="M35 0H100V30H54Q35 30 35 12Z" fill="#2b2b2b"/>` : ''}
+    ${base === 't6' ? `<rect x="40" y="9" width="54" height="17" fill="#f1f5f9"/><rect x="40" y="9" width="3" height="17" fill="${a}"/>` : ''}
+    <circle cx="17.5" cy="20" r="10.5" fill="#94a3b8" stroke="${base === 't1' ? '#cfd8e3' : a}" stroke-width="${base === 't2' ? '3' : '2'}"/>
+    ${base === 't5' ? `<rect x="0" y="34" width="35" height="2.5" fill="${a}"/>` : ''}
+    <rect x="42" y="12" width="44" height="5" rx="1.5" fill="${hdDark ? '#ffffff' : '#1e293b'}"/>
+    <rect x="42" y="20" width="32" height="2.8" rx="1" fill="${a}"/>
+    <rect x="6" y="42" width="22" height="3" rx="1" fill="${a}"/>
+    ${bars(6, 49, 23, 5, sideBar, 7)}
+    <rect x="6" y="90" width="22" height="3" rx="1" fill="${a}"/>
+    ${bars(6, 97, 23, 4, sideBar, 7)}
+    <rect x="42" y="39" width="32" height="3.8" rx="1" fill="${base === 't2' ? '#262626' : a}"/>
+    ${bars(42, 47, 50, 4, '#cbd5e1', 6.5)}
+    <rect x="42" y="79" width="32" height="3.8" rx="1" fill="${base === 't2' ? '#262626' : a}"/>
+    ${bars(42, 87, 50, 5, '#cbd5e1', 6.5)}
+  </svg>`;
+}
 
 const DEFAULT_SHOW = {
   photo: true,
@@ -236,78 +371,98 @@ const SECTION_TOGGLE_LABELS = [
   ['refs', 'References'],
 ];
 
+// Default sample CV modeled on the user's attached PDF profile (with generic demo name/contact)
 const SAMPLE = {
   tpl: 't3',
+  customTplId: '',
   accent: '#0b2a7a',
+  fontFamily: 'sans',
   photo: '',
   fontScale: 'auto',
   show: { ...DEFAULT_SHOW },
-  name: 'Ariful Islam',
-  title: 'Digital Marketing & Operations Executive',
+  name: 'Tanvir Ahmed',
+  title: 'AI & Machine Learning Engineer | Python Developer | Digital Marketer',
   phone: '+880 1700-000000',
-  email: 'ariful.islam@example.com',
-  address: 'House 14, Road 6, Dhanmondi, Dhaka-1209',
-  web: 'linkedin.com/in/ariful-islam-example',
+  email: 'tanvir.ahmed@example.com',
+  address: 'Comilla, Bangladesh',
+  web: 'linkedin.com/in/tanvir-ahmed',
   about:
-    'Results-driven business graduate with hands-on experience in digital campaign coordination, client communication, spreadsheet reporting, and operations support. Skilled in turning structured data into clear weekly insights and consistent multi-channel growth.',
+    'Highly motivated Diploma in Engineering student specializing in Python programming, Machine Learning, and AI-driven robotics. Proven expertise in developing predictive models (ANN, CNN) and scalable automation systems while leveraging digital marketing and design skills to build impactful solutions.',
   core: [
-    { n: 'Digital Campaign Planning & Tracking' },
-    { n: 'Business Operations & Client Support' },
-    { n: 'KPI Dashboards & Excel Reporting' },
-    { n: 'Brand Content & Market Research' },
+    { n: 'Python Programming' },
+    { n: 'Machine Learning & AI' },
+    { n: 'Digital Marketing' },
+    { n: 'Graphic Design' },
+    { n: 'Robotics Automation' },
   ],
   projects: [
     {
-      n: 'E-Commerce Funnel & Growth Analytics',
-      d: 'Audited product landing pages and structured weekly conversion tracking sheets.\nAnalyzed campaign ROAS and audience retention metrics to improve ad efficiency.',
+      n: 'AI-Driven Predictive Models',
+      d: 'Developed ML models including Student Enrollment, Salary Prediction, and ANN/CNN classification systems.\nImplemented data preprocessing and feature importance analysis to optimize model accuracy.',
     },
     {
-      n: 'Automated Sales & Inventory Tracker',
-      d: 'Built dynamic reporting templates using PivotTables, XLOOKUP, and live dashboards.\nReduced manual weekly reconciliation time by organizing raw order datasets.',
+      n: 'Robotics & IoT Systems',
+      d: 'Designed and prototyped Fingerprint Security, Smart Traffic Barriers, and Robotic Hand hardware.\nIntegrated Arduino and Python-based automation for real-world problem solving.',
     },
   ],
   tech: [
-    {
-      n: 'Analytics & Productivity',
-      d: 'Excel (PivotTables, XLOOKUP), Google Sheets, PowerPoint, GA4',
-    },
-    {
-      n: 'Marketing & Design',
-      d: 'Meta Business Suite, Google Ads, Canva, Notion',
-    },
+    { n: 'Programming & AI', d: 'Python, C++, Scikit-learn, TensorFlow, Keras, Pandas, NumPy' },
+    { n: 'Web & Database', d: 'HTML, CSS, JavaScript, PHP, SQL, Firebase' },
+    { n: 'Design & Marketing', d: 'Adobe Illustrator, SEO, Social Media Management, Content Creation' },
+    { n: 'Tools & Hardware', d: 'Arduino, N8N, Git, Blogger, Video Editing' },
   ],
   edu: [
-    { deg: 'MBA in Marketing', inst: 'Example University, Dhaka', period: '2023', note: 'CGPA: 3.65 / 4.00' },
-    { deg: 'BBA in Management', inst: 'Example University, Dhaka', period: '2022', note: 'CGPA: 3.58 / 4.00' },
-    { deg: 'HSC (Business Studies)', inst: 'Dhaka Model College', period: '2018', note: 'GPA: 4.83 / 5.00' },
+    {
+      deg: 'Diploma in Engineering (Computer Science & Technology)',
+      inst: 'Abul Kalam Polytechnic Institute',
+      period: '2022 – 2026',
+      note: 'Final Semester',
+    },
   ],
   exp: [
     {
-      role: 'Junior Marketing & Operations Executive',
-      org: 'BrightWave Digital Ltd., Dhaka',
-      period: '2023 – Present',
-      desc: 'Coordinated social media & lead-generation campaigns for 12+ SME clients.\nPrepared weekly performance reports in Excel & Google Sheets for management.\nAssisted creative and sales teams with timely project delivery and onboarding.',
+      role: 'Machine Learning Intern',
+      org: 'IT Bangladesh Institute',
+      period: 'Ongoing',
+      desc: 'Collaborated on real-world ML model development and data preprocessing workflows.\nApplied ANN and CNN architectures for classification and deployment-ready projects.',
+    },
+    {
+      role: 'Founder / Creator',
+      org: 'Tech & Robotics Studio',
+      period: '2022 – Present',
+      desc: 'Managed a personal tech brand focused on robotics and automation content creation.\nDeveloped and documented technical projects and digital automation solutions.',
+    },
+    {
+      role: 'Entrepreneur',
+      org: 'Tree Pen (Eco Initiative)',
+      period: '2022 – Present',
+      desc: 'Launched and managed an eco-friendly venture producing recycled paper pens.\nOversaw end-to-end operations from production planning to marketing.',
     },
   ],
   skills: [
-    { n: 'Excel & Google Sheets', l: 90 },
-    { n: 'Digital Campaign Strategy', l: 86 },
-    { n: 'Client Communication', l: 88 },
-    { n: 'Canva & Presentations', l: 84 },
+    { n: 'Python Programming', l: 95 },
+    { n: 'Machine Learning', l: 90 },
+    { n: 'Digital Marketing', l: 85 },
+    { n: 'Robotics', l: 85 },
+    { n: 'Graphic Design', l: 80 },
   ],
   langs: [
     { n: 'Bengali', l: 'Native' },
-    { n: 'English', l: 'Fluent (Written & Spoken)' },
+    { n: 'English', l: 'Professional' },
+    { n: 'Hindi', l: 'Conversational' },
   ],
   certs: [
-    { n: 'Google Digital Marketing & E-Commerce (2024)' },
+    { n: '1st Place Winner – Upazila Science Fair (2024)' },
+    { n: 'Certificate in Machine Learning & Deep Learning (2024)' },
   ],
-  refs: [],
+  refs: [{ n: 'Available upon request', t: '' }],
 };
 
 const BLANK_CV = {
   tpl: 't3',
+  customTplId: '',
   accent: '#0b2a7a',
+  fontFamily: 'sans',
   photo: '',
   fontScale: 'auto',
   show: { ...DEFAULT_SHOW },
@@ -330,22 +485,15 @@ const BLANK_CV = {
 };
 
 const LS = {
-  core: ['মূল দক্ষতা (Core Skills)', [['n', 'দক্ষতা']], { n: '' }],
-  projects: [
-    'একাডেমিক ও প্রজেক্টসমূহ (Projects)',
+  exp: [
+    'কাজের অভিজ্ঞতা (Experience)',
     [
-      ['n', 'প্রজেক্টের নাম'],
-      ['d', 'বিবরণ (প্রতি লাইনে একটি পয়েন্ট)', 'ta'],
+      ['role', 'পদবি'],
+      ['org', 'প্রতিষ্ঠান'],
+      ['period', 'সময়'],
+      ['desc', 'বিবরণ (প্রতি লাইনে একটি পয়েন্ট)', 'ta'],
     ],
-    { n: '', d: '' },
-  ],
-  tech: [
-    'টেকনিক্যাল ও সফটওয়্যার স্কিল',
-    [
-      ['n', 'ক্যাটাগরি'],
-      ['d', 'স্কিলসমূহ', 'ta'],
-    ],
-    { n: '', d: '' },
+    { role: '', org: '', period: '', desc: '' },
   ],
   edu: [
     'শিক্ষাগত যোগ্যতা (Education)',
@@ -357,15 +505,22 @@ const LS = {
     ],
     { deg: '', inst: '', period: '', note: '' },
   ],
-  exp: [
-    'কাজের অভিজ্ঞতা (Experience)',
+  projects: [
+    'একাডেমিক ও প্রজেক্টসমূহ (Projects)',
     [
-      ['role', 'পদবি'],
-      ['org', 'প্রতিষ্ঠান'],
-      ['period', 'সময়'],
-      ['desc', 'বিবরণ', 'ta'],
+      ['n', 'প্রজেক্টের নাম'],
+      ['d', 'বিবরণ (প্রতি লাইনে একটি পয়েন্ট)', 'ta'],
     ],
-    { role: '', org: '', period: '', desc: '' },
+    { n: '', d: '' },
+  ],
+  core: ['মূল দক্ষতা (Core Skills)', [['n', 'দক্ষতা']], { n: '' }],
+  tech: [
+    'টেকনিক্যাল ও সফটওয়্যার স্কিল',
+    [
+      ['n', 'ক্যাটাগরি'],
+      ['d', 'স্কিলসমূহ', 'ta'],
+    ],
+    { n: '', d: '' },
   ],
   skills: [
     'দক্ষতা লেভেলসহ (Skill Bars)',
@@ -373,7 +528,7 @@ const LS = {
       ['n', 'দক্ষতার নাম'],
       ['l', 'লেভেল', 'r'],
     ],
-    { n: '', l: 75 },
+    { n: '', l: 80 },
   ],
   langs: [
     'ভাষা (Languages)',
@@ -394,14 +549,14 @@ const LS = {
   ],
 };
 
-// Inject scoped CV Studio styles & Google Fonts once
 let stylesInjected = false;
 function ensureCvAssets() {
   if (!document.getElementById('kxcv-google-fonts')) {
     const link = document.createElement('link');
     link.id = 'kxcv-google-fonts';
     link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Poppins:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Oswald:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
     document.head.appendChild(link);
   }
   if (stylesInjected) return;
@@ -415,6 +570,7 @@ function ensureCvAssets() {
     body.klorix-cv-fullscreen { overflow: hidden; }
     body.klorix-cv-fullscreen #app-view-root { min-height: 0 !important; }
 
+    /* ===== FULL-VIEWPORT 3-COLUMN STUDIO SHELL ===== */
     #kxcv-studio {
       position: fixed;
       top: 64px;
@@ -422,228 +578,117 @@ function ensureCvAssets() {
       right: 0;
       bottom: 0;
       z-index: 30;
-      display: grid;
-      grid-template-columns: 440px 1fr;
-      background: var(--kx-bg, #eef0f4);
-      font-family: 'Hind Siliguri', 'Poppins', 'Inter', sans-serif;
+      display: flex;
+      flex-direction: column;
+      background: var(--kx-bg, #eef1f6);
+      font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
     }
     @media (min-width: 640px) {
       #kxcv-studio { top: 72px; }
     }
-    #kxcv-side {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      overflow: hidden;
-      border-right: 1px solid var(--kx-border, #d9dde5);
-      background: var(--kx-card, #ffffff);
-    }
-    #kxcv-side-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 16px 28px;
-      overscroll-behavior: contain;
-    }
-    #kxcv-right {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      min-width: 0;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 25%, rgba(14,165,233,0.06), transparent 60%), var(--kx-bg, #e8edf5);
-    }
-    html.dark #kxcv-right {
-      background: radial-gradient(circle at 50% 25%, rgba(0,210,255,0.07), transparent 60%), #070d1f;
-    }
-    #kxcv-stage {
-      flex: 1;
-      min-height: 0;
-      overflow: auto;
-      padding: 16px;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-    }
-    #kxcv-stage.is-fit {
-      align-items: center;
-      overflow: hidden;
-      padding: 10px;
-    }
-    #kxcv-box {
-      position: relative;
-      flex: none;
-    }
-    #kxcv-sheet {
-      transform-origin: 0 0;
-      position: absolute;
-      left: 0;
-      top: 0;
-      box-shadow: 0 14px 44px rgba(10, 20, 45, 0.24);
-      border-radius: 2px;
-    }
-    html.dark #kxcv-sheet {
-      box-shadow: 0 18px 54px rgba(0, 0, 0, 0.65);
-    }
 
-    /* Accordion & form elements inside #kxcv-side */
-    #kxcv-side details.kxcv-acc {
-      border: 1px solid var(--kx-border, #d9dde5);
-      border-radius: 12px;
-      margin-bottom: 10px;
-      background: var(--kx-card, #fff);
-      overflow: hidden;
-    }
-    #kxcv-side details.kxcv-acc > summary {
-      cursor: pointer;
-      padding: 10px 14px;
-      font-weight: 700;
-      font-size: 13px;
-      list-style: none;
+    #kxcv-topbar {
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      color: var(--kx-text, #1d2433);
-      user-select: none;
+      gap: 12px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--kx-border, #d8dee8);
+      background: var(--kx-card, #ffffff);
+      overflow-x: auto;
     }
-    #kxcv-side details.kxcv-acc > summary::-webkit-details-marker { display: none; }
-    #kxcv-side details.kxcv-acc > summary::after {
-      content: "+";
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--kx-subtle, #64748b);
-    }
-    #kxcv-side details.kxcv-acc[open] > summary::after { content: "−"; }
-    #kxcv-side .kxcv-bd {
-      padding: 4px 14px 14px;
-      border-top: 1px solid var(--kx-border, rgba(148,163,184,0.2));
-    }
-    #kxcv-side label.kxcv-lbl {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--kx-subtle, #64748b);
-      margin: 9px 0 3px;
-    }
-    #kxcv-side input.kxcv-inp,
-    #kxcv-side textarea.kxcv-inp,
-    #kxcv-side select.kxcv-inp {
-      width: 100%;
-      border: 1px solid var(--kx-input-border, #cbd5e1);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font: 12.5px/1.45 'Hind Siliguri','Poppins',sans-serif;
-      color: var(--kx-text, #0f172a);
-      background: var(--kx-input-bg, #ffffff);
-    }
-    #kxcv-side textarea.kxcv-inp { min-height: 62px; resize: vertical; }
-    #kxcv-side input.kxcv-inp:focus,
-    #kxcv-side textarea.kxcv-inp:focus,
-    #kxcv-side select.kxcv-inp:focus {
-      outline: none;
-      border-color: #0284c7;
-      box-shadow: 0 0 0 2px rgba(2,132,199,0.18);
-    }
-    #kxcv-side .kxcv-row {
-      border: 1px dashed var(--kx-border, #cbd5e1);
+    .kxcv-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
       border-radius: 10px;
-      padding: 6px 10px 10px;
-      margin-top: 9px;
-      position: relative;
-      background: var(--kx-card-alt, rgba(248,250,252,0.7));
+      background: var(--kx-card-alt, #f1f5f9);
+      border: 1px solid var(--kx-border, #e2e8f0);
+      flex: none;
     }
-    #kxcv-side .kxcv-del {
-      position: absolute;
-      right: 6px;
-      top: 6px;
+    html.dark .kxcv-seg { background: #0a142a; }
+    .kxcv-seg button {
       border: 0;
-      background: rgba(239,68,68,0.14);
-      color: #dc2626;
-      border-radius: 6px;
-      width: 24px;
-      height: 24px;
+      background: transparent;
+      color: var(--kx-muted, #475569);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font: 700 12px/1 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
       cursor: pointer;
-      font-size: 15px;
-      line-height: 24px;
-      text-align: center;
-      font-weight: 700;
+      white-space: nowrap;
+      transition: background .15s ease, color .15s ease;
     }
-    html.dark #kxcv-side .kxcv-del { color: #f87171; background: rgba(239,68,68,0.2); }
-    #kxcv-side .kxcv-add {
-      margin-top: 10px;
-      width: 100%;
-      padding: 8px;
-      border: 1px dashed #0284c7;
-      color: #0284c7;
-      background: rgba(2,132,199,0.07);
-      border-radius: 8px;
-      cursor: pointer;
-      font: 600 12px/1.2 'Hind Siliguri','Poppins',sans-serif;
+    .kxcv-seg button.on {
+      background: #0284c7;
+      color: #ffffff;
     }
-    html.dark #kxcv-side .kxcv-add { color: #00D2FF; border-color: rgba(0,210,255,0.5); background: rgba(0,210,255,0.08); }
+    html.dark .kxcv-seg button.on {
+      background: #00d2ff;
+      color: #071022;
+    }
 
-    #kxcv-side .kxcv-tpl {
+    #kxcv-body {
+      flex: 1;
+      min-height: 0;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-top: 6px;
-    }
-    #kxcv-side .kxcv-tpl button {
-      border: 2px solid var(--kx-border, #d9dde5);
-      background: var(--kx-card, #fff);
-      color: var(--kx-text, #0f172a);
-      border-radius: 8px;
-      padding: 4px 2px 5px;
-      cursor: pointer;
-      font: 600 10.5px/1.2 'Poppins',sans-serif;
-      position: relative;
-      transition: border-color .15s ease, transform .12s ease;
-    }
-    #kxcv-side .kxcv-tpl button.on {
-      border-color: #ea580c;
-      background: rgba(234,88,12,0.08);
-    }
-    #kxcv-side .kxcv-tpl i {
-      display: block;
-      height: 44px;
-      border-radius: 4px;
-      margin-bottom: 3px;
-      border: 1px solid rgba(148,163,184,0.35);
-    }
-    #kxcv-side .kxcv-tpl .bdg {
-      position: absolute;
-      top: 3px;
-      right: 3px;
-      background: #10b981;
-      color: #fff;
-      font-size: 7.5px;
-      font-weight: 700;
-      padding: 1px 4px;
-      border-radius: 3px;
-      letter-spacing: .3px;
+      grid-template-columns: minmax(360px, 415px) minmax(268px, 304px) minmax(440px, 1fr);
     }
 
-    /* AI Chat Box inside #kxcv-side */
+    #kxcv-col-editor,
+    #kxcv-col-design {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      border-right: 1px solid var(--kx-border, #d8dee8);
+      background: var(--kx-card, #ffffff);
+    }
+    #kxcv-col-design {
+      background: var(--kx-card-alt, #f8fafc);
+    }
+    html.dark #kxcv-col-design {
+      background: #0b152b;
+    }
+
+    .kxcv-pane-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 14px 24px;
+      overscroll-behavior: contain;
+    }
+
+    /* AI Mode fills left column cleanly with no endless scroll */
+    #kxcv-pane-ai {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      padding: 12px 14px 14px;
+      gap: 10px;
+    }
     #kxcv-chat-log {
-      max-height: 170px;
+      flex: 1;
+      min-height: 150px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      padding: 8px;
+      gap: 8px;
+      padding: 10px;
       border-radius: 10px;
       border: 1px solid var(--kx-border, #d9dde5);
-      background: var(--kx-card-alt, rgba(248,250,252,0.8));
+      background: var(--kx-card-alt, #f8fafc);
       overscroll-behavior: contain;
     }
-    html.dark #kxcv-chat-log {
-      background: rgba(8, 16, 36, 0.72);
-    }
+    html.dark #kxcv-chat-log { background: rgba(8, 16, 36, 0.78); }
     .kxcv-msg {
       max-width: 92%;
-      padding: 7px 10px;
+      padding: 8px 11px;
       border-radius: 10px;
-      font-size: 11.5px;
-      line-height: 1.48;
+      font-size: 12px;
+      line-height: 1.5;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -666,30 +711,273 @@ function ensureCvAssets() {
       border: 1px solid rgba(239, 68, 68, 0.35);
       color: #b91c1c;
     }
-    html.dark .kxcv-msg-err {
-      color: #fecaca;
+    html.dark .kxcv-msg-err { color: #fecaca; }
+
+    /* Right Preview Column */
+    #kxcv-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--kx-bg, #e6ebf2);
+    }
+    html.dark #kxcv-right { background: #060c1c; }
+
+    #kxcv-stage {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    #kxcv-stage.is-fit {
+      align-items: center;
+      overflow: hidden;
+      padding: 10px 14px;
+    }
+    #kxcv-stage.is-manual {
+      display: grid;
+      place-items: safe center;
+      overflow: auto;
+      padding: 20px;
+    }
+    #kxcv-box {
+      position: relative;
+      flex: none;
+    }
+    #kxcv-sheet {
+      transform-origin: 0 0;
+      position: absolute;
+      left: 0;
+      top: 0;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.22);
+      border-radius: 2px;
+    }
+    html.dark #kxcv-sheet { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65); }
+
+    /* Form Controls inside Editor & Design Columns */
+    #kxcv-studio details.kxcv-acc {
+      border: 1px solid var(--kx-border, #d9dde5);
+      border-radius: 10px;
+      margin-bottom: 9px;
+      background: var(--kx-card, #fff);
+      overflow: hidden;
+    }
+    #kxcv-studio details.kxcv-acc > summary {
+      cursor: pointer;
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--kx-text, #1d2433);
+      user-select: none;
+    }
+    #kxcv-studio details.kxcv-acc > summary::-webkit-details-marker { display: none; }
+    #kxcv-studio details.kxcv-acc > summary::after {
+      content: "+";
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--kx-subtle, #64748b);
+    }
+    #kxcv-studio details.kxcv-acc[open] > summary::after { content: "−"; }
+    #kxcv-studio .kxcv-bd {
+      padding: 4px 12px 12px;
+      border-top: 1px solid var(--kx-border, rgba(148,163,184,0.2));
+    }
+    #kxcv-studio label.kxcv-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--kx-subtle, #64748b);
+      margin: 8px 0 3px;
+    }
+    #kxcv-studio input.kxcv-inp,
+    #kxcv-studio textarea.kxcv-inp,
+    #kxcv-studio select.kxcv-inp {
+      width: 100%;
+      border: 1px solid var(--kx-input-border, #cbd5e1);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font: 12.5px/1.45 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
+      color: var(--kx-text, #0f172a);
+      background: var(--kx-input-bg, #ffffff);
+    }
+    #kxcv-studio textarea.kxcv-inp { min-height: 58px; resize: vertical; }
+    #kxcv-studio input.kxcv-inp:focus,
+    #kxcv-studio textarea.kxcv-inp:focus,
+    #kxcv-studio select.kxcv-inp:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2,132,199,0.18);
+    }
+    #kxcv-studio .kxcv-row {
+      border: 1px dashed var(--kx-border, #cbd5e1);
+      border-radius: 9px;
+      padding: 6px 10px 10px;
+      margin-top: 8px;
+      position: relative;
+      background: var(--kx-card-alt, rgba(248,250,252,0.7));
+    }
+    #kxcv-studio .kxcv-del {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      border: 0;
+      background: rgba(239,68,68,0.14);
+      color: #dc2626;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 24px;
+      text-align: center;
+      font-weight: 700;
+    }
+    html.dark #kxcv-studio .kxcv-del { color: #f87171; background: rgba(239,68,68,0.2); }
+    #kxcv-studio .kxcv-add {
+      margin-top: 9px;
+      width: 100%;
+      padding: 7px;
+      border: 1px dashed #0284c7;
+      color: #0284c7;
+      background: rgba(2,132,199,0.06);
+      border-radius: 8px;
+      cursor: pointer;
+      font: 600 12px/1.2 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
+    }
+    html.dark #kxcv-studio .kxcv-add { color: #00D2FF; border-color: rgba(0,210,255,0.5); background: rgba(0,210,255,0.08); }
+
+    /* Visual Template Gallery (Large Realistic Mini-A4 Previews) */
+    .kxcv-tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+    .kxcv-tpl-card {
+      position: relative;
+      border: 2px solid var(--kx-border, #d8dee8);
+      background: var(--kx-card, #ffffff);
+      border-radius: 9px;
+      padding: 5px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .kxcv-tpl-card:hover {
+      border-color: #0284c7;
+      transform: translateY(-1px);
+    }
+    .kxcv-tpl-card.on {
+      border-color: #ea580c;
+      box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.16);
+    }
+    .kxcv-mini-svg {
+      display: block;
+      width: 100%;
+      aspect-ratio: 100 / 140;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #fff;
+    }
+    .kxcv-tpl-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 5px;
+      padding: 0 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--kx-text, #0f172a);
+    }
+    .kxcv-tpl-del {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      width: 19px;
+      height: 19px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(15,23,42,0.75);
+      color: #fff;
+      font-size: 12px;
+      line-height: 19px;
+      cursor: pointer;
     }
 
+    /* Interactive Photo Crop Modal */
+    #kxcv-crop-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(8, 15, 32, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #kxcv-crop-modal.open { display: flex; }
+    .kxcv-crop-card {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 14px;
+      border: 1px solid var(--kx-border, #d8dee8);
+      background: var(--kx-card, #ffffff);
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    #kxcv-crop-cv {
+      display: block;
+      width: 244px;
+      height: 244px;
+      margin: 10px auto 0;
+      border-radius: 12px;
+      border: 1px solid var(--kx-border, #cbd5e1);
+      cursor: grab;
+      touch-action: none;
+      background: #0f172a;
+    }
+    #kxcv-crop-cv:active { cursor: grabbing; }
+
+    /* Responsive Breakpoints (Tablet & Mobile) */
     #kxcv-mobile-tabs { display: none; }
-    @media (max-width: 960px) {
-      #kxcv-studio {
-        display: block;
-        bottom: 54px;
+    @media (max-width: 1180px) {
+      #kxcv-body {
+        grid-template-columns: minmax(320px, 370px) minmax(236px, 260px) 1fr;
       }
-      #kxcv-side, #kxcv-right {
+    }
+    @media (max-width: 980px) {
+      #kxcv-studio { bottom: 52px; }
+      #kxcv-body {
+        display: block;
+        height: 100%;
+      }
+      #kxcv-col-editor, #kxcv-col-design, #kxcv-right {
         height: 100%;
         width: 100%;
         border: 0;
       }
+      #kxcv-studio.mob-edit #kxcv-col-design,
       #kxcv-studio.mob-edit #kxcv-right { display: none; }
-      #kxcv-studio.mob-view #kxcv-side { display: none; }
+      #kxcv-studio.mob-design #kxcv-col-editor,
+      #kxcv-studio.mob-design #kxcv-right { display: none; }
+      #kxcv-studio.mob-view #kxcv-col-editor,
+      #kxcv-studio.mob-view #kxcv-col-design { display: none; }
       #kxcv-mobile-tabs {
         display: flex;
         position: fixed;
         left: 0;
         right: 0;
         bottom: 0;
-        height: 54px;
+        height: 52px;
         z-index: 35;
         background: var(--kx-card, #fff);
         border-top: 1px solid var(--kx-border, #d9dde5);
@@ -698,7 +986,7 @@ function ensureCvAssets() {
         flex: 1;
         border: 0;
         background: transparent;
-        font: 700 13px/1 'Hind Siliguri','Poppins',sans-serif;
+        font: 700 12.5px/1 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
         color: var(--kx-subtle, #64748b);
         cursor: pointer;
       }
@@ -708,191 +996,230 @@ function ensureCvAssets() {
       }
     }
 
-    /* ===== SCOPED 12-TEMPLATE A4 CV SHEET (EXACT USER DESIGN) ===== */
+    /* ===== STRICT 1-PAGE A4 CV SHEET (794 x 1123 px) ===== */
     .kx-cv {
       width: 794px;
+      height: 1123px;
       min-height: 1123px;
+      max-height: 1123px;
+      overflow: hidden;
       background: #fff;
       display: grid;
-      grid-template-columns: 266px 1fr;
+      grid-template-columns: 264px 1fr;
       grid-template-rows: auto 1fr;
-      font: 13.5px/1.5 'Poppins','Hind Siliguri',sans-serif;
+      font: 13.2px/1.48 var(--f, 'Poppins','Hind Siliguri',sans-serif);
       color: #1f2937;
       --sb: #2f3a4f;
       --sf: #fff;
       --h: #2f3a4f;
+      --k: 1;
       text-align: left;
     }
     .kx-cv * { box-sizing: border-box; }
-    .kx-cv .ph { grid-area: 1/1; background: var(--sb); padding: 32px 0 12px; display: flex; justify-content: center; }
-    .kx-cv .hd { grid-area: 1/2; padding: 44px 36px 14px; }
-    .kx-cv .sd, .kx-cv .mn { display: flex; flex-direction: column; justify-content: flex-start; font-size: calc(13.5px * var(--k, 1)); }
-    .kx-cv .sd { grid-area: 2/1; background: var(--sb); color: var(--sf); padding: 12px 22px 26px; }
-    .kx-cv .mn { grid-area: 2/2; padding: 14px 36px 26px; }
-    .kx-cv .pic { width: 146px; height: 146px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 600; color: #fff; }
+    .kx-cv .ph { grid-area: 1/1; background: var(--sb); padding: 26px 0 10px; display: flex; justify-content: center; }
+    .kx-cv .hd { grid-area: 1/2; padding: 34px 34px 12px; }
+    .kx-cv .sd, .kx-cv .mn { display: flex; flex-direction: column; justify-content: flex-start; font-size: calc(13px * var(--k, 1)); }
+    .kx-cv .sd { grid-area: 2/1; background: var(--sb); color: var(--sf); padding: 10px 20px 20px; }
+    .kx-cv .mn { grid-area: 2/2; padding: 12px 34px 20px; }
+    .kx-cv .pic { width: 136px; height: 136px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 600; color: #fff; }
     .kx-cv.no-photo .pic { display: none; }
-    .kx-cv .hd h1 { font-size: 32px; line-height: 1.1; margin: 0; font-weight: 700; text-transform: uppercase; color: var(--h); }
-    .kx-cv .hd p { letter-spacing: 2.5px; text-transform: uppercase; color: var(--a); margin: 8px 0 0; font-size: 12.5px; font-weight: 600; }
-    .kx-cv .sec { margin-bottom: 1.25em; }
+    .kx-cv .hd h1 { font-size: calc(30px * var(--hk, 1)); line-height: 1.08; margin: 0; font-weight: 700; text-transform: uppercase; color: var(--h); }
+    .kx-cv .hd p { letter-spacing: 2px; text-transform: uppercase; color: var(--a); margin: 6px 0 0; font-size: calc(11.8px * var(--hk, 1)); font-weight: 600; }
+    .kx-cv .sec { margin-bottom: 1.08em; }
     .kx-cv .sec:last-child { margin-bottom: 0; }
-    .kx-cv .sec h3 { font-size: 1.08em; text-transform: uppercase; letter-spacing: 1.4px; margin: 0 0 .62em; padding-bottom: 4px; border-bottom: 2px solid var(--a); font-weight: 600; }
+    .kx-cv .sec h3 { font-size: 1.05em; text-transform: uppercase; letter-spacing: 1.3px; margin: 0 0 .52em; padding-bottom: 3px; border-bottom: 2px solid var(--a); font-weight: 600; }
     .kx-cv .sd .sec h3 { color: var(--sf); }
     .kx-cv .mn .sec h3 { color: var(--h); }
-    .kx-cv .it { margin-bottom: .72em; }
+    .kx-cv .it { margin-bottom: .62em; }
     .kx-cv .it:last-child { margin-bottom: 0; }
     .kx-cv .it b { display: block; font-weight: 600; }
     .kx-cv .it i { font-style: normal; color: #555; font-size: .91em; }
-    .kx-cv .it p { margin: 2px 0 0; font-size: .95em; white-space: pre-line; }
+    .kx-cv .it p { margin: 2px 0 0; font-size: .94em; white-space: pre-line; }
     .kx-cv .sd .it i { color: inherit; opacity: .82; }
-    .kx-cv .bl { position: relative; padding-left: 1.05em; font-size: .95em; margin: .2em 0; word-break: break-word; }
-    .kx-cv .bl::before { content: ""; position: absolute; left: .15em; top: .6em; width: .32em; height: .32em; border-radius: 50%; background: var(--a); }
-    .kx-cv .ct div { margin-bottom: .46em; font-size: .94em; word-break: break-word; }
-    .kx-cv .ct small { display: block; color: var(--a); font-size: .8em; text-transform: uppercase; letter-spacing: .9px; font-weight: 600; }
-    .kx-cv .sb { height: .42em; background: rgba(128,128,128,.35); border-radius: 3px; margin-top: 4px; }
+    .kx-cv .bl { position: relative; padding-left: 1em; font-size: .94em; margin: .16em 0; word-break: break-word; }
+    .kx-cv .bl::before { content: ""; position: absolute; left: .15em; top: .56em; width: .3em; height: .3em; border-radius: 50%; background: var(--a); }
+    .kx-cv .ct div { margin-bottom: .38em; font-size: .92em; word-break: break-word; }
+    .kx-cv .ct small { display: block; color: var(--a); font-size: .78em; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
+    .kx-cv .sb { height: .38em; background: rgba(128,128,128,.35); border-radius: 3px; margin-top: 3px; }
     .kx-cv .sb span { display: block; height: 100%; background: var(--a); border-radius: 3px; }
-    .kx-cv .about { white-space: pre-line; font-size: .98em; line-height: 1.55; }
+    .kx-cv .about { white-space: pre-line; font-size: .96em; line-height: 1.5; }
     .kx-cv .ic, .kx-cv .shape { display: none; }
 
+    /* Automatic 1-Page Compact Density Modes (triggered smoothly by auto-fit when content is rich) */
+    .kx-cv.is-dense { line-height: 1.38; --hk: 0.92; }
+    .kx-cv.is-dense .ph { padding: 18px 0 8px; }
+    .kx-cv.is-dense .hd { padding: 24px 30px 10px; }
+    .kx-cv.is-dense .sd { padding: 8px 18px 14px; }
+    .kx-cv.is-dense .mn { padding: 8px 30px 14px; }
+    .kx-cv.is-dense .pic { width: 116px; height: 116px; border-width: 4px; }
+    .kx-cv.is-dense .sec { margin-bottom: .82em; }
+    .kx-cv.is-dense .it { margin-bottom: .46em; }
+    .kx-cv.is-dense .ct div { margin-bottom: .26em; }
+
+    .kx-cv.is-ultra { line-height: 1.3; --hk: 0.85; }
+    .kx-cv.is-ultra .ph { padding: 14px 0 6px; }
+    .kx-cv.is-ultra .hd { padding: 18px 26px 8px; }
+    .kx-cv.is-ultra .sd { padding: 6px 16px 12px; }
+    .kx-cv.is-ultra .mn { padding: 6px 26px 12px; }
+    .kx-cv.is-ultra .pic { width: 98px; height: 98px; border-width: 3px; font-size: 30px; }
+    .kx-cv.is-ultra .sec { margin-bottom: .64em; }
+    .kx-cv.is-ultra .sec h3 { margin-bottom: .38em; padding-bottom: 2px; }
+    .kx-cv.is-ultra .it { margin-bottom: .34em; }
+    .kx-cv.is-ultra .bl { margin: .1em 0; }
+
     /* t1 rounded corners */
-    .kx-cv.t1 .ph { margin-bottom: 14px; border-radius: 0 0 70px 0; }
-    .kx-cv.t1 .sd { border-top-right-radius: 60px; padding-top: 24px; }
+    .kx-cv.t1 .ph { margin-bottom: 10px; border-radius: 0 0 64px 0; }
+    .kx-cv.t1 .sd { border-top-right-radius: 54px; padding-top: 18px; }
     .kx-cv.t1 .pic { border-color: #cfd8e3; }
 
     /* t2 dark + orange */
     .kx-cv.t2 { --sb: #262626; --h: #262626; }
-    .kx-cv.t2 .ph { padding: 44px 0 32px; }
-    .kx-cv.t2 .pic { border: 0; width: 146px; height: 146px; box-shadow: 0 0 0 7px var(--sb), 0 0 0 14px var(--a); }
-    .kx-cv.t2 .sd { padding-top: 16px; }
-    .kx-cv.t2 .mn .sec h3 { background: #262626; color: #fff; border: 0; padding: 6px 16px 6px 36px; margin-left: -36px; border-radius: 0 24px 24px 0; }
-    .kx-cv.t2 .hd h1 { font-size: 34px; }
-    .kx-cv.t2 .mn .it { border-left: 2px solid #d1d5db; padding-left: 14px; margin-left: 4px; }
+    .kx-cv.t2 .ph { padding: 34px 0 24px; }
+    .kx-cv.t2.is-dense .ph { padding: 22px 0 16px; }
+    .kx-cv.t2 .pic { border: 0; box-shadow: 0 0 0 6px var(--sb), 0 0 0 12px var(--a); }
+    .kx-cv.t2 .sd { padding-top: 12px; }
+    .kx-cv.t2 .mn .sec h3 { background: #262626; color: #fff; border: 0; padding: 5px 14px 5px 34px; margin-left: -34px; border-radius: 0 22px 22px 0; }
+    .kx-cv.t2 .mn .it { border-left: 2px solid #d1d5db; padding-left: 12px; margin-left: 4px; }
 
     /* t3 navy */
     .kx-cv.t3 { --sb: #fff; --sf: #1d2433; --h: var(--a); grid-template-rows: auto auto 1fr; }
-    .kx-cv.t3 .ph { grid-area: 1/1; background: #fff; position: relative; padding: 30px 0 28px; overflow: visible; }
-    .kx-cv.t3 .hd { grid-area: 2/1; padding: 0 14px 14px 22px; }
-    .kx-cv.t3 .sd { grid-area: 3/1; background: #f1f5fd; margin: 4px 10px 16px 8px; border-radius: 12px; padding: 16px 14px 18px 14px; }
-    .kx-cv.t3 .mn { grid-area: 1/2/4/3; padding: 38px 34px 28px 22px; }
-    .kx-cv.t3 .shape { display: block; position: absolute; left: 0; top: 0; width: 276px; height: 100%; z-index: 0; }
+    .kx-cv.t3 .ph { grid-area: 1/1; background: #fff; position: relative; padding: 22px 0 18px; overflow: visible; }
+    .kx-cv.t3.is-dense .ph { padding: 14px 0 12px; }
+    .kx-cv.t3 .hd { grid-area: 2/1; padding: 0 14px 10px 20px; }
+    .kx-cv.t3 .sd { grid-area: 3/1; background: #f1f5fd; margin: 2px 10px 14px 8px; border-radius: 12px; padding: 14px 13px 14px; }
+    .kx-cv.t3 .mn { grid-area: 1/2/4/3; padding: 28px 32px 20px 20px; }
+    .kx-cv.t3.is-dense .mn { padding: 20px 28px 14px 18px; }
+    .kx-cv.t3 .shape { display: block; position: absolute; left: 0; top: 0; width: 274px; height: 100%; z-index: 0; }
     .kx-cv .shape .n { fill: var(--h); }
     .kx-cv .shape .a { fill: none; stroke: #c7d5f2; stroke-width: 9; stroke-linecap: round; }
-    .kx-cv.t3 .pic { position: relative; z-index: 1; width: 204px; height: 204px; border: 6px solid #fff; box-shadow: 0 3px 14px rgba(11,42,122,.28); }
-    .kx-cv.t3 .hd h1 { font: 600 29px/1.05 'Oswald','Poppins',sans-serif; letter-spacing: .5px; color: var(--h); }
-    .kx-cv.t3 .hd p { color: #667085; letter-spacing: 1.5px; font-size: 10.5px; margin: 5px 0 0; }
-    .kx-cv .c3 { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-    .kx-cv .c3 div { display: flex; gap: 9px; align-items: flex-start; font-size: 11.5px; line-height: 1.35; word-break: break-word; }
-    .kx-cv .c3 svg { width: 16px; height: 16px; fill: var(--h); flex: none; margin-top: 1px; }
+    .kx-cv.t3 .pic { position: relative; z-index: 1; width: 174px; height: 174px; border: 5px solid #fff; box-shadow: 0 3px 14px rgba(11,42,122,.26); }
+    .kx-cv.t3.is-dense .pic { width: 144px; height: 144px; }
+    .kx-cv.t3.is-ultra .pic { width: 118px; height: 118px; }
+    .kx-cv.t3 .hd h1 { font: 600 calc(26px * var(--hk, 1))/1.05 'Oswald',var(--f, 'Poppins',sans-serif); letter-spacing: .5px; color: var(--h); }
+    .kx-cv.t3 .hd p { color: #667085; letter-spacing: 1.2px; font-size: 10px; margin: 4px 0 0; }
+    .kx-cv .c3 { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+    .kx-cv.is-dense .c3 { gap: 4px; margin-top: 7px; }
+    .kx-cv .c3 div { display: flex; gap: 8px; align-items: flex-start; font-size: 10.8px; line-height: 1.3; word-break: break-word; }
+    .kx-cv .c3 svg { width: 14px; height: 14px; fill: var(--h); flex: none; margin-top: 1px; }
     .kx-cv .c3 b { font-weight: 700; color: #1d2433; }
-    .kx-cv.t3 .sec h3 { display: flex; align-items: center; gap: calc(var(--k,1)*9px); background: none; border: 0; padding: 0; margin: 0 0 calc(var(--k,1)*10px); color: var(--h)!important; text-align: left; font: 500 calc(var(--k,1)*18px)/1.05 'Oswald','Poppins',sans-serif; letter-spacing: .4px; }
-    .kx-cv.t3 .mn .sec h3 { font-size: calc(var(--k,1)*23px); gap: calc(var(--k,1)*10px); }
-    .kx-cv.t3 .ic { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--h); flex: none; width: calc(var(--k,1)*29px); height: calc(var(--k,1)*29px); }
-    .kx-cv.t3 .mn .ic { width: calc(var(--k,1)*35px); height: calc(var(--k,1)*35px); }
+    .kx-cv.t3 .sec h3 { display: flex; align-items: center; gap: calc(var(--k,1)*8px); background: none; border: 0; padding: 0; margin: 0 0 calc(var(--k,1)*8px); color: var(--h)!important; text-align: left; font: 500 calc(var(--k,1)*17px)/1.05 'Oswald',var(--f, 'Poppins',sans-serif); letter-spacing: .4px; }
+    .kx-cv.t3 .mn .sec h3 { font-size: calc(var(--k,1)*21px); gap: calc(var(--k,1)*9px); }
+    .kx-cv.t3 .ic { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--h); flex: none; width: calc(var(--k,1)*26px); height: calc(var(--k,1)*26px); }
+    .kx-cv.t3 .mn .ic { width: calc(var(--k,1)*31px); height: calc(var(--k,1)*31px); }
     .kx-cv.t3 .ic svg { width: 54%; height: 54%; fill: #fff; }
-    .kx-cv.t3 .mn .sec > :not(h3) { margin-left: calc(var(--k,1)*45px); }
+    .kx-cv.t3 .mn .sec > :not(h3) { margin-left: calc(var(--k,1)*40px); }
     .kx-cv.t3 .it b { color: var(--h); }
     .kx-cv.t3 .mn .it i { font-style: italic; }
     .kx-cv.t3 .sb span { background: var(--h); }
 
     /* t4 banner */
-    .kx-cv.t4 { grid-template-columns: 1fr 260px; --sb: #2b2b2b; --h: #fff; }
+    .kx-cv.t4 { grid-template-columns: 1fr 258px; --sb: #2b2b2b; --h: #fff; }
     .kx-cv.t4 .ph { grid-area: 1/2; }
-    .kx-cv.t4 .hd { grid-area: 1/1; background: var(--a); color: #fff; padding-top: 60px; }
-    .kx-cv.t4 .hd p { color: #fff; opacity: .9; }
+    .kx-cv.t4 .hd { grid-area: 1/1; background: var(--a); color: #fff; padding-top: 44px; }
+    .kx-cv.t4.is-dense .hd { padding-top: 28px; }
+    .kx-cv.t4 .hd p { color: #fff; opacity: .92; }
     .kx-cv.t4 .sd { grid-area: 2/2; }
     .kx-cv.t4 .mn { grid-area: 2/1; }
-    .kx-cv.t4 .mn .sec h3 { background: var(--a); color: #2b2b2b; border: 0; padding: 5px 14px; letter-spacing: 3px; }
-    .kx-cv.t4 .sd .sec h3 { border: 1px solid var(--a); padding: 6px 10px; text-align: center; }
+    .kx-cv.t4 .mn .sec h3 { background: var(--a); color: #2b2b2b; border: 0; padding: 4px 12px; letter-spacing: 2.5px; }
+    .kx-cv.t4 .sd .sec h3 { border: 1px solid var(--a); padding: 4px 8px; text-align: center; }
 
     /* t5 timeline */
     .kx-cv.t5 { --sb: #2c2c2e; --h: #2c2c2e; }
-    .kx-cv.t5 .hd h1 { letter-spacing: 2px; font-size: 32px; }
+    .kx-cv.t5 .hd h1 { letter-spacing: 1.5px; }
     .kx-cv.t5 .mn .sec h3 { border: 0; border-left: 5px solid var(--a); padding: 2px 0 2px 10px; background: #f3f4f6; }
-    .kx-cv.t5 .mn .it { border-left: 2px solid #d1d5db; padding-left: 14px; margin-left: 5px; position: relative; }
+    .kx-cv.t5 .mn .it { border-left: 2px solid #d1d5db; padding-left: 13px; margin-left: 5px; position: relative; }
     .kx-cv.t5 .mn .it::before { content: ""; position: absolute; left: -6px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--a); }
-    .kx-cv.t5 .ph { border-bottom: 6px solid var(--a); }
+    .kx-cv.t5 .ph { border-bottom: 5px solid var(--a); }
     .kx-cv.t5 .sd .sec h3 { border-bottom: 1px solid rgba(255,255,255,.3); }
 
     /* t6 diagonal */
     .kx-cv.t6 { --sb: #2b2b2b; --h: #2b2b2b; }
     .kx-cv.t6 .ph { background: linear-gradient(135deg, var(--a) 0 38%, #2b2b2b 38%); }
-    .kx-cv.t6 .pic { border: 5px solid #fff; border-radius: 50% 50% 50% 10px; }
-    .kx-cv.t6 .hd { background: #f1f1f1; border-left: 6px solid var(--a); margin: 44px 0 10px; padding: 18px 28px; }
+    .kx-cv.t6 .pic { border: 4px solid #fff; border-radius: 50% 50% 50% 10px; }
+    .kx-cv.t6 .hd { background: #f1f1f1; border-left: 6px solid var(--a); margin: 30px 0 8px; padding: 14px 24px; }
+    .kx-cv.t6.is-dense .hd { margin: 18px 0 6px; padding: 10px 20px; }
     .kx-cv.t6 .hd p { color: #666; }
     .kx-cv.t6 .sd .sec h3 { border: 0; border-left: 4px solid var(--a); padding-left: 8px; }
     .kx-cv.t6 .mn .sec h3 { border: 0; border-bottom: 1px solid #ddd; display: flex; align-items: center; gap: 8px; }
-    .kx-cv.t6 .mn .sec h3::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--a); }
+    .kx-cv.t6 .mn .sec h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--a); }
 
     /* t7 wave */
     .kx-cv.t7 { --sb: #2b2b2b; --h: #fff; }
-    .kx-cv.t7 .hd { background: #2b2b2b; color: #fff; border-bottom-left-radius: 90px; padding: 50px 36px 36px; }
+    .kx-cv.t7 .hd { background: #2b2b2b; color: #fff; border-bottom-left-radius: 80px; padding: 36px 32px 26px; }
+    .kx-cv.t7.is-dense .hd { padding: 24px 28px 18px; }
     .kx-cv.t7 .hd p { color: var(--a); }
     .kx-cv.t7 .pic { border: 4px solid #fff; outline: 4px solid var(--a); }
     .kx-cv.t7 .mn .sec h3 { color: #2b2b2b; border-bottom: 1px solid #999; font-weight: 700; }
     .kx-cv.t7 .sd .sec h3 { border-bottom: 1px solid var(--a); }
-    .kx-cv.t7 .mn { padding-top: 22px; }
+    .kx-cv.t7 .mn { padding-top: 16px; }
 
     /* t8 clean light */
     .kx-cv.t8 { --sb: #eef1f5; --sf: #1d2433; --h: #0f172a; }
     .kx-cv.t8 .sd .it i { color: #555; }
     .kx-cv.t8 .pic { border-color: #fff; box-shadow: 0 0 0 3px var(--a); }
-    .kx-cv.t8 .hd h1 { font-size: 34px; text-transform: none; letter-spacing: -.5px; }
+    .kx-cv.t8 .hd h1 { text-transform: none; letter-spacing: -.5px; }
     .kx-cv.t8 .mn .sec h3 { border: 0; border-left: 4px solid var(--a); padding-left: 10px; color: var(--a); }
     .kx-cv.t8 .sd .sec h3 { border: 0; color: var(--a); }
 
     /* ATS FRIENDLY TEMPLATES (t9 - t12) */
-    .kx-cv.ats { display: flex; flex-direction: column; padding: 42px 48px; color: #111827; --h: var(--a); }
+    .kx-cv.ats { display: flex; flex-direction: column; padding: 34px 44px; color: #111827; --h: var(--a); }
+    .kx-cv.ats.is-dense { padding: 24px 40px; }
+    .kx-cv.ats.is-ultra { padding: 18px 36px; }
     .kx-cv.ats .sd, .kx-cv.ats .mn { background: none; color: inherit; padding: 0; display: block; }
     .kx-cv.ats .mn { order: 2; }
     .kx-cv.ats .sd { order: 3; }
-    .kx-cv.ats .sec { margin-bottom: 1.15em; }
-    .kx-cv.ats .sec h3 { color: var(--a); border-bottom: 1.5px solid var(--a); padding-bottom: 3px; margin-bottom: .55em; font-size: 1.05em; letter-spacing: 1.2px; font-weight: 700; }
-    .kx-cv.ats .ats-c { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9em; color: #374151; margin-top: 8px; }
-    .kx-cv.ats .ats-c span:not(:last-child)::after { content: "•"; margin-left: 14px; color: var(--a); font-weight: 700; }
+    .kx-cv.ats .sec { margin-bottom: .95em; }
+    .kx-cv.ats.is-dense .sec { margin-bottom: .72em; }
+    .kx-cv.ats.is-ultra .sec { margin-bottom: .52em; }
+    .kx-cv.ats .sec h3 { color: var(--a); border-bottom: 1.5px solid var(--a); padding-bottom: 2px; margin-bottom: .45em; font-size: 1.02em; letter-spacing: 1.2px; font-weight: 700; }
+    .kx-cv.ats .ats-c { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .88em; color: #374151; margin-top: 6px; }
+    .kx-cv.ats .ats-c span:not(:last-child)::after { content: "•"; margin-left: 12px; color: var(--a); font-weight: 700; }
     .kx-cv.ats .it-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
     .kx-cv.ats .it-hd b { font-size: 1em; color: #111827; }
-    .kx-cv.ats .it-hd span { font-size: .88em; color: #4b5563; font-weight: 600; white-space: nowrap; }
-    .kx-cv.ats .it i { display: block; color: #374151; font-style: italic; margin-bottom: 2px; }
-    .kx-cv.ats .sd .sec { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
-    .kx-cv.ats .sd .sec h3 { width: 100%; margin-bottom: .4em; }
-    .kx-cv.ats .sd .sec .bl { width: calc(50% - 10px); margin: .12em 0; }
-    .kx-cv.ats .sd .sec .it { margin-bottom: .4em; width: calc(50% - 10px); }
+    .kx-cv.ats .it-hd span { font-size: .86em; color: #4b5563; font-weight: 600; white-space: nowrap; }
+    .kx-cv.ats .it i { display: block; color: #374151; font-style: italic; margin-bottom: 1px; }
+    .kx-cv.ats .sd .sec { display: flex; flex-wrap: wrap; gap: 3px 18px; align-items: baseline; }
+    .kx-cv.ats .sd .sec h3 { width: 100%; margin-bottom: .35em; }
+    .kx-cv.ats .sd .sec .bl { width: calc(50% - 9px); margin: .1em 0; }
+    .kx-cv.ats .sd .sec .it { margin-bottom: .32em; width: calc(50% - 9px); }
     .kx-cv.ats .sd .sec .it.fw { width: 100%; }
     .kx-cv.ats .sb { display: none; }
 
     .kx-cv.t9 .ph { display: none; }
-    .kx-cv.t9 .hd { padding: 0 0 14px; text-align: center; border-bottom: 2px solid var(--a); margin-bottom: 16px; }
-    .kx-cv.t9 .hd h1 { font-size: 28px; letter-spacing: 1px; color: var(--a); }
-    .kx-cv.t9 .hd p { margin: 4px 0 0; font-size: 12px; letter-spacing: 2px; color: #374151; font-weight: 600; }
+    .kx-cv.t9 .hd { padding: 0 0 11px; text-align: center; border-bottom: 2px solid var(--a); margin-bottom: 12px; }
+    .kx-cv.t9 .hd h1 { font-size: calc(26px * var(--hk, 1)); letter-spacing: 1px; color: var(--a); }
+    .kx-cv.t9 .hd p { margin: 4px 0 0; font-size: 11.2px; letter-spacing: 1.6px; color: #374151; font-weight: 600; }
     .kx-cv.t9 .ats-c { justify-content: center; }
 
-    .kx-cv.t10 { display: grid !important; grid-template-columns: 1fr 125px; grid-template-rows: auto auto 1fr; padding: 40px 48px; }
-    .kx-cv.t10 .hd { grid-area: 1/1; padding: 0 20px 14px 0; border-bottom: 2px solid var(--a); margin-bottom: 16px; display: flex; flex-direction: column; justify-content: center; }
-    .kx-cv.t10 .ph { grid-area: 1/2; background: none; padding: 0 0 14px; border-bottom: 2px solid var(--a); margin-bottom: 16px; display: flex; justify-content: flex-end; align-items: center; }
-    .kx-cv.t10 .pic { width: 105px; height: 120px; border-radius: 6px; border: 2px solid var(--a); font-size: 32px; }
+    .kx-cv.t10 { display: grid !important; grid-template-columns: 1fr 118px; grid-template-rows: auto auto 1fr; padding: 30px 42px; }
+    .kx-cv.t10.is-dense { padding: 22px 38px; }
+    .kx-cv.t10 .hd { grid-area: 1/1; padding: 0 18px 11px 0; border-bottom: 2px solid var(--a); margin-bottom: 12px; display: flex; flex-direction: column; justify-content: center; }
+    .kx-cv.t10 .ph { grid-area: 1/2; background: none; padding: 0 0 11px; border-bottom: 2px solid var(--a); margin-bottom: 12px; display: flex; justify-content: flex-end; align-items: center; }
+    .kx-cv.t10 .pic { width: 96px; height: 110px; border-radius: 6px; border: 2px solid var(--a); font-size: 30px; }
     .kx-cv.t10 .mn { grid-area: 2/1/3/3; }
     .kx-cv.t10 .sd { grid-area: 3/1/4/3; }
-    .kx-cv.t10 .hd h1 { font-size: 28px; color: var(--a); }
-    .kx-cv.t10 .hd p { margin: 4px 0 0; color: #4b5563; letter-spacing: 1.5px; }
+    .kx-cv.t10 .hd h1 { font-size: calc(26px * var(--hk, 1)); color: var(--a); }
+    .kx-cv.t10 .hd p { margin: 3px 0 0; color: #4b5563; letter-spacing: 1.2px; }
 
     .kx-cv.t11 .ph { display: none; }
-    .kx-cv.t11 .hd { padding: 0 0 14px; border-bottom: 3px solid var(--a); margin-bottom: 16px; }
-    .kx-cv.t11 .hd h1 { font-size: 31px; text-transform: none; letter-spacing: -.5px; color: #0f172a; }
-    .kx-cv.t11 .hd p { font-size: 13px; letter-spacing: 1px; color: var(--a); font-weight: 600; margin-top: 3px; }
-    .kx-cv.t11 .sec h3 { background: #f1f5f9; border: 0; border-left: 4px solid var(--a); padding: 4px 10px; color: #0f172a; }
+    .kx-cv.t11 .hd { padding: 0 0 11px; border-bottom: 3px solid var(--a); margin-bottom: 12px; }
+    .kx-cv.t11 .hd h1 { font-size: calc(28px * var(--hk, 1)); text-transform: none; letter-spacing: -.4px; color: #0f172a; }
+    .kx-cv.t11 .hd p { font-size: 12px; letter-spacing: .8px; color: var(--a); font-weight: 600; margin-top: 2px; }
+    .kx-cv.t11 .sec h3 { background: #f1f5f9; border: 0; border-left: 4px solid var(--a); padding: 3px 9px; color: #0f172a; }
 
-    .kx-cv.t12 { display: grid !important; grid-template-columns: 125px 1fr; grid-template-rows: auto auto 1fr; padding: 40px 48px; }
-    .kx-cv.t12 .ph { grid-area: 1/1; background: #f8fafc; padding: 16px 0 16px 16px; border-radius: 10px 0 0 10px; border-bottom: 3px solid var(--a); margin-bottom: 18px; display: flex; align-items: center; justify-content: flex-start; }
-    .kx-cv.t12 .pic { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--a); font-size: 30px; }
-    .kx-cv.t12 .hd { grid-area: 1/2; background: #f8fafc; padding: 16px 20px; border-radius: 0 10px 10px 0; border-bottom: 3px solid var(--a); margin-bottom: 18px; display: flex; flex-direction: column; justify-content: center; }
+    .kx-cv.t12 { display: grid !important; grid-template-columns: 114px 1fr; grid-template-rows: auto auto 1fr; padding: 30px 42px; }
+    .kx-cv.t12.is-dense { padding: 22px 38px; }
+    .kx-cv.t12 .ph { grid-area: 1/1; background: #f8fafc; padding: 12px 0 12px 12px; border-radius: 10px 0 0 10px; border-bottom: 3px solid var(--a); margin-bottom: 14px; display: flex; align-items: center; justify-content: flex-start; }
+    .kx-cv.t12 .pic { width: 90px; height: 90px; border-radius: 50%; border: 3px solid var(--a); font-size: 28px; }
+    .kx-cv.t12 .hd { grid-area: 1/2; background: #f8fafc; padding: 12px 18px; border-radius: 0 10px 10px 0; border-bottom: 3px solid var(--a); margin-bottom: 14px; display: flex; flex-direction: column; justify-content: center; }
     .kx-cv.t12 .mn { grid-area: 2/1/3/3; }
     .kx-cv.t12 .sd { grid-area: 3/1/4/3; }
-    .kx-cv.t12 .hd h1 { font-size: 26px; color: #0f172a; }
-    .kx-cv.t12 .hd p { margin: 3px 0 0; color: var(--a); letter-spacing: 1.5px; font-weight: 600; }
+    .kx-cv.t12 .hd h1 { font-size: calc(25px * var(--hk, 1)); color: #0f172a; }
+    .kx-cv.t12 .hd p { margin: 2px 0 0; color: var(--a); letter-spacing: 1.2px; font-weight: 600; }
   `;
   document.head.appendChild(st);
 }
 
-// Dynamically load html2canvas + jsPDF only when exporting (fast initial page load)
 const scriptCache = {};
 function loadScriptOnce(src) {
   if (scriptCache[src]) return scriptCache[src];
@@ -930,34 +1257,62 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
   ensureCvAssets();
   return `
     <div id="kxcv-studio" class="mob-edit" data-tool-id="${esc(tool?.id || 'tool_inhouse_cv_maker')}">
-      <!-- LEFT PANEL: AI AUTO-FILL + FULL A-TO-Z CUSTOMIZER -->
-      <aside id="kxcv-side">
-        <div class="flex shrink-0 items-center justify-between gap-2 border-b kx-border px-4 py-2.5">
-          <div class="flex min-w-0 items-center gap-2.5">
-            <a href="#/tools" class="kx-card-alt inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-text hover:border-sky-500" title="Back to KLORIX Tools">
-              ← Tools
-            </a>
-            <span class="truncate font-display text-sm font-extrabold kx-text">CV Maker</span>
+      <!-- TOP STUDIO TOOLBAR (CLEAN MODE TABS + TEXT SIZE + ZOOM + DOWNLOAD) -->
+      <header id="kxcv-topbar">
+        <div class="flex shrink-0 items-center gap-2.5">
+          <a href="#/tools" class="kx-card-alt inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold kx-text hover:border-sky-500">
+            ← Tools
+          </a>
+          <span class="whitespace-nowrap font-display text-sm font-extrabold kx-text">CV Maker</span>
+
+          <div class="kxcv-seg" role="tablist" aria-label="এডিট মোড">
+            <button type="button" id="kxcv-mode-ai" class="on" role="tab" aria-selected="true">AI অটো সাজান</button>
+            <button type="button" id="kxcv-mode-manual" role="tab" aria-selected="false">ম্যানুয়াল এডিট</button>
           </div>
-          <span id="kxcv-save-pill" class="rounded-md bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">Auto-Saved</span>
         </div>
 
-        <div id="kxcv-side-scroll">
-          <!-- GEMINI API CONNECT + INTERACTIVE AI CV CHAT BOX -->
-          <div id="kxcv-ai-card" class="mb-3 rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/8 via-transparent to-orange-500/8 p-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-sky-600 to-orange-500 text-xs font-bold text-white">✦</span>
-                <h3 class="font-display text-[13px] font-extrabold kx-text">AI সিভি চ্যাট (Gemini API)</h3>
-              </div>
-              <span id="kxcv-api-pill" class="inline-flex items-center gap-1.5 rounded-full border border-slate-400/30 bg-slate-500/10 px-2.5 py-0.5 text-[10.5px] font-bold kx-muted">
-                <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
-                <span>API সংযুক্ত নয়</span>
-              </span>
+        <div class="flex shrink-0 items-center gap-2">
+          <!-- TEXT SIZE -->
+          <div class="flex items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="সিভির লেখার সাইজ কমান বা বাড়ান">
+            <button type="button" id="kxcv-font-dec" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা ছোট করুন">A−</button>
+            <button type="button" id="kxcv-font-auto" class="whitespace-nowrap rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white" title="অটো ১ পেজ ফিট">Auto</button>
+            <button type="button" id="kxcv-font-inc" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা বড় করুন">A+</button>
+          </div>
+
+          <!-- ZOOM CONTROLS -->
+          <div class="flex items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="A4 প্রিভিউ জুম ইন / জুম আউট">
+            <button type="button" id="kxcv-zoom-fit" class="whitespace-nowrap rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Fit</button>
+            <button type="button" id="kxcv-zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom Out">−</button>
+            <span id="kxcv-zoom-pct" class="min-w-[40px] text-center font-mono text-[11px] font-bold tabular-nums kx-text">Fit</span>
+            <button type="button" id="kxcv-zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom In">+</button>
+            <button type="button" id="kxcv-zoom-100" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">100%</button>
+          </div>
+
+          <!-- EXPORT -->
+          <button type="button" id="kxcv-exp-png" class="kx-card-alt whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold kx-text transition-colors hover:border-sky-500">
+            PNG ডাউনলোড
+          </button>
+          <button type="button" id="kxcv-exp-pdf" class="whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500">
+            PDF ডাউনলোড
+          </button>
+        </div>
+      </header>
+
+      <div id="kxcv-export-toast" class="hidden border-b border-emerald-500/30 bg-emerald-500/12 px-4 py-1.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-200"></div>
+
+      <!-- 3-COLUMN STUDIO BODY -->
+      <div id="kxcv-body">
+        <!-- COLUMN 1: AI AUTO CHAT OR MANUAL EDITOR -->
+        <aside id="kxcv-col-editor">
+          <!-- MODE A: AI AUTO (GEMINI API CONNECT + TARGET JOB + MULTI-TURN CHAT) -->
+          <div id="kxcv-pane-ai">
+            <div class="flex shrink-0 items-center justify-between gap-2">
+              <span class="font-display text-[13px] font-extrabold kx-text">AI সিভি চ্যাট (Gemini API)</span>
+              <span id="kxcv-api-pill" class="text-[11px] font-bold kx-muted">API সংযুক্ত নয়</span>
             </div>
 
-            <!-- API KEY CONNECT BAR (SAME AS REELS MAKER STUDIO) -->
-            <div id="kxcv-api-bar" class="mt-2.5 rounded-lg border kx-border bg-white/75 p-2.5 dark:bg-[#081024]/75">
+            <!-- API KEY CONNECT BAR -->
+            <div id="kxcv-api-bar" class="shrink-0 rounded-lg border kx-border bg-slate-50/80 p-2.5 dark:bg-[#081024]/75">
               <div class="flex items-center gap-1.5">
                 <input
                   type="password"
@@ -970,12 +1325,12 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
                 <button
                   type="button"
                   id="kxcv-api-connect-btn"
-                  class="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-[11.5px] font-bold text-white shadow-sm transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  class="shrink-0 whitespace-nowrap rounded-lg bg-sky-600 px-3 py-1.5 text-[11.5px] font-bold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   কানেক্ট
                 </button>
               </div>
-              <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] kx-muted">
+              <div class="mt-1.5 flex items-center justify-between gap-2 text-[10.5px] kx-muted">
                 <label class="inline-flex cursor-pointer items-center gap-1.5 font-semibold kx-text">
                   <input type="checkbox" id="kxcv-api-remember" checked class="h-3.5 w-3.5 accent-sky-600" />
                   <span>মনে রাখো</span>
@@ -984,107 +1339,239 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
               </div>
             </div>
 
-            <!-- COMPACT CONNECTED BAR (SHOWN ONCE API IS CONNECTED) -->
-            <div id="kxcv-api-connected-bar" class="mt-2 hidden items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px]">
-              <span class="font-semibold text-emerald-700 dark:text-emerald-300">✓ আপনার AI Studio API কানেক্ট আছে</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="kxcv-api-change-btn" class="rounded px-1.5 py-0.5 text-[10.5px] font-bold text-sky-700 hover:bg-sky-500/15 dark:text-[#00D2FF]">কী বদলান</button>
-                <button type="button" id="kxcv-api-disconnect-btn" class="rounded px-1.5 py-0.5 text-[10.5px] font-bold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">ডিসকানেক্ট</button>
+            <!-- COMPACT CONNECTED BAR -->
+            <div id="kxcv-api-connected-bar" class="hidden shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px]">
+              <span class="font-semibold text-emerald-700 dark:text-emerald-300">✓ API সংযুক্ত আছে</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="kxcv-api-change-btn" class="text-[11px] font-bold text-sky-700 hover:underline dark:text-[#00D2FF]">কী বদলান</button>
+                <button type="button" id="kxcv-api-disconnect-btn" class="text-[11px] font-bold text-rose-600 hover:underline dark:text-rose-300">ডিসকানেক্ট</button>
               </div>
             </div>
 
-            <!-- CHAT MESSAGES LOG -->
-            <div id="kxcv-chat-log" class="mt-2.5"></div>
+            <!-- TARGET JOB + OUTPUT LANGUAGE -->
+            <div class="grid shrink-0 grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div>
+                <label class="kxcv-lbl !mt-0" for="kxcv-target-job">টার্গেট জব / পদবি (ঐচ্ছিক)</label>
+                <input
+                  type="text"
+                  id="kxcv-target-job"
+                  maxlength="120"
+                  placeholder="যেমন: Python Developer / Bank Officer"
+                  class="kxcv-inp !py-1.5 !text-[12px]"
+                />
+              </div>
+              <div>
+                <label class="kxcv-lbl !mt-0" for="kxcv-ai-lang">সিভির ভাষা</label>
+                <select id="kxcv-ai-lang" class="kxcv-inp !py-1.5 !text-[12px] font-semibold">
+                  <option value="en">English (ATS Best)</option>
+                  <option value="bn">বাংলা (Bengali CV)</option>
+                  <option value="auto">অটো (ইনপুট অনুযায়ী)</option>
+                </select>
+              </div>
+            </div>
 
-            <!-- CHAT INPUT -->
-            <textarea
-              id="kxcv-ai-input"
-              rows="3"
-              maxlength="14000"
-              placeholder="আপনার সব তথ্য একসাথে লিখুন বা পেস্ট করুন (নাম, ফোন, ঠিকানা, পড়াশোনা, স্কিল, প্রজেক্ট, অভিজ্ঞতা) — অথবা সিভি বদলাতে চ্যাট করুন..."
-              class="kxcv-inp mt-2"
-            ></textarea>
-            <div class="mt-2 flex flex-wrap items-center gap-1.5">
-              <select id="kxcv-ai-lang" class="kxcv-inp !w-auto flex-1 !py-1.5 text-[11px] font-semibold">
-                <option value="en">ভাষা: English (ATS Best)</option>
-                <option value="bn">ভাষা: বাংলা (Bengali CV)</option>
-                <option value="auto">ভাষা: অটো (ইনপুট অনুযায়ী)</option>
-              </select>
-              <button
-                type="button"
-                id="kxcv-chat-clear"
-                title="চ্যাট হিস্ট্রি মুছে নতুন করে শুরু করুন"
-                class="kx-card-alt rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-muted hover:border-sky-500 hover:text-sky-600"
-              >
-                নতুন চ্যাট
+            <!-- CHAT MESSAGES -->
+            <div id="kxcv-chat-log"></div>
+
+            <!-- CHAT COMPOSER -->
+            <div class="shrink-0">
+              <textarea
+                id="kxcv-ai-input"
+                rows="3"
+                maxlength="14000"
+                placeholder="আপনার সব তথ্য একসাথে পেস্ট করুন (নাম, পড়াশোনা, স্কিল, প্রজেক্ট, অভিজ্ঞতা) — অথবা বলুন কোন জবের জন্য কী বদলাতে চান..."
+                class="kxcv-inp"
+              ></textarea>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="kxcv-chat-clear" class="kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-muted hover:border-sky-500 hover:text-sky-600">
+                    নতুন চ্যাট
+                  </button>
+                  <button type="button" id="kxcv-jump-manual" class="kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-sky-700 hover:border-sky-500 dark:text-[#00D2FF]">
+                    ম্যানুয়াল এডিট →
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  id="kxcv-ai-run-btn"
+                  disabled
+                  class="whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  পাঠান ও সাজান
+                </button>
+              </div>
+              <div id="kxcv-ai-status" class="mt-2 hidden rounded-lg px-2.5 py-1.5 text-[11px] font-semibold"></div>
+            </div>
+          </div>
+
+          <!-- MODE B: MANUAL SECTION-BY-SECTION EDITOR -->
+          <div id="kxcv-pane-manual" class="kxcv-pane-scroll hidden">
+            <div id="kxcv-form"></div>
+          </div>
+        </aside>
+
+        <!-- COLUMN 2: DEDICATED DESIGN, TEMPLATES (+ ADD CUSTOM), COLOR & SECTIONS STUDIO -->
+        <aside id="kxcv-col-design">
+          <div class="kxcv-pane-scroll">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-display text-[13px] font-extrabold kx-text">টেমপ্লেট ও ডিজাইন</h3>
+              <button type="button" id="kxcv-toggle-add-tpl" class="whitespace-nowrap rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">
+                + নতুন টেমপ্লেট
               </button>
-              <button
-                type="button"
-                id="kxcv-ai-run-btn"
-                disabled
-                class="inline-flex items-center justify-center gap-1 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span>✦ পাঠান ও সাজান</span>
-              </button>
-            </div>
-            <div id="kxcv-ai-status" class="mt-2 hidden rounded-lg px-2.5 py-2 text-[11px] font-semibold"></div>
-          </div>
-
-          <!-- DYNAMIC FORM CONTAINER (TEMPLATES, SECTION TOGGLES, PERSONAL INFO & ALL LISTS) -->
-          <div id="kxcv-form"></div>
-        </div>
-      </aside>
-
-      <!-- RIGHT PANEL: FIT-TO-SCREEN A4 LIVE PREVIEW + ZOOM + PNG/PDF DOWNLOAD -->
-      <section id="kxcv-right">
-        <div class="kx-card flex shrink-0 flex-wrap items-center justify-between gap-2 border-x-0 border-t-0 px-3.5 py-2 sm:px-5">
-          <div class="flex items-center gap-2">
-            <span class="rounded-md bg-sky-500/12 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-sky-700 dark:text-[#00D2FF]">A4 Paper</span>
-            <span id="kxcv-active-tpl-label" class="text-xs font-bold kx-text">Navy</span>
-          </div>
-
-          <!-- ZOOM & CV TEXT SIZE CONTROLS -->
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="সিভির লেখার সাইজ কমান বা বাড়ান">
-              <button type="button" id="kxcv-font-dec" class="rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা ছোট করুন">A−</button>
-              <button type="button" id="kxcv-font-auto" class="rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white" title="অটো ফন্ট সাইজ">Auto</button>
-              <button type="button" id="kxcv-font-inc" class="rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা বড় করুন">A+</button>
             </div>
 
-            <div class="flex items-center gap-1 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]">
-              <button type="button" id="kxcv-zoom-fit" class="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]" title="Fit entire A4 page on screen">Fit</button>
-              <button type="button" id="kxcv-zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom Out">−</button>
-              <span id="kxcv-zoom-pct" class="min-w-[42px] text-center font-mono text-[11px] font-bold kx-text">Fit</span>
-              <button type="button" id="kxcv-zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom In">+</button>
-              <button type="button" id="kxcv-zoom-100" class="rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]" title="Actual 100% size">100%</button>
+            <!-- INLINE CUSTOM TEMPLATE CREATOR -->
+            <div id="kxcv-add-tpl-box" class="mt-2.5 hidden rounded-xl border border-sky-500/35 bg-white p-3 dark:bg-[#081024]">
+              <div class="text-xs font-bold kx-text">নিজের নতুন টেমপ্লেট সেভ করুন</div>
+              <label class="kxcv-lbl">টেমপ্লেটের নাম</label>
+              <input type="text" id="kxcv-new-tpl-name" maxlength="22" placeholder="যেমন: My Tech Blue" class="kxcv-inp !py-1.5" />
+              <div class="mt-1 grid grid-cols-2 gap-2">
+                <div>
+                  <label class="kxcv-lbl">বেস লেআউট</label>
+                  <select id="kxcv-new-tpl-base" class="kxcv-inp !py-1.5">
+                    ${BUILTIN_TPLS.map((t) => `<option value="${t.id}">${t.name}${t.ats ? ' (ATS)' : ''}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="kxcv-lbl">ফন্ট স্টাইল</label>
+                  <select id="kxcv-new-tpl-font" class="kxcv-inp !py-1.5">
+                    <option value="sans">Modern Sans</option>
+                    <option value="modern">Clean Geometric</option>
+                    <option value="editorial">Executive Serif</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 text-[11px] font-semibold kx-muted">
+                  <span>রঙ:</span>
+                  <input type="color" id="kxcv-new-tpl-color" value="#0b2a7a" class="h-7 w-10 cursor-pointer rounded border kx-border bg-transparent p-0.5" />
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="kxcv-cancel-add-tpl" class="rounded-lg border kx-border px-2.5 py-1 text-[11px] font-bold kx-muted">বাতিল</button>
+                  <button type="button" id="kxcv-save-add-tpl" class="rounded-lg bg-sky-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-sky-500">সেভ করুন</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TEMPLATE FILTER TABS -->
+            <div class="mt-2.5 flex items-center gap-1 rounded-lg border kx-border bg-white/80 p-1 dark:bg-[#081024]" id="kxcv-tpl-filters">
+              <button type="button" data-tpl-filter="all" class="flex-1 rounded-md bg-sky-600 px-2 py-1 text-[11px] font-bold text-white">সব</button>
+              <button type="button" data-tpl-filter="creative" class="flex-1 rounded-md px-2 py-1 text-[11px] font-bold kx-muted">ক্রিয়েটিভ</button>
+              <button type="button" data-tpl-filter="ats" class="flex-1 rounded-md px-2 py-1 text-[11px] font-bold kx-muted">ATS</button>
+            </div>
+
+            <!-- REALISTIC VISUAL TEMPLATE GALLERY -->
+            <div id="kxcv-tpl-gallery" class="kxcv-tpl-grid mt-2.5"></div>
+
+            <!-- ACCENT COLOR PALETTE + FONT FAMILY -->
+            <div class="mt-4 border-t kx-border pt-3.5">
+              <div class="text-xs font-extrabold kx-text">রঙ ও ফন্ট কাস্টমাইজ</div>
+              <div id="kxcv-swatches" class="mt-2 flex flex-wrap items-center gap-1.5"></div>
+              <div class="mt-2.5 flex items-center gap-2">
+                <input type="color" id="kxcv-accent-picker" value="#0b2a7a" class="h-8 w-11 cursor-pointer rounded-lg border kx-border bg-transparent p-0.5" title="কাস্টম কালার বেছে নিন" />
+                <select id="kxcv-font-select" class="kxcv-inp !py-1.5 flex-1 !text-[11.5px] font-semibold">
+                  <option value="sans">ফন্ট: Poppins (Balanced)</option>
+                  <option value="modern">ফন্ট: Plus Jakarta (Modern)</option>
+                  <option value="editorial">ফন্ট: Lora (Executive Serif)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- QUICK PHOTO UPLOAD / ADJUST SHORTCUT -->
+            <div class="mt-4 border-t kx-border pt-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold kx-text">প্রোফাইল ছবি</span>
+                <button type="button" id="kxcv-open-crop-design" class="hidden text-[11px] font-bold text-sky-700 hover:underline dark:text-[#00D2FF]">
+                  মুখ অ্যাডজাস্ট করুন
+                </button>
+              </div>
+              <div id="kxcv-design-photo-row" class="mt-2 flex items-center gap-2"></div>
+            </div>
+
+            <!-- SECTION VISIBILITY TOGGLES -->
+            <div class="mt-4 border-t kx-border pt-3.5">
+              <div class="text-xs font-extrabold kx-text">সেকশন দেখান / লুকান</div>
+              <p class="mt-0.5 text-[10.5px] kx-muted">অপ্রয়োজনীয় সেকশন বন্ধ রাখলে ১ পেজ A4 আরও পরিষ্কার থাকে।</p>
+              <div id="kxcv-visibility-grid" class="mt-2 grid grid-cols-2 gap-1.5"></div>
             </div>
           </div>
+        </aside>
 
-          <!-- DOWNLOAD BUTTONS RIGHT NEXT TO A4 PREVIEW -->
-          <div class="flex items-center gap-2">
-            <button type="button" id="kxcv-exp-png" class="kx-card-alt inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold kx-text transition-colors hover:border-sky-500">
-              <span>PNG ডাউনলোড</span>
-            </button>
-            <button type="button" id="kxcv-exp-pdf" class="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500">
-              <span>PDF ডাউনলোড</span>
-            </button>
+        <!-- COLUMN 3: LIVE STRICT 1-PAGE A4 PREVIEW -->
+        <section id="kxcv-right">
+          <div class="flex shrink-0 items-center justify-between gap-2 border-b kx-border bg-white/70 px-4 py-1.5 text-[11.5px] dark:bg-[#0b152b]/90">
+            <div class="flex items-center gap-2 kx-muted">
+              <span class="font-bold kx-text" id="kxcv-active-tpl-label">Navy</span>
+              <span aria-hidden="true">·</span>
+              <span id="kxcv-page-fit-status" class="font-semibold text-emerald-700 dark:text-emerald-300">১ পেজ A4 ফিট ✓</span>
+            </div>
+            <span id="kxcv-save-pill" class="font-mono text-[10.5px] font-semibold kx-muted">Auto-Saved</span>
+          </div>
+
+          <div id="kxcv-stage" class="is-fit">
+            <div id="kxcv-box">
+              <div id="kxcv-sheet" class="kx-cv"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE PHOTO CROP & FACE POSITION MODAL -->
+    <div id="kxcv-crop-modal" role="dialog" aria-modal="true" aria-label="ছবি অ্যাডজাস্ট ও ক্রপ">
+      <div class="kxcv-crop-card">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-sm font-extrabold kx-text">প্রোফাইল ছবি অ্যাডজাস্ট করুন</h3>
+            <p class="text-[11px] kx-muted">ছবি ড্র্যাগ করে অথবা নিচের স্লাইডার দিয়ে মুখ ঠিক মাঝখানে আনুন।</p>
+          </div>
+          <button type="button" id="kxcv-crop-close" class="rounded-lg px-2 py-1 text-base font-bold kx-muted hover:bg-slate-500/10" aria-label="বন্ধ করুন">×</button>
+        </div>
+
+        <canvas id="kxcv-crop-cv" width="244" height="244"></canvas>
+
+        <div class="mt-3 space-y-2">
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold kx-muted">
+              <span>উপর-নিচ (মুখ ফোকাস)</span>
+              <span id="kxcv-crop-y-val" class="font-mono tabular-nums">0%</span>
+            </div>
+            <input type="range" id="kxcv-crop-y" min="-100" max="100" step="1" value="0" class="w-full accent-orange-600" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold kx-muted">
+              <span>ডান-বাম পজিশন</span>
+              <span id="kxcv-crop-x-val" class="font-mono tabular-nums">0%</span>
+            </div>
+            <input type="range" id="kxcv-crop-x" min="-100" max="100" step="1" value="0" class="w-full accent-sky-600" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold kx-muted">
+              <span>জুম (Zoom)</span>
+              <span id="kxcv-crop-z-val" class="font-mono tabular-nums">115%</span>
+            </div>
+            <input type="range" id="kxcv-crop-z" min="100" max="300" step="2" value="115" class="w-full accent-sky-600" />
           </div>
         </div>
 
-        <div id="kxcv-export-toast" class="hidden border-b border-emerald-500/30 bg-emerald-500/12 px-4 py-1.5 text-center text-xs font-semibold text-emerald-800 dark:text-emerald-200"></div>
-
-        <div id="kxcv-stage" class="is-fit">
-          <div id="kxcv-box">
-            <div id="kxcv-sheet" class="kx-cv"></div>
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="kxcv-crop-face-up" class="kx-card-alt rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-text hover:border-sky-500">মুখ উপরে</button>
+            <button type="button" id="kxcv-crop-center" class="kx-card-alt rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-muted hover:border-sky-500">সেন্টার</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="kxcv-crop-cancel" class="rounded-lg border kx-border px-3 py-1.5 text-xs font-bold kx-muted">বাতিল</button>
+            <button type="button" id="kxcv-crop-apply" class="rounded-lg bg-orange-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-orange-500">সেভ ও বসান</button>
           </div>
         </div>
-      </section>
+      </div>
     </div>
 
     <!-- MOBILE BOTTOM TAB BAR -->
     <div id="kxcv-mobile-tabs">
-      <button type="button" id="kxcv-tab-edit" class="on">তথ্য এডিট</button>
-      <button type="button" id="kxcv-tab-view">A4 প্রিভিউ ও ডাউনলোড</button>
+      <button type="button" id="kxcv-tab-edit" class="on">তথ্য / AI</button>
+      <button type="button" id="kxcv-tab-design">টেমপ্লেট ও রঙ</button>
+      <button type="button" id="kxcv-tab-view">A4 প্রিভিউ</button>
     </div>
   `;
 }
@@ -1099,50 +1586,44 @@ export function mountCvMakerStudio(state) {
 
   const uid = state.user?.uid || 'guest';
   const email = state.user?.email || '';
-  const STORAGE_KEY = `klorix.cvmaker.v3.${uid}`;
-  try {
-    localStorage.removeItem(`klorix.cvmaker.v2.${uid}`);
-  } catch {}
+  const STORAGE_KEY = `klorix.cvmaker.v4.${uid}`;
+  const LEGACY_V3_KEY = `klorix.cvmaker.v3.${uid}`;
 
   let D = null;
   try {
-    D = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    D = JSON.parse(lsGet(STORAGE_KEY) || 'null');
+    if (!D) {
+      const legacy = JSON.parse(lsGet(LEGACY_V3_KEY) || 'null');
+      // Migrate customized v3 CVs, but replace untouched old Ariful sample with the new default sample
+      if (legacy && !(legacy.name === 'Ariful Islam' && legacy.email === 'ariful.islam@example.com')) {
+        D = legacy;
+      }
+    }
   } catch {
     D = null;
   }
   if (!D) {
     D = JSON.parse(JSON.stringify(SAMPLE));
-  } else if (
-    D.name === 'Ariful Islam' &&
-    D.email === 'ariful.islam@example.com' &&
-    Array.isArray(D.exp) &&
-    D.exp[0] &&
-    D.exp[0].co &&
-    !D.exp[0].org
-  ) {
-    // Seamlessly upgrade untouched old default sample to balanced proportions while keeping user's chosen template & color
-    const keepTpl = D.tpl || SAMPLE.tpl;
-    const keepAccent = D.accent || SAMPLE.accent;
-    const keepPhoto = D.photo || '';
-    D = JSON.parse(JSON.stringify(SAMPLE));
-    D.tpl = keepTpl;
-    D.accent = keepAccent;
-    D.photo = keepPhoto;
   }
   D.show = { ...DEFAULT_SHOW, ...(D.show || {}) };
+  if (!FONT_FAMILIES[D.fontFamily]) D.fontFamily = 'sans';
   if (D.fontScale !== 'auto' && !(typeof D.fontScale === 'number' && Number.isFinite(D.fontScale))) {
     D.fontScale = 'auto';
   }
   for (const k in LS) D[k] = Array.isArray(D[k]) ? D[k] : [];
-  // Normalize any legacy exp.co -> org and skills.p -> l fields
   D.exp = D.exp.map((e) => (e && !e.org && e.co ? { ...e, org: e.co } : e));
   D.skills = D.skills.map((s) => (s && s.l == null && s.p != null ? { ...s, l: s.p } : s));
 
+  let customTpls = loadCustomTemplates();
+  let tplFilter = 'all'; // 'all' | 'creative' | 'ats'
+  let editorMode = 'ai'; // 'ai' | 'manual'
   let zoomMode = 'fit'; // 'fit' | 'manual'
   let manualZoom = 0.85;
-  let confirmAction = null; // 'sample' | 'blank' | null
+  let currentScale = 0.72;
+  let confirmAction = null;
+  let sessionRawPhoto = ''; // Keeps full uploaded source image in memory so user can re-crop anytime
 
-  // BYOK Google AI Studio Gemini state (mirrors Reels Maker Studio silent failover)
+  // BYOK Google AI Studio Gemini state (silent 3.6 -> 3.5 -> 2.5 failover)
   const apiState = {
     key: '',
     models: [],
@@ -1152,12 +1633,22 @@ export function mountCvMakerStudio(state) {
   };
   let hasAiBuiltOnce = false;
   const WELCOME_MSG =
-    'আসসালামু আলাইকুম! প্রথমে উপরে Google AI Studio-এর ফ্রি API Key কানেক্ট করুন। এরপর এখানে আপনার নাম, ঠিকানা, পড়াশোনা, স্কিল, প্রজেক্ট ও অভিজ্ঞতা সব এলোমেলো করে দিলেই আমি পুরো সিভি সাজিয়ে দিব—পরে চ্যাট করে যেকোনো অংশ বদলাতেও পারবেন।';
+    'আসসালামু আলাইকুম! প্রথমে উপরে Google AI Studio API Key কানেক্ট করুন। এরপর টার্গেট জব (চাইলে) লিখে নিচে আপনার সব তথ্য পেস্ট করলেই আমি ১ পেজ A4 ফরম্যাটে পুরো সিভি সাজিয়ে দিব—পরে চ্যাট করে যেকোনো অংশ বদলাতে পারবেন।';
   let chatHistory = [{ role: 'ai', text: WELCOME_MSG }];
+
+  const getAllTemplates = () => [...BUILTIN_TPLS, ...customTpls];
+  const getActiveTplObj = () => {
+    const all = getAllTemplates();
+    if (D.customTplId) {
+      const found = all.find((t) => t.id === D.customTplId);
+      if (found) return found;
+    }
+    return BUILTIN_TPLS.find((t) => t.id === D.tpl) || BUILTIN_TPLS[2];
+  };
 
   const save = () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(D));
+      lsSet(STORAGE_KEY, JSON.stringify(D));
       const pill = document.getElementById('kxcv-save-pill');
       if (pill) {
         pill.textContent = 'Saved ✓';
@@ -1166,9 +1657,21 @@ export function mountCvMakerStudio(state) {
           pill.textContent = 'Auto-Saved';
         }, 1200);
       }
-    } catch {
-      // Ignore storage quota issues
-    }
+    } catch {}
+  };
+
+  const setEditorMode = (mode) => {
+    editorMode = mode === 'manual' ? 'manual' : 'ai';
+    const aiBtn = document.getElementById('kxcv-mode-ai');
+    const manBtn = document.getElementById('kxcv-mode-manual');
+    const paneAi = document.getElementById('kxcv-pane-ai');
+    const paneMan = document.getElementById('kxcv-pane-manual');
+    aiBtn?.classList.toggle('on', editorMode === 'ai');
+    manBtn?.classList.toggle('on', editorMode === 'manual');
+    aiBtn?.setAttribute('aria-selected', String(editorMode === 'ai'));
+    manBtn?.setAttribute('aria-selected', String(editorMode === 'manual'));
+    paneAi?.classList.toggle('hidden', editorMode !== 'ai');
+    paneMan?.classList.toggle('hidden', editorMode !== 'manual');
   };
 
   const setAiStatus = (msg, tone = 'info') => {
@@ -1178,7 +1681,7 @@ export function mountCvMakerStudio(state) {
       el.classList.add('hidden');
       return;
     }
-    el.className = `mt-2 rounded-lg px-2.5 py-2 text-[11px] font-semibold ${
+    el.className = `mt-2 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
       tone === 'error'
         ? 'border border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-200'
         : tone === 'success'
@@ -1214,17 +1717,14 @@ export function mountCvMakerStudio(state) {
 
     if (pill) {
       if (connected && statusKind !== 'error') {
-        pill.className =
-          'inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300';
-        pill.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span><span>API সংযুক্ত</span>';
+        pill.className = 'text-[11px] font-bold text-emerald-700 dark:text-emerald-300';
+        pill.textContent = 'API সংযুক্ত';
       } else if (statusKind === 'error') {
-        pill.className =
-          'inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-rose-700 dark:text-rose-300';
-        pill.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span><span>API কাজ করছে না</span>';
+        pill.className = 'text-[11px] font-bold text-rose-600 dark:text-rose-300';
+        pill.textContent = 'API কাজ করছে না';
       } else {
-        pill.className =
-          'inline-flex items-center gap-1.5 rounded-full border border-slate-400/30 bg-slate-500/10 px-2.5 py-0.5 text-[10.5px] font-bold kx-muted';
-        pill.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span><span>API সংযুক্ত নয়</span>';
+        pill.className = 'text-[11px] font-bold kx-muted';
+        pill.textContent = 'API সংযুক্ত নয়';
       }
     }
     if (apiBar && connBar) {
@@ -1268,7 +1768,7 @@ export function mountCvMakerStudio(state) {
       else lsDel(CV_API_KEY_LS);
       syncApiUi('ok');
       if (!silent) {
-        setAiStatus('✓ API সফলভাবে সংযুক্ত হয়েছে! এখন নিচের চ্যাট বক্সে আপনার সব তথ্য দিয়ে সিভি সাজান।', 'success');
+        setAiStatus('✓ API সংযুক্ত হয়েছে! এখন আপনার তথ্য দিয়ে ১ পেজ সিভি সাজান।', 'success');
       }
       return true;
     } catch {
@@ -1357,22 +1857,226 @@ export function mountCvMakerStudio(state) {
     el._t = setTimeout(() => el.classList.add('hidden'), 3200);
   };
 
-  // Auto-restore saved API key (also seamlessly picks up key saved in Reels Maker Studio if user hasn't explicitly disconnected)
-  renderChatLog();
-  syncApiUi('idle');
-  const storedCvKey = lsGet(CV_API_KEY_LS);
-  const savedKey =
-    storedCvKey === '__disconnected__'
-      ? ''
-      : storedCvKey || lsGet(REELS_SHARED_KEY_LS) || '';
-  if (savedKey) {
-    const keyInput = document.getElementById('kxcv-api-key');
-    if (keyInput) keyInput.value = savedKey;
-    connectGeminiApi(true);
-  }
+  // ===== INTERACTIVE PHOTO CROP & FACE-POSITION ENGINE =====
+  const cropState = {
+    img: null,
+    x: 0, // -100..100
+    y: 0, // -100..100 (positive shifts image DOWN to reveal top/face, negative shifts UP)
+    zoom: 1.15,
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    baseX: 0,
+    baseY: 0,
+  };
 
-  // Track which accordions are currently open so re-renders preserve user scroll/state
-  const openAccordions = new Set(['tpl', 'personal']);
+  const drawCropCanvas = (targetCanvas, outSize, showGuide = true) => {
+    if (!targetCanvas || !cropState.img) return;
+    const g = targetCanvas.getContext('2d');
+    if (!g) return;
+    const im = cropState.img;
+    const iw = im.naturalWidth || im.width || 1;
+    const ih = im.naturalHeight || im.height || 1;
+    const baseScale = Math.max(outSize / iw, outSize / ih);
+    const s = baseScale * cropState.zoom;
+    const drawW = iw * s;
+    const drawH = ih * s;
+    const maxShiftX = Math.max(0, (drawW - outSize) / 2);
+    const maxShiftY = Math.max(0, (drawH - outSize) / 2);
+    const cx = outSize / 2 + (cropState.x / 100) * maxShiftX;
+    const cy = outSize / 2 + (cropState.y / 100) * maxShiftY;
+
+    g.clearRect(0, 0, outSize, outSize);
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, outSize, outSize);
+    g.drawImage(im, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+
+    if (showGuide) {
+      const isRect = D.tpl === 't10';
+      g.save();
+      g.fillStyle = 'rgba(8, 15, 32, 0.48)';
+      g.beginPath();
+      g.rect(0, 0, outSize, outSize);
+      if (isRect) {
+        g.rect(18, 10, outSize - 36, outSize - 20);
+      } else {
+        g.arc(outSize / 2, outSize / 2, outSize * 0.46, 0, Math.PI * 2, true);
+      }
+      g.fill('evenodd');
+
+      g.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      g.lineWidth = 2;
+      g.beginPath();
+      if (isRect) {
+        g.rect(18, 10, outSize - 36, outSize - 20);
+      } else {
+        g.arc(outSize / 2, outSize / 2, outSize * 0.46, 0, Math.PI * 2);
+      }
+      g.stroke();
+      g.restore();
+    }
+  };
+
+  const syncCropControls = () => {
+    const yEl = document.getElementById('kxcv-crop-y');
+    const xEl = document.getElementById('kxcv-crop-x');
+    const zEl = document.getElementById('kxcv-crop-z');
+    const yVal = document.getElementById('kxcv-crop-y-val');
+    const xVal = document.getElementById('kxcv-crop-x-val');
+    const zVal = document.getElementById('kxcv-crop-z-val');
+    if (yEl) yEl.value = String(Math.round(cropState.y));
+    if (xEl) xEl.value = String(Math.round(cropState.x));
+    if (zEl) zEl.value = String(Math.round(cropState.zoom * 100));
+    if (yVal) yVal.textContent = `${Math.round(cropState.y)}%`;
+    if (xVal) xVal.textContent = `${Math.round(cropState.x)}%`;
+    if (zVal) zVal.textContent = `${Math.round(cropState.zoom * 100)}%`;
+    drawCropCanvas(document.getElementById('kxcv-crop-cv'), 244, true);
+  };
+
+  const openPhotoCropModal = (srcDataUrl) => {
+    const src = srcDataUrl || sessionRawPhoto || D.photo;
+    if (!src) return;
+    const im = new Image();
+    im.onload = () => {
+      cropState.img = im;
+      cropState.x = 0;
+      // Smart face framing: for tall portraits, automatically shift framing toward upper face instead of chest!
+      const isPortrait = (im.naturalHeight || im.height) > (im.naturalWidth || im.width) * 1.12;
+      cropState.y = isPortrait ? 55 : 15;
+      cropState.zoom = isPortrait ? 1.2 : 1.1;
+      document.getElementById('kxcv-crop-modal')?.classList.add('open');
+      syncCropControls();
+    };
+    im.src = src;
+  };
+
+  const closePhotoCropModal = () => {
+    document.getElementById('kxcv-crop-modal')?.classList.remove('open');
+    cropState.dragging = false;
+  };
+
+  const applyPhotoCrop = () => {
+    if (!cropState.img) return;
+    const out = document.createElement('canvas');
+    out.width = 520;
+    out.height = 520;
+    drawCropCanvas(out, 520, false);
+    D.photo = out.toDataURL('image/jpeg', 0.92);
+    D.show.photo = true;
+    closePhotoCropModal();
+    renderDesignPanel();
+    renderForm();
+    renderCv();
+    save();
+    showExportToast('প্রোফাইল ছবি সুন্দরভাবে অ্যাডজাস্ট ও সেভ করা হয়েছে!');
+  };
+
+  const handlePhotoFileSelected = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const dataUrl = String(r.result || '');
+      if (!dataUrl) return;
+      sessionRawPhoto = dataUrl;
+      openPhotoCropModal(dataUrl);
+    };
+    r.readAsDataURL(file);
+  };
+
+  // ===== DESIGN PANEL RENDERER (TEMPLATES + COLORS + PHOTO + VISIBILITY) =====
+  const renderDesignPanel = () => {
+    const galEl = document.getElementById('kxcv-tpl-gallery');
+    const swEl = document.getElementById('kxcv-swatches');
+    const visEl = document.getElementById('kxcv-visibility-grid');
+    const photoRow = document.getElementById('kxcv-design-photo-row');
+    const adjBtn = document.getElementById('kxcv-open-crop-design');
+    const accPicker = document.getElementById('kxcv-accent-picker');
+    const fontSel = document.getElementById('kxcv-font-select');
+
+    const allTpls = getAllTemplates();
+    const filtered = allTpls.filter((t) => {
+      if (tplFilter === 'creative') return !t.ats;
+      if (tplFilter === 'ats') return Boolean(t.ats);
+      return true;
+    });
+
+    if (galEl) {
+      const activeId = D.customTplId || D.tpl;
+      galEl.innerHTML = filtered
+        .map((t) => {
+          const isOn = activeId === t.id;
+          const previewColor = isOn ? D.accent : t.accent;
+          return `
+            <div class="kxcv-tpl-card ${isOn ? 'on' : ''}" data-select-tpl="${esc(t.id)}" role="button" tabindex="0">
+              ${t.custom ? `<button type="button" class="kxcv-tpl-del" data-del-tpl="${esc(t.id)}" title="মুছুন">×</button>` : ''}
+              ${renderTplMiniSvg(t.base, previewColor)}
+              <div class="kxcv-tpl-meta">
+                <span class="truncate">${esc(t.name)}</span>
+                <span class="shrink-0 font-mono text-[9.5px] font-semibold ${t.ats ? 'text-emerald-600 dark:text-emerald-400' : 'kx-subtle'}">
+                  ${t.custom ? 'Custom' : t.ats ? 'ATS' : ''}
+                </span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    if (swEl) {
+      swEl.innerHTML = COLOR_SWATCHES.map(
+        ([hex, label]) => `
+        <button
+          type="button"
+          data-swatch="${hex}"
+          title="${label}"
+          class="h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ${
+            String(D.accent || '').toLowerCase() === hex.toLowerCase()
+              ? 'border-slate-900 ring-2 ring-orange-500/50 dark:border-white'
+              : 'border-white/80 dark:border-slate-700'
+          }"
+          style="background:${hex}"
+        ></button>
+      `,
+      ).join('');
+    }
+
+    if (accPicker) accPicker.value = /^#[0-9a-f]{6}$/i.test(D.accent || '') ? D.accent : '#0b2a7a';
+    if (fontSel) fontSel.value = D.fontFamily || 'sans';
+
+    if (adjBtn) adjBtn.classList.toggle('hidden', !D.photo);
+    if (photoRow) {
+      photoRow.innerHTML = `
+        ${
+          D.photo
+            ? `<img src="${esc(D.photo)}" alt="Profile" class="h-10 w-10 shrink-0 rounded-full border kx-border object-cover" />`
+            : `<div class="kx-card flex h-10 w-10 shrink-0 items-center justify-center rounded-full border kx-border text-[10px] font-bold kx-subtle">IMG</div>`
+        }
+        <label class="kx-card flex-1 cursor-pointer rounded-lg border border-dashed border-sky-500/50 px-2.5 py-2 text-center text-[11.5px] font-bold text-sky-700 hover:border-sky-500 dark:text-[#00D2FF]">
+          <span>${D.photo ? 'ছবি বদলান' : 'ছবি আপলোড করুন'}</span>
+          <input type="file" id="kxcv-pf-design" accept="image/*" class="hidden" />
+        </label>
+        ${
+          D.photo
+            ? `<button type="button" id="kxcv-rm-photo-design" class="rounded-lg border border-rose-500/35 px-2 py-2 text-[11px] font-bold text-rose-600 dark:text-rose-300">মুছুন</button>`
+            : ''
+        }
+      `;
+    }
+
+    if (visEl) {
+      visEl.innerHTML = SECTION_TOGGLE_LABELS.map(
+        ([key, label]) => `
+        <label class="kx-card flex cursor-pointer items-center gap-1.5 rounded-lg border kx-border px-2 py-1.5 text-[11px] font-semibold kx-text">
+          <input type="checkbox" data-toggle-sec="${key}" ${D.show[key] !== false ? 'checked' : ''} class="h-3.5 w-3.5 accent-orange-600" />
+          <span class="truncate">${label}</span>
+        </label>
+      `,
+      ).join('');
+    }
+  };
+
+  // ===== MANUAL EDITOR FORM RENDERER =====
+  const openAccordions = new Set(['personal', 'exp', 'edu']);
 
   const renderForm = () => {
     const formEl = document.getElementById('kxcv-form');
@@ -1387,60 +2091,26 @@ export function mountCvMakerStudio(state) {
     const noPh = ['t9', 't11'].includes(D.tpl);
 
     let html = `
-      <details class="kxcv-acc" data-acc="tpl" ${openAccordions.has('tpl') ? 'open' : ''}>
-        <summary>১. টেমপ্লেট ও রং (12 Templates)</summary>
-        <div class="kxcv-bd">
-          <div class="kxcv-tpl">
-            ${TPL.map(
-              (t) => `
-              <button type="button" data-t="${t[0]}" class="${D.tpl === t[0] ? 'on' : ''}">
-                ${t[3] ? '<span class="bdg">ATS</span>' : ''}
-                <i style="background:${TH[t[0]]}"></i>
-                ${t[1]}
-              </button>
-            `,
-            ).join('')}
-          </div>
-          <label class="kxcv-lbl">অ্যাকসেন্ট রং (Accent Color)</label>
-          <div class="flex items-center gap-2">
-            <input type="color" data-k="accent" value="${esc(D.accent)}" class="h-9 w-14 cursor-pointer rounded-lg border kx-border bg-transparent p-0.5" />
-            <span class="font-mono text-xs kx-muted">${esc(D.accent)}</span>
-          </div>
-        </div>
-      </details>
-
-      <details class="kxcv-acc" data-acc="visibility" ${openAccordions.has('visibility') ? 'open' : ''}>
-        <summary>২. সিভিতে কোন সেকশন থাকবে / না থাকবে</summary>
-        <div class="kxcv-bd">
-          <p class="mt-1 text-[11px] kx-subtle">যেকোনো সেকশন এক ক্লিকে অন বা অফ করুন — ডাটা না মুছেই সিভি থেকে লুকাতে পারবেন।</p>
-          <div class="mt-2.5 grid grid-cols-2 gap-2">
-            ${SECTION_TOGGLE_LABELS.map(
-              ([key, label]) => `
-              <label class="kx-card-alt flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold kx-text">
-                <input type="checkbox" data-toggle-sec="${key}" ${D.show[key] !== false ? 'checked' : ''} class="h-3.5 w-3.5 accent-orange-600" />
-                <span class="truncate">${label}</span>
-              </label>
-            `,
-            ).join('')}
-          </div>
-        </div>
-      </details>
-
       <details class="kxcv-acc" data-acc="personal" ${openAccordions.has('personal') ? 'open' : ''}>
-        <summary>৩. ব্যক্তিগত তথ্য ও ছবি (Personal Info)</summary>
+        <summary>১. ব্যক্তিগত তথ্য ও ছবি (Personal Info)</summary>
         <div class="kxcv-bd">
           <label class="kxcv-lbl">প্রোফাইল ছবি ${noPh ? '<span style="color:#d97706">(এই ATS থিমে ছবি দেখানো হয় না)</span>' : ''}</label>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             ${
               D.photo
                 ? `<img src="${esc(D.photo)}" alt="CV Photo" class="h-10 w-10 shrink-0 rounded-full border kx-border object-cover" />`
                 : `<div class="kx-card-alt flex h-10 w-10 shrink-0 items-center justify-center rounded-full border kx-border text-[10px] font-bold kx-subtle">IMG</div>`
             }
-            <label class="kx-card-alt flex-1 cursor-pointer rounded-lg border border-dashed border-sky-500/50 px-3 py-2 text-center text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">
-              <span>ছবি আপলোড করুন</span>
+            <label class="kx-card-alt flex-1 cursor-pointer rounded-lg border border-dashed border-sky-500/50 px-2.5 py-2 text-center text-[11.5px] font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">
+              <span>${D.photo ? 'নতুন ছবি' : 'ছবি আপলোড করুন'}</span>
               <input type="file" id="kxcv-pf" accept="image/*" class="hidden" />
             </label>
-            ${D.photo ? `<button type="button" data-rp class="rounded-lg border border-rose-500/40 px-2.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-300">মুছুন</button>` : ''}
+            ${
+              D.photo
+                ? `<button type="button" data-crop-open class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-2 text-[11px] font-bold text-sky-700 dark:text-[#00D2FF]">অ্যাডজাস্ট</button>
+                   <button type="button" data-rp class="rounded-lg border border-rose-500/40 px-2 py-2 text-[11px] font-bold text-rose-600 dark:text-rose-300">মুছুন</button>`
+                : ''
+            }
           </div>
           ${f('name', 'পুরো নাম (Full Name)')}
           ${f('title', 'পদবি / পেশা (Job Title / Headline)')}
@@ -1453,7 +2123,7 @@ export function mountCvMakerStudio(state) {
       </details>
     `;
 
-    let secNum = 4;
+    let secNum = 2;
     for (const k in LS) {
       const [title, fields] = LS[k];
       const count = D[k].length;
@@ -1474,7 +2144,7 @@ export function mountCvMakerStudio(state) {
                     ty === 'ta'
                       ? `<label class="kxcv-lbl">${lbl}</label><textarea class="kxcv-inp" data-l="${k}" data-i="${i}" data-k="${a}">${esc(o[a])}</textarea>`
                       : ty === 'r'
-                        ? `<label class="kxcv-lbl">${lbl}: <span data-range-val="${k}:${i}">${Number(o[a]) || 0}</span>%</label><input type="range" min="10" max="100" step="5" data-l="${k}" data-i="${i}" data-k="${a}" value="${Number(o[a]) || 70}" class="w-full accent-orange-600" />`
+                        ? `<label class="kxcv-lbl">${lbl}: <span data-range-val="${k}:${i}">${Number(o[a]) || 0}</span>%</label><input type="range" min="10" max="100" step="5" data-l="${k}" data-i="${i}" data-k="${a}" value="${Number(o[a]) || 75}" class="w-full accent-orange-600" />`
                         : `<label class="kxcv-lbl">${lbl}</label><input class="kxcv-inp" data-l="${k}" data-i="${i}" data-k="${a}" value="${esc(o[a])}" />`,
                   )
                   .join('')}
@@ -1503,10 +2173,12 @@ export function mountCvMakerStudio(state) {
     formEl.innerHTML = html;
   };
 
+  // ===== STRICT 1-PAGE A4 PREVIEW & WORKING ZOOM =====
   const A4H = 1123;
   const A4W = 794;
 
   const syncZoomUi = (scaleUsed) => {
+    currentScale = scaleUsed;
     const pctEl = document.getElementById('kxcv-zoom-pct');
     const fitBtn = document.getElementById('kxcv-zoom-fit');
     const stageEl = document.getElementById('kxcv-stage');
@@ -1514,11 +2186,12 @@ export function mountCvMakerStudio(state) {
     if (fitBtn) {
       fitBtn.className =
         zoomMode === 'fit'
-          ? 'rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]'
-          : 'rounded-md px-2.5 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]';
+          ? 'whitespace-nowrap rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]'
+          : 'whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]';
     }
     if (stageEl) {
       stageEl.classList.toggle('is-fit', zoomMode === 'fit');
+      stageEl.classList.toggle('is-manual', zoomMode === 'manual');
     }
   };
 
@@ -1528,17 +2201,14 @@ export function mountCvMakerStudio(state) {
     const box = document.getElementById('kxcv-box');
     if (!c || !stage || !box) return;
 
-    const availW = Math.max(240, stage.clientWidth - 32);
-    const availH = Math.max(240, stage.clientHeight - 32);
-    const sheetH = Math.max(A4H, c.offsetHeight || A4H);
-
-    // FIT-TO-SCREEN: scales by BOTH width AND height so the entire A4 sheet is visible with zero cut-off!
-    const fitScale = Math.min(1, availW / A4W, availH / sheetH);
-    const s = zoomMode === 'fit' ? Math.max(0.25, fitScale) : Math.max(0.3, Math.min(1.8, manualZoom));
+    const availW = Math.max(220, stage.clientWidth - 28);
+    const availH = Math.max(220, stage.clientHeight - 24);
+    const fitScale = Math.min(1, availW / A4W, availH / A4H);
+    const s = zoomMode === 'fit' ? Math.max(0.28, fitScale) : Math.max(0.35, Math.min(2.0, manualZoom));
 
     c.style.transform = `scale(${s})`;
     box.style.width = `${Math.round(A4W * s)}px`;
-    box.style.height = `${Math.round(sheetH * s)}px`;
+    box.style.height = `${Math.round(A4H * s)}px`;
     syncZoomUi(s);
   };
 
@@ -1550,11 +2220,12 @@ export function mountCvMakerStudio(state) {
     const isATS = ['t9', 't10', 't11', 't12'].includes(d.tpl);
     c.className = `kx-cv ${d.tpl}${isATS ? ' ats' : ''}${show.photo === false ? ' no-photo' : ''}`;
     c.style.setProperty('--a', d.accent || '#0b2a7a');
+    c.style.setProperty('--f', FONT_FAMILIES[d.fontFamily] || FONT_FAMILIES.sans);
     c.style.setProperty('--k', '1');
 
-    const tplMeta = TPL.find((t) => t[0] === d.tpl);
+    const activeTpl = getActiveTplObj();
     const tplLabelEl = document.getElementById('kxcv-active-tpl-label');
-    if (tplLabelEl && tplMeta) tplLabelEl.textContent = tplMeta[1];
+    if (tplLabelEl && activeTpl) tplLabelEl.textContent = activeTpl.name;
 
     const ok = (o) => Object.values(o).some((v) => String(v ?? '').trim());
     const L = (a, fn) => (Array.isArray(a) ? a.filter(ok).map(fn).join('') : '');
@@ -1648,10 +2319,13 @@ export function mountCvMakerStudio(state) {
     const certH = show.certs !== false ? L(d.certs, (s) => `<div class="it">${esc(s.n)}</div>`) : '';
     const refH =
       show.refs !== false
-        ? L(d.refs, (e) => `<div class="it"><b>${esc(e.n)}</b><i>${esc(e.t)}</i></div>`)
+        ? L(d.refs, (e) => `<div class="it"><b>${esc(e.n)}</b>${e.t ? `<i>${esc(e.t)}</i>` : ''}</div>`)
         : '';
 
-    const safePhotoStyle = d.photo && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.photo) ? `background-image:url('${d.photo}')` : '';
+    const safePhotoStyle =
+      d.photo && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.photo)
+        ? `background-image:url('${d.photo}')`
+        : '';
 
     c.innerHTML = `
       <div class="ph">
@@ -1683,39 +2357,69 @@ export function mountCvMakerStudio(state) {
       </div>
     `;
 
-    // Auto-fit or manual text scale: keep typography crisp and readable on ONE A4 page
+    // Measure natural height cleanly and auto-fit STRICTLY inside 1-page A4 (1123px)
     const syncFontUi = (scaleVal, isManual) => {
       const autoBtn = document.getElementById('kxcv-font-auto');
       if (!autoBtn) return;
       autoBtn.textContent = isManual ? `${Math.round(scaleVal * 100)}%` : 'Auto';
       autoBtn.className = isManual
-        ? 'rounded-md px-2 py-1 font-mono text-[10.5px] font-bold text-orange-600 dark:text-orange-300'
-        : 'rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white';
+        ? 'whitespace-nowrap rounded-md px-2 py-1 font-mono text-[10.5px] font-bold text-orange-600 dark:text-orange-300'
+        : 'whitespace-nowrap rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white';
     };
 
+    const measureNaturalHeight = () => {
+      c.style.height = 'auto';
+      c.style.maxHeight = 'none';
+      const h = Math.max(c.scrollHeight || 0, c.offsetHeight || 0);
+      c.style.height = `${A4H}px`;
+      c.style.maxHeight = `${A4H}px`;
+      return h;
+    };
+
+    let finalH = A4H;
     if (typeof d.fontScale === 'number' && Number.isFinite(d.fontScale)) {
-      const kManual = Math.max(0.82, Math.min(1.38, Math.round(d.fontScale * 100) / 100));
+      const kManual = Math.max(0.64, Math.min(1.28, Math.round(d.fontScale * 100) / 100));
+      c.classList.toggle('is-dense', kManual <= 0.88);
+      c.classList.toggle('is-ultra', kManual <= 0.74);
       c.style.setProperty('--k', String(kManual));
+      finalH = measureNaturalHeight();
       syncFontUi(kManual, true);
     } else {
-      let k = 1.14;
+      let k = 1.06;
+      c.classList.remove('is-dense', 'is-ultra');
       c.style.setProperty('--k', String(k));
-      while (k > 0.781 && c.offsetHeight > A4H + 1) {
-        k = Math.round((k - 0.01) * 100) / 100;
+      finalH = measureNaturalHeight();
+      while (k > 0.625 && finalH > A4H + 1) {
+        k = Math.round((k - 0.02) * 100) / 100;
+        c.classList.toggle('is-dense', k <= 0.9);
+        c.classList.toggle('is-ultra', k <= 0.76);
         c.style.setProperty('--k', String(k));
+        finalH = measureNaturalHeight();
       }
       syncFontUi(k, false);
     }
+
+    const fitStatusEl = document.getElementById('kxcv-page-fit-status');
+    if (fitStatusEl) {
+      if (finalH <= A4H + 4) {
+        fitStatusEl.className = 'font-semibold text-emerald-700 dark:text-emerald-300';
+        fitStatusEl.textContent = '১ পেজ A4 ফিট ✓';
+      } else {
+        fitStatusEl.className = 'font-semibold text-amber-600 dark:text-amber-300';
+        fitStatusEl.textContent = 'তথ্য একটু বেশি — বাম/মাঝখান থেকে কিছু সেকশন কমপ্যাক্ট করুন';
+      }
+    }
+
     fit();
   };
 
-  // --- EXPORT PNG / PDF ---
+  // --- EXPORT STRICT 1-PAGE A4 PNG / PDF ---
   const exportCv = async (type) => {
     const btnPng = document.getElementById('kxcv-exp-png');
     const btnPdf = document.getElementById('kxcv-exp-pdf');
     if (btnPng) btnPng.disabled = true;
     if (btnPdf) btnPdf.disabled = true;
-    showExportToast(type === 'pdf' ? 'হাই-কোয়ালিটি A4 PDF তৈরি হচ্ছে...' : 'হাই-রেজোলিউশন PNG তৈরি হচ্ছে...');
+    showExportToast(type === 'pdf' ? 'হাই-কোয়ালিটি ১ পেজ A4 PDF তৈরি হচ্ছে...' : 'হাই-রেজোলিউশন A4 PNG তৈরি হচ্ছে...');
 
     let wrap = null;
     try {
@@ -1724,9 +2428,9 @@ export function mountCvMakerStudio(state) {
       if (!src) throw new Error('CV sheet not found');
       const clone = src.cloneNode(true);
       clone.removeAttribute('id');
-      clone.style.cssText += ';transform:none;position:static;box-shadow:none;width:794px;min-height:1123px;';
+      clone.style.cssText += ';transform:none;position:static;box-shadow:none;width:794px;height:1123px;min-height:1123px;max-height:1123px;overflow:hidden;';
       wrap = document.createElement('div');
-      wrap.style.cssText = 'position:fixed;left:-12000px;top:0;width:794px;pointer-events:none;z-index:-1;';
+      wrap.style.cssText = 'position:fixed;left:-12000px;top:0;width:794px;height:1123px;pointer-events:none;z-index:-1;';
       wrap.appendChild(clone);
       document.body.appendChild(wrap);
 
@@ -1738,6 +2442,7 @@ export function mountCvMakerStudio(state) {
         useCORS: true,
         backgroundColor: '#ffffff',
         width: 794,
+        height: 1123,
         windowWidth: 794,
         scrollX: 0,
         scrollY: 0,
@@ -1748,21 +2453,13 @@ export function mountCvMakerStudio(state) {
         a.href = canvas.toDataURL('image/png');
         a.download = `${nm}.png`;
         a.click();
-        showExportToast('PNG সিভি সফলভাবে ডাউনলোড হয়েছে!');
+        showExportToast('A4 PNG সিভি সফলভাবে ডাউনলোড হয়েছে!');
       } else {
         const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
-        const W = 210;
-        const H = 297;
-        const img = canvas.toDataURL('image/jpeg', 0.95);
-        const h = (canvas.height * W) / canvas.width;
-        if (h <= H + 0.5) {
-          pdf.addImage(img, 'JPEG', 0, 0, W, Math.min(h, H));
-        } else {
-          const w2 = (canvas.width * H) / canvas.height;
-          pdf.addImage(img, 'JPEG', (W - w2) / 2, 0, w2, H);
-        }
+        const img = canvas.toDataURL('image/jpeg', 0.96);
+        pdf.addImage(img, 'JPEG', 0, 0, 210, 297);
         pdf.save(`${nm}.pdf`);
-        showExportToast('A4 PDF সিভি সফলভাবে ডাউনলোড হয়েছে!');
+        showExportToast('১ পেজ A4 PDF সিভি সফলভাবে ডাউনলোড হয়েছে!');
       }
     } catch (err) {
       showExportToast(`ডাউনলোড করা যায়নি: ${err?.message || err}`, true);
@@ -1773,12 +2470,14 @@ export function mountCvMakerStudio(state) {
     }
   };
 
-  // --- GEMINI AI CV CHAT & AUTO-FORMATTER HANDLER (DIRECT CLIENT API KEY) ---
+  // --- GEMINI AI CV CHAT & TARGET-JOB 1-PAGE AUTO-FORMATTER ---
   const handleAiChatSend = async () => {
     const inputEl = document.getElementById('kxcv-ai-input');
     const langEl = document.getElementById('kxcv-ai-lang');
+    const jobEl = document.getElementById('kxcv-target-job');
     const runBtn = document.getElementById('kxcv-ai-run-btn');
     const rawText = String(inputEl?.value || '').trim();
+    const targetJob = String(jobEl?.value || '').trim();
 
     if (!apiState.key || !apiState.models.length) {
       setAiStatus('প্রথমে উপরে আপনার Google AI Studio API Key দিয়ে কানেক্ট করুন।', 'error');
@@ -1799,17 +2498,20 @@ export function mountCvMakerStudio(state) {
           rawText,
         ));
 
-    chatHistory.push({ role: 'user', text: rawText });
+    chatHistory.push({
+      role: 'user',
+      text: targetJob && !looksLikeEditCmd ? `[টার্গেট জব: ${targetJob}]\n${rawText}` : rawText,
+    });
     if (inputEl) inputEl.value = '';
     renderChatLog();
 
     apiState.busy = true;
-    const origLabel = runBtn?.innerHTML || '<span>✦ পাঠান ও সাজান</span>';
+    const origLabel = runBtn?.innerHTML || 'পাঠান ও সাজান';
     if (runBtn) {
       runBtn.disabled = true;
       runBtn.textContent = 'সাজাচ্ছে...';
     }
-    setAiStatus('Gemini AI আপনার তথ্য বিশ্লেষণ করে সিভি সাজাচ্ছে...', 'info');
+    setAiStatus('Gemini AI আপনার তথ্য ১ পেজ A4 সিভিতে সাজাচ্ছে...', 'info');
 
     try {
       const langDirective =
@@ -1819,40 +2521,46 @@ export function mountCvMakerStudio(state) {
             ? 'Match the primary language of the user input (formal Bengali if mostly Bengali, or crisp ATS-friendly English if English/Banglish).'
             : 'Write all section descriptions, job titles, skills, and Professional Summary in crisp, ATS-friendly professional English (translate Bengali or Banglish input cleanly into polished English while keeping names, institutions, and contact details accurate).';
 
+      const targetDirective = targetJob
+        ? `TARGET JOB ROLE: "${targetJob}". Tailor the headline ("title"), Professional Summary ("about"), prioritized skills, and bullet framing specifically to match ATS keywords and strengths for "${targetJob}" using ONLY the candidate's real background (never fabricate degrees/jobs).`
+        : 'Craft a sharp, recruiter-ready headline ("title") and ATS-friendly skills matching the candidate background.';
+
       const cvSchemaHint = `{
   "reply": "Short 1-2 sentence friendly Bangla confirmation summarizing what was arranged or updated",
   "cv": {
     "name": "Full Name",
-    "title": "Professional Headline / Job Title",
+    "title": "Concise Job Headline",
     "phone": "+880 ...",
     "email": "name@example.com",
     "address": "City, Country",
     "web": "linkedin.com/in/...",
-    "about": "2-3 sentence ATS-ready Professional Summary",
+    "about": "Tight 2-3 sentence ATS Professional Summary (max 45 words)",
     "core": [{"n": "Core Skill"}],
-    "projects": [{"n": "Project Title", "d": "Impact line 1\\nImpact line 2"}],
-    "tech": [{"n": "Category", "d": "Tool 1, Tool 2"}],
+    "projects": [{"n": "Project Title", "d": "Concise impact line 1\\nConcise impact line 2"}],
+    "tech": [{"n": "Category", "d": "Tool 1, Tool 2, Tool 3"}],
     "edu": [{"deg": "Degree", "inst": "Institution", "period": "Year", "note": "CGPA/GPA"}],
-    "exp": [{"role": "Job Title", "org": "Company", "period": "Duration", "desc": "Achievement 1\\nAchievement 2"}],
-    "skills": [{"n": "Skill Name", "l": 85}],
+    "exp": [{"role": "Job Title", "org": "Company", "period": "Duration", "desc": "Concise impact line 1\\nConcise impact line 2"}],
+    "skills": [{"n": "Top Skill", "l": 88}],
     "langs": [{"n": "Bengali", "l": "Native"}],
     "certs": [{"n": "Certificate Name (Year)"}],
-    "refs": [{"n": "Reference Name", "t": "Designation & Contact"}]
+    "refs": [{"n": "Available upon request", "t": ""}]
   }
 }`;
 
       const systemInstruction = [
-        'You are a professional ATS Resume & CV Architect.',
+        'You are an executive 1-Page ATS Resume Architect.',
         langDirective,
+        targetDirective,
         'Always return VALID JSON ONLY matching this exact top-level shape:',
         cvSchemaHint,
-        'Strict Rules:',
-        '1. Extract EVERY real detail into the right CV section (name, title, phone, email, address, web, about, core, projects, tech, edu, exp, skills, langs, certs, refs).',
-        '2. NEVER invent fake universities, companies, phone numbers, emails, or degrees not present in the user input or existing CV. Leave truly missing sections as [] or "".',
-        '3. Write a strong 2-3 sentence Professional Summary in "about" strictly grounded in the candidate facts.',
-        '4. Format projects[].d and exp[].desc with 2-3 concise achievement lines separated by a single newline (\\n).',
-        '5. Order education and work experience newest first. Keep skills[].l as an integer between 50 and 100.',
-        '6. When updating an existing CV, preserve all untouched existing fields accurately and apply ONLY the requested additions, edits, removals, or language changes.',
+        'STRICT 1-PAGE A4 BUDGET RULES (CRITICAL):',
+        '1. The ENTIRE CV MUST fit cleanly onto ONE SINGLE A4 page with balanced visual density. If the candidate pastes huge amounts of raw notes, curate and condense the HIGHEST-IMPACT items rather than dumping everything.',
+        '2. Keep "about" to 2-3 crisp sentences (35–50 words max).',
+        '3. Keep each exp[].desc and projects[].d to 2 concise achievement bullets separated by \\n (max 18 words per bullet). Keep max 3–4 experience entries and max 2–3 top projects.',
+        '4. Keep core skills to 4–5 items, skill bars to 4–5 top skills (level 60–98), and tech categories to 2–4 crisp lines so the sidebar never overflows 1 page.',
+        '5. NEVER invent fake universities, companies, phone numbers, emails, or degrees not present in the user input or existing CV. Leave truly missing sections as [] or "".',
+        '6. Order education and work experience newest first.',
+        '7. When updating an existing CV, preserve all untouched existing fields accurately and apply ONLY the requested additions, edits, removals, or tailoring.',
       ].join('\n');
 
       let userPrompt = '';
@@ -1875,9 +2583,9 @@ export function mountCvMakerStudio(state) {
           certs: D.certs,
           refs: D.refs,
         };
-        userPrompt = `CURRENT CV JSON:\n${JSON.stringify(snapshot)}\n\nUSER NEW MESSAGE / INSTRUCTION:\n${rawText}\n\nReturn the COMPLETE updated JSON object with "reply" (in Bangla) and "cv".`;
+        userPrompt = `CURRENT CV JSON:\n${JSON.stringify(snapshot)}\n\n${targetJob ? `TARGET JOB: ${targetJob}\n\n` : ''}USER NEW MESSAGE / INSTRUCTION:\n${rawText}\n\nReturn the COMPLETE updated 1-page A4 JSON object with "reply" (in Bangla) and "cv".`;
       } else {
-        userPrompt = `RAW CANDIDATE INFORMATION (organize everything into a complete, ATS-ready CV):\n\n${rawText}\n\nReturn the JSON object with "reply" (in Bangla) and "cv".`;
+        userPrompt = `${targetJob ? `TARGET JOB: ${targetJob}\n\n` : ''}RAW CANDIDATE INFORMATION (curate and organize into a sharp, balanced 1-page A4 CV):\n\n${rawText}\n\nReturn the JSON object with "reply" (in Bangla) and "cv".`;
       }
 
       const out = await callGeminiJson(userPrompt, systemInstruction);
@@ -1899,7 +2607,6 @@ export function mountCvMakerStudio(state) {
         throw new Error('তথ্য থেকে সিভির অংশ বের করা যায়নি। আরেকটু বিস্তারিত তথ্য লিখে আবার পাঠান।');
       }
 
-      // Preserve user's chosen template, accent color, photo, fontScale, and visibility preferences
       const nextShow = { ...DEFAULT_SHOW, ...(D.show || {}) };
       ['about', 'core', 'projects', 'tech', 'edu', 'exp', 'skills', 'langs', 'certs', 'refs'].forEach((k) => {
         const val = parsed[k];
@@ -1910,6 +2617,7 @@ export function mountCvMakerStudio(state) {
 
       D = {
         ...D,
+        fontScale: 'auto',
         name: parsed.name || (looksLikeEditCmd ? D.name : ''),
         title: parsed.title,
         phone: parsed.phone,
@@ -1931,10 +2639,11 @@ export function mountCvMakerStudio(state) {
 
       hasAiBuiltOnce = true;
       openAccordions.add('personal');
-      ['core', 'projects', 'tech', 'edu', 'exp'].forEach((k) => {
+      ['exp', 'edu', 'projects', 'core', 'tech'].forEach((k) => {
         if (D[k].length > 0) openAccordions.add(k);
       });
 
+      renderDesignPanel();
       renderForm();
       renderCv();
       save();
@@ -1942,7 +2651,7 @@ export function mountCvMakerStudio(state) {
       const replyText = cleanStr(out?.reply, 320) || summarizeCvCounts(parsed);
       chatHistory.push({ role: 'ai', text: replyText });
       renderChatLog();
-      setAiStatus('✓ সিভি সফলভাবে সাজানো হয়েছে! ডানপাশে লাইভ প্রিভিউ দেখুন এবং চাইলে আরও পরিবর্তন করতে চ্যাট করুন।', 'success');
+      setAiStatus('✓ ১ পেজ A4 সিভি সাজানো হয়েছে! ডানপাশে প্রিভিউ দেখুন।', 'success');
     } catch (err) {
       const msg = err?.message || 'API কাজ করছে না। আবার চেষ্টা করুন।';
       chatHistory.push({ role: 'err', text: msg });
@@ -1950,15 +2659,17 @@ export function mountCvMakerStudio(state) {
       setAiStatus(msg, 'error');
     } finally {
       apiState.busy = false;
-      if (runBtn) {
-        runBtn.innerHTML = origLabel;
-      }
+      if (runBtn) runBtn.innerHTML = origLabel;
       syncApiUi(apiState.key && apiState.models.length ? 'ok' : 'error');
     }
   };
 
-  // --- EVENT LISTENERS (Cleanly scoped & torn down on unmount) ---
+  // ===== EVENT LISTENERS =====
   const formEl = document.getElementById('kxcv-form');
+  const designEl = document.getElementById('kxcv-col-design');
+  const cropModal = document.getElementById('kxcv-crop-modal');
+  const cropCv = document.getElementById('kxcv-crop-cv');
+
   const onFormInput = (e) => {
     const t = e.target;
     if (!t || t.type === 'file' || t.type === 'checkbox') return;
@@ -1980,35 +2691,9 @@ export function mountCvMakerStudio(state) {
   const onFormChange = (e) => {
     const t = e.target;
     if (!t) return;
-    if (t.hasAttribute('data-toggle-sec')) {
-      const secKey = t.getAttribute('data-toggle-sec');
-      D.show[secKey] = Boolean(t.checked);
-      renderForm();
-      renderCv();
-      save();
-      return;
-    }
     if (t.id === 'kxcv-pf') {
-      const fl = t.files?.[0];
-      if (!fl || !fl.type.startsWith('image/')) return;
-      const r = new FileReader();
-      r.onload = () => {
-        const im = new Image();
-        im.onload = () => {
-          const m = Math.min(1, 520 / Math.max(im.width, im.height));
-          const cn = document.createElement('canvas');
-          cn.width = Math.round(im.width * m);
-          cn.height = Math.round(im.height * m);
-          cn.getContext('2d').drawImage(im, 0, 0, cn.width, cn.height);
-          D.photo = cn.toDataURL('image/jpeg', 0.88);
-          D.show.photo = true;
-          renderForm();
-          renderCv();
-          save();
-        };
-        im.src = String(r.result || '');
-      };
-      r.readAsDataURL(fl);
+      handlePhotoFileSelected(t.files?.[0]);
+      t.value = '';
     }
   };
 
@@ -2018,7 +2703,6 @@ export function mountCvMakerStudio(state) {
       const det = accSummary.parentElement;
       const key = det?.getAttribute('data-acc');
       if (key) {
-        // Toggle runs right after click
         setTimeout(() => {
           if (det.open) openAccordions.add(key);
           else openAccordions.delete(key);
@@ -2029,14 +2713,8 @@ export function mountCvMakerStudio(state) {
 
     const btn = e.target.closest('button');
     if (!btn) return;
-    if (btn.dataset.t) {
-      D.tpl = btn.dataset.t;
-      const found = TPL.find((a) => a[0] === D.tpl);
-      if (found) D.accent = found[2];
-      confirmAction = null;
-      renderForm();
-      renderCv();
-      save();
+    if ('cropOpen' in btn.dataset) {
+      openPhotoCropModal();
     } else if (btn.dataset.add) {
       const k = btn.dataset.add;
       D[k].push({ ...LS[k][2] });
@@ -2054,6 +2732,8 @@ export function mountCvMakerStudio(state) {
       save();
     } else if ('rp' in btn.dataset) {
       D.photo = '';
+      sessionRawPhoto = '';
+      renderDesignPanel();
       renderForm();
       renderCv();
       save();
@@ -2066,8 +2746,129 @@ export function mountCvMakerStudio(state) {
       }
       confirmAction = null;
       hasAiBuiltOnce = false;
+      sessionRawPhoto = '';
       D = JSON.parse(JSON.stringify(kind === 'blank' ? BLANK_CV : SAMPLE));
       if (kind === 'blank' && email) D.email = email;
+      renderDesignPanel();
+      renderForm();
+      renderCv();
+      save();
+    }
+  };
+
+  const onDesignClick = (e) => {
+    const delTplBtn = e.target.closest('[data-del-tpl]');
+    if (delTplBtn) {
+      e.stopPropagation();
+      const delId = delTplBtn.getAttribute('data-del-tpl');
+      customTpls = customTpls.filter((t) => t.id !== delId);
+      saveCustomTemplates(customTpls);
+      if (D.customTplId === delId) D.customTplId = '';
+      renderDesignPanel();
+      renderCv();
+      save();
+      return;
+    }
+
+    const tplCard = e.target.closest('[data-select-tpl]');
+    if (tplCard) {
+      const selId = tplCard.getAttribute('data-select-tpl');
+      const found = getAllTemplates().find((t) => t.id === selId);
+      if (found) {
+        D.tpl = found.base;
+        D.customTplId = found.custom ? found.id : '';
+        D.accent = found.accent;
+        if (found.font && FONT_FAMILIES[found.font]) D.fontFamily = found.font;
+        renderDesignPanel();
+        renderForm();
+        renderCv();
+        save();
+      }
+      return;
+    }
+
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.hasAttribute('data-tpl-filter')) {
+      tplFilter = btn.getAttribute('data-tpl-filter') || 'all';
+      designEl.querySelectorAll('[data-tpl-filter]').forEach((b) => {
+        const on = b.getAttribute('data-tpl-filter') === tplFilter;
+        b.className = on
+          ? 'flex-1 rounded-md bg-sky-600 px-2 py-1 text-[11px] font-bold text-white'
+          : 'flex-1 rounded-md px-2 py-1 text-[11px] font-bold kx-muted';
+      });
+      renderDesignPanel();
+    } else if (btn.hasAttribute('data-swatch')) {
+      D.accent = btn.getAttribute('data-swatch') || '#0b2a7a';
+      renderDesignPanel();
+      renderCv();
+      save();
+    } else if (btn.id === 'kxcv-toggle-add-tpl') {
+      document.getElementById('kxcv-add-tpl-box')?.classList.toggle('hidden');
+      document.getElementById('kxcv-new-tpl-name')?.focus();
+    } else if (btn.id === 'kxcv-cancel-add-tpl') {
+      document.getElementById('kxcv-add-tpl-box')?.classList.add('hidden');
+    } else if (btn.id === 'kxcv-save-add-tpl') {
+      const nameEl = document.getElementById('kxcv-new-tpl-name');
+      const baseEl = document.getElementById('kxcv-new-tpl-base');
+      const fontEl = document.getElementById('kxcv-new-tpl-font');
+      const colEl = document.getElementById('kxcv-new-tpl-color');
+      const nm = cleanStr(nameEl?.value, 22) || `Custom ${customTpls.length + 1}`;
+      const base = BUILTIN_TPLS.some((b) => b.id === baseEl?.value) ? baseEl.value : 't3';
+      const font = FONT_FAMILIES[fontEl?.value] ? fontEl.value : 'sans';
+      const accent = /^#[0-9a-f]{3,6}$/i.test(colEl?.value || '') ? colEl.value : '#0b2a7a';
+      const baseMeta = BUILTIN_TPLS.find((b) => b.id === base);
+      const newTpl = {
+        id: `custom_${Date.now()}`,
+        base,
+        name: nm,
+        accent,
+        ats: baseMeta?.ats || 0,
+        font,
+        custom: true,
+      };
+      customTpls = [newTpl, ...customTpls].slice(0, 20);
+      saveCustomTemplates(customTpls);
+      D.tpl = newTpl.base;
+      D.customTplId = newTpl.id;
+      D.accent = newTpl.accent;
+      D.fontFamily = newTpl.font;
+      if (nameEl) nameEl.value = '';
+      document.getElementById('kxcv-add-tpl-box')?.classList.add('hidden');
+      renderDesignPanel();
+      renderCv();
+      save();
+      showExportToast(`নতুন টেমপ্লেট "${nm}" সেভ ও চালু করা হয়েছে!`);
+    } else if (btn.id === 'kxcv-open-crop-design') {
+      openPhotoCropModal();
+    } else if (btn.id === 'kxcv-rm-photo-design') {
+      D.photo = '';
+      sessionRawPhoto = '';
+      renderDesignPanel();
+      renderForm();
+      renderCv();
+      save();
+    }
+  };
+
+  const onDesignInputOrChange = (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'kxcv-accent-picker') {
+      D.accent = t.value;
+      renderDesignPanel();
+      renderCv();
+      save();
+    } else if (t.id === 'kxcv-font-select') {
+      D.fontFamily = FONT_FAMILIES[t.value] ? t.value : 'sans';
+      renderCv();
+      save();
+    } else if (t.id === 'kxcv-pf-design') {
+      handlePhotoFileSelected(t.files?.[0]);
+      t.value = '';
+    } else if (t.hasAttribute('data-toggle-sec')) {
+      const secKey = t.getAttribute('data-toggle-sec');
+      D.show[secKey] = Boolean(t.checked);
       renderForm();
       renderCv();
       save();
@@ -2077,7 +2878,11 @@ export function mountCvMakerStudio(state) {
   const onStudioClick = (e) => {
     const id = e.target.closest('button')?.id;
     if (!id) return;
-    if (id === 'kxcv-api-connect-btn') {
+    if (id === 'kxcv-mode-ai') {
+      setEditorMode('ai');
+    } else if (id === 'kxcv-mode-manual' || id === 'kxcv-jump-manual') {
+      setEditorMode('manual');
+    } else if (id === 'kxcv-api-connect-btn') {
       connectGeminiApi(false);
     } else if (id === 'kxcv-api-change-btn') {
       apiState.editingKey = true;
@@ -2110,7 +2915,7 @@ export function mountCvMakerStudio(state) {
         typeof D.fontScale === 'number'
           ? D.fontScale
           : parseFloat(sheet?.style.getPropertyValue('--k') || '1') || 1;
-      const nextK = id === 'kxcv-font-inc' ? Math.min(1.38, curK + 0.06) : Math.max(0.82, curK - 0.06);
+      const nextK = id === 'kxcv-font-inc' ? Math.min(1.28, curK + 0.05) : Math.max(0.64, curK - 0.05);
       D.fontScale = Math.round(nextK * 100) / 100;
       renderCv();
       save();
@@ -2122,14 +2927,12 @@ export function mountCvMakerStudio(state) {
       manualZoom = 1.0;
       fit();
     } else if (id === 'kxcv-zoom-in') {
-      const curPct = parseInt(document.getElementById('kxcv-zoom-pct')?.textContent || '80', 10) / 100;
       zoomMode = 'manual';
-      manualZoom = Math.min(1.8, Math.round((curPct + 0.12) * 100) / 100);
+      manualZoom = Math.min(2.0, Math.round((currentScale + 0.1) * 100) / 100);
       fit();
     } else if (id === 'kxcv-zoom-out') {
-      const curPct = parseInt(document.getElementById('kxcv-zoom-pct')?.textContent || '80', 10) / 100;
       zoomMode = 'manual';
-      manualZoom = Math.max(0.35, Math.round((curPct - 0.12) * 100) / 100);
+      manualZoom = Math.max(0.35, Math.round((currentScale - 0.1) * 100) / 100);
       fit();
     } else if (id === 'kxcv-exp-png') {
       exportCv('png');
@@ -2138,17 +2941,77 @@ export function mountCvMakerStudio(state) {
     }
   };
 
-  const tabEditBtn = document.getElementById('kxcv-tab-edit');
-  const tabViewBtn = document.getElementById('kxcv-tab-view');
-  const setMobTab = (mode) => {
-    studio.classList.toggle('mob-edit', mode === 'edit');
-    studio.classList.toggle('mob-view', mode === 'view');
-    tabEditBtn?.classList.toggle('on', mode === 'edit');
-    tabViewBtn?.classList.toggle('on', mode === 'view');
-    if (mode === 'view') setTimeout(fit, 30);
+  // Photo Crop Modal Events (Drag + Sliders + Wheel + Buttons)
+  const onCropClick = (e) => {
+    if (e.target === cropModal) {
+      closePhotoCropModal();
+      return;
+    }
+    const id = e.target.closest('button')?.id;
+    if (!id) return;
+    if (id === 'kxcv-crop-close' || id === 'kxcv-crop-cancel') {
+      closePhotoCropModal();
+    } else if (id === 'kxcv-crop-face-up') {
+      cropState.x = 0;
+      cropState.y = 65;
+      cropState.zoom = Math.max(1.2, cropState.zoom);
+      syncCropControls();
+    } else if (id === 'kxcv-crop-center') {
+      cropState.x = 0;
+      cropState.y = 0;
+      cropState.zoom = 1.1;
+      syncCropControls();
+    } else if (id === 'kxcv-crop-apply') {
+      applyPhotoCrop();
+    }
   };
-  const onMobEdit = () => setMobTab('edit');
-  const onMobView = () => setMobTab('view');
+
+  const onCropInput = (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'kxcv-crop-y') cropState.y = Number(t.value) || 0;
+    else if (t.id === 'kxcv-crop-x') cropState.x = Number(t.value) || 0;
+    else if (t.id === 'kxcv-crop-z') cropState.zoom = Math.max(1, Math.min(3, (Number(t.value) || 115) / 100));
+    else return;
+    syncCropControls();
+  };
+
+  const onCropPointerDown = (e) => {
+    cropState.dragging = true;
+    cropState.dragStartX = e.clientX;
+    cropState.dragStartY = e.clientY;
+    cropState.baseX = cropState.x;
+    cropState.baseY = cropState.y;
+    cropCv?.setPointerCapture?.(e.pointerId);
+  };
+  const onCropPointerMove = (e) => {
+    if (!cropState.dragging) return;
+    const dx = e.clientX - cropState.dragStartX;
+    const dy = e.clientY - cropState.dragStartY;
+    cropState.x = Math.max(-100, Math.min(100, cropState.baseX + dx * 0.9));
+    cropState.y = Math.max(-100, Math.min(100, cropState.baseY + dy * 0.9));
+    syncCropControls();
+  };
+  const onCropPointerUp = () => {
+    cropState.dragging = false;
+  };
+  const onCropWheel = (e) => {
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.08 : -0.08;
+    cropState.zoom = Math.max(1.0, Math.min(3.0, Math.round((cropState.zoom + step) * 100) / 100));
+    syncCropControls();
+  };
+
+  const stageEl = document.getElementById('kxcv-stage');
+  const onStageWheel = (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      zoomMode = 'manual';
+      const step = e.deltaY < 0 ? 0.08 : -0.08;
+      manualZoom = Math.max(0.35, Math.min(2.0, Math.round((currentScale + step) * 100) / 100));
+      fit();
+    }
+  };
 
   const apiKeyEl = document.getElementById('kxcv-api-key');
   const apiRememberEl = document.getElementById('kxcv-api-remember');
@@ -2173,17 +3036,43 @@ export function mountCvMakerStudio(state) {
     }
   };
 
+  const tabEditBtn = document.getElementById('kxcv-tab-edit');
+  const tabDesignBtn = document.getElementById('kxcv-tab-design');
+  const tabViewBtn = document.getElementById('kxcv-tab-view');
+  const setMobTab = (mode) => {
+    studio.classList.toggle('mob-edit', mode === 'edit');
+    studio.classList.toggle('mob-design', mode === 'design');
+    studio.classList.toggle('mob-view', mode === 'view');
+    tabEditBtn?.classList.toggle('on', mode === 'edit');
+    tabDesignBtn?.classList.toggle('on', mode === 'design');
+    tabViewBtn?.classList.toggle('on', mode === 'view');
+    if (mode === 'view') setTimeout(fit, 30);
+  };
+  const onMobEdit = () => setMobTab('edit');
+  const onMobDesign = () => setMobTab('design');
+  const onMobView = () => setMobTab('view');
+
   formEl?.addEventListener('input', onFormInput);
   formEl?.addEventListener('change', onFormChange);
   formEl?.addEventListener('click', onFormClick);
+  designEl?.addEventListener('click', onDesignClick);
+  designEl?.addEventListener('input', onDesignInputOrChange);
+  designEl?.addEventListener('change', onDesignInputOrChange);
   studio.addEventListener('click', onStudioClick);
+  cropModal?.addEventListener('click', onCropClick);
+  cropModal?.addEventListener('input', onCropInput);
+  cropCv?.addEventListener('pointerdown', onCropPointerDown);
+  window.addEventListener('pointermove', onCropPointerMove);
+  window.addEventListener('pointerup', onCropPointerUp);
+  cropCv?.addEventListener('wheel', onCropWheel, { passive: false });
+  stageEl?.addEventListener('wheel', onStageWheel, { passive: false });
   apiKeyEl?.addEventListener('keydown', onApiKeyDown);
   apiRememberEl?.addEventListener('change', onRememberChange);
   aiInputEl?.addEventListener('keydown', onAiInputKeyDown);
   tabEditBtn?.addEventListener('click', onMobEdit);
+  tabDesignBtn?.addEventListener('click', onMobDesign);
   tabViewBtn?.addEventListener('click', onMobView);
 
-  const stageEl = document.getElementById('kxcv-stage');
   let ro = null;
   if (typeof ResizeObserver === 'function' && stageEl) {
     ro = new ResizeObserver(() => fit());
@@ -2191,8 +3080,21 @@ export function mountCvMakerStudio(state) {
   }
   window.addEventListener('resize', fit);
 
+  // Initial render & silent API key restore
+  setEditorMode('ai');
+  renderChatLog();
+  syncApiUi('idle');
+  renderDesignPanel();
   renderForm();
   renderCv();
+
+  const storedCvKey = lsGet(CV_API_KEY_LS);
+  const savedKey = storedCvKey === '__disconnected__' ? '' : storedCvKey || lsGet(REELS_SHARED_KEY_LS) || '';
+  if (savedKey) {
+    if (apiKeyEl) apiKeyEl.value = savedKey;
+    connectGeminiApi(true);
+  }
+
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       if (document.getElementById('kxcv-sheet')) renderCv();
@@ -2203,11 +3105,22 @@ export function mountCvMakerStudio(state) {
     formEl?.removeEventListener('input', onFormInput);
     formEl?.removeEventListener('change', onFormChange);
     formEl?.removeEventListener('click', onFormClick);
+    designEl?.removeEventListener('click', onDesignClick);
+    designEl?.removeEventListener('input', onDesignInputOrChange);
+    designEl?.removeEventListener('change', onDesignInputOrChange);
     studio.removeEventListener('click', onStudioClick);
+    cropModal?.removeEventListener('click', onCropClick);
+    cropModal?.removeEventListener('input', onCropInput);
+    cropCv?.removeEventListener('pointerdown', onCropPointerDown);
+    window.removeEventListener('pointermove', onCropPointerMove);
+    window.removeEventListener('pointerup', onCropPointerUp);
+    cropCv?.removeEventListener('wheel', onCropWheel);
+    stageEl?.removeEventListener('wheel', onStageWheel);
     apiKeyEl?.removeEventListener('keydown', onApiKeyDown);
     apiRememberEl?.removeEventListener('change', onRememberChange);
     aiInputEl?.removeEventListener('keydown', onAiInputKeyDown);
     tabEditBtn?.removeEventListener('click', onMobEdit);
+    tabDesignBtn?.removeEventListener('click', onMobDesign);
     tabViewBtn?.removeEventListener('click', onMobView);
     window.removeEventListener('resize', fit);
     if (ro) ro.disconnect();

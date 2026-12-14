@@ -1,7 +1,7 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213r';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261213s';
 import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261213r';
 
 function formatOrderStatusLabel(st) {

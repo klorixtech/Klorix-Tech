@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261213r';
+} from './klorix-firebase.js?v=20261213s';
 import {
   esc,
   hasUnlockedToolAccess,
