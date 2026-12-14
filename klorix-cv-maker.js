@@ -1,8 +1,179 @@
 // KLORIX TECH — Full-Screen 12-Template A4 CV & Resume Maker Studio
 // Features: Fit-to-Screen A4 Preview + Zoom Controls, Complete A-to-Z Editor, Section Show/Hide Toggles,
-// Server-Side Gemini AI Auto-Fill (3 Free Uses per Gmail), Photo Upload, Instant Crisp PNG & A4 PDF Export.
+// Google AI Studio Gemini API Connect (Silent Free-Tier Failover) + Interactive AI CV Chat Box, Photo Upload, Instant Crisp PNG & A4 PDF Export.
 
-import { auth, fetchUserAiCvQuota } from './klorix-firebase.js?v=20261213q';
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
+const CV_API_KEY_LS = 'klorix.cvmaker.gemini_key';
+const REELS_SHARED_KEY_LS = 'rms_key';
+
+function lsGet(k) {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+function lsSet(k, v) {
+  try {
+    localStorage.setItem(k, v);
+  } catch {}
+}
+function lsDel(k) {
+  try {
+    localStorage.removeItem(k);
+  } catch {}
+}
+
+function buildFreeModelPriority(rawModels) {
+  const eligible = (rawModels || [])
+    .filter((m) => {
+      const methods = m.supportedGenerationMethods || [];
+      const name = String(m.name || '');
+      if (!methods.includes('generateContent')) return false;
+      // Silent free-tier Flash / Flash-Lite priority queue: 3.6 -> 3.5 -> 3.1 -> 3 -> 2.5
+      if (!/^models\/gemini-(3\.6|3\.5|3\.1|3-|2\.5)/i.test(name)) return false;
+      if (!/flash/i.test(name)) return false;
+      if (/(pro|tts|image|embedding|aqa|live|audio|transcribe|vision-only|robotics|computer-use|thinking|exp|customtools)/i.test(name)) return false;
+      return true;
+    })
+    .map((m) => String(m.name));
+
+  const tierOf = (n) => {
+    if (/gemini-3\.6/i.test(n)) return 0; // 3.6 first
+    if (/gemini-3\.5/i.test(n)) return 1; // 3.5 second
+    if (/gemini-3\.1/i.test(n)) return 2; // 3.1 flash-lite fallback
+    if (/gemini-3-/i.test(n)) return 3; // 3 flash fallback
+    if (/gemini-2\.5/i.test(n)) return 4; // 2.5 flash / flash-lite fallback
+    return 9;
+  };
+  const subRank = (n) => {
+    const low = n.toLowerCase();
+    const isLite = /lite/.test(low);
+    const isPreview = /preview|-\d{2}-\d{4}|-\d{3}$/.test(low);
+    return (isLite ? 1 : 0) * 10 + (isPreview ? 1 : 0);
+  };
+
+  const unique = Array.from(new Set(eligible));
+  unique.sort((a, b) => tierOf(a) - tierOf(b) || subRank(a) - subRank(b) || a.localeCompare(b));
+  return unique;
+}
+
+function parseJsonSafe(text) {
+  let t = String(text || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+  const i = Math.min(
+    ...['{', '['].map((c) => {
+      const k = t.indexOf(c);
+      return k < 0 ? 1e9 : k;
+    }),
+  );
+  if (i < 1e9) t = t.slice(i);
+  const end = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+  if (end > 0) t = t.slice(0, end + 1);
+  try {
+    return JSON.parse(t);
+  } catch {
+    const cleaned = t.replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(cleaned);
+  }
+}
+
+function cleanStr(v, max = 300) {
+  return String(v ?? '').trim().slice(0, max);
+}
+
+function sanitizeParsedCv(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const arr = (val) => (Array.isArray(val) ? val : []);
+  return {
+    name: cleanStr(src.name, 100),
+    title: cleanStr(src.title, 120),
+    phone: cleanStr(src.phone, 50),
+    email: cleanStr(src.email, 140),
+    address: cleanStr(src.address, 260),
+    web: cleanStr(src.web, 220),
+    about: cleanStr(src.about, 900),
+    core: arr(src.core)
+      .slice(0, 12)
+      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 140) }))
+      .filter((o) => o.n),
+    projects: arr(src.projects)
+      .slice(0, 8)
+      .map((o) => ({
+        n: cleanStr(o?.n || o?.name || o?.title, 140),
+        d: cleanStr(Array.isArray(o?.d) ? o.d.join('\n') : o?.d || o?.desc || o?.description, 650),
+      }))
+      .filter((o) => o.n || o.d),
+    tech: arr(src.tech)
+      .slice(0, 8)
+      .map((o) => ({
+        n: cleanStr(o?.n || o?.category || o?.name, 120),
+        d: cleanStr(Array.isArray(o?.d) ? o.d.join(', ') : o?.d || o?.items || o?.skills, 400),
+      }))
+      .filter((o) => o.n || o.d),
+    edu: arr(src.edu)
+      .slice(0, 8)
+      .map((o) => ({
+        deg: cleanStr(o?.deg || o?.degree, 120),
+        inst: cleanStr(o?.inst || o?.institution || o?.school, 180),
+        period: cleanStr(o?.period || o?.year, 50),
+        note: cleanStr(o?.note || o?.gpa || o?.cgpa || o?.result, 140),
+      }))
+      .filter((o) => o.deg || o.inst),
+    exp: arr(src.exp)
+      .slice(0, 8)
+      .map((o) => ({
+        role: cleanStr(o?.role || o?.title || o?.position, 120),
+        org: cleanStr(o?.org || o?.co || o?.company || o?.organization, 160),
+        period: cleanStr(o?.period || o?.duration, 60),
+        desc: cleanStr(Array.isArray(o?.desc) ? o.desc.join('\n') : o?.desc || o?.description, 650),
+      }))
+      .filter((o) => o.role || o.org),
+    skills: arr(src.skills)
+      .slice(0, 10)
+      .map((o) => ({
+        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 80),
+        l: Math.max(10, Math.min(100, Math.round(Number(o?.l ?? o?.p ?? o?.level ?? 75) || 75))),
+      }))
+      .filter((o) => o.n),
+    langs: arr(src.langs)
+      .slice(0, 8)
+      .map((o) => ({
+        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 60),
+        l: cleanStr(o?.l || o?.level || '', 60),
+      }))
+      .filter((o) => o.n),
+    certs: arr(src.certs)
+      .slice(0, 10)
+      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name || o?.title, 180) }))
+      .filter((o) => o.n),
+    refs: arr(src.refs)
+      .slice(0, 5)
+      .map((o) => ({
+        n: cleanStr(o?.n || o?.name, 100),
+        t: cleanStr(o?.t || o?.title || o?.contact || o?.details, 220),
+      }))
+      .filter((o) => o.n || o.t),
+  };
+}
+
+function summarizeCvCounts(cv) {
+  const parts = [];
+  if (cv.name) parts.push('ব্যক্তিগত তথ্য');
+  if (cv.about) parts.push('Summary');
+  if (cv.edu?.length) parts.push(`${cv.edu.length}টি শিক্ষা`);
+  if (cv.exp?.length) parts.push(`${cv.exp.length}টি অভিজ্ঞতা`);
+  if (cv.projects?.length) parts.push(`${cv.projects.length}টি প্রজেক্ট`);
+  const skillCnt = (cv.core?.length || 0) + (cv.skills?.length || 0) + (cv.tech?.length || 0);
+  if (skillCnt) parts.push('দক্ষতা');
+  if (cv.certs?.length) parts.push(`${cv.certs.length}টি সার্টিফিকেট`);
+  return parts.length
+    ? `✓ আপনার সিভি সুন্দরভাবে সাজানো হয়েছে (${parts.join(', ')})। চাইলে চ্যাট করে আরও কিছু যোগ বা পরিবর্তন করতে পারেন।`
+    : '✓ সিভির তথ্য আপডেট করা হয়েছে!';
+}
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -451,6 +622,54 @@ function ensureCvAssets() {
       letter-spacing: .3px;
     }
 
+    /* AI Chat Box inside #kxcv-side */
+    #kxcv-chat-log {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--kx-border, #d9dde5);
+      background: var(--kx-card-alt, rgba(248,250,252,0.8));
+      overscroll-behavior: contain;
+    }
+    html.dark #kxcv-chat-log {
+      background: rgba(8, 16, 36, 0.72);
+    }
+    .kxcv-msg {
+      max-width: 92%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .kxcv-msg-ai {
+      align-self: flex-start;
+      background: var(--kx-card, #ffffff);
+      border: 1px solid var(--kx-border, #e2e8f0);
+      color: var(--kx-text, #0f172a);
+      border-bottom-left-radius: 3px;
+    }
+    .kxcv-msg-user {
+      align-self: flex-end;
+      background: #0284c7;
+      color: #ffffff;
+      border-bottom-right-radius: 3px;
+    }
+    .kxcv-msg-err {
+      align-self: flex-start;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #b91c1c;
+    }
+    html.dark .kxcv-msg-err {
+      color: #fecaca;
+    }
+
     #kxcv-mobile-tabs { display: none; }
     @media (max-width: 960px) {
       #kxcv-studio {
@@ -724,55 +943,92 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
         </div>
 
         <div id="kxcv-side-scroll">
-          <!-- AI AUTO-FILL CARD (3 FREE USES PER GMAIL) -->
-          ${
-            state.siteConfig?.aiCvEnabled === false
-              ? `
-          <div id="kxcv-ai-card" class="mb-3 rounded-xl border kx-border bg-slate-500/5 p-3.5">
-            <div class="text-[13px] font-bold kx-text">AI অটো সিভি (বিরতিতে আছে)</div>
-            <p class="mt-1 text-[11px] leading-relaxed kx-muted">
-              AI অটো-ফিল এই মুহূর্তে অ্যাডমিন দ্বারা বন্ধ রাখা হয়েছে। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি আনলিমিটেড সিভি তৈরি, এডিট ও PDF/PNG ডাউনলোড করতে পারবেন।
-            </p>
-          </div>
-          `
-              : `
+          <!-- GEMINI API CONNECT + INTERACTIVE AI CV CHAT BOX -->
           <div id="kxcv-ai-card" class="mb-3 rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/8 via-transparent to-orange-500/8 p-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
                 <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-sky-600 to-orange-500 text-xs font-bold text-white">✦</span>
-                <h3 class="font-display text-[13px] font-extrabold kx-text">AI অটো সিভি সাজান (Gemini AI)</h3>
+                <h3 class="font-display text-[13px] font-extrabold kx-text">AI সিভি চ্যাট (Gemini API)</h3>
               </div>
-              <span id="kxcv-ai-quota-badge" class="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]">
-                লোড হচ্ছে...
+              <span id="kxcv-api-pill" class="inline-flex items-center gap-1.5 rounded-full border border-slate-400/30 bg-slate-500/10 px-2.5 py-0.5 text-[10.5px] font-bold kx-muted">
+                <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+                <span>API সংযুক্ত নয়</span>
               </span>
             </div>
-            <p class="mt-1.5 text-[11px] leading-relaxed kx-muted">
-              আপনার এলোমেলো সব তথ্য (নাম, ঠিকানা, ফোন, পড়াশোনা, স্কিল, প্রজেক্ট বা অভিজ্ঞতা) একসাথে পেস্ট করুন — AI অটোমেটিক জায়গা মতো বসিয়ে দিবে! এরপর নিচ থেকে যেকোনো কিছু ম্যানুয়ালি এডিট ও ছবি যোগ করতে পারবেন।
-            </p>
+
+            <!-- API KEY CONNECT BAR (SAME AS REELS MAKER STUDIO) -->
+            <div id="kxcv-api-bar" class="mt-2.5 rounded-lg border kx-border bg-white/75 p-2.5 dark:bg-[#081024]/75">
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="password"
+                  id="kxcv-api-key"
+                  autocomplete="off"
+                  placeholder="AIza... Google AI Studio API Key দিন"
+                  title="কী শুধু আপনার ব্রাউজারে থাকে এবং সরাসরি Google-এর সার্ভারে পাঠানো হয়।"
+                  class="kxcv-inp !py-1.5 !text-[12px] flex-1"
+                />
+                <button
+                  type="button"
+                  id="kxcv-api-connect-btn"
+                  class="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-[11.5px] font-bold text-white shadow-sm transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  কানেক্ট
+                </button>
+              </div>
+              <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] kx-muted">
+                <label class="inline-flex cursor-pointer items-center gap-1.5 font-semibold kx-text">
+                  <input type="checkbox" id="kxcv-api-remember" checked class="h-3.5 w-3.5 accent-sky-600" />
+                  <span>মনে রাখো</span>
+                </label>
+                <span>কী শুধু আপনার ব্রাউজারে থাকে</span>
+              </div>
+            </div>
+
+            <!-- COMPACT CONNECTED BAR (SHOWN ONCE API IS CONNECTED) -->
+            <div id="kxcv-api-connected-bar" class="mt-2 hidden items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px]">
+              <span class="font-semibold text-emerald-700 dark:text-emerald-300">✓ আপনার AI Studio API কানেক্ট আছে</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="kxcv-api-change-btn" class="rounded px-1.5 py-0.5 text-[10.5px] font-bold text-sky-700 hover:bg-sky-500/15 dark:text-[#00D2FF]">কী বদলান</button>
+                <button type="button" id="kxcv-api-disconnect-btn" class="rounded px-1.5 py-0.5 text-[10.5px] font-bold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">ডিসকানেক্ট</button>
+              </div>
+            </div>
+
+            <!-- CHAT MESSAGES LOG -->
+            <div id="kxcv-chat-log" class="mt-2.5"></div>
+
+            <!-- CHAT INPUT -->
             <textarea
               id="kxcv-ai-input"
-              rows="4"
-              maxlength="12000"
-              placeholder="উদাহরণ: আমার নাম রাকিব হাসান, ঢাকা মিরপুর থাকি, ফোন 017..., ইমেইল..., বিবিএ পাস করেছি ২০২৩ সালে সিজিপিএ ৩.৫০, এক্সেল, ক্যানভা ও ডিজিটাল মার্কেটিং পারি, ২ বছর সোশ্যাল মিডিয়া ম্যানেজার ছিলাম..."
-              class="kxcv-inp mt-2.5"
+              rows="3"
+              maxlength="14000"
+              placeholder="আপনার সব তথ্য একসাথে লিখুন বা পেস্ট করুন (নাম, ফোন, ঠিকানা, পড়াশোনা, স্কিল, প্রজেক্ট, অভিজ্ঞতা) — অথবা সিভি বদলাতে চ্যাট করুন..."
+              class="kxcv-inp mt-2"
             ></textarea>
-            <div class="mt-2.5 flex flex-wrap items-center gap-2">
-              <select id="kxcv-ai-lang" class="kxcv-inp !w-auto flex-1 text-[11px] font-semibold">
-                <option value="en">Output: Professional English (ATS Best)</option>
-                <option value="bn">Output: বাংলা (Bengali CV)</option>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <select id="kxcv-ai-lang" class="kxcv-inp !w-auto flex-1 !py-1.5 text-[11px] font-semibold">
+                <option value="en">ভাষা: English (ATS Best)</option>
+                <option value="bn">ভাষা: বাংলা (Bengali CV)</option>
+                <option value="auto">ভাষা: অটো (ইনপুট অনুযায়ী)</option>
               </select>
               <button
                 type="button"
-                id="kxcv-ai-run-btn"
-                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+                id="kxcv-chat-clear"
+                title="চ্যাট হিস্ট্রি মুছে নতুন করে শুরু করুন"
+                class="kx-card-alt rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-muted hover:border-sky-500 hover:text-sky-600"
               >
-                <span>✦ AI দিয়ে সাজান</span>
+                নতুন চ্যাট
+              </button>
+              <button
+                type="button"
+                id="kxcv-ai-run-btn"
+                disabled
+                class="inline-flex items-center justify-center gap-1 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>✦ পাঠান ও সাজান</span>
               </button>
             </div>
             <div id="kxcv-ai-status" class="mt-2 hidden rounded-lg px-2.5 py-2 text-[11px] font-semibold"></div>
           </div>
-          `
-          }
 
           <!-- DYNAMIC FORM CONTAINER (TEMPLATES, SECTION TOGGLES, PERSONAL INFO & ALL LISTS) -->
           <div id="kxcv-form"></div>
@@ -884,8 +1140,20 @@ export function mountCvMakerStudio(state) {
 
   let zoomMode = 'fit'; // 'fit' | 'manual'
   let manualZoom = 0.85;
-  let quotaState = { usedCount: 0, maxUses: 3, remaining: 3, isAdminUnlimited: Boolean(state.isAdmin && String(email).toLowerCase() === 'klorixtech@gmail.com') };
   let confirmAction = null; // 'sample' | 'blank' | null
+
+  // BYOK Google AI Studio Gemini state (mirrors Reels Maker Studio silent failover)
+  const apiState = {
+    key: '',
+    models: [],
+    model: '',
+    busy: false,
+    editingKey: false,
+  };
+  let hasAiBuiltOnce = false;
+  const WELCOME_MSG =
+    'আসসালামু আলাইকুম! প্রথমে উপরে Google AI Studio-এর ফ্রি API Key কানেক্ট করুন। এরপর এখানে আপনার নাম, ঠিকানা, পড়াশোনা, স্কিল, প্রজেক্ট ও অভিজ্ঞতা সব এলোমেলো করে দিলেই আমি পুরো সিভি সাজিয়ে দিব—পরে চ্যাট করে যেকোনো অংশ বদলাতেও পারবেন।';
+  let chatHistory = [{ role: 'ai', text: WELCOME_MSG }];
 
   const save = () => {
     try {
@@ -920,26 +1188,162 @@ export function mountCvMakerStudio(state) {
     el.textContent = msg;
   };
 
-  const renderQuotaBadge = () => {
-    const badge = document.getElementById('kxcv-ai-quota-badge');
-    const btn = document.getElementById('kxcv-ai-run-btn');
-    if (!badge) return;
-    if (quotaState.isAdminUnlimited) {
-      badge.className = 'rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300';
-      badge.textContent = 'ADMIN · UNLIMITED';
-      if (btn) btn.disabled = false;
-      return;
+  const renderChatLog = () => {
+    const logEl = document.getElementById('kxcv-chat-log');
+    if (!logEl) return;
+    logEl.innerHTML = chatHistory
+      .map((m) => {
+        const cls =
+          m.role === 'user'
+            ? 'kxcv-msg kxcv-msg-user'
+            : m.role === 'err'
+              ? 'kxcv-msg kxcv-msg-err'
+              : 'kxcv-msg kxcv-msg-ai';
+        return `<div class="${cls}">${esc(m.text)}</div>`;
+      })
+      .join('');
+    logEl.scrollTop = logEl.scrollHeight;
+  };
+
+  const syncApiUi = (statusKind = 'idle') => {
+    const pill = document.getElementById('kxcv-api-pill');
+    const apiBar = document.getElementById('kxcv-api-bar');
+    const connBar = document.getElementById('kxcv-api-connected-bar');
+    const runBtn = document.getElementById('kxcv-ai-run-btn');
+    const connected = Boolean(apiState.key && apiState.models.length);
+
+    if (pill) {
+      if (connected && statusKind !== 'error') {
+        pill.className =
+          'inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300';
+        pill.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span><span>API সংযুক্ত</span>';
+      } else if (statusKind === 'error') {
+        pill.className =
+          'inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-rose-700 dark:text-rose-300';
+        pill.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span><span>API কাজ করছে না</span>';
+      } else {
+        pill.className =
+          'inline-flex items-center gap-1.5 rounded-full border border-slate-400/30 bg-slate-500/10 px-2.5 py-0.5 text-[10.5px] font-bold kx-muted';
+        pill.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span><span>API সংযুক্ত নয়</span>';
+      }
     }
-    const rem = Math.max(0, quotaState.remaining);
-    if (rem > 0) {
-      badge.className = 'rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]';
-      badge.textContent = `${rem} / ${quotaState.maxUses} Free AI Left`;
-      if (btn) btn.disabled = false;
-    } else {
-      badge.className = 'rounded-md bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300';
-      badge.textContent = `0 / ${quotaState.maxUses} Free AI Used`;
-      if (btn) btn.disabled = true;
+    if (apiBar && connBar) {
+      const showCompact = connected && !apiState.editingKey;
+      apiBar.classList.toggle('hidden', showCompact);
+      connBar.classList.toggle('hidden', !showCompact);
+      connBar.classList.toggle('flex', showCompact);
     }
+    if (runBtn && !apiState.busy) {
+      runBtn.disabled = !connected;
+    }
+  };
+
+  const connectGeminiApi = async (silent = false) => {
+    const keyInput = document.getElementById('kxcv-api-key');
+    const connBtn = document.getElementById('kxcv-api-connect-btn');
+    const remChk = document.getElementById('kxcv-api-remember');
+    const key = String(keyInput?.value || '').trim();
+    if (!key) {
+      if (!silent) setAiStatus('অনুগ্রহ করে আপনার Google AI Studio API Key দিন।', 'error');
+      return false;
+    }
+    if (connBtn) {
+      connBtn.disabled = true;
+      connBtn.textContent = 'যাচাই হচ্ছে...';
+    }
+    if (!silent) setAiStatus('API Key যাচাই করা হচ্ছে...', 'info');
+    try {
+      const r = await fetch(`${GEMINI_API_BASE}models?pageSize=1000`, {
+        headers: { 'x-goog-api-key': key },
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('API কাজ করছে না');
+      const ordered = buildFreeModelPriority(d.models || []);
+      if (!ordered.length) throw new Error('API কাজ করছে না');
+      apiState.key = key;
+      apiState.models = ordered;
+      apiState.model = ordered[0];
+      apiState.editingKey = false;
+      if (remChk?.checked !== false) lsSet(CV_API_KEY_LS, key);
+      else lsDel(CV_API_KEY_LS);
+      syncApiUi('ok');
+      if (!silent) {
+        setAiStatus('✓ API সফলভাবে সংযুক্ত হয়েছে! এখন নিচের চ্যাট বক্সে আপনার সব তথ্য দিয়ে সিভি সাজান।', 'success');
+      }
+      return true;
+    } catch {
+      apiState.key = '';
+      apiState.models = [];
+      apiState.model = '';
+      syncApiUi('error');
+      if (!silent) {
+        setAiStatus('API কাজ করছে না। অনুগ্রহ করে সঠিক Google AI Studio API Key দিন।', 'error');
+      }
+      return false;
+    } finally {
+      if (connBtn) {
+        connBtn.disabled = false;
+        connBtn.textContent = 'কানেক্ট';
+      }
+    }
+  };
+
+  const callGeminiJson = async (promptText, systemInstruction) => {
+    if (!apiState.key) throw new Error('আগে আপনার Google AI Studio API Key কানেক্ট করুন।');
+    const queue = apiState.models.length ? apiState.models : apiState.model ? [apiState.model] : [];
+    if (!queue.length) throw new Error('API কাজ করছে না।');
+
+    const body = {
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [{ role: 'user', parts: [{ text: promptText }] }],
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 8192,
+        responseMimeType: 'application/json',
+      },
+    };
+
+    for (const modelName of queue) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch(`${GEMINI_API_BASE}${modelName}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiState.key },
+            body: JSON.stringify(body),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok) {
+            const txt = (d.candidates?.[0]?.content?.parts || [])
+              .filter((p) => !p.thought)
+              .map((p) => p.text || '')
+              .join('');
+            if (!txt) break;
+            const parsed = parseJsonSafe(txt);
+            if (!parsed || typeof parsed !== 'object') {
+              if (attempt === 0) continue;
+              break;
+            }
+            apiState.model = modelName;
+            return parsed;
+          }
+          const errMsg = String(d.error?.message || '');
+          if ((r.status === 401 || r.status === 403) && /API_KEY_INVALID|key not valid|permission/i.test(errMsg)) {
+            syncApiUi('error');
+            throw new Error('API কাজ করছে না। অনুগ্রহ করে সঠিক API Key দিন।');
+          }
+          if (r.status >= 500 && attempt === 0) {
+            await new Promise((res) => setTimeout(res, 1100));
+            continue;
+          }
+          break; // Silent failover to next free model (3.6 -> 3.5 -> 3.1/3 -> 2.5)
+        } catch (err) {
+          if (err && /API কাজ করছে না/.test(err.message)) throw err;
+          break;
+        }
+      }
+    }
+    syncApiUi('error');
+    throw new Error('API কাজ করছে না। কিছুক্ষণ পর আবার চেষ্টা করুন অথবা অন্য API Key ব্যবহার করুন।');
   };
 
   const showExportToast = (msg, isErr = false) => {
@@ -953,14 +1357,18 @@ export function mountCvMakerStudio(state) {
     el._t = setTimeout(() => el.classList.add('hidden'), 3200);
   };
 
-  // Load real Firestore quota for signed-in Gmail account
-  if (uid && uid !== 'guest') {
-    fetchUserAiCvQuota(uid, email).then((q) => {
-      quotaState = q;
-      renderQuotaBadge();
-    });
-  } else {
-    renderQuotaBadge();
+  // Auto-restore saved API key (also seamlessly picks up key saved in Reels Maker Studio if user hasn't explicitly disconnected)
+  renderChatLog();
+  syncApiUi('idle');
+  const storedCvKey = lsGet(CV_API_KEY_LS);
+  const savedKey =
+    storedCvKey === '__disconnected__'
+      ? ''
+      : storedCvKey || lsGet(REELS_SHARED_KEY_LS) || '';
+  if (savedKey) {
+    const keyInput = document.getElementById('kxcv-api-key');
+    if (keyInput) keyInput.value = savedKey;
+    connectGeminiApi(true);
   }
 
   // Track which accordions are currently open so re-renders preserve user scroll/state
@@ -1365,93 +1773,163 @@ export function mountCvMakerStudio(state) {
     }
   };
 
-  // --- GEMINI AI AUTO-FILL HANDLER ---
-  const handleAiAutoFill = async () => {
+  // --- GEMINI AI CV CHAT & AUTO-FORMATTER HANDLER (DIRECT CLIENT API KEY) ---
+  const handleAiChatSend = async () => {
     const inputEl = document.getElementById('kxcv-ai-input');
     const langEl = document.getElementById('kxcv-ai-lang');
     const runBtn = document.getElementById('kxcv-ai-run-btn');
     const rawText = String(inputEl?.value || '').trim();
 
-    if (rawText.length < 15) {
-      setAiStatus('দয়া করে আপনার নাম, শিক্ষাগত যোগ্যতা, দক্ষতা বা অভিজ্ঞতার অন্তত কিছু তথ্য লিখুন বা পেস্ট করুন।', 'error');
+    if (!apiState.key || !apiState.models.length) {
+      setAiStatus('প্রথমে উপরে আপনার Google AI Studio API Key দিয়ে কানেক্ট করুন।', 'error');
+      document.getElementById('kxcv-api-key')?.focus();
       return;
     }
-    if (!quotaState.isAdminUnlimited && quotaState.remaining <= 0) {
-      setAiStatus('আপনার এই জিমেইল থেকে ৩ বার ফ্রি AI ব্যবহার হয়ে গেছে। এখন নিচের সব ফিল্ড থেকে ম্যানুয়ালি আনলিমিটেড এডিট করতে পারবেন।', 'error');
+    if (rawText.length < 4) {
+      setAiStatus('দয়া করে আপনার সিভির তথ্য লিখুন বা কী পরিবর্তন করতে চান তা চ্যাটে লিখুন।', 'error');
       return;
     }
+    if (apiState.busy) return;
 
-    const currentUser = auth?.currentUser;
-    if (!currentUser) {
-      setAiStatus('AI অটো-ফিল ব্যবহার করতে অনুগ্রহ করে আপনার জিমেইল অ্যাকাউন্ট দিয়ে সাইন-ইন করুন।', 'error');
-      return;
-    }
+    const outputLang = langEl?.value || 'en';
+    const looksLikeEditCmd =
+      hasAiBuiltOnce ||
+      (rawText.length < 220 &&
+        /(বদলা|পরিবর্তন|যোগ\s*কর|অ্যাড|মুছ|সরা|আপডেট|ঠিক\s*কর|বাংলায়|ইংরেজি|আরেকটা|summary|change|update|add|remove|delete|edit|rewrite|fix|translate|polish)/i.test(
+          rawText,
+        ));
 
-    const origLabel = runBtn?.innerHTML || '';
+    chatHistory.push({ role: 'user', text: rawText });
+    if (inputEl) inputEl.value = '';
+    renderChatLog();
+
+    apiState.busy = true;
+    const origLabel = runBtn?.innerHTML || '<span>✦ পাঠান ও সাজান</span>';
     if (runBtn) {
       runBtn.disabled = true;
-      runBtn.textContent = 'AI সাজাচ্ছে...';
+      runBtn.textContent = 'সাজাচ্ছে...';
     }
-    setAiStatus('Gemini AI আপনার এলোমেলো তথ্যগুলো বিশ্লেষণ করে সিভির প্রতিটি সেকশনে সাজাচ্ছে...', 'info');
+    setAiStatus('Gemini AI আপনার তথ্য বিশ্লেষণ করে সিভি সাজাচ্ছে...', 'info');
 
     try {
-      const idToken = await currentUser.getIdToken();
-      const postBody = JSON.stringify({
-        rawText,
-        outputLang: langEl?.value === 'bn' ? 'bn' : 'en',
-        model: state.siteConfig?.aiDefaultModel || 'gemini-4-hydrogen',
+      const langDirective =
+        outputLang === 'bn'
+          ? 'Write all section descriptions, job titles, skills, and Professional Summary in clean, formal Bengali (keep emails, URLs, and standard technical tool names accurate).'
+          : outputLang === 'auto'
+            ? 'Match the primary language of the user input (formal Bengali if mostly Bengali, or crisp ATS-friendly English if English/Banglish).'
+            : 'Write all section descriptions, job titles, skills, and Professional Summary in crisp, ATS-friendly professional English (translate Bengali or Banglish input cleanly into polished English while keeping names, institutions, and contact details accurate).';
+
+      const cvSchemaHint = `{
+  "reply": "Short 1-2 sentence friendly Bangla confirmation summarizing what was arranged or updated",
+  "cv": {
+    "name": "Full Name",
+    "title": "Professional Headline / Job Title",
+    "phone": "+880 ...",
+    "email": "name@example.com",
+    "address": "City, Country",
+    "web": "linkedin.com/in/...",
+    "about": "2-3 sentence ATS-ready Professional Summary",
+    "core": [{"n": "Core Skill"}],
+    "projects": [{"n": "Project Title", "d": "Impact line 1\\nImpact line 2"}],
+    "tech": [{"n": "Category", "d": "Tool 1, Tool 2"}],
+    "edu": [{"deg": "Degree", "inst": "Institution", "period": "Year", "note": "CGPA/GPA"}],
+    "exp": [{"role": "Job Title", "org": "Company", "period": "Duration", "desc": "Achievement 1\\nAchievement 2"}],
+    "skills": [{"n": "Skill Name", "l": 85}],
+    "langs": [{"n": "Bengali", "l": "Native"}],
+    "certs": [{"n": "Certificate Name (Year)"}],
+    "refs": [{"n": "Reference Name", "t": "Designation & Contact"}]
+  }
+}`;
+
+      const systemInstruction = [
+        'You are a professional ATS Resume & CV Architect.',
+        langDirective,
+        'Always return VALID JSON ONLY matching this exact top-level shape:',
+        cvSchemaHint,
+        'Strict Rules:',
+        '1. Extract EVERY real detail into the right CV section (name, title, phone, email, address, web, about, core, projects, tech, edu, exp, skills, langs, certs, refs).',
+        '2. NEVER invent fake universities, companies, phone numbers, emails, or degrees not present in the user input or existing CV. Leave truly missing sections as [] or "".',
+        '3. Write a strong 2-3 sentence Professional Summary in "about" strictly grounded in the candidate facts.',
+        '4. Format projects[].d and exp[].desc with 2-3 concise achievement lines separated by a single newline (\\n).',
+        '5. Order education and work experience newest first. Keep skills[].l as an integer between 50 and 100.',
+        '6. When updating an existing CV, preserve all untouched existing fields accurately and apply ONLY the requested additions, edits, removals, or language changes.',
+      ].join('\n');
+
+      let userPrompt = '';
+      if (looksLikeEditCmd) {
+        const snapshot = {
+          name: D.name,
+          title: D.title,
+          phone: D.phone,
+          email: D.email,
+          address: D.address,
+          web: D.web,
+          about: D.about,
+          core: D.core,
+          projects: D.projects,
+          tech: D.tech,
+          edu: D.edu,
+          exp: D.exp,
+          skills: D.skills,
+          langs: D.langs,
+          certs: D.certs,
+          refs: D.refs,
+        };
+        userPrompt = `CURRENT CV JSON:\n${JSON.stringify(snapshot)}\n\nUSER NEW MESSAGE / INSTRUCTION:\n${rawText}\n\nReturn the COMPLETE updated JSON object with "reply" (in Bangla) and "cv".`;
+      } else {
+        userPrompt = `RAW CANDIDATE INFORMATION (organize everything into a complete, ATS-ready CV):\n\n${rawText}\n\nReturn the JSON object with "reply" (in Bangla) and "cv".`;
+      }
+
+      const out = await callGeminiJson(userPrompt, systemInstruction);
+      const rawCv = out && typeof out.cv === 'object' && out.cv ? out.cv : out;
+      const parsed = sanitizeParsedCv(rawCv);
+
+      const hasUsefulData = Boolean(
+        parsed.name ||
+          parsed.title ||
+          parsed.about ||
+          parsed.edu.length ||
+          parsed.exp.length ||
+          parsed.core.length ||
+          parsed.projects.length ||
+          parsed.skills.length ||
+          parsed.tech.length,
+      );
+      if (!hasUsefulData) {
+        throw new Error('তথ্য থেকে সিভির অংশ বের করা যায়নি। আরেকটু বিস্তারিত তথ্য লিখে আবার পাঠান।');
+      }
+
+      // Preserve user's chosen template, accent color, photo, fontScale, and visibility preferences
+      const nextShow = { ...DEFAULT_SHOW, ...(D.show || {}) };
+      ['about', 'core', 'projects', 'tech', 'edu', 'exp', 'skills', 'langs', 'certs', 'refs'].forEach((k) => {
+        const val = parsed[k];
+        if ((Array.isArray(val) && val.length > 0) || (typeof val === 'string' && val.trim())) {
+          nextShow[k] = true;
+        }
       });
-      const reqOpts = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: postBody,
-      };
-      let resp = await fetch('/api/cv/ai-parse', reqOpts);
-      let contentType = resp.headers.get('content-type') || '';
-      if (!contentType.includes('application/json') && window.location.origin !== 'https://klorixtech.vercel.app') {
-        resp = await fetch('https://klorixtech.vercel.app/api/cv/ai-parse', reqOpts);
-        contentType = resp.headers.get('content-type') || '';
-      }
-      if (!contentType.includes('application/json')) {
-        throw new Error('AI অটো-সাজানো এই মুহূর্তে অনুপলব্ধ। তবে আপনি নিচের সব অপশন থেকে ম্যানুয়ালি সিভি তৈরি ও ডাউনলোড করতে পারবেন।');
-      }
 
-      const data = await resp.json();
-      if (data.usage) {
-        quotaState = data.usage;
-        renderQuotaBadge();
-      }
-      if (!resp.ok || !data.cvData) {
-        throw new Error(data.error || 'AI তথ্য সাজাতে পারেনি। আবার চেষ্টা করুন।');
-      }
-
-      // Preserve user's chosen template, accent color, uploaded photo, and visibility settings
-      const parsed = data.cvData;
       D = {
         ...D,
-        name: parsed.name || D.name,
-        title: parsed.title || '',
-        phone: parsed.phone || '',
-        email: parsed.email || email || '',
-        address: parsed.address || '',
-        web: parsed.web || '',
-        about: parsed.about || '',
-        core: Array.isArray(parsed.core) ? parsed.core : [],
-        projects: Array.isArray(parsed.projects) ? parsed.projects : [],
-        tech: Array.isArray(parsed.tech) ? parsed.tech : [],
-        edu: Array.isArray(parsed.edu) ? parsed.edu : [],
-        exp: Array.isArray(parsed.exp) ? parsed.exp : [],
-        skills: Array.isArray(parsed.skills) ? parsed.skills : [],
-        langs: Array.isArray(parsed.langs) ? parsed.langs : [],
-        certs: Array.isArray(parsed.certs) ? parsed.certs : [],
-        refs: Array.isArray(parsed.refs) ? parsed.refs : [],
-        show: { ...DEFAULT_SHOW },
+        name: parsed.name || (looksLikeEditCmd ? D.name : ''),
+        title: parsed.title,
+        phone: parsed.phone,
+        email: parsed.email || (!looksLikeEditCmd && email ? email : ''),
+        address: parsed.address,
+        web: parsed.web,
+        about: parsed.about,
+        core: parsed.core,
+        projects: parsed.projects,
+        tech: parsed.tech,
+        edu: parsed.edu,
+        exp: parsed.exp,
+        skills: parsed.skills,
+        langs: parsed.langs,
+        certs: parsed.certs,
+        refs: parsed.refs,
+        show: nextShow,
       };
 
-      // Open Personal Info + populated sections so user can immediately review/edit
+      hasAiBuiltOnce = true;
       openAccordions.add('personal');
       ['core', 'projects', 'tech', 'edu', 'exp'].forEach((k) => {
         if (D[k].length > 0) openAccordions.add(k);
@@ -1460,17 +1938,22 @@ export function mountCvMakerStudio(state) {
       renderForm();
       renderCv();
       save();
-      setAiStatus(
-        `সফলভাবে AI দিয়ে আপনার সম্পূর্ণ সিভি সাজিয়ে বসানো হয়েছে! এখন আপনি নিচ থেকে যেকোনো তথ্য ম্যানুয়ালি এডিট করতে, ছবি বসাতে এবং PDF/PNG ডাউনলোড করতে পারবেন।`,
-        'success',
-      );
+
+      const replyText = cleanStr(out?.reply, 320) || summarizeCvCounts(parsed);
+      chatHistory.push({ role: 'ai', text: replyText });
+      renderChatLog();
+      setAiStatus('✓ সিভি সফলভাবে সাজানো হয়েছে! ডানপাশে লাইভ প্রিভিউ দেখুন এবং চাইলে আরও পরিবর্তন করতে চ্যাট করুন।', 'success');
     } catch (err) {
-      setAiStatus(err?.message || 'AI প্রসেস করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।', 'error');
+      const msg = err?.message || 'API কাজ করছে না। আবার চেষ্টা করুন।';
+      chatHistory.push({ role: 'err', text: msg });
+      renderChatLog();
+      setAiStatus(msg, 'error');
     } finally {
+      apiState.busy = false;
       if (runBtn) {
         runBtn.innerHTML = origLabel;
-        renderQuotaBadge();
       }
+      syncApiUi(apiState.key && apiState.models.length ? 'ok' : 'error');
     }
   };
 
@@ -1582,6 +2065,7 @@ export function mountCvMakerStudio(state) {
         return;
       }
       confirmAction = null;
+      hasAiBuiltOnce = false;
       D = JSON.parse(JSON.stringify(kind === 'blank' ? BLANK_CV : SAMPLE));
       if (kind === 'blank' && email) D.email = email;
       renderForm();
@@ -1593,8 +2077,29 @@ export function mountCvMakerStudio(state) {
   const onStudioClick = (e) => {
     const id = e.target.closest('button')?.id;
     if (!id) return;
-    if (id === 'kxcv-ai-run-btn') {
-      handleAiAutoFill();
+    if (id === 'kxcv-api-connect-btn') {
+      connectGeminiApi(false);
+    } else if (id === 'kxcv-api-change-btn') {
+      apiState.editingKey = true;
+      syncApiUi('ok');
+      document.getElementById('kxcv-api-key')?.focus();
+    } else if (id === 'kxcv-api-disconnect-btn') {
+      apiState.key = '';
+      apiState.models = [];
+      apiState.model = '';
+      apiState.editingKey = false;
+      lsSet(CV_API_KEY_LS, '__disconnected__');
+      const keyInput = document.getElementById('kxcv-api-key');
+      if (keyInput) keyInput.value = '';
+      syncApiUi('idle');
+      setAiStatus('API সংযোগ বিচ্ছিন্ন করা হয়েছে। নতুন API Key দিয়ে আবার কানেক্ট করতে পারবেন।', 'info');
+    } else if (id === 'kxcv-chat-clear') {
+      hasAiBuiltOnce = false;
+      chatHistory = [{ role: 'ai', text: WELCOME_MSG }];
+      renderChatLog();
+      setAiStatus('');
+    } else if (id === 'kxcv-ai-run-btn') {
+      handleAiChatSend();
     } else if (id === 'kxcv-font-auto') {
       D.fontScale = 'auto';
       renderCv();
@@ -1645,10 +2150,36 @@ export function mountCvMakerStudio(state) {
   const onMobEdit = () => setMobTab('edit');
   const onMobView = () => setMobTab('view');
 
+  const apiKeyEl = document.getElementById('kxcv-api-key');
+  const apiRememberEl = document.getElementById('kxcv-api-remember');
+  const aiInputEl = document.getElementById('kxcv-ai-input');
+  const onApiKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      connectGeminiApi(false);
+    }
+  };
+  const onRememberChange = () => {
+    if (apiRememberEl && !apiRememberEl.checked) {
+      lsDel(CV_API_KEY_LS);
+    } else if (apiState.key) {
+      lsSet(CV_API_KEY_LS, apiState.key);
+    }
+  };
+  const onAiInputKeyDown = (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleAiChatSend();
+    }
+  };
+
   formEl?.addEventListener('input', onFormInput);
   formEl?.addEventListener('change', onFormChange);
   formEl?.addEventListener('click', onFormClick);
   studio.addEventListener('click', onStudioClick);
+  apiKeyEl?.addEventListener('keydown', onApiKeyDown);
+  apiRememberEl?.addEventListener('change', onRememberChange);
+  aiInputEl?.addEventListener('keydown', onAiInputKeyDown);
   tabEditBtn?.addEventListener('click', onMobEdit);
   tabViewBtn?.addEventListener('click', onMobView);
 
@@ -1673,6 +2204,9 @@ export function mountCvMakerStudio(state) {
     formEl?.removeEventListener('change', onFormChange);
     formEl?.removeEventListener('click', onFormClick);
     studio.removeEventListener('click', onStudioClick);
+    apiKeyEl?.removeEventListener('keydown', onApiKeyDown);
+    apiRememberEl?.removeEventListener('change', onRememberChange);
+    aiInputEl?.removeEventListener('keydown', onAiInputKeyDown);
     tabEditBtn?.removeEventListener('click', onMobEdit);
     tabViewBtn?.removeEventListener('click', onMobView);
     window.removeEventListener('resize', fit);
