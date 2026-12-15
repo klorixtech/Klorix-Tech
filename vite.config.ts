@@ -34,6 +34,7 @@ export default defineConfig(() => {
               'klorix-cv-maker.js',
               'klorix-reels-maker.js',
               'klorix-qr-maker.js',
+              'klorix-keyword-research.js',
               'robots.txt',
               'sitemap.xml',
               'site.webmanifest',

@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261213w';
+} from './klorix-firebase.js?v=20261214a';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,22 +73,26 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261213w';
+} from './klorix-views-public.js?v=20261214a';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261213w';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261213w';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261213w';
+} from './klorix-views-workspace.js?v=20261214a';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261214a';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261214a';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261213w';
+} from './klorix-qr-maker.js?v=20261214a';
+import {
+  mountKeywordResearchStudio,
+  unmountKeywordResearchStudio,
+} from './klorix-keyword-research.js?v=20261214a';
 
 function getInitialTheme() {
   try {
@@ -694,152 +698,7 @@ function updateNavbarUI() {
   if (fd) fd.textContent = state.siteConfig.domain || 'klorixtech.sites.bd';
 }
 
-// ---------- IN-HOUSE KEYWORD RESEARCH ENGINE (100% AD-FREE, SEEDED 100 KEYWORDS + CSV EXPORT) ----------
-const KW_MODIFIERS = [
-  { prefix: 'how to ', suffix: '', intent: 'Informational', cluster: 'Tutorials & Guides', aeo: 'Step-by-step HowTo', page: 'Blog / Guide', note: 'Target featured snippet' },
-  { prefix: 'what is ', suffix: '', intent: 'Informational', cluster: 'Core Concepts', aeo: 'Definition Box', page: 'Glossary / Pillar', note: 'Include clear 40-word answer' },
-  { prefix: 'best ', suffix: '', intent: 'Commercial', cluster: 'Top Lists & Reviews', aeo: 'Comparison Table', page: 'Listicle / Review', note: 'High affiliate & conversion intent' },
-  { prefix: 'top ', suffix: ' trends', intent: 'Informational', cluster: 'Industry Insights', aeo: 'Bullet Summary', page: 'Thought Leadership', note: 'Update annually for freshness' },
-  { prefix: 'easy ', suffix: ' methods', intent: 'Informational', cluster: 'Beginner Guides', aeo: 'Numbered List', page: 'Tutorial Blog', note: 'Great for beginner engagement' },
-  { prefix: 'why is ', suffix: ' important', intent: 'Informational', cluster: 'Core Concepts', aeo: 'Direct FAQ Answer', page: 'Educational Post', note: 'Link directly to pillar page' },
-  { prefix: 'affordable ', suffix: ' options', intent: 'Commercial', cluster: 'Pricing & Value', aeo: 'Price Breakdown', page: 'Comparison Page', note: 'Budget-conscious buyer audience' },
-  { prefix: 'cheap ', suffix: '', intent: 'Transactional', cluster: 'Pricing & Value', aeo: 'Product Card', page: 'Landing / Pricing', note: 'Highlight discount & value props' },
-  { prefix: '', suffix: ' for beginners', intent: 'Informational', cluster: 'Beginner Guides', aeo: 'Quick Start List', page: 'Starter Guide', note: 'Strong top-of-funnel volume' },
-  { prefix: '', suffix: ' strategy', intent: 'Informational', cluster: 'Strategy & Growth', aeo: 'Framework List', page: 'Pillar Article', note: 'Include downloadable template' },
-  { prefix: '', suffix: ' services', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Service Schema', page: 'Service Landing Page', note: 'Core money keyword — add CTA' },
-  { prefix: '', suffix: ' course online', intent: 'Commercial', cluster: 'Education & Training', aeo: 'Course Summary', page: 'Course Landing Page', note: 'Strong lead-magnet opportunity' },
-  { prefix: '', suffix: ' near me', intent: 'Transactional', cluster: 'Local Discovery', aeo: 'Local Pack / Map', page: 'Local Landing Page', note: 'Optimize GBP & local citations' },
-  { prefix: '', suffix: ' checklist', intent: 'Informational', cluster: 'Templates & Tools', aeo: 'Actionable Checklist', page: 'Resource / Lead Magnet', note: 'Ideal for email list growth' },
-  { prefix: '', suffix: ' vs competitors', intent: 'Commercial', cluster: 'Comparisons', aeo: 'Versus Table', page: 'Comparison Landing', note: 'Bottom-of-funnel buyer research' },
-  { prefix: 'hire ', suffix: ' consultant', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Consultant FAQ', page: 'Hire / Contact Page', note: 'High-ticket agency conversion' },
-  { prefix: '', suffix: ' tools free', intent: 'Commercial', cluster: 'Tools & Software', aeo: 'Tool List', page: 'Tool Hub / Roundup', note: 'High traffic & backlink magnet' },
-  { prefix: '', suffix: ' pricing structure', intent: 'Commercial', cluster: 'Pricing & Value', aeo: 'Pricing Table', page: 'Pricing Page', note: 'Be transparent to win trust' },
-  { prefix: 'professional ', suffix: '', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Service Overview', page: 'Core Service Page', note: 'Showcase case studies & proof' },
-  { prefix: 'how does ', suffix: ' work', intent: 'Informational', cluster: 'Core Concepts', aeo: 'Process Steps', page: 'Explainer Article', note: 'Add clear diagram or video' },
-  { prefix: 'is ', suffix: ' worth it', intent: 'Commercial', cluster: 'Top Lists & Reviews', aeo: 'Pros & Cons Box', page: 'Review / Case Study', note: 'Address buyer objections directly' },
-  { prefix: 'complete guide to ', suffix: '', intent: 'Informational', cluster: 'Tutorials & Guides', aeo: 'Pillar TOC', page: 'Ultimate Pillar Page', note: 'Internal-link hub for entire cluster' },
-  { prefix: '', suffix: ' requirements', intent: 'Informational', cluster: 'Planning & Specs', aeo: 'Spec List', page: 'Documentation / Blog', note: 'Clear structured checklist format' },
-  { prefix: '', suffix: ' templates', intent: 'Commercial', cluster: 'Templates & Tools', aeo: 'Template Gallery', page: 'Templates Hub', note: 'High bookmark & share potential' },
-  { prefix: 'custom ', suffix: '', intent: 'Transactional', cluster: 'Service Offerings', aeo: 'Custom Quote FAQ', page: 'Custom Solution Page', note: 'Direct consultation form CTA' },
-];
-
-function cyrb128(str) {
-  let h1 = 1779033703;
-  let h2 = 3144134277;
-  let h3 = 1013904242;
-  let h4 = 2773480762;
-  for (let i = 0, k; i < str.length; i += 1) {
-    k = str.charCodeAt(i);
-    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
-    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
-    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
-    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
-  }
-  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
-  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
-  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
-  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
-  return [(h1 ^ h2 ^ h3 ^ h4) >>> 0, (h2 ^ h1) >>> 0, (h3 ^ h1) >>> 0, (h4 ^ h1) >>> 0];
-}
-
-function makeSeededPrng(seedStr) {
-  let [a, b, c, d] = cyrb128(seedStr);
-  return () => {
-    a >>>= 0;
-    b >>>= 0;
-    c >>>= 0;
-    d >>>= 0;
-    let t = (a + b) | 0;
-    a = b ^ (b >>> 9);
-    b = (c + (c << 3)) | 0;
-    c = (c << 21) | (c >>> 11);
-    d = (d + 1) | 0;
-    t = (t + d) | 0;
-    c = (c + t) | 0;
-    return (t >>> 0) / 4294967296;
-  };
-}
-
-function generateKeywordDataset(rawTopic) {
-  const cleanTopic = String(rawTopic || '').trim();
-  if (!cleanTopic) return [];
-  const topicLower = cleanTopic.toLowerCase();
-  const rand = makeSeededPrng(topicLower);
-  const generated = [];
-  const used = new Set();
-
-  for (let i = 0; i < 100; i += 1) {
-    const mod = KW_MODIFIERS[i % KW_MODIFIERS.length];
-    const cycle = Math.floor(i / KW_MODIFIERS.length);
-    let kw = '';
-    if (cycle === 0) kw = `${mod.prefix}${topicLower}${mod.suffix}`.trim();
-    else if (cycle === 1) kw = `${mod.prefix}${topicLower} strategies${mod.suffix}`.trim();
-    else if (cycle === 2) kw = `${mod.prefix}digital ${topicLower}${mod.suffix}`.trim();
-    else kw = `${mod.prefix}${topicLower} tips ${cycle}${mod.suffix}`.trim();
-
-    if (used.has(kw)) kw = `${kw} ${i + 1}`;
-    used.add(kw);
-
-    const baseVol = Math.floor(rand() * 4800) + 120;
-    const volMultiplier = mod.intent === 'Informational' ? 1.5 : mod.intent === 'Commercial' ? 1.15 : 0.85;
-    const volume = Math.round((baseVol * volMultiplier) / 10) * 10;
-
-    const baseCpc = rand() * 5.2 + 0.35;
-    const cpcMultiplier = mod.intent === 'Transactional' ? 1.75 : mod.intent === 'Commercial' ? 1.35 : 0.7;
-    const cpc = (baseCpc * cpcMultiplier).toFixed(2);
-
-    const rawKd = Math.floor(rand() * 72) + 8;
-    const kdBoost = mod.intent === 'Transactional' ? 14 : mod.intent === 'Commercial' ? 6 : -4;
-    const kd = Math.min(98, Math.max(5, rawKd + kdBoost));
-
-    const geo = kw.includes('near me') ? 'Local / City' : rand() > 0.65 ? 'US / UK / BD' : 'Global';
-    const oppScore = volume * (100 - kd);
-
-    generated.push({
-      keyword: kw,
-      volume,
-      cpc,
-      kd,
-      intent: mod.intent,
-      cluster: mod.cluster,
-      geo,
-      aeo: mod.aeo,
-      page: mod.page,
-      note: mod.note,
-      oppScore,
-    });
-  }
-
-  generated.sort((a, b) => b.oppScore - a.oppScore);
-  return generated;
-}
-
-function exportKeywordCsv() {
-  const rows = state.kwTool?.results || [];
-  if (!rows.length) return;
-  const headers = ['Keyword', 'Monthly Vol', 'CPC ($)', 'KD', 'Intent', 'Cluster', 'GEO', 'AEO', 'Target Page', 'Strategic Note'];
-  const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [
-    headers.map(csvEsc).join(','),
-    ...rows.map((r) =>
-      [r.keyword, r.volume, r.cpc, r.kd, r.intent, r.cluster, r.geo, r.aeo, r.page, r.note].map(csvEsc).join(','),
-    ),
-  ];
-  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const safeSlug = String(state.kwTool.topic || 'keywords')
-    .trim()
-    .replace(/[^a-z0-9]+/gi, '_')
-    .replace(/^_|_$/g, '')
-    .slice(0, 40) || 'report';
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Klorix_Keyword_Report_${safeSlug}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+// Real-time Keyword Research Studio is powered by ./klorix-keyword-research.js (Zero API Key, Live Public Search Engines)
 
 function mountCustomToolFrame(tool) {
   if (!tool) return;
@@ -860,6 +719,7 @@ function render() {
   unmountReelsMakerStudio();
   unmountQrMakerStudio();
   unmountQrGatewayPage();
+  unmountKeywordResearchStudio();
   updateNavbarUI();
 
   let activePortfolioMember = null;
@@ -914,12 +774,16 @@ function render() {
     const isCvMakerTool = activeTool.actionUrl === 'builtin:cv' || activeTool.id === 'tool_inhouse_cv_maker';
     const isReelsMakerTool = activeTool.actionUrl === 'builtin:reels-maker' || activeTool.id === 'tool_inhouse_reels_maker';
     const isQrMakerTool = activeTool.actionUrl === 'builtin:qr' || activeTool.id === 'tool_inhouse_qr_studio';
+    const isKeywordTool =
+      activeTool.actionUrl === 'builtin:keyword-research' || activeTool.id === 'tool_inhouse_keyword_research';
     if (isCvMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountCvMakerStudio(state);
     } else if (isReelsMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountReelsMakerStudio(state);
     } else if (isQrMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountQrMakerStudio(state);
+    } else if (isKeywordTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountKeywordResearchStudio(state);
     } else {
       mountCustomToolFrame(activeTool);
     }
@@ -1651,29 +1515,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Keyword Research Studio: Instant Sample Topics, Intent Filters & CSV Export
-  const kwSampleBtn = target.closest('[data-kw-sample]');
-  if (kwSampleBtn) {
-    const sample = kwSampleBtn.getAttribute('data-kw-sample') || '';
-    if (sample) {
-      state.kwTool.topic = sample;
-      state.kwTool.results = generateKeywordDataset(sample);
-      state.kwTool.intentFilter = 'All';
-      state.kwTool.searchFilter = '';
-      render();
-    }
-    return;
-  }
-  const kwIntentBtn = target.closest('[data-kw-intent]');
-  if (kwIntentBtn) {
-    state.kwTool.intentFilter = kwIntentBtn.getAttribute('data-kw-intent') || 'All';
-    render();
-    return;
-  }
-  if (target.closest('#kw-download-csv-btn')) {
-    exportKeywordCsv();
-    return;
-  }
+  // Keyword Research Studio events are handled inside ./klorix-keyword-research.js
 
   // Admin Catalog: Clear Single-File HTML/CSS/JS Tool Code Box
   if (target.closest('#btn-clear-tool-code')) {
@@ -1819,6 +1661,7 @@ document.addEventListener('click', async (e) => {
     if (kind === 'builtin:cv') navigate('#/tool/tool_inhouse_cv_maker');
     if (kind === 'builtin:reels-maker') navigate('#/tool/tool_inhouse_reels_maker');
     if (kind === 'builtin:qr') navigate('#/tool/tool_inhouse_qr_studio');
+    if (kind === 'builtin:keyword-research') navigate('#/tool/tool_inhouse_keyword_research');
     return;
   }
 
@@ -2739,18 +2582,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 4b. In-House Keyword Research Studio Form Submit
-  if (form.id === 'kw-research-form') {
-    e.preventDefault();
-    const topic = String(document.getElementById('kw-topic-input')?.value || '').trim();
-    if (!topic) return;
-    state.kwTool.topic = topic;
-    state.kwTool.results = generateKeywordDataset(topic);
-    state.kwTool.intentFilter = 'All';
-    state.kwTool.searchFilter = '';
-    render();
-    return;
-  }
+  // 4b. In-House Keyword Research Studio form handled inside ./klorix-keyword-research.js
 
   // 5. Member Portfolio Studio Save (Supports Own Profile + Full Admin Editing of ANY Member Profile!)
   if (form.id === 'portfolio-studio-form') {
@@ -3529,7 +3361,7 @@ document.addEventListener('input', (e) => {
     return;
   }
 
-  if (target.id === 'products-search-input' || target.id === 'admin-catalog-search' || target.id === 'kw-filter-input') {
+  if (target.id === 'products-search-input' || target.id === 'admin-catalog-search') {
     const id = target.id;
     const pos = target.selectionStart ?? target.value.length;
     if (id === 'products-search-input') {
@@ -3537,8 +3369,6 @@ document.addEventListener('input', (e) => {
       state.productsPage = 1;
     } else if (id === 'admin-catalog-search') {
       state.adminCatalogSearch = target.value;
-    } else {
-      state.kwTool.searchFilter = target.value;
     }
     render();
     const fresh = document.getElementById(id);

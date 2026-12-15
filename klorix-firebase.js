@@ -592,8 +592,8 @@ export const DEFAULT_CATALOG = [
     title: 'KLORIX Free Keyword Research Tool',
     category: 'In-House Tool',
     description:
-      'Generate 100+ high-converting SEO long-tail keywords instantly with Monthly Volume, CPC, Keyword Difficulty (KD), Search Intent, AEO insights, and 1-click CSV export — 100% Free & Ad-Free for KLORIX account holders.',
-    deliverables: ['100+ SEO Keywords', 'Volume, CPC & KD', 'Intent & Quick Wins', 'Instant CSV Export'],
+      'Discover real present-time keywords live from Google Web, YouTube, Shopping & News with 12-month Wikimedia trend data, Search Intent, Difficulty (KD), CPC estimates, Topic Clusters, and 1-click CSV export — 100% Free with zero API keys.',
+    deliverables: ['Live Multi-Engine Data', '12-Month Trend & LSI', 'KD, CPC & Quick Wins', 'Deep A–Z & CSV Export'],
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:keyword-research',
