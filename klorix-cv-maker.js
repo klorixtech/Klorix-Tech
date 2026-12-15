@@ -32,27 +32,33 @@ function buildFreeModelPriority(rawModels) {
       const methods = m.supportedGenerationMethods || [];
       const name = String(m.name || '');
       if (!methods.includes('generateContent')) return false;
-      // Silent free-tier Flash / Flash-Lite priority queue: 3.6 -> 3.5 -> 3.1 -> 3 -> 2.5
-      if (!/^models\/gemini-(3\.6|3\.5|3\.1|3-|2\.5)/i.test(name)) return false;
+      // Quota-safe fast free-tier Flash-Lite & Flash priority queue
+      if (!/^models\/gemini-(3\.8|3\.7|3\.6|3\.5|3\.1|3-|flash-lite-latest|2\.5)/i.test(name)) return false;
       if (!/flash/i.test(name)) return false;
-      if (/(pro|tts|image|embedding|aqa|live|audio|transcribe|vision-only|robotics|computer-use|thinking|exp|customtools)/i.test(name)) return false;
+      if (/(pro|tts|image|embedding|aqa|live|audio|transcribe|vision-only|robotics|computer-use|thinking|exp|customtools|omni|banana)/i.test(name)) return false;
       return true;
     })
     .map((m) => String(m.name));
 
   const tierOf = (n) => {
-    if (/gemini-3\.6/i.test(n)) return 0; // 3.6 first
-    if (/gemini-3\.5/i.test(n)) return 1; // 3.5 second
-    if (/gemini-3\.1/i.test(n)) return 2; // 3.1 flash-lite fallback
-    if (/gemini-3-/i.test(n)) return 3; // 3 flash fallback
-    if (/gemini-2\.5/i.test(n)) return 4; // 2.5 flash / flash-lite fallback
-    return 9;
+    const low = n.toLowerCase();
+    if (/gemini-3\.5-flash-lite$/.test(low)) return 0; // fastest & safest free quota
+    if (/gemini-3\.1-flash-lite$/.test(low)) return 1; // fast & safest free quota
+    if (/gemini-flash-lite-latest/.test(low)) return 2; // safe fast alias
+    if (/gemini-3-flash-preview/.test(low)) return 3; // fast medium-cost smart flash
+    if (/gemini-3\.1-flash-lite-preview/.test(low)) return 4;
+    if (/gemini-3\.5-flash$/.test(low)) return 5;
+    if (/gemini-3\.7-flash$/.test(low)) return 6; // high-cost fallback
+    if (/gemini-3\.8-flash$/.test(low)) return 7;
+    if (/gemini-3\.6-flash/.test(low)) return 10; // slow fallback
+    if (/gemini-2\.5/.test(low)) return 11;
+    return 15;
   };
   const subRank = (n) => {
     const low = n.toLowerCase();
     const isLite = /lite/.test(low);
     const isPreview = /preview|-\d{2}-\d{4}|-\d{3}$/.test(low);
-    return (isLite ? 1 : 0) * 10 + (isPreview ? 1 : 0);
+    return (isLite ? 0 : 1) * 10 + (isPreview ? 1 : 0);
   };
 
   const unique = Array.from(new Set(eligible));

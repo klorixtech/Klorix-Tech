@@ -580,13 +580,13 @@ function updateButtons(){
 ===================================================================== */
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 
-function buildFreeModelPriority(rawModels){
+function buildFreeModelPriority(rawModels, mode='fast'){
   const eligible = (rawModels || [])
     .filter(m => {
       const methods = m.supportedGenerationMethods || [];
       const name = String(m.name || '');
       if (!methods.includes('generateContent')) return false;
-      // Allow active advanced free-tier Gemini Flash / Hydrogen models (4-hydrogen, 3.8, 3.7, 3.6, 3.5, 3.1, 3, flash-lite-latest, 2.5)
+      // Allow active free-tier Gemini Flash / Hydrogen text models
       if (!/^models\/gemini-(4-hydrogen|3\.8|3\.7|3\.6|3\.5|3\.1|3-|flash-lite-latest|2\.5)/i.test(name)) return false;
       if (!/(flash|hydrogen)/i.test(name)) return false;
       if (/(pro|tts|image|embedding|aqa|live|audio|transcribe|vision-only|robotics|computer-use|thinking|exp|customtools|omni|banana)/i.test(name)) return false;
@@ -594,22 +594,36 @@ function buildFreeModelPriority(rawModels){
     })
     .map(m => String(m.name));
 
-  // Prioritize ultra-fast (1-2s) + smart active free models first so story & scene generation responds in seconds
+  // Task-aware quota-safe ranking:
+  // 'fast' (story/script & transcription): lowest-cost, highest-quota ~1s Flash-Lite models FIRST
+  // 'director' (complex scene JSON planning): 3-flash-preview (~1.4s, medium cost) -> 3.5-flash-lite -> 3.1-flash-lite
+  // Heavy / high-quota-burn models (3.7-flash, 3.6-flash) kept strictly as last-resort fallbacks
   const tierOf = n => {
     const low = n.toLowerCase();
-    if (/gemini-3-flash-preview/.test(low)) return 0;      // ~1.4s full Flash intelligence
-    if (/gemini-3\.5-flash-lite$/.test(low)) return 1;     // ~1.0s latest 3.5 Flash-Lite
-    if (/gemini-3\.1-flash-lite$/.test(low)) return 2;     // ~1.0s fast 3.1 Flash-Lite
-    if (/gemini-flash-lite-latest/.test(low)) return 3;    // ~1.5s fast Flash-Lite alias
-    if (/gemini-3\.1-flash-lite-preview/.test(low)) return 4; // ~2.5s fast preview
-    if (/gemini-3\.7-flash$/.test(low)) return 5;          // strong Flash (with LOW thinking)
-    if (/gemini-3\.5-flash$/.test(low)) return 6;          // strong 3.5 Flash (with LOW thinking)
-    if (/gemini-3\.8-flash$/.test(low)) return 7;          // fallback when not congested
-    if (/gemini-4-hydrogen/.test(low)) return 8;           // fallback when not congested
-    if (/gemini-3\.7/.test(low)) return 9;
-    if (/gemini-3\.5/.test(low)) return 10;
-    if (/gemini-3-/.test(low)) return 11;
-    if (/gemini-3\.6-flash/.test(low)) return 12;          // slow on free tier -> last resort
+    if (mode === 'director') {
+      if (/gemini-3-flash-preview/.test(low)) return 0;         // ~1.4s smart director (medium quota)
+      if (/gemini-3\.5-flash-lite$/.test(low)) return 1;        // ~1.0s safest high-quota lite
+      if (/gemini-3\.1-flash-lite$/.test(low)) return 2;        // ~1.0s safest high-quota lite
+      if (/gemini-flash-lite-latest/.test(low)) return 3;       // ~1.5s safe lite alias
+      if (/gemini-3\.5-flash$/.test(low)) return 4;             // medium-cost full 3.5 flash
+      if (/gemini-3\.1-flash-lite-preview/.test(low)) return 5; // ~2.5s safe lite preview
+      if (/gemini-3\.7-flash$/.test(low)) return 6;             // high-cost fallback only
+      if (/gemini-3\.8-flash$/.test(low)) return 7;
+      if (/gemini-4-hydrogen/.test(low)) return 8;
+      if (/gemini-3\.6-flash/.test(low)) return 12;             // heavy/slow -> last resort
+      if (/gemini-2\.5/.test(low)) return 13;
+      return 20;
+    }
+    if (/gemini-3\.5-flash-lite$/.test(low)) return 0;          // ~1.0s safest, lowest cost, huge free quota
+    if (/gemini-3\.1-flash-lite$/.test(low)) return 1;          // ~1.0s safest, lowest cost
+    if (/gemini-flash-lite-latest/.test(low)) return 2;         // ~1.5s safe continuous-use lite
+    if (/gemini-3\.1-flash-lite-preview/.test(low)) return 3;   // ~2.5s safe lite preview
+    if (/gemini-3-flash-preview/.test(low)) return 4;           // ~1.4s medium cost fallback
+    if (/gemini-3\.5-flash$/.test(low)) return 5;               // medium cost fallback
+    if (/gemini-3\.7-flash$/.test(low)) return 6;               // high-cost fallback only
+    if (/gemini-3\.8-flash$/.test(low)) return 7;
+    if (/gemini-4-hydrogen/.test(low)) return 8;
+    if (/gemini-3\.6-flash/.test(low)) return 12;               // heavy/slow -> last resort
     if (/gemini-2\.5/.test(low)) return 13;
     return 20;
   };
@@ -617,7 +631,7 @@ function buildFreeModelPriority(rawModels){
     const low = n.toLowerCase();
     const isLite = /lite/.test(low);
     const isPreview = /preview|-\d{2}-\d{4}|-\d{3}$/.test(low);
-    return (isLite ? 1 : 0) * 10 + (isPreview ? 1 : 0);
+    return (isLite ? 0 : 1) * 10 + (isPreview ? 1 : 0);
   };
 
   const unique = Array.from(new Set(eligible));
@@ -638,10 +652,11 @@ function buildFreeTtsModelPriority(rawModels){
     })
     .map(m => String(m.name));
 
+  // Quota-safe TTS priority: 3.8-flash-lite-tts FIRST (medium cost, preserves free quota!), 3.8-flash-tts fallback
   const tierOf = n => {
     const low = n.toLowerCase();
-    if (/gemini-3\.8-flash-tts$/.test(low)) return 0;
-    if (/gemini-3\.8-flash-lite-tts$/.test(low)) return 1;
+    if (/gemini-3\.8-flash-lite-tts$/.test(low)) return 0;
+    if (/gemini-3\.8-flash-tts$/.test(low)) return 1;
     if (/gemini-3\.8.*tts/.test(low)) return 2;
     if (/gemini-2\.5-flash-preview-tts/.test(low)) return 3;
     return 9;
@@ -649,8 +664,8 @@ function buildFreeTtsModelPriority(rawModels){
 
   const unique = Array.from(new Set([
     ...eligible,
-    'models/gemini-3.8-flash-tts',
     'models/gemini-3.8-flash-lite-tts',
+    'models/gemini-3.8-flash-tts',
     'models/gemini-2.5-flash-preview-tts',
   ]));
   unique.sort((a, b) => tierOf(a) - tierOf(b) || a.localeCompare(b));
@@ -665,20 +680,24 @@ async function connect(){
     const r = await fetch(API+'models?pageSize=1000', {headers:{'x-goog-api-key':key}});
     const d = await r.json();
     if(!r.ok) throw new Error('API কাজ করছে না');
-    const ordered = buildFreeModelPriority(d.models || []);
+    const ordered = buildFreeModelPriority(d.models || [], 'fast');
+    const directorOrdered = buildFreeModelPriority(d.models || [], 'director');
     const ttsOrdered = buildFreeTtsModelPriority(d.models || []);
     if(!ordered.length) throw new Error('API কাজ করছে না');
     S.key = key;
     S.models = ordered;
+    S.directorModels = directorOrdered.length ? directorOrdered : ordered;
+    S.fastModel = ordered[0];
+    S.directorModel = S.directorModels[0];
     S.model = ordered[0];
     S.ttsModels = ttsOrdered;
-    S.ttsModel = ttsOrdered[0] || 'models/gemini-3.8-flash-tts';
+    S.ttsModel = ttsOrdered[0] || 'models/gemini-3.8-flash-lite-tts';
     if($('rememberKey').checked) lsSet('rms_key', key); else lsDel('rms_key');
     $('apiPill').textContent = 'API সংযুক্ত';
     $('apiPill').removeAttribute('title');
     $('apiPill').classList.add('ok');
   }catch(e){
-    S.key = ''; S.model = ''; S.models = []; S.ttsModel = ''; S.ttsModels = [];
+    S.key = ''; S.model = ''; S.fastModel = ''; S.directorModel = ''; S.models = []; S.directorModels = []; S.ttsModel = ''; S.ttsModels = [];
     $('apiPill').textContent = 'API কাজ করছে না';
     $('apiPill').removeAttribute('title');
     $('apiPill').classList.remove('ok');
@@ -700,11 +719,14 @@ function parseJSON(text){
 }
 async function gemini(parts, {json=true, temperature=0.8, maxOutputTokens=8192, validate=null, fast=false}={}){
   if(!S.key) throw new Error('API সংযুক্ত নেই। আগে API Key দিয়ে কানেক্ট করুন।');
-  const baseQueue = (Array.isArray(S.models) && S.models.length) ? S.models : (S.model ? [S.model] : []);
-  // Put last proven fast working model at the very front so repeat clicks finish in 1-3s!
-  const queue = (S.model && baseQueue.includes(S.model))
-    ? [S.model, ...baseQueue.filter(m => m !== S.model)]
-    : baseQueue;
+  const pool = fast
+    ? ((Array.isArray(S.models) && S.models.length) ? S.models : (S.model ? [S.model] : []))
+    : ((Array.isArray(S.directorModels) && S.directorModels.length) ? S.directorModels : ((Array.isArray(S.models) && S.models.length) ? S.models : (S.model ? [S.model] : [])));
+  const preferred = fast ? (S.fastModel || S.model) : (S.directorModel || S.model);
+  // Keep proven working model for this task type at the front so repeat clicks finish in ~1-2s
+  const queue = (preferred && pool.includes(preferred))
+    ? [preferred, ...pool.filter(m => m !== preferred)]
+    : pool;
   if(!queue.length) throw new Error('API কাজ করছে না।');
 
   const timeoutMs = fast ? 18000 : 32000;
@@ -744,6 +766,7 @@ async function gemini(parts, {json=true, temperature=0.8, maxOutputTokens=8192, 
             if(attempt===0) continue;
             break;
           }
+          if(fast) S.fastModel = modelName; else S.directorModel = modelName;
           S.model = modelName;
           return out;
         }
@@ -1902,7 +1925,7 @@ function drawHeldProp(ctx, propName, wr, side, t, propScale=1.18){
   ctx.restore();
 }
 
-const POSE_DEFAULT = {armL:[0.18,0.15], armR:[0.18,0.15], handL:'relaxed', handR:'relaxed', legL:0.04, legR:0.04, kneeL:0, kneeR:0, sit:false, pedal:false, pedalPhase:0, lean:0, tilt:0, bob:0, turn:0.15, look:[0.15,0], heldProp:''};
+const POSE_DEFAULT = {armL:[0.18,0.15], armR:[0.18,0.15], handL:'relaxed', handR:'relaxed', legL:0.04, legR:0.04, kneeL:0, kneeR:0, sit:false, sitFloor:false, walk:false, walkPhase:0, walkDir:1, walkEnv:0, pedal:false, pedalPhase:0, lean:0, tilt:0, bob:0, turn:0.15, look:[0.15,0], heldProp:''};
 function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', talk=0){
   const p=Object.assign({},POSE_DEFAULT,pose||{});
   const e=Object.assign({},EXPR.neutral,typeof exprName==='string'?(EXPR[exprName]||{}):(exprName||{}));
@@ -1910,55 +1933,149 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
   const blink = ((t+ (lk.seed||0))%3.4)<0.14 ? Math.sin(((t+(lk.seed||0))%3.4)/0.14*Math.PI) : 0;
   const kid=lk.kid?0.78:1;
   ctx.save(); ctx.translate(x,ground); ctx.scale(scale*kid,scale*kid);
-  // ground shadow (lighter when riding rickshaw)
-  if(!p.pedal){ ell(ctx,0,0,120,18); ctx.fillStyle='rgba(0,0,0,.15)'; ctx.fill(); }
+  // ground shadow (wider when sitting on floor, lighter when riding rickshaw)
+  if(!p.pedal){
+    ell(ctx, 0, p.sitFloor ? -4 : 0, p.sitFloor ? 156 : 120, p.sitFloor ? 22 : 18);
+    ctx.fillStyle='rgba(0,0,0,.16)'; ctx.fill();
+  }
   ctx.translate(0,-p.bob);
-  const sitDrop = p.sit ? 86 : 0;
+  const sitDrop = p.sitFloor ? 225 : (p.sit ? 86 : 0);
   const hipY = -330 + sitDrop, shY = -640 + sitDrop;
-  // two-segment legs with knees (v4: thigh + shin + knee crease + shoe sole & laces)
-  const legW = 58;
-  for(const [s, a, kn, idx] of [[-1, p.legL, p.kneeL || 0, 0], [1, p.legR, p.kneeR || 0, 1]]){
-    const hip = [s * 40, hipY];
-    let knee, foot;
-    if(p.pedal){
-      // Pedaling rickshaw: circular crank motion synced to pedalPhase
-      const ph = (p.pedalPhase || 0) + idx * Math.PI;
-      const fx = (p.turn >= 0 ? 1 : -1) * (58 + 38 * Math.cos(ph));
-      const fy = -56 + 34 * Math.sin(ph);
-      foot = [fx + s * 14, fy];
-      knee = [(hip[0] + foot[0]) * 0.5 + (p.turn >= 0 ? 52 : -52), (hip[1] + foot[1]) * 0.5 - 32];
-    } else if(p.sit){
-      // Seated on chair/desk: thighs foreshortened toward viewer, feet planted on ground
-      knee = [s * 68, hipY + 92];
-      foot = [s * 62, -10];
-    } else {
-      knee = seg(hip, 162, s * a);
-      foot = seg(knee, 160, s * (a - kn));
-    }
-    tube(ctx, [hip, knee, foot], legW, lk.pants);
-    // Knee crease detail
-    ctx.beginPath(); ctx.moveTo(knee[0] - 14, knee[1]); ctx.quadraticCurveTo(knee[0], knee[1] + 5, knee[0] + 14, knee[1]);
-    ctx.lineWidth = 3; ctx.strokeStyle = tone(lk.pants, 0.72); ctx.stroke();
-    // Shoe with light sole line and laces
+  const isWalking = Boolean(p.walk && (p.walkEnv == null ? 1 : p.walkEnv) > 0.04 && !p.sit && !p.sitFloor && !p.pedal);
+  const wDir = (p.walkDir || (p.turn >= 0 ? 1 : -1)) >= 0 ? 1 : -1;
+  const wEnv = clamp(p.walkEnv == null ? 1 : p.walkEnv, 0, 1);
+
+  const drawShoe = (foot, shoeDir, ankleRot=0, shoeColor=lk.shoe, shoeRx=46, shoeRy=22) => {
     ctx.save(); ctx.translate(foot[0], foot[1] - 6);
-    const shoeDir = p.pedal ? (p.turn >= 0 ? 1 : -1) : s;
-    ell(ctx, shoeDir * 16, 0, 46, 22); outlineFill(ctx, lk.shoe);
-    // Light sole strip
-    ctx.beginPath(); ctx.moveTo(shoeDir * 16 - 38, 13); ctx.quadraticCurveTo(shoeDir * 16, 22, shoeDir * 16 + 38, 13);
+    if(ankleRot) ctx.rotate(ankleRot);
+    ell(ctx, shoeDir * 16, 0, shoeRx, shoeRy); outlineFill(ctx, shoeColor);
+    ctx.beginPath(); ctx.moveTo(shoeDir * 16 - (shoeRx - 8), shoeRy - 9); ctx.quadraticCurveTo(shoeDir * 16, shoeRy, shoeDir * 16 + (shoeRx - 8), shoeRy - 9);
     ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = '#ebe4d8'; ctx.stroke();
-    // Shoe laces
     ctx.lineWidth = 2.6; ctx.strokeStyle = '#f5f0e6';
     for(let lc = -1; lc <= 1; lc++){
       ctx.beginPath(); ctx.moveTo(shoeDir * (8 + lc * 7), -12); ctx.lineTo(shoeDir * (14 + lc * 7), -5); ctx.stroke();
     }
     ctx.restore();
+  };
+
+  // Two-segment legs with anatomically accurate 2-bone IK stride for walking + floor/chair sitting
+  const legW = 58;
+  if(isWalking){
+    // Draw BACK leg first (slightly darker for 3D depth), then FRONT leg on top — natural 3/4 side stride!
+    const L1 = 166, L2 = 166;
+    const strideX = 114 * wEnv;
+    const legLayers = [
+      { isFront: false, phase: (p.walkPhase || 0) + Math.PI, hipX: -wDir * 14, shade: 0.82 },
+      { isFront: true,  phase: (p.walkPhase || 0),           hipX:  wDir * 10, shade: 1.0  }
+    ];
+    for(const lg of legLayers){
+      const hip = [lg.hipX, hipY];
+      const sw = Math.sin(lg.phase);              // -1 rear push-off -> +1 front heel strike
+      const lift = Math.max(0, Math.cos(lg.phase)) * wEnv; // lifts foot during forward swing!
+      const footX = lg.hipX + wDir * sw * strideX;
+      const footY = -8 - lift * 46 - Math.max(0, -sw) * 10 * wEnv;
+      const foot = [footX, footY];
+      // Exact 2-bone IK bending knee strictly FORWARD in walking direction wDir
+      const dx = foot[0] - hip[0], dy = foot[1] - hip[1];
+      const dist = clamp(Math.hypot(dx, dy), 95, L1 + L2 - 3);
+      const midX = (hip[0] + foot[0]) * 0.5, midY = (hip[1] + foot[1]) * 0.5;
+      const h = Math.sqrt(Math.max(0, L1 * L1 - (dist * 0.5) * (dist * 0.5)));
+      const ux = dx / dist, uy = dy / dist;
+      const px = wDir > 0 ? uy : -uy;
+      const py = wDir > 0 ? -ux : ux;
+      const knee = [midX + px * h, midY + py * h];
+      const pantsCol = lg.shade < 1 ? tone(lk.pants, lg.shade) : lk.pants;
+      const shoeCol = lg.shade < 1 ? tone(lk.shoe, 0.85) : lk.shoe;
+      tube(ctx, [hip, knee, foot], legW, pantsCol);
+      ctx.beginPath(); ctx.moveTo(knee[0] - 12, knee[1]); ctx.quadraticCurveTo(knee[0], knee[1] + 5, knee[0] + 12, knee[1]);
+      ctx.lineWidth = 3; ctx.strokeStyle = tone(pantsCol, 0.72); ctx.stroke();
+      // Natural heel-strike / toe-off shoe angle, BOTH shoes pointing in walking direction wDir!
+      const ankleRot = (-wDir * Math.max(0, sw) * 0.14 + wDir * Math.max(0, -sw) * 0.24) * wEnv;
+      drawShoe(foot, wDir, ankleRot, shoeCol);
+    }
+  } else {
+    for(const [s, a, kn, idx] of [[-1, p.legL, p.kneeL || 0, 0], [1, p.legR, p.kneeR || 0, 1]]){
+      const hip = [s * 40, hipY];
+      let knee, foot;
+      if(p.pedal){
+        // Pedaling rickshaw: circular crank motion synced to pedalPhase
+        const ph = (p.pedalPhase || 0) + idx * Math.PI;
+        const fx = (p.turn >= 0 ? 1 : -1) * (58 + 38 * Math.cos(ph));
+        const fy = -56 + 34 * Math.sin(ph);
+        foot = [fx + s * 14, fy];
+        knee = [(hip[0] + foot[0]) * 0.5 + (p.turn >= 0 ? 52 : -52), (hip[1] + foot[1]) * 0.5 - 32];
+      } else if(p.sitFloor){
+        // Seated on floor/mat in a room corner: legs folded & tucked comfortably on the floor!
+        knee = [s * 112, hipY + 34];
+        foot = [s * 34, -12];
+      } else if(p.sit){
+        // Seated on chair/desk: thighs foreshortened toward viewer, feet planted on ground
+        knee = [s * 68, hipY + 92];
+        foot = [s * 62, -10];
+      } else {
+        knee = seg(hip, 162, s * a);
+        foot = seg(knee, 160, s * (a - kn));
+      }
+      tube(ctx, [hip, knee, foot], p.sitFloor ? 54 : legW, lk.pants);
+      // Knee crease detail
+      ctx.beginPath(); ctx.moveTo(knee[0] - 14, knee[1]); ctx.quadraticCurveTo(knee[0], knee[1] + 5, knee[0] + 14, knee[1]);
+      ctx.lineWidth = 3; ctx.strokeStyle = tone(lk.pants, 0.72); ctx.stroke();
+      const shoeDir = p.pedal ? (p.turn >= 0 ? 1 : -1) : s;
+      drawShoe(foot, shoeDir, 0, lk.shoe, p.sitFloor ? 38 : 46, p.sitFloor ? 18 : 22);
+    }
   }
+
+  const drawArmGeom = (sh, el, wr, s, hPose, opts={}) => {
+    const shade = opts.shade || 1;
+    const rawSleeve = lk.top==='coat' ? '#f4f7fa' : (lk.top==='tshirt' ? null : lk.shirt);
+    const sleeve = rawSleeve ? (shade < 1 ? tone(rawSleeve, shade) : rawSleeve) : null;
+    const skinCol = shade < 1 ? tone(lk.skin, shade) : lk.skin;
+    const faAng = Math.atan2(wr[0] - el[0], wr[1] - el[1]);
+    if(sleeve){
+      tube(ctx, [sh, el, wr], 46, sleeve);
+      const cfPt = [lerp(el[0], wr[0], 0.9), lerp(el[1], wr[1], 0.9)];
+      ctx.save(); ctx.translate(cfPt[0], cfPt[1]); ctx.rotate(-faAng);
+      ctx.beginPath(); ctx.roundRect(-24, -7, 48, 14, 5); outlineFill(ctx, tone(sleeve, 1.08), 3);
+      ctx.restore();
+    } else {
+      tube(ctx, [sh, el, wr], 40, skinCol);
+      const upperAng = Math.atan2(el[0] - sh[0], el[1] - sh[1]);
+      tube(ctx, [sh, seg(sh, 72, upperAng)], 50, shade < 1 ? tone(lk.shirt, shade) : lk.shirt);
+    }
+    ctx.beginPath(); ctx.moveTo(el[0] - 10, el[1]); ctx.quadraticCurveTo(el[0], el[1] + 5, el[0] + 10, el[1]);
+    ctx.lineWidth = 2.6; ctx.strokeStyle = sleeve ? tone(sleeve, 0.7) : tone(skinCol, 0.72); ctx.stroke();
+
+    const hasHandProp = Boolean(opts.allowProp && p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw');
+    const activeHandPose = hasHandProp ? 'hold' : hPose;
+    const handRot = Math.atan2(wr[1] - el[1], wr[0] - el[0]) + Math.PI / 2;
+    if(hasHandProp && p.heldProp === 'umbrella') drawHeldProp(ctx, p.heldProp, wr, s, t, 1.15);
+    ctx.save(); ctx.translate(wr[0], wr[1]);
+    drawHand(ctx, activeHandPose, s, skinCol, handRot);
+    ctx.restore();
+    if(hasHandProp && p.heldProp !== 'umbrella'){
+      const propPos = [wr[0] + 10 * (opts.dir || s), wr[1] - 14];
+      drawHeldProp(ctx, p.heldProp, propPos, s, t, 1.18);
+    }
+  };
+
   ctx.save(); ctx.rotate(p.lean);
   // long hair hangs BEHIND the body
   if(lk.hairStyle==='long'||lk.hairStyle==='ponytail'){ ctx.save(); ctx.translate(0,shY-150); ctx.rotate(p.tilt); hairBack(ctx,lk); ctx.restore(); }
+
+  // When walking, draw BACK arm behind the torso swinging naturally front-to-back opposite the front leg!
+  if(isWalking){
+    const backSw = Math.sin(p.walkPhase || 0) * 0.44 * wEnv; // swings opposite to back leg (in phase with front leg)
+    const shB = [-wDir * 32, shY + 26];
+    const upperB = wDir * backSw;
+    const elB = seg(shB, 146, upperB);
+    const foreB = upperB + wDir * (0.28 + 0.16 * Math.max(0, backSw));
+    const wrB = seg(elB, 134, foreB);
+    drawArmGeom(shB, elB, wrB, -wDir, 'relaxed', { shade: 0.84, allowProp: false, dir: wDir });
+  }
+
   // torso
   const long = lk.top==='kameez'||lk.top==='panjabi'||lk.top==='saree'||lk.top==='coat';
-  const bottom = long ? (p.sit ? hipY + 90 : -170) : hipY + 20;
+  const bottom = long ? (p.sitFloor ? hipY + 52 : (p.sit ? hipY + 90 : -170)) : hipY + 20;
   const baseFill = lk.top==='coat' ? '#f4f7fa' : lk.shirt;
   ctx.beginPath();
   ctx.moveTo(-108,shY+20); ctx.quadraticCurveTo(-110,shY,-80,shY-6); ctx.lineTo(80,shY-6); ctx.quadraticCurveTo(110,shY,108,shY+20);
@@ -1995,42 +2112,32 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
   // neck
   ctx.beginPath(); ctx.roundRect(-30,shY-60,60,70,14); outlineFill(ctx,lk.skin,4);
   ell(ctx,0,shY-44,32,14); ctx.fillStyle=tone(lk.skin,0.8); ctx.fill();
+
   // arms + elbow creases + cuffs + 5-finger hands (v4)
-  for(const [s, arm, hPose] of [[-1, p.armL, p.handL], [1, p.armR, p.handR]]){
-    const sh = [s * 100, shY + 22];
-    const el = seg(sh, 150, s * arm[0]);
-    const faAng = s * (arm[0] + arm[1]);
-    const wr = seg(el, 140, faAng);
-    const sleeve = lk.top==='coat' ? '#f4f7fa' : (lk.top==='tshirt' ? null : lk.shirt);
-    if(sleeve){
-      tube(ctx, [sh, el, wr], 46, sleeve);
-      // Sleeve cuff near wrist
-      const cfPt = seg(el, 128, faAng);
-      ctx.save(); ctx.translate(cfPt[0], cfPt[1]); ctx.rotate(-faAng);
-      ctx.beginPath(); ctx.roundRect(-24, -7, 48, 14, 5); outlineFill(ctx, tone(sleeve, 1.08), 3);
-      ctx.restore();
+  if(isWalking){
+    // Front arm swings cleanly in front of torso opposite the front leg (or carries prop neatly forward)
+    const frontSw = -Math.sin(p.walkPhase || 0) * 0.44 * wEnv;
+    const shF = [wDir * 36, shY + 26];
+    let elF, wrF;
+    if(p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw'){
+      const upperF = wDir * (p.heldProp === 'umbrella' ? 0.55 : (p.heldProp === 'bag' ? 0.16 : 0.48));
+      elF = seg(shF, 146, upperF);
+      const foreF = upperF + wDir * (p.heldProp === 'umbrella' ? 1.15 : (p.heldProp === 'bag' ? 0.12 : 0.72));
+      wrF = seg(elF, 134, foreF);
     } else {
-      tube(ctx, [sh, el, wr], 40, lk.skin);
-      tube(ctx, [sh, seg(sh, 72, s * arm[0])], 50, lk.shirt);
+      const upperF = wDir * frontSw;
+      elF = seg(shF, 146, upperF);
+      const foreF = upperF + wDir * (0.28 + 0.18 * Math.max(0, frontSw));
+      wrF = seg(elF, 134, foreF);
     }
-    // Elbow crease
-    ctx.beginPath(); ctx.moveTo(el[0] - 10, el[1]); ctx.quadraticCurveTo(el[0], el[1] + 5, el[0] + 10, el[1]);
-    ctx.lineWidth = 2.6; ctx.strokeStyle = sleeve ? tone(sleeve, 0.7) : tone(lk.skin, 0.72); ctx.stroke();
-
-    // Draw held prop on right hand (offset slightly outward so the object pops clearly!)
-    const hasHandProp = s === 1 && p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw';
-    const activeHandPose = hasHandProp ? 'hold' : hPose;
-
-    // 5-finger v4 hand aligned to forearm direction
-    const handRot = Math.atan2(wr[1] - el[1], wr[0] - el[0]) + Math.PI / 2;
-    if(hasHandProp && p.heldProp === 'umbrella') drawHeldProp(ctx, p.heldProp, wr, s, t, 1.15);
-    ctx.save(); ctx.translate(wr[0], wr[1]);
-    drawHand(ctx, activeHandPose, s, lk.skin, handRot);
-    ctx.restore();
-    // Draw hand-held objects IN FRONT of the palm so phone/wallet/ring/letter/money are never hidden!
-    if(hasHandProp && p.heldProp !== 'umbrella'){
-      const propPos = [wr[0] + 10, wr[1] - 14];
-      drawHeldProp(ctx, p.heldProp, propPos, s, t, 1.18);
+    drawArmGeom(shF, elF, wrF, wDir, p.handR || 'relaxed', { shade: 1.0, allowProp: true, dir: wDir });
+  } else {
+    for(const [s, arm, hPose] of [[-1, p.armL, p.handL], [1, p.armR, p.handR]]){
+      const sh = [s * 100, shY + 22];
+      const el = seg(sh, 150, s * arm[0]);
+      const faAng = s * (arm[0] + arm[1]);
+      const wr = seg(el, 140, faAng);
+      drawArmGeom(sh, el, wr, s, hPose, { shade: 1.0, allowProp: s === 1, dir: s });
     }
   }
   // head
@@ -2045,9 +2152,9 @@ return {LOOKS, EXPR, HANDS, drawCharacter, drawHead, drawHand, drawHeldProp, tal
 /* =====================================================================
    SCENE PLAN (Gemini — Section 7 schema) + strict validation
 ===================================================================== */
-const SCENES = ['tea_stall','restaurant','shop','market','night_street','bedroom','street','office','boss_room','classroom','park','village','home','hospital','mosque','temple','studio','endcard'];
+const SCENES = ['tea_stall','restaurant','shop','market','night_street','room_corner','bedroom','street','office','boss_room','classroom','park','village','home','hospital','mosque','temple','studio','endcard'];
 const LOOK_KEYS = Object.keys(CF.LOOKS);
-const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','cry','show_prop','pickup','namaste','sit','sit_talk','walk','walk_in','walk_out','ride_rickshaw'];
+const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','cry','show_prop','pickup','namaste','sit','sit_talk','sit_floor','walk','walk_in','walk_out','ride_rickshaw'];
 const EXPRS = Object.keys(CF.EXPR);
 const POSN = ['left','center','right'];
 const CAMS = ['wide','medium','close','zoom_in'];
@@ -2056,9 +2163,9 @@ const PROPS = ['', 'desk', 'rickshaw', 'book', 'tea_cup', 'phone', 'wallet', 'mo
 const SHIRT_PALETTE = ['#3d7be0','#e0663a','#2a8c82','#d9486a','#9b5de5','#e09f3e','#4f772d','#577590'];
 const OUTDOOR_SCENES = new Set(['street','night_street','tea_stall','market','park','village']);
 
-const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park'};
+const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', corner:'room_corner', corner_room:'room_corner', dark_room:'room_corner', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park'};
 const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', mother:'old_woman', grandmother:'old_woman', grandma:'old_woman', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'old_man', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'boss', teacher:'man'};
-const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'show_prop', hand_over:'show_prop', offer:'show_prop', hold:'show_prop', hold_up:'show_prop', show:'show_prop', pick_up:'pickup', found:'pickup', bend:'pickup', speak:'talk', phone:'show_prop', crying:'cry', weep:'cry', weeping:'cry', sob:'cry', wipe_tears:'cry', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
+const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'show_prop', hand_over:'show_prop', offer:'show_prop', hold:'show_prop', hold_up:'show_prop', show:'show_prop', pick_up:'pickup', found:'pickup', bend:'pickup', speak:'talk', phone:'show_prop', crying:'cry', weep:'cry', weeping:'cry', sob:'cry', wipe_tears:'cry', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit', sit_corner:'sit_floor', floor_sit:'sit_floor', corner_sit:'sit_floor', crouch:'sit_floor', huddle:'sit_floor', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
 const EXPR_ALIAS = {shock:'surprised', shocked:'surprised', think:'thinking', thoughtful:'thinking', determined:'confident', proud:'confident', pain:'sad', cry:'crying', weep:'crying', weeping:'crying', sobbing:'crying', tearful:'crying', tears:'crying', emotional:'sad', smile:'happy', smiling:'happy', joy:'laugh', excited:'laugh', calm:'neutral', fear:'worried', scared:'worried', nervous:'worried', tired:'worried', hot:'worried'};
 const PROP_ALIAS = {notebook:'book', diary:'book', ledger:'book', khata:'book', paper:'document', certificate:'document', file:'document', resume:'document', cv:'document', form:'document', envelope:'letter', mail:'letter', note_letter:'letter', cup:'tea_cup', tea:'tea_cup', chai:'tea_cup', coffee:'tea_cup', mug:'tea_cup', mobile:'phone', smartphone:'phone', cellphone:'phone', iphone:'phone', call:'phone', purse:'wallet', moneybag:'wallet', cash:'money', taka:'money', note:'money', notes:'money', pills:'medicine', tablet:'medicine', drug:'medicine', syrup:'medicine', plate:'food', lunch:'food', bread:'food', rice:'food', meal:'food', water:'water_bottle', bottle:'water_bottle', glass:'water_bottle', rose:'flower', bouquet:'flower', present:'gift', box:'gift', keys:'key', diamond:'ring', gold_ring:'ring', jewelry:'ring', clock:'watch', wristwatch:'watch', computer:'laptop', pencil:'pen', flashlight:'torch', lantern:'torch', briefcase:'bag', backpack:'bag', cycle:'rickshaw', bicycle:'rickshaw', van:'rickshaw', table:'desk'};
 const WEATHER_ALIAS = {rainy:'rain', raining:'rain', drizzle:'rain', shower:'rain', heavy_rain:'storm', thunderstorm:'storm', lightning:'storm', thunder:'storm', windy:'breeze', wind:'breeze', leaves:'breeze', sunny:'sun', hot:'sun', sunshine:'sun', glow:'sparkles', magic:'sparkles', star:'sparkles', stars:'fireflies', love:'hearts', heart:'hearts', romantic:'hearts'};
@@ -2066,6 +2173,7 @@ const WEATHER_ALIAS = {rainy:'rain', raining:'rain', drizzle:'rain', shower:'rai
 function inferSceneFromBangla(text){
   const t = String(text || '');
   if(!t) return '';
+  if(/(?:ঘরের|রুমের|কক্ষের|বাড়ির|বাড়ির)?\s*(?:এক\s*)?কোণ(?:ায়|ায়|ে)|কোণ(?:ায়|ায়|ে)\s*(?:বসে|লুকিয়ে|লুকিয়ে|একা|চুপ|কাঁদ)/.test(t)) return 'room_corner';
   if(/চায়ের|চায়ের|চা\s*খে|চায়ের\s*দোকান|চায়ের\s*দোকান|টং/.test(t)) return 'tea_stall';
   if(/রেস্তোরাঁ|রেস্টুরেন্ট|হোটেল|খাবার\s*দোকান/.test(t)) return 'restaurant';
   if(/মসজিদ|নামাজ|আজান|ইমাম/.test(t)) return 'mosque';
@@ -2154,6 +2262,7 @@ function normScene(v, def, lineText=''){
     if(/night|dark|even/.test(s)) return 'night_street';
     if(/park|gard|bench/.test(s)) return 'park';
     if(/vill|farm|rural|field/.test(s)) return 'village';
+    if(/corner/.test(s)) return 'room_corner';
     if(/bed|sleep/.test(s)) return 'bedroom';
     if(/street|road|city|outside|outdoor|bus|walk|rickshaw/.test(s)) return 'street';
     if(/home|house|living|room|indoors|family/.test(s)) return 'home';
@@ -2175,24 +2284,28 @@ async function makePlan(lines){
   const common = `Return valid JSON only. "lines" MUST be an array of EXACTLY ${N} objects (index 0 to ${N-1}), one per voiceover line.`;
   let prompt;
   if(S.mode==='story'){
-    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with Clear-Face v4 characters (animated crying tears, sweat drops, 5-finger hands, knees, sitting, pedaling), live weather/VFX effects, and 22 real 2D vector hand-held objects. Plan EVERY SINGLE voiceover line (0..${N-1}) so the visuals match EVERY detail spoken in the voiceover — NEVER use floating emojis!
+    prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with Clear-Face v4 characters (animated crying tears, sweat drops, 5-finger hands, knees, natural walking, floor/corner sitting, chair sitting, pedaling), live weather/VFX effects, and 22 real 2D vector hand-held objects. Plan EVERY SINGLE voiceover line (0..${N-1}) so the visuals LITERALLY match EVERY action, posture, and place spoken in the voiceover — NEVER use floating emojis!
 
 VOICEOVER LINES (${N} lines total):
 ${numbered}
 
 ALLOWED VALUES
 - scene (MUST vary across the story — NEVER stick to one single scene!): ${SCENES.filter(s=>s!=='studio').join(', ')}
-  * Match the real place: "tea_stall" (চায়ের দোকান), "restaurant" (রেস্তোরাঁ), "market"/"shop" (বাজার/দোকান), "mosque" (মসজিদ), "temple" (মন্দির), "night_street" (রাতের রাস্তা), "street" (রাস্তা/শহর), "office"/"boss_room" (অফিস/বস), "village" (গ্রাম), "home"/"bedroom" (বাসা), "hospital" (হাসপাতাল), "park" (পার্ক), "classroom" (স্কুল)।
+  * Match the EXACT place spoken: "room_corner" (ঘরের কোণায়/এক কোণে বসে থাকা), "tea_stall" (চায়ের দোকান), "restaurant" (রেস্তোরাঁ), "market"/"shop" (বাজার/দোকান), "mosque" (মসজিদ), "temple" (মন্দির), "night_street" (রাতের রাস্তা), "street" (রাস্তা/শহর), "office"/"boss_room" (অফিস/বস), "village" (গ্রাম), "home"/"bedroom" (বাসা/বিছানা), "hospital" (হাসপাতাল), "park" (পার্ক), "classroom" (স্কুল)।
   * Use "endcard" ONLY on the very last moral line (index ${N-1}).
 - weather (CRITICAL — match spoken atmosphere!): "", "rain", "storm", "sun", "breeze", "fireflies", "sparkles", "hearts"
   * If the line (or ongoing outdoor scene) mentions rain/বৃষ্টি/ভিজছে, ALWAYS set "weather": "rain" (or "storm" for ঝড়/তুমুল বৃষ্টি/বজ্র)!
   * Use "sun" for hot sun/রোদ, "breeze" for wind/পাতা উড়া, "hearts" for emotional love/hug, "sparkles" for triumph/award.
 - character look: ${LOOK_KEYS.join(', ')}
 - gesture: ${GESTURES.join(', ')}
-  * Use "cry" with expr "crying" whenever a character is crying/weeping/wiping tears (কাঁদছে/চোখের পানি)!
-  * Use "pickup" when picking up a found object from the ground (কুড়িয়ে পাওয়া), and "show_prop" when holding up, showing, or handing over an object (ফোন/মানিব্যাগ/টাকা/আংটি/চিঠি হাতে)!
-  * Use "ride_rickshaw" with prop "rickshaw" whenever someone is driving/pulling/riding a rickshaw!
-  * Use "sit"/"sit_talk" when seated, "explain"/"point"/"point_up"/"thumbs_up"/"count" for rich 5-finger hand acting, "walk_in"/"walk_out"/"walk" for movement, "namaste"/"shock"/"celebrate"/"think" for emotion.
+  * CRITICAL ACTION MATCHING:
+    - If someone sits in a room corner or on the floor/mat (ঘরের কোণায় বসে / এক কোণে বসে / মাটিতে বা মেঝেতে বসে), ALWAYS use scene "room_corner" (when corner is mentioned) and gesture "sit_floor"!
+    - If someone sits on a chair/bench/desk/sofa (বসে আছে / চেয়ারে / বেঞ্চে), ALWAYS use "sit" or "sit_talk"!
+    - If someone walks (হাঁটছে / হাঁটছিল / হেঁটে যাচ্ছিল), ALWAYS use "walk", "walk_in", or "walk_out"!
+    - Use "cry" with expr "crying" whenever a character cries standing (if crying while sitting in a corner, keep gesture "sit_floor" and expr "crying")!
+    - Use "pickup" when picking up a found object from the ground (কুড়িয়ে পাওয়া), and "show_prop" when holding up, showing, or handing over an object!
+    - Use "ride_rickshaw" with prop "rickshaw" whenever someone is driving/pulling/riding a rickshaw!
+    - Use "explain"/"point"/"point_up"/"thumbs_up"/"count" for rich 5-finger hand acting, and "namaste"/"shock"/"celebrate"/"think" for emotion.
 - expr: ${EXPRS.join(', ')}
   * CRITICAL: Whenever a character cries/weeps/has tears, ALWAYS set "expr": "crying" (this renders real animated teardrops falling down their cheeks!).
 - pos: ${POSN.join(', ')}
@@ -2266,12 +2379,13 @@ function inferLineEmotionAndGesture(text, isDialogue, prop=''){
   else if(/সালাম|নমস্কার|ধন্যবাদ|দোয়া|দোয়া|ক্ষমা/.test(t)){ expr = 'happy'; gesture = 'namaste'; }
   else if(/প্রথম|দ্বিতীয়|হিসাব|টাকা|গুন|তিন|চার|পাঁচ/.test(t)){ expr = 'confident'; gesture = 'count'; }
   else if(/ভাব|বুঝ|মনে|আসল|প্রতীক|শিক্ষা|বিশ্বাস/.test(t)){ expr = 'thinking'; gesture = 'point_up'; }
-  if(prop && prop !== 'desk' && /কুড়িয়ে|কুড়িয়ে|তুলে\s*নিল|পড়ে\s*ছিল|পড়ে\s*ছিল/.test(t)) gesture = 'pickup';
+  if(/(?:ঘরের|রুমের|কক্ষের)?\s*(?:এক\s*)?কোণ(?:ায়|ায়|ে)|(?:মাটিতে|মেঝেতে|ফ্লোরে|পাটিতে|মাদুরে)\s*বসে/.test(t)) gesture = 'sit_floor';
+  else if(prop && prop !== 'desk' && /কুড়িয়ে|কুড়িয়ে|তুলে\s*নিল|পড়ে\s*ছিল|পড়ে\s*ছিল/.test(t)) gesture = 'pickup';
   else if(prop && prop !== 'desk' && isPropHighlightLine(t)) gesture = 'show_prop';
   else if(/এলো|এসে|হাজির|ঢুক|আস/.test(t)) gesture = 'walk_in';
   else if(/ছাড়লো|ছাড়লো|চলে\s*গেল|ফিরে\s*গেল|বেরিয়ে/.test(t)) gesture = 'walk_out';
-  else if(/হাঁট|চল|ঘুরে/.test(t)) gesture = 'walk';
-  else if(/বসতো|বসে|চেয়ারে|বেঞ্চে/.test(t)) gesture = isDialogue ? 'sit_talk' : 'sit';
+  else if(/হাঁট|হেঁটে|চল|ঘুরে/.test(t)) gesture = 'walk';
+  else if(/বসতো|বসে|চেয়ারে|বেঞ্চে|সোফায়|সোফায়/.test(t)) gesture = isDialogue ? 'sit_talk' : 'sit';
   return { expr, gesture };
 }
 
@@ -2470,7 +2584,16 @@ function sanitizePlan(p, lines){
 
     o.prop_spotlight = Boolean(l.prop_spotlight || l.spotlight);
 
-    // Auto-enrich real 2D props, crying tears & voiceover action sync in Story mode!
+    // Guarantee exact room-corner visual whenever Bangla voiceover explicitly says "ঘরের কোণায় / এক কোণে"
+    if(S.mode === 'story' && o.scene !== 'endcard'){
+      const lt = lines[i] || '';
+      if(/(?:ঘরের|রুমের|কক্ষের|বাড়ির|বাড়ির)?\s*(?:এক\s*)?কোণ(?:ায়|ায়|ে)/.test(lt)){
+        o.scene = 'room_corner';
+        prevStoryScene = 'room_corner';
+      }
+    }
+
+    // Auto-enrich real 2D props, crying tears & strict Bangla voiceover action sync in Story mode!
     if(S.mode === 'story' && o.scene !== 'endcard' && o.actors.length){
       const lineText = lines[i] || '';
       const inferredProp = inferPropFromBangla(lineText, o.scene);
@@ -2499,6 +2622,35 @@ function sanitizePlan(p, lines){
         prevHeldProp = '';
       }
 
+      // Deterministic Bangla voiceover posture/action sync so spoken actions ALWAYS show on screen!
+      const leadActor = o.actors.find(a => a.id === resolveCharId(l.focus)) || o.actors[0];
+      if(leadActor && leadActor.gesture !== 'ride_rickshaw'){
+        const isCornerMention = /(?:ঘরের|রুমের|কক্ষের|বাড়ির|বাড়ির)?\s*(?:এক\s*)?কোণ(?:ায়|ায়|ে)/.test(lineText);
+        const isFloorSit = /(?:মাটিতে|মেঝেতে|ফ্লোরে|পাটিতে|মাদুরে)\s*(?:বসে|বসল|বসলো)/.test(lineText)
+          || (isCornerMention && /বসে|বসল|বসলো|রইল|রইলো|একা|চুপ|কাঁদ|লুকিয়ে|লুকিয়ে/.test(lineText));
+        const isChairSit = !isFloorSit && /(?:চেয়ারে|চেয়ারে|বেঞ্চে|টেবিলে|সোফায়|সোফায়|খাটে|পাশে|সামনে|চুপচাপ|একা|অবশেষে)?\s*(?:বসে\s*(?:আছে|ছিল|রইল|রইলো|পড়ল|পড়ল|থাক|গেল)|বসল|বসলো|বসতো)/.test(lineText);
+        const isWalkMention = /(?:হাঁটছে|হাঁটছিল|হাঁটতে|হেঁটে\s*(?:যাচ্ছিল|যায়|যায়|এল|এলো|গেল|চলল)|রাস্তা\s*দিয়ে\s*যাচ্ছিল|রাস্তা\s*দিয়ে\s*যাচ্ছিল|পথ\s*ধরে)/.test(lineText);
+
+        if(isFloorSit){
+          leadActor.gesture = 'sit_floor';
+          if(isCornerMention) o.scene = 'room_corner';
+          if(o.actors.length === 1) leadActor.pos = 'center';
+          if(o.camera === 'close' && !inferCryingFromBangla(lineText)) o.camera = 'medium';
+        } else if(isChairSit && !['sit','sit_talk','sit_floor'].includes(leadActor.gesture)){
+          leadActor.gesture = leadActor.speaking ? 'sit_talk' : 'sit';
+        } else if(isWalkMention && !['walk','walk_in','walk_out'].includes(leadActor.gesture)){
+          leadActor.gesture = /এসে|এল|এলো|আসছিল|ঢুক/.test(lineText) ? 'walk_in' : (/চলে\s*গেল|ফিরে\s*গেল|বেরিয়ে|বেরিয়ে/.test(lineText) ? 'walk_out' : 'walk');
+        } else if(/হাত\s*জোড়|হাত\s*জোড়|ক্ষমা\s*চাই|মাফ\s*চাই|দোয়া\s*কর|দোয়া\s*কর|সালাম\s*দিল/.test(lineText) && ['stand','talk','explain'].includes(leadActor.gesture)){
+          leadActor.gesture = 'namaste';
+        } else if(/চমকে\s*উঠ|হতবাক|অবাক\s*হয়ে|অবাক\s*হয়ে/.test(lineText) && ['stand','talk'].includes(leadActor.gesture)){
+          leadActor.gesture = 'shock';
+          leadActor.expr = 'surprised';
+        } else if(/গভীর\s*চিন্তা|ভাবতে\s*লাগল|ভাবছে|চিন্তা\s*করছে|বুঝতে\s*পারল\s*না/.test(lineText) && leadActor.gesture === 'stand'){
+          leadActor.gesture = 'think';
+          leadActor.expr = 'thinking';
+        }
+      }
+
       // Guarantee real animated crying tears whenever the voiceover says someone is crying!
       if(inferCryingFromBangla(lineText)){
         const mentionsFemale = /মেয়ে|মেয়ে|আপা|বোন|মা|স্ত্রী|নুসরাত|রিনা|মিনা|আশা/.test(lineText);
@@ -2512,7 +2664,7 @@ function sanitizePlan(p, lines){
         if(!cryActor) cryActor = o.actors.find(a => a.expr === 'sad' || a.expr === 'worried') || o.actors[0];
         if(cryActor){
           cryActor.expr = 'crying';
-          if(!['ride_rickshaw','walk_in','walk_out','sit','sit_talk'].includes(cryActor.gesture)){
+          if(!['ride_rickshaw','walk_in','walk_out','sit','sit_talk','sit_floor'].includes(cryActor.gesture)){
             cryActor.gesture = 'cry';
           }
           if(!l.focus) o.focus = cryActor.id;
@@ -2525,7 +2677,7 @@ function sanitizePlan(p, lines){
         o.actors[rickIdx].prop = 'rickshaw';
         o.actors[rickIdx].gesture = 'ride_rickshaw';
         if(o.camera === 'close') o.camera = 'wide';
-        if(o.scene === 'home' || o.scene === 'bedroom') o.scene = 'street';
+        if(o.scene === 'home' || o.scene === 'bedroom' || o.scene === 'room_corner') o.scene = 'street';
       }
     }
     o.focus = o.focus || resolveCharId(l.focus) || (o.actors[0]?.id || chars[0].id);
@@ -2601,7 +2753,7 @@ function buildTimeline(lines, times){
     if(sc!==prevScene) present={};
     const st={};
     for(const a of (L.actors||[])){
-      const tx = POS_X[a.pos] || 540;
+      const tx = (sc === 'room_corner' && a.gesture === 'sit_floor' && (L.actors||[]).length === 1) ? 525 : (POS_X[a.pos] || 540);
       const prev = present[a.id];
       const o = {id:a.id, x0:tx, x1:tx, mT0:0, mT1:0, mv:false, gesture:a.gesture, expr:a.expr, speaking:a.speaking, prop:a.prop||'', turnPref:a.turn, exit:false};
       if(a.gesture==='walk_in'){
@@ -2611,6 +2763,12 @@ function buildTimeline(lines, times){
         const sx = prev ? prev.x : tx;
         o.x0 = sx; o.x1 = sx<540 ? -240 : 1320;
         o.mv = true; o.mT0 = L.a + Math.min(0.3, dur*0.2); o.mT1 = o.mT0 + Math.min(1.2, dur*0.6); o.exit = true;
+      } else if(a.gesture==='walk'){
+        const wDir = (typeof a.turn === 'number' && a.turn < 0) ? -1 : 1;
+        const sx = prev ? prev.x : clamp(tx - wDir * 140, 220, 860);
+        const ex = clamp(sx + wDir * ((L.actors||[]).length > 1 ? 120 : 250), 220, 860);
+        o.x0 = sx; o.x1 = Math.abs(ex - sx) > 40 ? ex : clamp(sx - wDir * 180, 220, 860);
+        o.mv = true; o.mT0 = L.a; o.mT1 = L.b;
       } else if(prev && Math.abs(prev.x - tx) > 25){
         o.x0 = prev.x; o.mv = true; o.mT0 = L.a; o.mT1 = L.a + Math.min(1.0, Math.abs(prev.x - tx)/280, dur*0.6);
       }
@@ -2700,6 +2858,9 @@ function blendExpr(nameA, nameB, k){
 function blendPose(a, b, k){
   if(k <= 0) return a;
   if(k >= 1) return b;
+  const useWalkB = !!b.walk && (b.walkEnv || 0) > 0;
+  const useWalkA = !!a.walk && (a.walkEnv || 0) > 0;
+  const wEnv = lerp(useWalkA ? (a.walkEnv == null ? 1 : a.walkEnv) : 0, useWalkB ? (b.walkEnv == null ? 1 : b.walkEnv) : 0, k);
   return {
     armL: [lerp(a.armL[0], b.armL[0], k), lerp(a.armL[1], b.armL[1], k)],
     armR: [lerp(a.armR[0], b.armR[0], k), lerp(a.armR[1], b.armR[1], k)],
@@ -2710,6 +2871,11 @@ function blendPose(a, b, k){
     kneeL: lerp(a.kneeL || 0, b.kneeL || 0, k),
     kneeR: lerp(a.kneeR || 0, b.kneeR || 0, k),
     sit: k >= 0.5 ? !!b.sit : !!a.sit,
+    sitFloor: k >= 0.5 ? !!b.sitFloor : !!a.sitFloor,
+    walk: wEnv > 0.04,
+    walkPhase: useWalkB ? (b.walkPhase || 0) : (a.walkPhase || 0),
+    walkDir: useWalkB ? (b.walkDir || 1) : (a.walkDir || 1),
+    walkEnv: wEnv,
     pedal: k >= 0.5 ? !!b.pedal : !!a.pedal,
     pedalPhase: k >= 0.5 ? (b.pedalPhase || 0) : (a.pedalPhase || 0),
     lean: lerp(a.lean, b.lean, k),
@@ -2735,6 +2901,11 @@ function gesturePose(gesture, t, seed, baseTurn){
     kneeL: 0,
     kneeR: 0,
     sit: false,
+    sitFloor: false,
+    walk: false,
+    walkPhase: 0,
+    walkDir: baseTurn >= 0 ? 1 : -1,
+    walkEnv: 0,
     pedal: false,
     pedalPhase: 0,
     lean: 0.012 * Math.sin(t * 1.2 + seed),
@@ -2850,15 +3021,17 @@ function gesturePose(gesture, t, seed, baseTurn){
       p.tilt = 0.04 * Math.sin(t * 1.8);
       break;
     case 'walk': {
-      const ph = t * 7.8 + seed;
-      const st = 0.34 * Math.sin(ph);
-      p.legL = st; p.legR = -st;
-      p.kneeL = Math.max(0, -Math.cos(ph)) * 0.42;
-      p.kneeR = Math.max(0,  Math.cos(ph)) * 0.42;
-      p.armL = [0.18 - st * 0.9, 0.28];
-      p.armR = [0.18 + st * 0.9, 0.28];
-      p.bob = 14 * Math.abs(Math.sin(ph));
-      p.lean = (baseTurn >= 0 ? 1 : -1) * 0.045;
+      const dir = baseTurn >= 0 ? 1 : -1;
+      const ph = t * 6.8 + seed;
+      p.walk = true;
+      p.walkPhase = ph;
+      p.walkDir = dir;
+      p.walkEnv = 1;
+      p.bob = 11 * Math.abs(Math.sin(ph));
+      p.lean = dir * 0.055;
+      p.tilt = 0.02 * Math.sin(ph * 0.5);
+      p.turn = dir * 0.55;
+      p.look = [dir * 0.35, 0];
       break;
     }
     case 'sit':
@@ -2874,6 +3047,19 @@ function gesturePose(gesture, t, seed, baseTurn){
       p.armR = [0.56 + 0.18 * Math.sin(t * 3.4 + seed), 0.95 + 0.14 * Math.cos(t * 2.8 + seed)];
       p.handL = 'relaxed';
       p.handR = Math.sin(t * 2.6 + seed) > -0.15 ? 'open' : 'relaxed';
+      break;
+    case 'sit_floor':
+      // Sitting quietly on floor/mat in a room corner with folded legs & resting hands
+      p.sit = true;
+      p.sitFloor = true;
+      p.bob = 2 * Math.sin(t * 1.6 + seed);
+      p.armL = [0.34 + sway * 0.5, -0.58];
+      p.armR = [0.34 - sway * 0.5, -0.58];
+      p.handL = 'relaxed';
+      p.handR = 'relaxed';
+      p.lean = 0.03;
+      p.tilt = -0.05 + 0.025 * Math.sin(t * 1.3 + seed);
+      p.look = [clamp(baseTurn * 0.4, -0.3, 0.3), 0.25];
       break;
     case 'ride_rickshaw': {
       // Seated on rickshaw saddle, leaning slightly forward, hands gripping handlebars, legs pedaling!
@@ -2901,6 +3087,15 @@ function computeActor(L, o, t, seed, prevActor){
   let x = o.x1;
   const targetPose = gesturePose(o.gesture, t, seed, o.turn);
   targetPose.heldProp = o.prop || '';
+  if(o.gesture === 'sit_floor' && o.expr === 'crying'){
+    // Gentle crying while sitting in a room corner: left hand raised wiping cheek
+    const sob = Math.sin(t * 6.2 + seed);
+    targetPose.armL = [0.44, 2.12 + 0.12 * Math.sin(t * 3.2 + seed)];
+    targetPose.handL = 'open';
+    targetPose.tilt = -0.09 + 0.025 * sob;
+    targetPose.bob = 4 * Math.abs(sob);
+    targetPose.look = [0, 0.42];
+  }
   if(o.prop && o.prop !== 'desk' && o.prop !== 'rickshaw'){
     if(o.prop === 'umbrella'){
       targetPose.armR = [0.64, 1.32];
@@ -2908,7 +3103,7 @@ function computeActor(L, o, t, seed, prevActor){
     } else if(o.prop === 'bag'){
       targetPose.armR = [0.34, 0.25];
       targetPose.handR = 'hold';
-    } else if(!['show_prop','pickup','wave','celebrate'].includes(o.gesture)){
+    } else if(!['show_prop','pickup','wave','celebrate','walk'].includes(o.gesture)){
       // Always hold phone/wallet/money/book/letter/ring clearly forward & raised so viewer sees it unmistakably!
       targetPose.armR = [0.84 + 0.08 * Math.sin(t * 2.8 + seed), 0.82 + 0.06 * Math.cos(t * 2.4 + seed)];
       targetPose.handR = 'hold';
@@ -2926,32 +3121,38 @@ function computeActor(L, o, t, seed, prevActor){
     }
   }
 
-  // Smooth walk-cycle with eased stride ramp-in and ramp-out + v4 knee bends
+  // Natural 3/4 human walk-cycle with eased stride ramp-in/out & 2-bone IK forward knees
   if(o.mv && t < o.mT1 && o.gesture !== 'ride_rickshaw'){
     const durM = Math.max(0.05, o.mT1 - o.mT0);
     const k = clamp((t - o.mT0) / durM);
-    x = lerp(o.x0, o.x1, smooth(k));
+    x = lerp(o.x0, o.x1, o.gesture === 'walk' ? k : smooth(k));
     if(t >= o.mT0){
-      const walkEnv = smooth(clamp(k / 0.18)) * smooth(clamp((1 - k) / 0.22));
-      const ph = (t - o.mT0) * 8.2 + seed;
-      const stride = 0.34 * Math.sin(ph) * walkEnv;
+      const walkEnv = o.gesture === 'walk'
+        ? smooth(clamp(k / 0.1)) * smooth(clamp((1 - k) / 0.1))
+        : smooth(clamp(k / 0.18)) * smooth(clamp((1 - k) / 0.22));
+      const ph = (t - o.mT0) * 6.8 + seed;
       const dir = o.x1 >= o.x0 ? 1 : -1;
       const walkPose = {
-        armL: [0.18 - stride * 0.95, 0.24 + 0.1 * Math.max(0, -Math.sin(ph))],
-        armR: [0.18 + stride * 0.95, 0.24 + 0.1 * Math.max(0,  Math.sin(ph))],
+        armL: [0.18, 0.16],
+        armR: [0.18, 0.16],
         handL: 'relaxed',
         handR: o.prop && o.prop !== 'desk' ? 'hold' : 'relaxed',
-        legL: stride,
-        legR: -stride,
-        kneeL: Math.max(0, -Math.cos(ph)) * 0.42 * walkEnv,
-        kneeR: Math.max(0,  Math.cos(ph)) * 0.42 * walkEnv,
+        legL: 0,
+        legR: 0,
+        kneeL: 0,
+        kneeR: 0,
         sit: false,
+        sitFloor: false,
+        walk: true,
+        walkPhase: ph,
+        walkDir: dir,
+        walkEnv: walkEnv,
         pedal: false,
         pedalPhase: 0,
         lean: dir * 0.055 * walkEnv,
-        tilt: 0.025 * Math.sin(ph * 0.5) * walkEnv,
-        bob:  16 * Math.abs(Math.sin(ph)) * walkEnv,
-        turn: dir * 0.52,
+        tilt: 0.02 * Math.sin(ph * 0.5) * walkEnv,
+        bob:  11 * Math.abs(Math.sin(ph)) * walkEnv,
+        turn: dir * 0.55,
         look: [dir * 0.35, 0],
         heldProp: o.prop || ''
       };
@@ -3207,6 +3408,58 @@ const BG = {
     RR(18,1010,255,250,6); ol('#c69d6d',4); B(); M(-12,1028); Lt(145,885); Lt(300,1028); ctx.closePath(); ol('#92774f',4); RR(108,1135,66,125,4); ol('#6b4f34',3.5);
     for(const px of [965]){ Ln([[px,1310],[px+18,900]],16,BG_OUT); Ln([[px,1310],[px+18,900]],10,'#8d724c'); for(let k=0;k<6;k++){ ctx.save(); ctx.translate(px+18,900); ctx.rotate(rad(k*60+10)); E(0,-62,16,72); ol('#58945e',3.5); ctx.restore(); } }
   },
+  room_corner(t){
+    // Unmistakable 3D perspective room corner: two angled walls meeting at vertical corner seam x=520 + floor mat!
+    const cx = 520, cy = 1445;
+    // Left wall (slightly warmer shaded side)
+    ctx.fillStyle = grad(-700, 0, cx, 0, [[0, '#d8c9b2'], [0.85, '#cbbba2'], [1, '#b8a68c']]);
+    ctx.fillRect(-700, -700, cx + 700, 2240);
+    // Right wall (softer lit side so the 90-degree room corner pops instantly!)
+    ctx.fillStyle = grad(cx, 0, 1800, 0, [[0, '#d4c3aa'], [0.12, '#e8dcc7'], [1, '#dfd1ba']]);
+    ctx.fillRect(cx, -700, 1800 - cx, 2240);
+    // Soft ceiling corner planes meeting at top
+    ctx.fillStyle = '#efe5d4';
+    B(); M(-700, -700); Lt(1800, -700); Lt(1800, 65); Lt(cx, 200); Lt(-700, 65); ctx.closePath(); ctx.fill();
+    Ln([[-700, 65], [cx, 200], [1800, 65]], 3.5, 'rgba(42,27,23,.28)');
+    // Soft window & diagonal daylight shaft on far left wall (leaves center face zone calm!)
+    ctx.save();
+    B(); M(18, 410); Lt(175, 455); Lt(175, 765); Lt(18, 745); ctx.closePath(); ol('#b8d6e6', 4);
+    Ln([[96, 432], [96, 755]], 3.5, BG_OUT); Ln([[18, 580], [175, 610]], 3.5, BG_OUT);
+    // Warm sunlight beam slanted across right wall toward floor corner
+    const beam = ctx.createLinearGradient(175, 480, 920, 1520);
+    beam.addColorStop(0, 'rgba(255, 245, 214, 0.28)');
+    beam.addColorStop(1, 'rgba(255, 245, 214, 0.02)');
+    ctx.fillStyle = beam;
+    B(); M(175, 455); Lt(980, 1080); Lt(820, 1580); Lt(175, 765); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Perspective floor corner meeting in a crisp V at (cx, cy)
+    ctx.fillStyle = grad(0, cy, 0, 2100, [[0, '#b58d67'], [0.5, '#9d744f'], [1, '#7c5939']]);
+    B(); M(-700, 1740); Lt(cx, cy); Lt(1800, 1740); Lt(1800, 2400); Lt(-700, 2400); ctx.closePath(); ctx.fill();
+    // Perspective wooden floorboard lines radiating from the corner
+    ctx.strokeStyle = 'rgba(72, 46, 26, 0.24)'; ctx.lineWidth = 3;
+    for(const tx of [-280, 40, 320, 520, 720, 1000, 1320]){
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, 2150); ctx.stroke();
+    }
+    // Angled baseboards (skirting boards) meeting cleanly at the corner!
+    B(); M(-700, 1705); Lt(cx, cy - 32); Lt(cx, cy + 4); Lt(-700, 1742); ctx.closePath(); ol('#856243', 3.5);
+    B(); M(cx, cy - 32); Lt(1800, 1705); Lt(1800, 1742); Lt(cx, cy + 4); ctx.closePath(); ol('#9a7552', 3.5);
+    // Ambient corner occlusion shadow + crisp vertical corner seam line
+    const cornerSh = ctx.createLinearGradient(cx - 58, 0, cx + 58, 0);
+    cornerSh.addColorStop(0, 'rgba(42,27,23,0)');
+    cornerSh.addColorStop(0.5, 'rgba(42,27,23,0.18)');
+    cornerSh.addColorStop(1, 'rgba(42,27,23,0)');
+    ctx.fillStyle = cornerSh; ctx.fillRect(cx - 58, 200, 116, cy - 200);
+    Ln([[cx, 200], [cx, cy + 4]], 4, 'rgba(42,27,23,0.58)');
+    // Quiet woven corner mat (পাটি / মাদুর) right on the floor corner where the character sits!
+    ctx.save();
+    E(cx + 5, 1555, 255, 62); ol('#c9a26d', 3.5);
+    E(cx + 5, 1555, 224, 48); ctx.lineWidth = 3; ctx.strokeStyle = '#9c6c42'; ctx.stroke();
+    ctx.restore();
+    // Quiet corner detail on far right (small wooden stool + closed book, outside face zone)
+    RR(875, 1345, 155, 22, 6); ol('#7e5a3c', 3.5);
+    RR(890, 1367, 16, 155, 4); ol('#6a4a30', 3.5); RR(998, 1367, 16, 155, 4); ol('#6a4a30', 3.5);
+    RR(908, 1323, 88, 22, 4); ol('#54738e', 3);
+  },
   home(t){
     wall('#f2ebe0','#e4dacb');
     ctx.fillStyle='#d9cbb8'; ctx.fillRect(-700,1180,2500,300); Ln([[-700,1180],[1800,1180]],3.5,BG_OUT);
@@ -3379,7 +3632,8 @@ function camFor(L, t){
     const kid = lk && lk.kid ? 0.78 : 1;
     const r = computeActor(L, o, t, lk?.seed || 1.3, null);
     fx = r.x;
-    headY = GROUND - (790 + (r.pose.bob || 0)) * scale * kid;
+    const sitDrop = r.pose.sitFloor ? 225 : (r.pose.sit ? 86 : 0);
+    headY = GROUND - (790 - sitDrop + (r.pose.bob || 0)) * scale * kid;
   }
   let c = [540, 960, 1];
   if(hasRickshaw){
@@ -3618,7 +3872,7 @@ function renderStoryLine(i, t){
       if(!lk) continue;
       const prevActor = prev && sameScene ? prev.st[o.id] : null;
       const r = computeActor(L, o, t, lk.seed || 1.37, prevActor);
-      if(o.gesture === 'sit' || o.gesture === 'sit_talk') sittingProp(L.scene, r.x);
+      if((o.gesture === 'sit' || o.gesture === 'sit_talk') && !r.pose.sitFloor) sittingProp(L.scene, r.x);
       CF.drawCharacter(ctx, lk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
       if(o.prop === 'desk') drawDesk(r.x);
     }
