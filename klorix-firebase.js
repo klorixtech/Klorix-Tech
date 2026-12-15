@@ -1,7 +1,7 @@
 // KLORIX TECH — Safe Firebase v10 Modular CDN Data & Auth Layer
 // Works natively on GitHub Pages, Vercel, and Vite with zero build step.
 
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -10,9 +10,10 @@ import {
   onAuthStateChanged,
   signOut,
   deleteUser,
-} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore,
+  initializeFirestore,
   collection,
   doc,
   getDoc,
@@ -27,7 +28,7 @@ import {
   limit,
   serverTimestamp,
   writeBatch,
-} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
 export const PRIMARY_ADMIN_EMAIL = 'klorixtech@gmail.com';
 export const FIRESTORE_DB_ID = 'ai-studio-5d16b6b5-c9c7-4063-9e97-75fec0416d6b';
@@ -51,7 +52,18 @@ try {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   googleProvider = new GoogleAuthProvider();
-  db = getFirestore(app, FIRESTORE_DB_ID);
+  try {
+    db = initializeFirestore(
+      app,
+      {
+        experimentalAutoDetectLongPolling: true,
+        useFetchStreams: false,
+      },
+      FIRESTORE_DB_ID,
+    );
+  } catch {
+    db = getFirestore(app, FIRESTORE_DB_ID);
+  }
 } catch (err) {
   console.warn('Firebase initialized in offline fallback mode:', err);
 }
@@ -651,22 +663,6 @@ export const DEFAULT_CATALOG = [
     imageUrl: '',
     toolHtmlCode: '',
     featured: true,
-    isActive: true,
-  },
-  {
-    id: 'tool_inhouse_seo_kit',
-    order: 22,
-    itemType: 'tool',
-    title: 'KLORIX SEO & Ad ROAS Toolkit',
-    category: 'In-House Tool',
-    description:
-      'Complete keyword audit tracker, Google Search Console checklist, and Meta Ads return-on-spend calculator built for digital marketers.',
-    deliverables: ['SEO Checklist', 'ROAS Calculator', 'Audit Templates'],
-    price: 500,
-    billingUnit: '1 Month',
-    actionUrl: '',
-    imageUrl: '',
-    featured: false,
     isActive: true,
   },
 
@@ -1935,7 +1931,7 @@ export async function fetchPublicBundle() {
           }
         }
         return raw;
-      });
+      }).filter((item) => item.id !== 'tool_inhouse_seo_kit' && !/seo\s*&\s*ad\s*roas\s*toolkit/i.test(String(item.title || '')));
       const existingIds = new Set(fsItems.map((i) => i.id));
       const existingTitles = new Set(fsItems.map((i) => String(i.title || '').toLowerCase().trim()));
       const fsProductCount = fsItems.filter((i) => i.itemType === 'digital-product').length;

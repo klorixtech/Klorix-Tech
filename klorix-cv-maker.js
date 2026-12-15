@@ -1149,7 +1149,8 @@ function ensureCvAssets() {
     .kx-cv .sd, .kx-cv .mn { display: flex; flex-direction: column; justify-content: flex-start; font-size: calc(13px * var(--k, 1)); }
     .kx-cv .sd { grid-area: 2/1; background: var(--sb); color: var(--sf); padding: 10px 20px 20px; }
     .kx-cv .mn { grid-area: 2/2; padding: 12px 34px 20px; }
-    .kx-cv .pic { width: 136px; height: 136px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 600; color: #fff; }
+    .kx-cv .pic { width: 136px; height: 136px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 600; color: #fff; overflow: hidden; }
+    .kx-cv .pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; image-rendering: auto; }
     .kx-cv.no-photo .pic { display: none; }
     .kx-cv .hd h1 { font-size: calc(30px * var(--hk, 1)); line-height: 1.08; margin: 0; font-weight: 700; text-transform: uppercase; color: var(--h); }
     .kx-cv .hd p { letter-spacing: 2px; text-transform: uppercase; color: var(--a); margin: 6px 0 0; font-size: calc(11.8px * var(--hk, 1)); font-weight: 600; }
@@ -1761,6 +1762,8 @@ export function mountCvMakerStudio(state) {
   let currentScale = 0.72;
   let confirmAction = null;
   let sessionRawPhoto = ''; // Keeps full uploaded source image in memory so user can re-crop anytime
+  let sessionHiResCroppedPhoto = ''; // Keeps lossless 1200px cropped photo in memory for razor-sharp PNG/PDF export
+  let sessionCropParams = null; // Keeps exact { x, y, zoom } so export renders directly from raw source without double resampling
 
   // BYOK Google AI Studio Gemini state (silent 3.6 -> 3.5 -> 2.5 failover)
   const apiState = {
@@ -2016,26 +2019,124 @@ export function mountCvMakerStudio(state) {
     baseY: 0,
   };
 
-  const drawCropCanvas = (targetCanvas, outSize, showGuide = true) => {
+  // Progressive multi-step downscaler prevents Canvas 2D single-pass bilinear blur on high-res portraits
+  const renderProgressivePhotoTile = (im, targetW, targetH, cropParams = null, clarityAmount = 0) => {
+    const tw = Math.max(1, Math.round(targetW));
+    const th = Math.max(1, Math.round(targetH));
+    const iw = im.naturalWidth || im.width || 1;
+    const ih = im.naturalHeight || im.height || 1;
+
+    // 1. Compute source crop rectangle in natural image pixels (zero upscale blur, exact framing)
+    const zoom = cropParams ? Math.max(1, Number(cropParams.zoom || 1)) : 1;
+    const posX = cropParams ? Number(cropParams.x || 0) : 0;
+    const posY = cropParams ? Number(cropParams.y || 0) : 0;
+
+    const targetAspect = tw / th;
+    const imgAspect = iw / ih;
+    let baseCropW = iw;
+    let baseCropH = ih;
+    if (imgAspect > targetAspect) {
+      baseCropW = ih * targetAspect;
+    } else {
+      baseCropH = iw / targetAspect;
+    }
+    const cropW = Math.max(1, baseCropW / zoom);
+    const cropH = Math.max(1, baseCropH / zoom);
+    const maxOffsetX = Math.max(0, (iw - cropW) / 2);
+    const maxOffsetY = Math.max(0, (ih - cropH) / 2);
+    const sx = (iw - cropW) / 2 - (posX / 100) * maxOffsetX;
+    const sy = (ih - cropH) / 2 - (posY / 100) * maxOffsetY;
+
+    // 2. Extract exact cropped region at native resolution (capped at 2400px for memory safety)
+    let curW = Math.min(2400, Math.max(tw, Math.round(cropW)));
+    let curH = Math.max(1, Math.round(curW / targetAspect));
+    let curCanvas = document.createElement('canvas');
+    curCanvas.width = curW;
+    curCanvas.height = curH;
+    let curCtx = curCanvas.getContext('2d');
+    if (curCtx) {
+      curCtx.imageSmoothingEnabled = true;
+      curCtx.imageSmoothingQuality = 'high';
+      curCtx.fillStyle = '#0f172a';
+      curCtx.fillRect(0, 0, curW, curH);
+      curCtx.drawImage(im, sx, sy, cropW, cropH, 0, 0, curW, curH);
+    }
+
+    // 3. Step-down by ~50% per pass whenever source > 1.75x target (eliminates Canvas 2D downscale blur)
+    while (curW > tw * 1.75 && curH > th * 1.75) {
+      const nextW = Math.max(tw, Math.round(curW * 0.5));
+      const nextH = Math.max(th, Math.round(curH * 0.5));
+      const nextCanvas = document.createElement('canvas');
+      nextCanvas.width = nextW;
+      nextCanvas.height = nextH;
+      const ng = nextCanvas.getContext('2d');
+      if (ng) {
+        ng.imageSmoothingEnabled = true;
+        ng.imageSmoothingQuality = 'high';
+        ng.drawImage(curCanvas, 0, 0, curW, curH, 0, 0, nextW, nextH);
+      }
+      curCanvas = nextCanvas;
+      curW = nextW;
+      curH = nextH;
+    }
+
+    // 4. Final exact target size canvas
+    const finalCanvas = document.createElement('canvas');
+    finalCanvas.width = tw;
+    finalCanvas.height = th;
+    const fg = finalCanvas.getContext('2d');
+    if (fg) {
+      fg.imageSmoothingEnabled = true;
+      fg.imageSmoothingQuality = 'high';
+      fg.drawImage(curCanvas, 0, 0, curW, curH, 0, 0, tw, th);
+
+      // 5. Gentle edge-preserving unsharp clarity pass so faces/eyes/collars stay print-sharp
+      if (clarityAmount > 0 && tw <= 1200 && th <= 1200) {
+        try {
+          const imgData = fg.getImageData(0, 0, tw, th);
+          const srcData = imgData.data;
+          const outData = new Uint8ClampedArray(srcData);
+          const a = clarityAmount;
+          const center = 1 + 4 * a;
+          for (let y = 1; y < th - 1; y += 1) {
+            const row = y * tw;
+            for (let x = 1; x < tw - 1; x += 1) {
+              const i = (row + x) * 4;
+              const up = i - tw * 4;
+              const dn = i + tw * 4;
+              const lf = i - 4;
+              const rt = i + 4;
+              for (let c = 0; c < 3; c += 1) {
+                const v =
+                  srcData[i + c] * center -
+                  (srcData[up + c] + srcData[dn + c] + srcData[lf + c] + srcData[rt + c]) * a;
+                outData[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+              }
+            }
+          }
+          imgData.data.set(outData);
+          fg.putImageData(imgData, 0, 0);
+        } catch {
+          // Ignore if tainted canvas
+        }
+      }
+    }
+    return finalCanvas;
+  };
+
+  const drawCropCanvas = (targetCanvas, outSize, showGuide = true, clarityAmount = 0) => {
     if (!targetCanvas || !cropState.img) return;
     const g = targetCanvas.getContext('2d');
     if (!g) return;
-    const im = cropState.img;
-    const iw = im.naturalWidth || im.width || 1;
-    const ih = im.naturalHeight || im.height || 1;
-    const baseScale = Math.max(outSize / iw, outSize / ih);
-    const s = baseScale * cropState.zoom;
-    const drawW = iw * s;
-    const drawH = ih * s;
-    const maxShiftX = Math.max(0, (drawW - outSize) / 2);
-    const maxShiftY = Math.max(0, (drawH - outSize) / 2);
-    const cx = outSize / 2 + (cropState.x / 100) * maxShiftX;
-    const cy = outSize / 2 + (cropState.y / 100) * maxShiftY;
-
+    const tile = renderProgressivePhotoTile(
+      cropState.img,
+      outSize,
+      outSize,
+      { x: cropState.x, y: cropState.y, zoom: cropState.zoom },
+      clarityAmount,
+    );
     g.clearRect(0, 0, outSize, outSize);
-    g.fillStyle = '#0f172a';
-    g.fillRect(0, 0, outSize, outSize);
-    g.drawImage(im, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+    g.drawImage(tile, 0, 0);
 
     if (showGuide) {
       const isRect = D.tpl === 't10';
@@ -2076,7 +2177,7 @@ export function mountCvMakerStudio(state) {
     if (yVal) yVal.textContent = `${Math.round(cropState.y)}%`;
     if (xVal) xVal.textContent = `${Math.round(cropState.x)}%`;
     if (zVal) zVal.textContent = `${Math.round(cropState.zoom * 100)}%`;
-    drawCropCanvas(document.getElementById('kxcv-crop-cv'), 244, true);
+    drawCropCanvas(document.getElementById('kxcv-crop-cv'), 244, true, 0);
   };
 
   const openPhotoCropModal = (srcDataUrl) => {
@@ -2085,11 +2186,17 @@ export function mountCvMakerStudio(state) {
     const im = new Image();
     im.onload = () => {
       cropState.img = im;
-      cropState.x = 0;
-      // Smart face framing: for tall portraits, automatically shift framing toward upper face instead of chest!
-      const isPortrait = (im.naturalHeight || im.height) > (im.naturalWidth || im.width) * 1.12;
-      cropState.y = isPortrait ? 55 : 15;
-      cropState.zoom = isPortrait ? 1.2 : 1.1;
+      if (sessionCropParams && !srcDataUrl) {
+        cropState.x = sessionCropParams.x;
+        cropState.y = sessionCropParams.y;
+        cropState.zoom = sessionCropParams.zoom;
+      } else {
+        cropState.x = 0;
+        // Smart face framing: for tall portraits, automatically shift framing toward upper face instead of chest!
+        const isPortrait = (im.naturalHeight || im.height) > (im.naturalWidth || im.width) * 1.12;
+        cropState.y = isPortrait ? 55 : 15;
+        cropState.zoom = isPortrait ? 1.2 : 1.1;
+      }
       document.getElementById('kxcv-crop-modal')?.classList.add('open');
       syncCropControls();
     };
@@ -2103,18 +2210,28 @@ export function mountCvMakerStudio(state) {
 
   const applyPhotoCrop = () => {
     if (!cropState.img) return;
+    sessionCropParams = { x: cropState.x, y: cropState.y, zoom: cropState.zoom };
+
+    // Render lossless 1200x1200 progressive PNG copy in memory for crisp live preview & fallback
+    const hiCanvas = document.createElement('canvas');
+    hiCanvas.width = 1200;
+    hiCanvas.height = 1200;
+    drawCropCanvas(hiCanvas, 1200, false, 0.14);
+    sessionHiResCroppedPhoto = hiCanvas.toDataURL('image/png');
+
+    // Persist crisp 960x960 JPEG 0.96 in CV data (razor-sharp even after browser reload)
     const out = document.createElement('canvas');
-    out.width = 520;
-    out.height = 520;
-    drawCropCanvas(out, 520, false);
-    D.photo = out.toDataURL('image/jpeg', 0.92);
+    out.width = 960;
+    out.height = 960;
+    drawCropCanvas(out, 960, false, 0.14);
+    D.photo = out.toDataURL('image/jpeg', 0.96);
     D.show.photo = true;
     closePhotoCropModal();
     renderDesignPanel();
     renderForm();
     renderCv();
     save();
-    showExportToast('প্রোফাইল ছবি সুন্দরভাবে অ্যাডজাস্ট ও সেভ করা হয়েছে!');
+    showExportToast('প্রোফাইল ছবি ক্রিস্টাল-ক্লিয়ার রেজোলিউশনে সেভ করা হয়েছে!');
   };
 
   const handlePhotoFileSelected = (file) => {
@@ -2489,10 +2606,9 @@ export function mountCvMakerStudio(state) {
         ? L(d.refs, (e) => `<div class="it"><b>${esc(e.n)}</b>${e.t ? `<i>${esc(e.t)}</i>` : ''}</div>`)
         : '';
 
-    const safePhotoStyle =
-      d.photo && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.photo)
-        ? `background-image:url('${d.photo}')`
-        : '';
+    const safePhotoSrc =
+      d.photo && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.photo) ? d.photo : '';
+    const displayPhotoSrc = safePhotoSrc ? sessionHiResCroppedPhoto || safePhotoSrc : '';
 
     c.innerHTML = `
       <div class="ph">
@@ -2500,7 +2616,7 @@ export function mountCvMakerStudio(state) {
           <path class="n" d="M0 0H276C190 8 70 60 0 205Z"/>
           <path class="a" d="M0 236C12 218 34 204 58 197"/>
         </svg>
-        <div class="pic" style="${safePhotoStyle}">${safePhotoStyle ? '' : esc(ini)}</div>
+        <div class="pic">${displayPhotoSrc ? `<img src="${displayPhotoSrc}" alt="Profile Photo" />` : esc(ini)}</div>
       </div>
       <div class="hd">
         <h1>${esc(d.name || 'Your Name')}</h1>
@@ -2602,10 +2718,19 @@ export function mountCvMakerStudio(state) {
       document.body.appendChild(wrap);
 
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      await new Promise((r) => setTimeout(r, 150));
+      const cloneImg = clone.querySelector('.pic img');
+      if (cloneImg && typeof cloneImg.decode === 'function') {
+        try {
+          await cloneImg.decode();
+        } catch {
+          // Proceed even if already decoded
+        }
+      }
+      await new Promise((r) => setTimeout(r, 120));
 
+      const exportScale = window.innerWidth < 900 ? 3 : 3.5;
       const canvas = await window.html2canvas(clone, {
-        scale: window.innerWidth < 900 ? 1.8 : 2.2,
+        scale: exportScale,
         useCORS: true,
         backgroundColor: '#ffffff',
         width: 794,
@@ -2614,19 +2739,90 @@ export function mountCvMakerStudio(state) {
         scrollX: 0,
         scrollY: 0,
       });
+
+      // Composite the profile photo directly onto the print-DPI export canvas using progressive
+      // multi-step downscaling + subtle clarity sharpening + exact CSS roundRect clipping.
+      // Draws directly from the original uploaded raw photo (with exact crop coords) when available
+      // to eliminate ALL double-resampling & html2canvas object-fit blur!
+      const useRawDirect = Boolean(D.photo && sessionRawPhoto && sessionCropParams);
+      const hiSrc = useRawDirect ? sessionRawPhoto : D.photo ? sessionHiResCroppedPhoto || D.photo : '';
+      const picEl = clone.querySelector('.pic');
+      if (hiSrc && picEl && D.show?.photo !== false) {
+        const picRect = picEl.getBoundingClientRect();
+        const cloneRect = clone.getBoundingClientRect();
+        const cs = window.getComputedStyle(picEl);
+        if (picRect.width > 0 && picRect.height > 0 && cs.display !== 'none') {
+          const bL = parseFloat(cs.borderLeftWidth) || 0;
+          const bT = parseFloat(cs.borderTopWidth) || 0;
+          const bR = parseFloat(cs.borderRightWidth) || 0;
+          const bB = parseFloat(cs.borderBottomWidth) || 0;
+          const ix = (picRect.left - cloneRect.left + bL) * exportScale;
+          const iy = (picRect.top - cloneRect.top + bT) * exportScale;
+          const iw = Math.max(1, (picRect.width - bL - bR) * exportScale);
+          const ih = Math.max(1, (picRect.height - bT - bB) * exportScale);
+
+          const parseCorner = (val, dim) => {
+            const s = String(val || '0').trim().split(/\s+/)[0];
+            if (s.endsWith('%')) return (parseFloat(s) / 100) * dim;
+            return Math.max(0, ((parseFloat(s) || 0) - Math.max(bL, bT) * 0.5) * exportScale);
+          };
+          const minDim = Math.min(iw, ih);
+          const rTL = Math.min(minDim / 2, parseCorner(cs.borderTopLeftRadius, minDim));
+          const rTR = Math.min(minDim / 2, parseCorner(cs.borderTopRightRadius, minDim));
+          const rBR = Math.min(minDim / 2, parseCorner(cs.borderBottomRightRadius, minDim));
+          const rBL = Math.min(minDim / 2, parseCorner(cs.borderBottomLeftRadius, minDim));
+
+          await new Promise((resolve) => {
+            const fullIm = new Image();
+            fullIm.onload = () => {
+              const g = canvas.getContext('2d');
+              if (g) {
+                const sharpTile = renderProgressivePhotoTile(
+                  fullIm,
+                  Math.ceil(iw),
+                  Math.ceil(ih),
+                  useRawDirect ? sessionCropParams : null,
+                  0.2,
+                );
+                g.save();
+                g.imageSmoothingEnabled = true;
+                g.imageSmoothingQuality = 'high';
+                g.beginPath();
+                if (typeof g.roundRect === 'function') {
+                  g.roundRect(ix, iy, iw, ih, [rTL, rTR, rBR, rBL]);
+                } else {
+                  g.moveTo(ix + rTL, iy);
+                  g.arcTo(ix + iw, iy, ix + iw, iy + ih, rTR);
+                  g.arcTo(ix + iw, iy + ih, ix, iy + ih, rBR);
+                  g.arcTo(ix, iy + ih, ix, iy, rBL);
+                  g.arcTo(ix, iy, ix + iw, iy, rTL);
+                  g.closePath();
+                }
+                g.clip();
+                g.drawImage(sharpTile, ix, iy, iw, ih);
+                g.restore();
+              }
+              resolve();
+            };
+            fullIm.onerror = () => resolve();
+            fullIm.src = hiSrc;
+          });
+        }
+      }
+
       const nm = (D.name || 'KLORIX_CV').trim().replace(/[^a-zA-Z0-9\u0980-\u09FF]+/g, '_') + '_CV';
       if (type === 'png') {
         const a = document.createElement('a');
         a.href = canvas.toDataURL('image/png');
         a.download = `${nm}.png`;
         a.click();
-        showExportToast('A4 PNG সিভি সফলভাবে ডাউনলোড হয়েছে!');
+        showExportToast('ক্রিস্টাল-ক্লিয়ার হাই-রেজোলিউশন A4 PNG সিভি ডাউনলোড হয়েছে!');
       } else {
-        const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
-        const img = canvas.toDataURL('image/jpeg', 0.96);
-        pdf.addImage(img, 'JPEG', 0, 0, 210, 297);
+        const pdf = new window.jspdf.jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+        const img = canvas.toDataURL('image/png');
+        pdf.addImage(img, 'PNG', 0, 0, 210, 297, undefined, 'SLOW');
         pdf.save(`${nm}.pdf`);
-        showExportToast('১ পেজ A4 PDF সিভি সফলভাবে ডাউনলোড হয়েছে!');
+        showExportToast('ক্রিস্টাল-ক্লিয়ার ১ পেজ A4 PDF সিভি ডাউনলোড হয়েছে!');
       }
     } catch (err) {
       showExportToast(`ডাউনলোড করা যায়নি: ${err?.message || err}`, true);
@@ -2900,6 +3096,8 @@ export function mountCvMakerStudio(state) {
     } else if ('rp' in btn.dataset) {
       D.photo = '';
       sessionRawPhoto = '';
+      sessionHiResCroppedPhoto = '';
+      sessionCropParams = null;
       renderDesignPanel();
       renderForm();
       renderCv();
@@ -2914,6 +3112,8 @@ export function mountCvMakerStudio(state) {
       confirmAction = null;
       hasAiBuiltOnce = false;
       sessionRawPhoto = '';
+      sessionHiResCroppedPhoto = '';
+      sessionCropParams = null;
       D = JSON.parse(JSON.stringify(kind === 'blank' ? BLANK_CV : SAMPLE));
       if (kind === 'blank' && email) D.email = email;
       renderDesignPanel();
@@ -3011,6 +3211,8 @@ export function mountCvMakerStudio(state) {
     } else if (btn.id === 'kxcv-rm-photo-design') {
       D.photo = '';
       sessionRawPhoto = '';
+      sessionHiResCroppedPhoto = '';
+      sessionCropParams = null;
       renderDesignPanel();
       renderForm();
       renderCv();
@@ -3066,6 +3268,8 @@ export function mountCvMakerStudio(state) {
     } else if (id === 'kxcv-rm-photo-ai') {
       D.photo = '';
       sessionRawPhoto = '';
+      sessionHiResCroppedPhoto = '';
+      sessionCropParams = null;
       renderDesignPanel();
       renderForm();
       renderCv();

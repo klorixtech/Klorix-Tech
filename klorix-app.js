@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261214a';
+} from './klorix-firebase.js?v=20261214f';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,26 +73,26 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261214a';
+} from './klorix-views-public.js?v=20261214f';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261214a';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261214a';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261214a';
+} from './klorix-views-workspace.js?v=20261214f';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261214f';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261214f';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261214a';
+} from './klorix-qr-maker.js?v=20261214f';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
-} from './klorix-keyword-research.js?v=20261214a';
+} from './klorix-keyword-research.js?v=20261214f';
 
 function getInitialTheme() {
   try {
@@ -198,6 +198,10 @@ const state = {
   productsCategory: 'All',
   productsSearch: '',
   servicesPage: 1,
+  servicesCategory: 'All',
+  servicesSearch: '',
+  toolsSearch: '',
+  toolsFilter: 'all',
   cart: loadSavedCart(),
   checkoutMode: 'wallet', // 'wallet' | 'direct'
   pendingCheckoutItems: [],
@@ -1446,6 +1450,32 @@ document.addEventListener('click', async (e) => {
     state.servicesPage = Number(svcPageBtn.getAttribute('data-services-page') || 1);
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const svcCatBtn = target.closest('[data-services-cat]');
+  if (svcCatBtn) {
+    state.servicesCategory = svcCatBtn.getAttribute('data-services-cat') || 'All';
+    state.servicesPage = 1;
+    render();
+    return;
+  }
+  if (target.closest('#btn-reset-services-filter')) {
+    state.servicesSearch = '';
+    state.servicesCategory = 'All';
+    state.servicesPage = 1;
+    render();
+    return;
+  }
+  const toolsFilterBtn = target.closest('[data-tools-filter]');
+  if (toolsFilterBtn) {
+    state.toolsFilter = toolsFilterBtn.getAttribute('data-tools-filter') || 'all';
+    render();
+    return;
+  }
+  if (target.closest('#btn-reset-tools-filter')) {
+    state.toolsSearch = '';
+    state.toolsFilter = 'all';
+    render();
     return;
   }
 
@@ -3361,12 +3391,22 @@ document.addEventListener('input', (e) => {
     return;
   }
 
-  if (target.id === 'products-search-input' || target.id === 'admin-catalog-search') {
+  if (
+    target.id === 'products-search-input' ||
+    target.id === 'services-search-input' ||
+    target.id === 'tools-search-input' ||
+    target.id === 'admin-catalog-search'
+  ) {
     const id = target.id;
     const pos = target.selectionStart ?? target.value.length;
     if (id === 'products-search-input') {
       state.productsSearch = target.value;
       state.productsPage = 1;
+    } else if (id === 'services-search-input') {
+      state.servicesSearch = target.value;
+      state.servicesPage = 1;
+    } else if (id === 'tools-search-input') {
+      state.toolsSearch = target.value;
     } else if (id === 'admin-catalog-search') {
       state.adminCatalogSearch = target.value;
     }

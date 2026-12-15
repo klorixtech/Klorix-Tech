@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261214a';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261214a';
-import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261214a';
-import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214a';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261214f';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261214f';
+import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261214f';
+import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214f';
 
 export function esc(val) {
   return String(val ?? '')
@@ -1352,9 +1352,23 @@ function renderPaginationControls(currentPage, totalPages, pageAttr) {
   `;
 }
 
-// ==================== 2. DEDICATED SERVICES PAGE (Paginated + Custom Project Request Desk) ====================
+// ==================== 2. DEDICATED SERVICES PAGE (Live Search + Category Filters + Paginated + Custom Project Desk) ====================
 export function renderServicesPage(state) {
-  const services = state.catalog.filter((i) => i.itemType === 'service' && i.isActive !== false);
+  const allServices = state.catalog.filter((i) => i.itemType === 'service' && i.isActive !== false);
+  const categories = ['All', ...Array.from(new Set(allServices.map((s) => s.category).filter(Boolean)))];
+  const activeCat =
+    state.servicesCategory && categories.includes(state.servicesCategory) ? state.servicesCategory : 'All';
+  const searchQuery = String(state.servicesSearch || '').trim().toLowerCase();
+
+  let services = activeCat === 'All' ? allServices : allServices.filter((s) => s.category === activeCat);
+  if (searchQuery) {
+    services = services.filter((s) =>
+      `${s.title || ''} ${s.category || ''} ${s.description || ''} ${(s.deliverables || []).join(' ')}`
+        .toLowerCase()
+        .includes(searchQuery),
+    );
+  }
+
   const perPage = 6;
   const totalPages = Math.max(1, Math.ceil(services.length / perPage));
   const curPage = Math.min(totalPages, Math.max(1, state.servicesPage || 1));
@@ -1364,24 +1378,70 @@ export function renderServicesPage(state) {
     <section class="relative overflow-hidden pt-28 pb-24">
       ${renderSectionCircuit('offerings')}
       <div class="klorix-container relative z-10">
-        <div class="hud-frame relative overflow-hidden rounded-2xl p-8 sm:p-10">
+        <div class="hud-frame relative overflow-hidden rounded-2xl p-7 sm:p-10">
           ${renderSectionCircuit('banner')}
-          <div class="relative z-10">
-            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX AGENCY SERVICES</p>
-            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-              Digital Marketing, Graphic Design &amp; Video Editing
-            </h1>
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
-              Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Our approved KLORIX Specialists can claim and deliver your project directly via your Dashboard &amp; Inbox.
-            </p>
+          <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX AGENCY SERVICES · ${allServices.length} SERVICES</p>
+              <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
+                Digital Marketing, Graphic Design &amp; Video Editing
+              </h1>
+              <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
+                Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Our approved KLORIX Specialists can claim and deliver your project directly via your Dashboard &amp; Inbox.
+              </p>
+            </div>
+            <div class="w-full max-w-sm">
+              <label for="services-search-input" class="sr-only">Search services</label>
+              <div class="relative">
+                <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 kx-subtle"></i>
+                <input
+                  id="services-search-input"
+                  type="search"
+                  value="${esc(state.servicesSearch || '')}"
+                  placeholder="Search SEO, Meta Ads, Video Editing, Logo..."
+                  class="kx-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
+                />
+              </div>
+            </div>
           </div>
+
+          ${
+            categories.length > 2
+              ? `<div class="relative z-10 mt-6 flex flex-wrap gap-2">
+                  ${categories
+                    .map(
+                      (cat) => `
+                    <button type="button" data-services-cat="${esc(cat)}" class="rounded-lg border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                      cat === activeCat
+                        ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+                        : 'kx-card kx-text hover:border-sky-500'
+                    }">${esc(cat)}</button>
+                  `,
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
         </div>
 
-        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-2 text-xs kx-subtle">
+          <span>Showing ${pageItems.length} of ${services.length} services${activeCat !== 'All' ? ` · ${esc(activeCat)}` : ''}${searchQuery ? ` · "${esc(state.servicesSearch)}"` : ''}</span>
+          ${
+            searchQuery || activeCat !== 'All'
+              ? `<button type="button" id="btn-reset-services-filter" class="font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Clear filters</button>`
+              : `<span>Page ${curPage} of ${totalPages}</span>`
+          }
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           ${
             pageItems.length
               ? pageItems.map((item) => renderOfferingCard(item)).join('')
-              : '<p class="col-span-full text-sm kx-muted">No active services published yet.</p>'
+              : `<div class="kx-card col-span-full rounded-2xl p-10 text-center">
+                  <p class="text-sm font-semibold kx-text">No services match your search.</p>
+                  <p class="mt-1 text-xs kx-muted">Try another keyword or clear your search filter to see all KLORIX services.</p>
+                  <button type="button" id="btn-reset-services-filter" class="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500">Show All Services</button>
+                </div>`
           }
         </div>
 
@@ -1431,112 +1491,300 @@ export function renderServicesPage(state) {
   `;
 }
 
-// ==================== 3. DEDICATED TOOLS PAGE (External Premium TOP + In-House Wallet BELOW) ====================
+// Compact Square Card specifically for the Tools Page (4 cards/row on desktop, unmistakable highlighted borders)
+function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
+  const text = `${item.id || ''} ${item.title || ''} ${item.category || ''} ${item.actionUrl || ''}`.toLowerCase();
+  let icon = isExternalTool ? 'globe' : 'wrench';
+  if (text.includes('keyword')) icon = 'search';
+  else if (text.includes('cv') || text.includes('resume')) icon = 'file-text';
+  else if (text.includes('reel') || text.includes('video') || text.includes('short')) icon = 'clapperboard';
+  else if (text.includes('qr')) icon = 'qr-code';
+  else if (text.includes('seo') || text.includes('audit') || text.includes('rank')) icon = 'bar-chart-3';
+  else if (text.includes('image') || text.includes('photo') || text.includes('design')) icon = 'image';
+  else if (text.includes('ai') || text.includes('prompt') || text.includes('chat')) icon = 'sparkles';
+  else if (text.includes('pdf') || text.includes('doc')) icon = 'file-check';
+  else if (text.includes('calc') || text.includes('invoice') || text.includes('price')) icon = 'calculator';
+
+  if (isExternalTool) {
+    return {
+      icon,
+      cardFrame:
+        'border-2 border-orange-500/80 shadow-[0_6px_18px_-4px_rgba(234,88,12,0.18)] hover:border-orange-600 hover:shadow-[0_14px_28px_-4px_rgba(234,88,12,0.28)] dark:border-orange-400/80 dark:shadow-[0_6px_20px_-4px_rgba(255,122,51,0.22)] dark:hover:border-[#FF7A33]',
+      topBg: 'bg-gradient-to-br from-orange-50 via-amber-50/70 to-white dark:from-[#23150e] dark:via-[#17192b] dark:to-[#0f172a]',
+      iconBox: 'border border-orange-300 bg-white text-orange-600 shadow-sm dark:border-orange-400/50 dark:bg-orange-500/15 dark:text-[#FF7A33]',
+      accentText: 'text-orange-600 dark:text-[#FF7A33]',
+      divider: 'border-orange-200/75 dark:border-orange-500/20',
+    };
+  }
+  if (isFreeInHouse) {
+    return {
+      icon,
+      cardFrame:
+        'border-2 border-emerald-500/80 shadow-[0_6px_18px_-4px_rgba(16,185,129,0.18)] hover:border-emerald-600 hover:shadow-[0_14px_28px_-4px_rgba(16,185,129,0.28)] dark:border-emerald-400/80 dark:shadow-[0_6px_20px_-4px_rgba(16,185,129,0.22)] dark:hover:border-emerald-300',
+      topBg: 'bg-gradient-to-br from-emerald-50 via-teal-50/65 to-white dark:from-[#0a2320] dark:via-[#101c2d] dark:to-[#0f172a]',
+      iconBox: 'border border-emerald-300 bg-white text-emerald-600 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-300',
+      accentText: 'text-emerald-600 dark:text-emerald-400',
+      divider: 'border-emerald-200/75 dark:border-emerald-500/20',
+    };
+  }
+  return {
+    icon,
+    cardFrame:
+      'border-2 border-sky-500/80 shadow-[0_6px_18px_-4px_rgba(2,132,199,0.18)] hover:border-sky-600 hover:shadow-[0_14px_28px_-4px_rgba(2,132,199,0.28)] dark:border-[#00D2FF]/80 dark:shadow-[0_6px_20px_-4px_rgba(0,210,255,0.22)] dark:hover:border-[#38DDFF]',
+    topBg: 'bg-gradient-to-br from-sky-50 via-cyan-50/65 to-white dark:from-[#0b1f38] dark:via-[#101a30] dark:to-[#0f172a]',
+    iconBox: 'border border-sky-300 bg-white text-sky-600 shadow-sm dark:border-[#00D2FF]/50 dark:bg-[#00D2FF]/15 dark:text-[#00D2FF]',
+    accentText: 'text-sky-600 dark:text-[#00D2FF]',
+    divider: 'border-sky-200/75 dark:border-[#00D2FF]/20',
+  };
+}
+
+function renderToolSquareCard(item, state = null) {
+  const hasCustomCode = Boolean(String(item.toolHtmlCode || '').trim());
+  const isExternalTool =
+    !hasCustomCode &&
+    !String(item.actionUrl || '').startsWith('builtin:') &&
+    (String(item.category || '').toLowerCase().includes('external') ||
+      (item.actionUrl && item.actionUrl.startsWith('http') && Number(item.price || 0) === 0));
+  const isWorkspaceTool = isInteractiveInHouseTool(item);
+  const isFreeInHouse = !isExternalTool && Number(item.price || 0) === 0;
+  const isUnlocked = Boolean(state && hasUnlockedToolAccess(state, item));
+  const numericPrice = Number(item.price || 0);
+  const externalHref = esc(item.actionUrl || 'https://klorixtech.sites.bd');
+  const visual = getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse);
+
+  const cardTargetHref = isExternalTool
+    ? externalHref
+    : isWorkspaceTool
+      ? `#/tool/${encodeURIComponent(item.id)}`
+      : `#/product/${encodeURIComponent(item.id)}`;
+  const cardTargetAttrs = isExternalTool
+    ? 'target="_blank" rel="noopener noreferrer"'
+    : isWorkspaceTool
+      ? `data-open-inhouse-tool="${esc(item.id)}"`
+      : '';
+
+  const priceOrStatusHtml = isFreeInHouse
+    ? `<span class="font-mono text-[10px] font-extrabold tracking-wider text-emerald-600 dark:text-emerald-400">FREE</span>`
+    : isWorkspaceTool && isUnlocked
+      ? `<span class="font-mono text-[10px] font-extrabold tracking-wider text-emerald-600 dark:text-emerald-400">UNLOCKED</span>`
+      : isExternalTool
+        ? `<span class="font-mono text-[10px] font-bold tracking-wider text-orange-600 dark:text-[#FF7A33]">EXTERNAL</span>`
+        : `<span class="font-mono text-[11px] font-extrabold tabular-nums kx-text">৳${numericPrice.toLocaleString()}</span>`;
+
+  let footerActionHtml = '';
+  if (isExternalTool) {
+    footerActionHtml = `
+      <a href="${externalHref}" target="_blank" rel="noopener noreferrer"
+         class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold whitespace-nowrap text-white transition-colors hover:bg-orange-500">
+        <span>Open Tool</span>
+        <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+      </a>
+    `;
+  } else if (isFreeInHouse && isWorkspaceTool) {
+    footerActionHtml = `
+      <button type="button" data-open-inhouse-tool="${esc(item.id)}"
+        class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold whitespace-nowrap text-white transition-colors hover:bg-emerald-500">
+        <span>Open Free Tool</span>
+        <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+      </button>
+    `;
+  } else if (isWorkspaceTool && isUnlocked) {
+    footerActionHtml = `
+      <button type="button" data-open-inhouse-tool="${esc(item.id)}"
+        class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold whitespace-nowrap text-white transition-colors hover:bg-emerald-500">
+        <span>Launch Tool</span>
+        <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+      </button>
+    `;
+  } else if (isWorkspaceTool && numericPrice > 0) {
+    footerActionHtml = `
+      <div class="flex w-full items-center gap-1.5">
+        <button type="button" data-open-inhouse-tool="${esc(item.id)}"
+          class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap text-slate-700 transition-colors hover:border-sky-500 hover:text-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#00D2FF] dark:hover:text-[#00D2FF]">
+          Preview
+        </button>
+        <button type="button" data-order-item="${esc(item.id)}"
+          class="flex flex-1 items-center justify-center rounded-lg bg-orange-600 px-2.5 py-2 text-[11px] font-bold whitespace-nowrap text-white transition-colors hover:bg-orange-500">
+          <span>Unlock · ৳${numericPrice.toLocaleString()}</span>
+        </button>
+      </div>
+    `;
+  } else {
+    footerActionHtml = `
+      <div class="flex w-full items-center gap-1.5">
+        <button type="button" data-add-cart="${esc(item.id)}"
+          class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap text-slate-700 transition-colors hover:border-sky-500 hover:text-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#00D2FF] dark:hover:text-[#00D2FF]">
+          + Cart
+        </button>
+        <button type="button" data-order-item="${esc(item.id)}"
+          class="flex flex-1 items-center justify-center rounded-lg bg-sky-600 px-2.5 py-2 text-[11px] font-bold whitespace-nowrap text-white transition-colors hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
+          Activate
+        </button>
+      </div>
+    `;
+  }
+
+  return `
+    <article class="group mx-auto flex aspect-square w-full max-w-[320px] flex-col overflow-hidden rounded-2xl bg-white transition-all duration-200 hover:-translate-y-1 dark:bg-[#0d162b] sm:max-w-none ${visual.cardFrame}">
+      ${
+        item.imageUrl && item.imageUrl.trim()
+          ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative block h-[37%] w-full shrink-0 overflow-hidden border-b ${visual.divider}">
+              <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            </a>`
+          : `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative flex h-[37%] w-full shrink-0 items-center justify-center overflow-hidden border-b ${visual.divider} ${visual.topBg}">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl ${visual.iconBox} transition-transform duration-200 group-hover:scale-105">
+                <i data-lucide="${visual.icon}" class="h-5 w-5"></i>
+              </div>
+            </a>`
+      }
+      <div class="flex min-h-0 flex-1 flex-col justify-between p-3.5 xl:p-4">
+        <div class="min-h-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate text-[10px] font-bold tracking-wide uppercase ${visual.accentText}">${esc(item.category || (isExternalTool ? 'External' : 'In-House'))}</span>
+            ${priceOrStatusHtml}
+          </div>
+          <a href="${cardTargetHref}" ${cardTargetAttrs} class="mt-1.5 block font-display text-[14px] leading-snug font-bold kx-text line-clamp-2 transition-colors group-hover:text-sky-600 dark:group-hover:text-[#00D2FF] xl:text-[15px]">
+            ${esc(item.title)}
+          </a>
+          <p class="mt-1 text-[11px] leading-snug kx-muted line-clamp-1 xl:line-clamp-2 xl:text-xs">${esc(item.description)}</p>
+        </div>
+        <div class="mt-2 shrink-0">
+          ${footerActionHtml}
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+// ==================== 3. DEDICATED TOOLS PAGE (Clean Direct Search + Filter Bar + Compact 4-Column Square Cards) ====================
 export function renderToolsPage(state) {
-  const { toolsBanner, catalog } = state;
+  const { catalog } = state;
   const allTools = catalog.filter((i) => i.itemType === 'tool' && i.isActive !== false);
-  const externalTools = allTools.filter(
+  const allExternal = allTools.filter(
     (t) =>
       !String(t.toolHtmlCode || '').trim() &&
       !String(t.actionUrl || '').startsWith('builtin:') &&
       (String(t.category || '').toLowerCase().includes('external') ||
         (t.actionUrl && t.actionUrl.startsWith('http') && Number(t.price || 0) === 0)),
   );
-  const inHouseTools = allTools.filter((t) => !externalTools.includes(t));
+  const allInHouse = allTools.filter((t) => !allExternal.includes(t));
 
-  const hasBannerImage = Boolean(toolsBanner.primaryImageUrl && toolsBanner.primaryImageUrl.trim());
+  const searchQuery = String(state.toolsSearch || '').trim().toLowerCase();
+  const activeFilter = state.toolsFilter || 'all'; // 'all' | 'inhouse' | 'external' | 'free'
+
+  const matchesTool = (t) => {
+    if (activeFilter === 'free' && Number(t.price || 0) > 0) return false;
+    if (!searchQuery) return true;
+    return `${t.title || ''} ${t.category || ''} ${t.description || ''} ${(t.deliverables || []).join(' ')}`
+      .toLowerCase()
+      .includes(searchQuery);
+  };
+
+  const externalTools = activeFilter === 'inhouse' ? [] : allExternal.filter(matchesTool);
+  const inHouseTools = activeFilter === 'external' ? [] : allInHouse.filter(matchesTool);
+  const totalMatched = externalTools.length + inHouseTools.length;
+  const isFiltering = Boolean(searchQuery || activeFilter !== 'all');
+
+  const filterTab = (id, label) => `
+    <button
+      type="button"
+      data-tools-filter="${id}"
+      class="rounded-lg border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+        activeFilter === id
+          ? 'border-sky-600 bg-sky-600 text-white shadow-sm dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+          : 'border-slate-300 bg-white text-slate-700 hover:border-sky-500 hover:text-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#00D2FF] dark:hover:text-[#00D2FF]'
+      }"
+    >${label}</button>
+  `;
 
   return `
-    <section class="relative overflow-hidden pt-28 pb-24">
-      ${renderSectionCircuit('offerings')}
+    <section class="relative overflow-hidden pt-24 pb-24">
       <div class="klorix-container relative z-10">
-        <!-- Admin-Controllable High-Tech Tools Banner (Auto-Adjusts With Live Circuit Schematic When No Image Is Set) -->
-        <div class="hud-frame relative overflow-hidden rounded-2xl p-8 sm:p-12">
-          ${
-            hasBannerImage
-              ? `<img src="${esc(toolsBanner.primaryImageUrl)}" alt="Tools Banner" referrerpolicy="no-referrer" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
-                 <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--kx-surface)] via-[var(--kx-surface)]/85 to-transparent"></div>`
-              : `${renderSectionCircuit('banner')}`
-          }
-          <div class="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
-            <div class="max-w-2xl">
-              <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">${esc(toolsBanner.kicker || 'KLORIX TOOLS ECOSYSTEM')}</p>
-              <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-                ${esc(toolsBanner.headline || 'Premium External Platforms & In-House Utilities')}
-              </h1>
-              <p class="mt-3 text-sm leading-relaxed kx-muted sm:text-base">
-                ${esc(toolsBanner.description)}
-              </p>
-              <div class="mt-6 flex flex-wrap items-center gap-3">
-                <a href="#/dashboard" class="chamfer-btn inline-flex items-center gap-2 whitespace-nowrap bg-orange-600 px-6 py-3 text-sm font-bold text-white hover:bg-orange-500">
-                  <span>${esc(toolsBanner.ctaLabel || 'Recharge Wallet')}</span>
-                  <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                </a>
-                <span class="font-mono text-xs kx-subtle">${externalTools.length} External · ${inHouseTools.length} In-House Modules</span>
-              </div>
-            </div>
-
+        <!-- Direct Top Search & Filter Toolbar (Zero Clutter Banner) -->
+        <div class="flex flex-col gap-3 rounded-2xl border-2 border-sky-400/75 bg-white p-4 shadow-sm ring-1 ring-sky-100 dark:border-[#00D2FF]/50 dark:bg-[#0d162b] dark:ring-[#00D2FF]/15 sm:flex-row sm:items-center sm:justify-between">
+          <div class="relative w-full sm:max-w-md">
+            <label for="tools-search-input" class="sr-only">Search KLORIX tools</label>
+            <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 kx-subtle"></i>
+            <input
+              id="tools-search-input"
+              type="search"
+              value="${esc(state.toolsSearch || '')}"
+              placeholder="Search CV Maker, Keyword Research, Reels, QR Code, SEO..."
+              class="kx-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${filterTab('all', 'All Tools')}
+            ${filterTab('inhouse', 'In-House')}
+            ${filterTab('external', 'External')}
+            ${filterTab('free', 'Free')}
             ${
-              !hasBannerImage
-                ? `<div class="kx-card-alt relative hidden h-44 w-72 shrink-0 items-center justify-center overflow-hidden rounded-xl border kx-border lg:flex">
-                    <svg class="kx-section-circuit pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 288 176" fill="none">
-                      <path d="M0 44 H74 L102 72 H122" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1.3" />
-                      <path d="M0 44 H74 L102 72 H122" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="logo-signal-out" />
-                      <path d="M0 132 H74 L102 104 H122" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.3" />
-                      <path d="M0 132 H74 L102 104 H122" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="logo-signal-in" />
-                      <path d="M166 72 H186 L214 44 H288" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.35" stroke-width="1.3" />
-                      <path d="M166 72 H186 L214 44 H288" stroke="var(--kx-circuit-stroke)" stroke-width="2" class="logo-signal-out" style="animation-delay: -0.9s;" />
-                      <path d="M166 104 H186 L214 132 H288" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.32" stroke-width="1.3" />
-                      <path d="M166 104 H186 L214 132 H288" stroke="var(--kx-circuit-secondary)" stroke-width="1.9" class="logo-signal-out" style="animation-delay: -1.7s;" />
-                      <path d="M144 0 V56" stroke="var(--kx-circuit-stroke)" stroke-opacity="0.25" stroke-width="1.1" stroke-dasharray="3 4" />
-                      <path d="M144 120 V176" stroke="var(--kx-circuit-secondary)" stroke-opacity="0.25" stroke-width="1.1" stroke-dasharray="3 4" />
-                      <circle cx="74" cy="44" r="3" fill="var(--kx-circuit-stroke)" class="via-pulse" />
-                      <circle cx="214" cy="132" r="3" fill="var(--kx-circuit-secondary)" class="via-pulse" />
-                    </svg>
-                    <div class="kx-card chamfer-btn relative z-10 flex h-16 w-16 items-center justify-center border border-sky-500/40 shadow-lg dark:border-[#00D2FF]/50">
-                      <i data-lucide="cpu" class="h-7 w-7 text-sky-600 dark:text-[#00D2FF]"></i>
-                    </div>
-                  </div>`
+              isFiltering
+                ? `<button type="button" id="btn-reset-tools-filter" class="px-2 py-1 text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Reset</button>`
                 : ''
             }
           </div>
         </div>
 
-        <!-- Section 01: External Premium Tools (TOP) -->
-        <div class="mt-14">
-          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
-            <div>
-              <h2 class="font-display text-xl font-bold kx-text sm:text-2xl">01. External Premium Tools</h2>
-              <p class="mt-1 text-xs kx-muted">Hosted on dedicated external domains with separate account registration &amp; payment systems.</p>
+        ${
+          isFiltering && totalMatched === 0
+            ? `
+          <div class="mt-8 rounded-2xl border-2 border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-[#0d162b]">
+            <p class="text-sm font-semibold kx-text">No tools match "${esc(state.toolsSearch || activeFilter)}".</p>
+            <p class="mt-1 text-xs kx-muted">Try searching another keyword like CV, Keyword, Reels, QR, or SEO.</p>
+            <button type="button" id="btn-reset-tools-filter" class="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500">Show All Tools</button>
+          </div>
+        `
+            : `
+          ${
+            !isFiltering || externalTools.length > 0
+              ? `
+            <!-- Section 01: External Premium Tools (TOP) -->
+            <div class="mt-9">
+              <div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-orange-200/80 pb-3 dark:border-orange-500/25">
+                <div>
+                  <h2 class="font-display text-lg font-bold kx-text sm:text-xl">01. External Premium Tools</h2>
+                  <p class="mt-0.5 text-xs kx-muted">Dedicated external platforms with separate account &amp; billing access.</p>
+                </div>
+                <span class="text-xs font-semibold text-orange-600 dark:text-[#FF7A33]">${externalTools.length} ${externalTools.length === 1 ? 'Tool' : 'Tools'}</span>
+              </div>
+              <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                ${
+                  externalTools.length
+                    ? externalTools.map((t) => renderToolSquareCard(t, state)).join('')
+                    : '<p class="col-span-full text-sm kx-muted">Add external tools from the Admin Panel.</p>'
+                }
+              </div>
             </div>
-            <span class="text-xs font-semibold text-orange-600 dark:text-[#FF5500]">Standalone Domains</span>
-          </div>
-          <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            ${
-              externalTools.length
-                ? externalTools.map((t) => renderOfferingCard(t, state)).join('')
-                : '<p class="col-span-full text-sm kx-muted">Add external tools from the Admin Panel.</p>'
-            }
-          </div>
-        </div>
+          `
+              : ''
+          }
 
-        <!-- Section 02: KLORIX In-House Tools (BELOW) -->
-        <div class="mt-16">
-          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
-            <div>
-              <h2 class="font-display text-xl font-bold kx-text sm:text-2xl">02. KLORIX In-House Tools</h2>
-              <p class="mt-1 text-xs kx-muted">Use Free ad-free tools immediately after signing in, or unlock Premium tools with your KLORIX Wallet / bKash / Nagad.</p>
+          ${
+            !isFiltering || inHouseTools.length > 0
+              ? `
+            <!-- Section 02: KLORIX In-House Tools (BELOW) -->
+            <div class="${!isFiltering || externalTools.length > 0 ? 'mt-14' : 'mt-9'}">
+              <div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-sky-200/80 pb-3 dark:border-[#00D2FF]/25">
+                <div>
+                  <h2 class="font-display text-lg font-bold kx-text sm:text-xl">02. KLORIX In-House Tools</h2>
+                  <p class="mt-0.5 text-xs kx-muted">Free tools ready after sign-in, or unlock premium utilities with Wallet / bKash / Nagad.</p>
+                </div>
+                <a href="#/dashboard" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Check Wallet Balance →</a>
+              </div>
+              <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                ${
+                  inHouseTools.length
+                    ? inHouseTools.map((t) => renderToolSquareCard(t, state)).join('')
+                    : '<p class="col-span-full text-sm kx-muted">Add in-house tools from the Admin Panel.</p>'
+                }
+              </div>
             </div>
-            <a href="#/dashboard" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Check Wallet Balance →</a>
-          </div>
-          <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            ${
-              inHouseTools.length
-                ? inHouseTools.map((t) => renderOfferingCard(t, state)).join('')
-                : '<p class="col-span-full text-sm kx-muted">Add in-house tools from the Admin Panel.</p>'
-            }
-          </div>
-        </div>
+          `
+              : ''
+          }
+        `
+        }
       </div>
     </section>
   `;
