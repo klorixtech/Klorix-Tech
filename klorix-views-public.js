@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261214f';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261214f';
-import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261214f';
-import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214f';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261214h';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261214h';
+import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261214h';
+import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214h';
 
 export function esc(val) {
   return String(val ?? '')
