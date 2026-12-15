@@ -56,7 +56,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261214i';
+} from './klorix-firebase.js?v=20261214j';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,26 +73,26 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261214i';
+} from './klorix-views-public.js?v=20261214j';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261214i';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261214i';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261214i';
+} from './klorix-views-workspace.js?v=20261214j';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261214j';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261214j';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261214i';
+} from './klorix-qr-maker.js?v=20261214j';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
-} from './klorix-keyword-research.js?v=20261214i';
+} from './klorix-keyword-research.js?v=20261214j';
 
 function getInitialTheme() {
   try {
