@@ -6,7 +6,7 @@
 <title>Reels Maker Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f1f5f9;
@@ -407,12 +407,191 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
   .phone-holder{padding:12px 0}
   .phone{height:480px;width:auto}
 }
+
+/* Scalable Reel Type Switcher Strip */
+.studio-switcher{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.studio-switcher::-webkit-scrollbar{display:none}
+.studio-tabs{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:3px;
+  background:var(--panel2);
+  border:1px solid var(--line-strong);
+  border-radius:9px;
+}
+.studio-tab{
+  appearance:none;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-family:inherit;
+  font-size:12.5px;
+  font-weight:700;
+  padding:5px 13px;
+  border-radius:6px;
+  cursor:pointer;
+  white-space:nowrap;
+  flex:none;
+  transition:background .15s,color .15s;
+}
+.studio-tab:hover:not(.on){color:var(--text)}
+.studio-tab.on{
+  background:var(--brand);
+  color:#ffffff;
+}
+.tb-divider{
+  width:1px;
+  height:22px;
+  background:var(--line-strong);
+  flex:none;
+}
+@media(max-width:1120px){
+  .tb-divider{display:none}
+}
+
+/* Tasbih & Dhikr Reels Studio Workspace */
+.td-controls-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:9px;
+  flex:none;
+}
+.td-list-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:10px 0 6px;
+  flex:none;
+}
+.td-list-head span{
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+}
+.td-list{
+  flex:1;
+  min-height:140px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  padding-right:2px;
+}
+.td-item{
+  background:var(--panel2);
+  border:1px solid var(--line-strong);
+  border-radius:10px;
+  padding:9px 10px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  flex:none;
+}
+.td-item-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.td-item-title{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--text);
+}
+.td-color-dot{
+  width:11px;
+  height:11px;
+  border-radius:50%;
+  flex:none;
+  border:1px solid rgba(255,255,255,.35);
+}
+.td-item-tools{
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.td-color-sel{
+  width:auto !important;
+  padding:3px 7px !important;
+  font-size:11.5px !important;
+  height:27px;
+}
+.td-mini-btn{
+  appearance:none;
+  border:1px solid var(--line-strong);
+  background:var(--panel);
+  color:var(--muted);
+  border-radius:6px;
+  width:26px;
+  height:27px;
+  display:grid;
+  place-items:center;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+.td-mini-btn:hover{border-color:var(--brand);color:var(--brand)}
+.td-mini-btn.del:hover{border-color:var(--err);color:var(--err)}
+.td-arabic-inp{
+  direction:rtl;
+  text-align:right;
+  font-family:'Amiri',serif !important;
+  font-size:20px !important;
+  line-height:1.45;
+  padding:6px 10px !important;
+}
+.td-sub-inp{
+  font-size:12.5px !important;
+  padding:5px 9px !important;
+}
+.td-status{
+  font-size:12px;
+  color:var(--muted);
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 10px;
+  margin-top:8px;
+  line-height:1.5;
+  display:none;
+}
+.td-status.ok{color:var(--ok);font-weight:600}
+.td-status.err{color:var(--err);font-weight:600}
+#tdStage{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:18px;
+  background:#050706;
+  object-fit:contain;
+}
 </style>
 </head>
 <body>
 
 <header class="toolbar">
   <div class="tb-left">
+    <div class="studio-switcher" aria-label="রিলস স্টুডিও নির্বাচন">
+      <span class="tb-label">রিলস ধরন:</span>
+      <div class="studio-tabs" id="studioTabs" role="tablist">
+        <button type="button" class="studio-tab on" data-studio="story" role="tab" aria-selected="true">অ্যানিমেশন স্টোরি রিলস</button>
+        <button type="button" class="studio-tab" data-studio="tasbih" role="tab" aria-selected="false">তাসবিহ ও জিকির রিলস</button>
+      </div>
+    </div>
+    <span class="tb-divider" aria-hidden="true"></span>
     <span class="tb-label">API সংযোগ:</span>
     <input type="password" id="apiKey" class="tb-key" placeholder="AIza... API Key দিন" title="কী শুধু আপনার ব্রাউজারে থাকে এবং সরাসরি Google-এর সার্ভারে পাঠানো হয়।">
     <button class="btn blue tb-btn" id="btnConnect">কানেক্ট</button>
@@ -423,7 +602,7 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
   </div>
 </header>
 
-<main class="studio">
+<main class="studio" id="studioStory" data-studio="story">
   <!-- COLUMN 1: VOICEOVER SCRIPT -->
   <section class="pane">
     <div class="sec-head">
@@ -590,6 +769,172 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
   </section>
 </main>
 
+<!-- =====================================================================
+     STUDIO 2: TASBIH & DHIKR REELS STUDIO
+====================================================================== -->
+<main class="studio" id="studioTasbih" data-studio="tasbih" style="display:none">
+  <!-- COLUMN 1: DHIKR CONTENT & AI GENERATOR -->
+  <section class="pane">
+    <div class="sec-head">
+      <h2><span class="step">১</span>জিকির ও তাসবিহ কনটেন্ট</h2>
+      <div class="seg" id="tdTransLangSeg">
+        <button type="button" data-tlang="en" class="on">English</button>
+        <button type="button" data-tlang="bn">বাংলা</button>
+      </div>
+    </div>
+
+    <div class="td-controls-grid">
+      <div style="grid-column:1 / -1">
+        <label for="tdCategory">জিকিরের বিষয় / ক্যাটাগরি</label>
+        <select id="tdCategory">
+          <option value="any" selected>যেকোনো জনপ্রিয় জিকির (AI বেছে নেবে)</option>
+          <option value="peace">মনের প্রশান্তি ও তাওয়াক্কুল (Peace & Trust)</option>
+          <option value="morning">সকাল-সন্ধ্যার মাসনুন জিকির (Morning & Evening)</option>
+          <option value="istighfar">ইস্তেগফার ও ক্ষমা প্রার্থনা (Forgiveness)</option>
+          <option value="salawat">দরুদ ও সালাম (Salawat & Blessings)</option>
+          <option value="rizq">রিজিক, বরকত ও হেফাজত (Rizq & Protection)</option>
+          <option value="praise">আল্লাহর প্রশংসা ও তাসবিহ (Tasbih & Hamd)</option>
+        </select>
+      </div>
+      <div>
+        <label for="tdDhikrCount">রিলসে জিকির সংখ্যা</label>
+        <select id="tdDhikrCount">
+          <option value="2">২টি জিকির</option>
+          <option value="3" selected>৩টি জিকির (সেরা)</option>
+          <option value="4">৪টি জিকির</option>
+        </select>
+      </div>
+      <div>
+        <label for="tdReps">প্রতি জিকিরে তাসবিহ দানা</label>
+        <select id="tdReps">
+          <option value="7">৭ বার</option>
+          <option value="10" selected>১০ বার (সেরা)</option>
+          <option value="11">১১ বার</option>
+          <option value="15">১৫ বার</option>
+          <option value="33">৩৩ বার</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="flex:none">
+      <button type="button" class="btn blue" id="btnTdGenPack" disabled>AI দিয়ে নতুন জিকির তৈরি করো</button>
+      <button type="button" class="btn sm" id="btnTdPreset" style="flex:none;height:36px;padding:0 12px" title="বিল্ট-ইন জনপ্রিয় জিকির প্যাক বদলান">টেমপ্লেট বদলাও</button>
+    </div>
+
+    <div class="td-list-head">
+      <span id="tdListSummary">৩টি জিকির · মোট ৩০টি তাসবিহ</span>
+      <button type="button" class="btn sm" id="btnTdAddItem">+ জিকির যোগ</button>
+    </div>
+
+    <div class="td-list" id="tdList"></div>
+  </section>
+
+  <!-- COLUMN 2: AI VOICEOVER, SOUND & VISUAL DESIGN -->
+  <section class="pane scroll-y">
+    <div class="sec-head">
+      <h2><span class="step">২</span>আরবি ভয়েস ওভার ও সাউন্ড</h2>
+    </div>
+
+    <div class="tts-card">
+      <div class="tts-head">
+        <strong>AI আরবি তেলাওয়াত ও ভিডিও তৈরি</strong>
+      </div>
+      <div class="tts-grid">
+        <div>
+          <label for="tdVoice">কণ্ঠস্বর (আরবি উচ্চারণ)</label>
+          <select id="tdVoice">
+            <option value="Charon" selected>পুরুষ — গম্ভীর ও প্রশান্ত (সেরা)</option>
+            <option value="Fenrir">পুরুষ — স্পষ্ট ও দৃঢ় কণ্ঠ</option>
+            <option value="Orus">পুরুষ — শান্ত ও আধ্যাত্মিক</option>
+            <option value="Puck">পুরুষ — স্বাভাবিক ও পরিষ্কার</option>
+            <option value="Zephyr">নারী — কোমল ও শান্ত কণ্ঠ</option>
+          </select>
+        </div>
+        <div>
+          <label for="tdPace">তাসবিহ গতি (বিরতি)</label>
+          <select id="tdPace">
+            <option value="2.0">দ্রুত (২.০ সে./দানা)</option>
+            <option value="2.45" selected>স্বাভাবিক (২.৪ সে./দানা)</option>
+            <option value="3.0">ধীর ও প্রশান্ত (৩.০ সে./দানা)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn primary" id="btnTdBuildVoice" disabled>AI ভয়েস ওভার ও ভিডিও তৈরি করো</button>
+        <button type="button" class="btn sm" id="btnTdDownloadWav" style="display:none;flex:none;height:36px;padding:0 12px">⬇ WAV</button>
+      </div>
+      <div class="row" style="margin-top:7px">
+        <button type="button" class="btn sm" id="btnTdBuildSilent" style="height:33px">ভয়েস ছাড়া (শুধু সাউন্ড ইফেক্ট) প্রিভিউ</button>
+      </div>
+      <audio id="tdAudioPlayer" class="tts-player" controls></audio>
+      <div class="td-status" id="tdStatus"></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="sec-head">
+      <h2><span class="step">৩</span>ভিজ্যুয়াল ও অডিও সেটিংস</h2>
+    </div>
+
+    <div class="td-controls-grid" style="margin-bottom:10px">
+      <div>
+        <label for="tdBrand">চ্যানেল / পেজের নাম (নিচে দেখাবে)</label>
+        <input type="text" id="tdBrand" value="Bismillah Stories" placeholder="আপনার পেজের নাম">
+      </div>
+      <div>
+        <label for="tdBgStyle">ব্যাকগ্রাউন্ড প্যাটার্ন</label>
+        <select id="tdBgStyle">
+          <option value="lattice" selected>ইসলামিক জ্যামিতিক নকশা</option>
+          <option value="stars">নরম তারকা ও জ্যামিতি</option>
+          <option value="velvet">মিনিমাল ডার্ক ভেলভেট</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="check-row">
+      <label class="check"><input type="checkbox" id="tdOptLanterns" checked> উপরে ঝুলন্ত লণ্ঠন</label>
+      <label class="check"><input type="checkbox" id="tdOptClick" checked> তাসবিহ দানার ক্লিক সাউন্ড</label>
+      <label class="check"><input type="checkbox" id="tdOptChime" checked> ধাপ শেষে চাইম সাউন্ড</label>
+      <label class="check"><input type="checkbox" id="tdOptAmbient" checked> হালকা ব্যাকগ্রাউন্ড অ্যাম্বিয়েন্ট</label>
+    </div>
+
+    <div class="mini-head" id="tdSeoHead" style="display:none;margin-top:8px">
+      <span>পোস্টের ক্যাপশন ও হ্যাশট্যাগ</span>
+      <button type="button" class="btn sm" id="btnTdCopySeo">কপি</button>
+    </div>
+    <div class="outbox" id="tdSeoBox"></div>
+    <p class="hint">টিপস: প্রতিটি জিকিরের জন্য একবার আরবি ভয়েস তৈরি হয়ে নিখুঁত তালে সব তাসবিহ দানার সাথে সিঙ্ক হয়।</p>
+  </section>
+
+  <!-- COLUMN 3: LIVE 9:16 TASBIH PREVIEW & EXPORT -->
+  <section class="pane stage-pane">
+    <div class="stage-meta">
+      <span>৯:১৬ লাইভ প্রিভিউ</span>
+      <span>1080×1920 · 30fps</span>
+    </div>
+
+    <div class="phone-holder">
+      <div class="phone">
+        <canvas id="tdStage" width="1080" height="1920"></canvas>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <button type="button" class="btn sm" id="btnTdPlay" style="flex:none;width:86px;height:34px" disabled>▶ চালাও</button>
+        <input type="range" id="tdSeek" min="0" max="1000" value="0" disabled>
+        <span class="time" id="tdTimeLbl">0:00 / 0:00</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn primary" id="btnTdExport" style="height:38px" disabled>⬇ এক্সপোর্ট ও ডাউনলোড</button>
+      </div>
+      <div class="bar" id="tdExportBar"><i></i></div>
+      <p class="hint" id="tdExportInfo">ফেসবুক, ইনস্টাগ্রাম ও টিকটক রেডি। এক্সপোর্ট চলার সময় ট্যাব খোলা রাখুন।</p>
+    </div>
+  </section>
+</main>
+
 <script>
 'use strict';
 /* =====================================================================
@@ -658,6 +1003,9 @@ function updateButtons(){
   const hasScript = $('script').value.trim().length > 0;
   if($('btnGenAudio')) $('btnGenAudio').disabled = !S.key || !hasScript;
   $('btnGenerate').disabled = !S.audioBuf;
+  if(window.TD_STUDIO && typeof window.TD_STUDIO.onApiStateChange === 'function'){
+    window.TD_STUDIO.onApiStateChange();
+  }
 }
 
 /* =====================================================================
@@ -4559,12 +4907,67 @@ $('optCaption').onchange=()=>{ if(S.T) renderFrame(curTime()); };
   const k=lsGet('rms_key'); if(k){ $('apiKey').value=k; }
   try{
     await document.fonts.load(`700 60px 'Plus Jakarta Sans'`,'ABC');
+    await document.fonts.load(`300 120px 'Plus Jakarta Sans'`,'0123456789');
+    await document.fonts.load(`700 72px 'Amiri'`,'حَسْبُنَا اللَّهُ');
     await document.fonts.load(`700 60px 'Hind Siliguri'`,'অআক');
     await document.fonts.load(`600 40px 'Hind Siliguri'`,'অআক');
   }catch(e){}
-  const idle=()=>{ if(!S.T){ renderFrame(0); requestAnimationFrame(idle); } }; idle();
+  const idle=()=>{ if(!S.T && activeStudio === 'story'){ renderFrame(0); } requestAnimationFrame(idle); }; idle();
   if(k) connect();
 })();
+
+/* =====================================================================
+   SCALABLE MULTI-STUDIO SWITCHER & SHARED BRIDGE
+===================================================================== */
+let activeStudio = lsGet('rms_active_studio') || 'story';
+function switchStudio(id){
+  const valid = ['story', 'tasbih'].includes(id) ? id : 'story';
+  if(valid !== 'story') stopPlay();
+  if(valid !== 'tasbih' && window.TD_STUDIO && typeof window.TD_STUDIO.stopPlay === 'function'){
+    window.TD_STUDIO.stopPlay();
+  }
+  activeStudio = valid;
+  lsSet('rms_active_studio', valid);
+  document.querySelectorAll('#studioTabs .studio-tab').forEach(btn=>{
+    const on = btn.dataset.studio === valid;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('main.studio[data-studio]').forEach(panel=>{
+    panel.style.display = panel.dataset.studio === valid ? '' : 'none';
+  });
+  if(valid === 'story' && !S.T){ renderFrame(0); }
+  if(valid === 'tasbih' && window.TD_STUDIO && typeof window.TD_STUDIO.onActivate === 'function'){
+    window.TD_STUDIO.onActivate();
+  }
+}
+document.querySelectorAll('#studioTabs .studio-tab').forEach(btn=>{
+  btn.addEventListener('click', ()=> switchStudio(btn.dataset.studio));
+});
+
+window.RMS_BRIDGE = {
+  API,
+  getApiState: () => ({
+    key: S.key,
+    models: S.models,
+    ttsModels: S.ttsModels,
+    ttsModel: S.ttsModel,
+    activeStudio
+  }),
+  setTtsModel: (m) => { S.ttsModel = m; },
+  gemini,
+  decodeTtsAudioToFile,
+  wrapPcmAsWav,
+  pickMime,
+  copyText,
+  lsGet,
+  lsSet,
+  fmt,
+  isActiveStudio: (id) => activeStudio === id,
+  switchStudio
+};
+switchStudio(activeStudio);
 </script>
+<script src="./tasbih_reels_engine.js?v=20261215a"></script>
 </body>
 </html>
