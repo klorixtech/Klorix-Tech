@@ -80,7 +80,7 @@ import {
   renderSettingsPage,
   renderStudioView,
 } from './klorix-views-workspace.js?v=20261214j';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261214j';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216a';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261215a';
 import {
   mountQrGatewayPage,
