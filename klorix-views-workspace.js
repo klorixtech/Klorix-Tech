@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261214j';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261216f';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261216g';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261216g';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1535,6 +1535,8 @@ export function renderAdminView(state) {
     inquiries: [],
     slides: [],
     aiCvUsage: [],
+    aiKeys: [],
+    aiUsageEvents: [],
   };
   const tab = adminTab || 'users';
   const adminUids = new Set(data.admins.map((a) => a.uid));
@@ -2866,6 +2868,336 @@ export function renderAdminView(state) {
         </div>
       </form>
     `;
+  } else if (tab === 'ai') {
+    const aiKeys = Array.isArray(data.aiKeys) ? data.aiKeys : [];
+    const aiEvents = Array.isArray(data.aiUsageEvents) ? data.aiUsageEvents : [];
+    const envKeys = Array.isArray(state.adminAiRuntime?.envKeys) ? state.adminAiRuntime.envKeys : [];
+    const probeResultsById = new Map(
+      (Array.isArray(state.adminAiProbeResults) ? state.adminAiProbeResults : []).map((r) => [r.keyId, r]),
+    );
+    const activeCustomCount = aiKeys.filter((k) => k.isActive !== false).length;
+    const totalActivePoolCount = activeCustomCount + envKeys.length;
+    const autoServeOn = siteConfig.aiAutoServeEnabled !== false;
+    const cvEnabledOn = siteConfig.aiCvEnabled !== false;
+    const reelsEnabledOn = siteConfig.aiReelsEnabled !== false;
+
+    const fmtTs = (ts) => {
+      const sec = ts?.seconds || 0;
+      if (!sec) return 'Never';
+      try {
+        return new Date(sec * 1000).toLocaleString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      } catch {
+        return '—';
+      }
+    };
+
+    const startOfTodaySec = Math.floor(new Date().setHours(0, 0, 0, 0) / 1000);
+    let totalCalls = 0;
+    let todayCalls = 0;
+    let totalCredits = 0;
+    let totalTokens = 0;
+    let cvCalls = 0;
+    let reelsCalls = 0;
+    let ttsCalls = 0;
+    const statsByKeyId = new Map();
+
+    for (const ev of aiEvents) {
+      const credits = Number(ev.credits || 0);
+      const tokens = Number(ev.tokensUsed || 0);
+      const sec = ev.createdAt?.seconds || 0;
+      totalCalls += 1;
+      if (sec >= startOfTodaySec) todayCalls += 1;
+      totalCredits += credits;
+      totalTokens += tokens;
+      if (ev.tool === 'cv-maker') cvCalls += 1;
+      else if (ev.tool === 'reels-tts') ttsCalls += 1;
+      else reelsCalls += 1;
+
+      const kid = ev.keyId || 'env_default';
+      const prev = statsByKeyId.get(kid) || { calls: 0, okCalls: 0, errCalls: 0, credits: 0, tokens: 0, lastUsedAt: null, cv: 0, reels: 0, tts: 0 };
+      prev.calls += 1;
+      if (ev.status === 'error') prev.errCalls += 1;
+      else prev.okCalls += 1;
+      prev.credits += credits;
+      prev.tokens += tokens;
+      if (!prev.lastUsedAt || sec > (prev.lastUsedAt?.seconds || 0)) prev.lastUsedAt = ev.createdAt || null;
+      if (ev.tool === 'cv-maker') prev.cv += 1;
+      else if (ev.tool === 'reels-tts') prev.tts += 1;
+      else prev.reels += 1;
+      statsByKeyId.set(kid, prev);
+    }
+
+    const logFilter = state.adminAiLogFilter || 'all';
+    const filteredEvents = aiEvents.filter((ev) => {
+      if (logFilter === 'all') return true;
+      if (logFilter.startsWith('tool:')) return ev.tool === logFilter.slice(5);
+      if (logFilter.startsWith('key:')) return (ev.keyId || 'env_default') === logFilter.slice(4);
+      return true;
+    });
+
+    const toolBadge = (t) => {
+      if (t === 'cv-maker') return 'CV Maker';
+      if (t === 'reels-tts') return 'Reels Voice (TTS)';
+      if (t === 'reels-plan') return 'Reels Scene Plan';
+      if (t === 'reels-transcribe') return 'Audio Transcribe';
+      return 'Reels Script';
+    };
+
+    const filterKeyOptions = [
+      ...envKeys.map((e) => ({ id: e.keyId, label: e.label })),
+      ...aiKeys.map((k) => ({ id: k.keyId || k.id, label: k.label })),
+    ];
+
+    panelHtml = `
+      <div class="space-y-6">
+        <!-- 1. MASTER AUTO-SERVE CONTROL & STATUS -->
+        <form id="admin-ai-config-form" class="kx-card rounded-2xl border-sky-500/35 p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="font-display text-lg font-bold kx-text">AI System &amp; Client Auto-Serve Control</h2>
+                <span class="rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                  autoServeOn && totalActivePoolCount > 0
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                }">${autoServeOn ? (totalActivePoolCount > 0 ? 'Auto-Serve LIVE' : 'Needs Active Key') : 'Client BYOK Only'}</span>
+              </div>
+              <p class="mt-1 text-xs kx-muted">এখান থেকে একাধিক Google AI Studio API Key যোগ করে অন রাখলে ক্লায়েন্টরা অটোমেটিক আপনার অ্যাক্টিভ API Pool ব্যবহার করে CV Maker এবং Reels Maker চালাতে পারবে। অফ করলে ক্লায়েন্টকে নিজের API Key দিতে হবে।</p>
+            </div>
+            <button type="button" id="btn-ai-probe-all" class="rounded-lg border kx-border bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300">
+              Test All Keys &amp; Discover Models
+            </button>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
+              <input id="ai-cfg-autoserve" type="checkbox" ${autoServeOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
+              <div>
+                <p class="text-xs font-bold kx-text">Auto-Serve Clients (মাস্টার সুইচ)</p>
+                <p class="mt-0.5 text-[11px] kx-muted">অন থাকলে লগইন করা ক্লায়েন্টদের নিজের API Key লাগবে না।</p>
+              </div>
+            </label>
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
+              <input id="ai-cfg-cv" type="checkbox" ${cvEnabledOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
+              <div>
+                <p class="text-xs font-bold kx-text">CV Maker Auto AI</p>
+                <p class="mt-0.5 text-[11px] kx-muted">AI অটো সাজান ও স্মার্ট পার্সার চালু রাখুন।</p>
+              </div>
+            </label>
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
+              <input id="ai-cfg-reels" type="checkbox" ${reelsEnabledOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
+              <div>
+                <p class="text-xs font-bold kx-text">Reels &amp; Tasbih Studio AI</p>
+                <p class="mt-0.5 text-[11px] kx-muted">স্ক্রিপ্ট, সিন প্ল্যান, ট্রান্সক্রিপশন ও AI ভয়েস (TTS)।</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">
+            <p class="text-[11px] kx-muted">Priority Order: Admin Default Key → Other Active Admin Keys (Round-Robin) → Server Env Default Failover</p>
+            <button type="submit" class="rounded-lg bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">Save AI Controls</button>
+          </div>
+        </form>
+
+        <!-- 2. LIVE USAGE SUMMARY CARDS -->
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div class="kx-card rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Active Key Pool</p>
+            <p class="mt-1 font-display text-2xl font-extrabold kx-text">${totalActivePoolCount} <span class="text-xs font-medium kx-muted">(${activeCustomCount} Custom + ${envKeys.length} Env)</span></p>
+          </div>
+          <div class="kx-card rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Total Requests</p>
+            <p class="mt-1 font-display text-2xl font-extrabold text-sky-600 dark:text-[#00D2FF]">${totalCalls} <span class="text-xs font-medium kx-muted">(${todayCalls} today)</span></p>
+          </div>
+          <div class="kx-card rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Credits &amp; Tokens</p>
+            <p class="mt-1 font-display text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">${totalCredits} cr <span class="text-xs font-medium kx-muted">· ${totalTokens.toLocaleString()} tok</span></p>
+          </div>
+          <div class="kx-card rounded-xl p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Tool Breakdown</p>
+            <p class="mt-1 text-xs font-bold kx-text">CV: ${cvCalls} · Reels: ${reelsCalls} · TTS: ${ttsCalls}</p>
+          </div>
+        </div>
+
+        <!-- 3. ADD MULTIPLE GOOGLE AI STUDIO KEYS -->
+        <form id="admin-ai-add-key-form" class="kx-card rounded-2xl p-6">
+          <h3 class="font-display text-base font-bold kx-text">Add Google AI Studio API Key (অনেকগুলো API একসাথে রাখা যাবে)</h3>
+          <p class="mt-0.5 text-xs kx-muted">কী যোগ করার সময় সার্ভার সরাসরি Google AI Studio থেকে যাচাই করে সচল ফ্রি Gemini মডেলগুলো (Text + TTS) অটোমেটিক ডিটেক্ট করে এনক্রিপ্টেড ভল্টে সেভ করবে।</p>
+          <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Key Label (পরিচিত নাম)</label>
+              <input id="ai-key-label" type="text" required maxlength="80" placeholder="e.g. Primary Gmail Key #1" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Google AI Studio API Key</label>
+              <input id="ai-key-secret" type="password" required minlength="20" maxlength="160" placeholder="AIzaSy..." autocomplete="off" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold kx-subtle">Optional Note</label>
+              <input id="ai-key-note" type="text" maxlength="300" placeholder="e.g. Free Tier Pool A" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t kx-border pt-4">
+            <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold kx-text">
+              <input id="ai-key-default" type="checkbox" ${aiKeys.length === 0 ? 'checked' : ''} class="h-4 w-4 rounded accent-orange-500" />
+              <span>Set as Primary Default Key (ডিফল্ট API হিসেবে ব্যবহার করুন)</span>
+            </label>
+            <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+              Verify Models &amp; Add API Key
+            </button>
+          </div>
+        </form>
+
+        <!-- 4. CONNECTED API KEYS & PER-KEY USAGE -->
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-base font-bold kx-text">Connected API Key Pool (${aiKeys.length + envKeys.length})</h3>
+              <p class="mt-0.5 text-xs kx-muted">প্রতিটি API Key কখন ও কতটুকু ব্যবহৃত হয়েছে এবং কোন ফ্রি মডেলগুলো সচল আছে তা এখান থেকে দেখুন ও কন্ট্রোল করুন।</p>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-3">
+            ${envKeys
+              .map((ek) => {
+                const st = statsByKeyId.get(ek.keyId) || { calls: 0, credits: 0, tokens: 0, lastUsedAt: null, cv: 0, reels: 0, tts: 0 };
+                const probe = probeResultsById.get(ek.keyId);
+                const hasCustomDefault = aiKeys.some((k) => k.isDefault && k.isActive !== false);
+                const modelList = probe?.models || (state.adminAiRuntime?.models || []).map((m) => m.id);
+                return `
+                  <div class="rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="font-display text-sm font-bold kx-text">${esc(ek.label)}</span>
+                          <span class="rounded bg-slate-500/20 px-2 py-0.5 font-mono text-[10px] font-bold kx-muted">${esc(ek.maskedKey)}</span>
+                          <span class="rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">${hasCustomDefault ? 'BUILT-IN FAILOVER' : 'BUILT-IN DEFAULT'}</span>
+                          <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">${probe ? (probe.ok ? 'VERIFIED OK' : 'CHECK FAILED') : 'ENV ACTIVE'}</span>
+                        </div>
+                        <p class="mt-1 text-[11px] kx-muted">Calls: <strong>${st.calls}</strong> · Credits: <strong>${st.credits}</strong> · Tokens: <strong>${st.tokens.toLocaleString()}</strong> · CV: ${st.cv} · Reels: ${st.reels} · TTS: ${st.tts} · Last Used: <strong>${esc(fmtTs(st.lastUsedAt))}</strong></p>
+                        ${modelList.length ? `<p class="mt-1 text-[10px] kx-subtle">Models: ${modelList.slice(0, 5).map((m) => esc(String(m).replace(/^models\//, ''))).join(', ')}</p>` : ''}
+                      </div>
+                      <button type="button" data-ai-key-probe="${esc(ek.keyId)}" class="rounded-lg border kx-border px-3 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500">Test Key</button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+
+            ${aiKeys.length === 0
+              ? `<div class="rounded-xl border border-dashed kx-border p-5 text-center text-xs kx-muted">এখনো কোনো কাস্টম API Key যোগ করা হয়নি। উপরে ফর্ম থেকে একাধিক Google AI Studio API Key যোগ করলে সেগুলো এখানে দেখাবে ও ব্যাকআপ/ডিফল্ট হিসেবে কাজ করবে।</div>`
+              : aiKeys
+                  .map((k) => {
+                    const kid = k.keyId || k.id;
+                    const st = statsByKeyId.get(kid) || { calls: 0, credits: 0, tokens: 0, lastUsedAt: null, cv: 0, reels: 0, tts: 0 };
+                    const isActive = k.isActive !== false;
+                    const models = Array.isArray(k.models) ? k.models : [];
+                    const ttsModels = Array.isArray(k.ttsModels) ? k.ttsModels : [];
+                    return `
+                      <div class="rounded-xl border ${isActive ? 'kx-border' : 'border-rose-500/25 opacity-75'} p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                          <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="font-display text-sm font-bold kx-text">${esc(k.label)}</span>
+                              <span class="rounded bg-slate-500/15 px-2 py-0.5 font-mono text-[10px] font-bold kx-muted">${esc(k.maskedKey)}</span>
+                              ${k.isDefault ? '<span class="rounded bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">PRIMARY DEFAULT</span>' : ''}
+                              <span class="rounded px-2 py-0.5 text-[10px] font-bold ${isActive ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/20 text-slate-600 dark:text-slate-300'}">${isActive ? 'ACTIVE' : 'PAUSED'}</span>
+                              <span class="rounded px-2 py-0.5 text-[10px] font-bold ${k.lastStatus === 'error' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'}">${esc(String(k.lastStatus || 'ok').toUpperCase())}</span>
+                            </div>
+                            ${k.note ? `<p class="mt-0.5 text-[11px] kx-muted">${esc(k.note)}</p>` : ''}
+                            <p class="mt-1.5 text-[11px] kx-text">
+                              Calls: <strong>${st.calls}</strong> · Credits: <strong>${st.credits}</strong> · Tokens: <strong>${st.tokens.toLocaleString()}</strong>
+                              <span class="kx-muted"> (CV: ${st.cv}, Reels: ${st.reels}, TTS: ${st.tts})</span>
+                              · Last Used: <strong>${esc(fmtTs(st.lastUsedAt))}</strong>
+                            </p>
+                            <p class="mt-1 text-[10px] kx-subtle">
+                              Auto-Detected Free Models (${models.length} text / ${ttsModels.length} TTS):
+                              ${models.slice(0, 4).map((m) => esc(String(m).replace(/^models\//, ''))).join(', ') || 'None'}
+                              ${ttsModels.length ? ` | Voice: ${ttsModels.slice(0, 2).map((m) => esc(String(m).replace(/^models\//, ''))).join(', ')}` : ''}
+                              · Checked: ${esc(fmtTs(k.lastCheckedAt))}
+                            </p>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" data-ai-key-probe="${esc(kid)}" class="rounded-lg border kx-border px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500">Test</button>
+                            ${!k.isDefault ? `<button type="button" data-ai-key-default="${esc(kid)}" class="rounded-lg border border-orange-500/40 bg-orange-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-orange-700 hover:bg-orange-500/20 dark:text-orange-300">Make Default</button>` : ''}
+                            <button type="button" data-ai-key-toggle="${esc(kid)}" data-ai-next-active="${isActive ? '0' : '1'}" class="rounded-lg border kx-border px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-amber-500">${isActive ? 'Pause' : 'Activate'}</button>
+                            <button type="button" data-ai-key-delete="${esc(kid)}" class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300">Delete</button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+          </div>
+        </div>
+
+        <!-- 5. USAGE AUDIT LOG (WHEN / WHICH KEY / HOW MUCH) -->
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-base font-bold kx-text">AI API Usage History (${filteredEvents.length})</h3>
+              <p class="mt-0.5 text-xs kx-muted">কখন, কোন API Key, কোন টুলস (CV / Reels / TTS) এবং কত টোকেন ও ক্রেডিট খরচ হয়েছে তার রিয়েল-টাইম হিসাব।</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="ai-usage-filter" class="kx-input rounded-lg px-3 py-1.5 text-xs">
+                <option value="all" ${logFilter === 'all' ? 'selected' : ''}>All Keys &amp; Tools</option>
+                <option value="tool:cv-maker" ${logFilter === 'tool:cv-maker' ? 'selected' : ''}>Tool: CV Maker</option>
+                <option value="tool:reels-script" ${logFilter === 'tool:reels-script' ? 'selected' : ''}>Tool: Reels Script</option>
+                <option value="tool:reels-plan" ${logFilter === 'tool:reels-plan' ? 'selected' : ''}>Tool: Reels Scene Plan</option>
+                <option value="tool:reels-tts" ${logFilter === 'tool:reels-tts' ? 'selected' : ''}>Tool: Reels Voice (TTS)</option>
+                ${filterKeyOptions.map((ko) => `<option value="key:${esc(ko.id)}" ${logFilter === `key:${ko.id}` ? 'selected' : ''}>Key: ${esc(ko.label)}</option>`).join('')}
+              </select>
+              ${aiEvents.length ? `<button type="button" id="btn-ai-clear-logs" class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300">Clear Logs</button>` : ''}
+            </div>
+          </div>
+
+          <div class="mt-4 overflow-x-auto">
+            ${
+              filteredEvents.length === 0
+                ? '<p class="py-6 text-center text-xs kx-muted">এখনো কোনো AI ব্যবহারের লগ রেকর্ড হয়নি। ক্লায়েন্ট বা আপনি টুলস ব্যবহার করলেই এখানে লাইভ হিসাব দেখাবে।</p>'
+                : `<table class="w-full min-w-[680px] text-left text-xs">
+                    <thead>
+                      <tr class="border-b kx-border text-[11px] font-semibold uppercase kx-subtle">
+                        <th class="py-2 pr-3">Time</th>
+                        <th class="py-2 pr-3">API Key</th>
+                        <th class="py-2 pr-3">Tool</th>
+                        <th class="py-2 pr-3">Client</th>
+                        <th class="py-2 pr-3">Model</th>
+                        <th class="py-2 pr-3">Tokens / Credits</th>
+                        <th class="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y kx-border">
+                      ${filteredEvents
+                        .slice(0, 80)
+                        .map(
+                          (ev) => `
+                            <tr>
+                              <td class="whitespace-nowrap py-2.5 pr-3 kx-muted">${esc(fmtTs(ev.createdAt))}</td>
+                              <td class="py-2.5 pr-3 font-semibold kx-text">${esc(ev.keyLabel || ev.keyId || 'Default')}</td>
+                              <td class="whitespace-nowrap py-2.5 pr-3 kx-text">${esc(toolBadge(ev.tool))}</td>
+                              <td class="py-2.5 pr-3 kx-muted">${esc(ev.userEmail || ev.userName || 'User')}</td>
+                              <td class="whitespace-nowrap py-2.5 pr-3 font-mono text-[11px] kx-subtle">${esc(ev.model || '—')}</td>
+                              <td class="whitespace-nowrap py-2.5 pr-3 font-semibold kx-text">${Number(ev.tokensUsed || 0).toLocaleString()} tok · ${Number(ev.credits || 0)} cr</td>
+                              <td class="whitespace-nowrap py-2.5">
+                                <span class="rounded px-2 py-0.5 text-[10px] font-bold ${ev.status === 'error' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}">${ev.status === 'error' ? esc(ev.errorCode || 'ERROR') : 'OK'}</span>
+                              </td>
+                            </tr>
+                          `,
+                        )
+                        .join('')}
+                    </tbody>
+                  </table>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   return `
@@ -2891,6 +3223,7 @@ export function renderAdminView(state) {
           ${tabBtn('hero', 'Hero')}
           ${tabBtn('seo', 'SEO')}
           ${tabBtn('social', 'WhatsApp & Social')}
+          ${tabBtn('ai', `AI System${(data.aiKeys || []).length ? ` (${data.aiKeys.length})` : ''}`)}
         </div>
 
         <div class="mt-8">${panelHtml}</div>

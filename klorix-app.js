@@ -7,16 +7,21 @@ import {
   DEFAULT_HERO_SLIDES,
   DEFAULT_SITE_CONFIG,
   DEFAULT_TOOLS_BANNER,
+  adminAddManagedAiKey,
   adminApproveDeposit,
   adminBatchUpdateMembers,
+  adminClearAiUsageEvents,
   adminDeleteCatalogItem,
   adminDeleteCertificate,
   adminDeleteInquiry,
+  adminDeleteManagedAiKey,
   adminDeletePost,
   adminDeleteSlide,
+  adminFetchAiRuntimeStatus,
   adminGrantRole,
   adminLinkAccountToMemberProfile,
   adminManualCredit,
+  adminProbeAllAiKeys,
   adminRejectDeposit,
   adminRemoveMember,
   adminResetUserAiCvQuota,
@@ -29,6 +34,7 @@ import {
   adminSaveSiteConfig,
   adminSaveSlide,
   adminSyncDefaultCatalog,
+  adminToggleManagedAiKey,
   adminUpdateInquiryStatus,
   adminUpdateOrderStatus,
   adminUpdateUserAccount,
@@ -56,7 +62,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261214j';
+} from './klorix-firebase.js?v=20261216g';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -73,15 +79,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261216f';
+} from './klorix-views-public.js?v=20261216g';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261216f';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216f';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261215a';
+} from './klorix-views-workspace.js?v=20261216g';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216g';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261216g';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
@@ -233,6 +239,9 @@ const state = {
   certificates: [...DEFAULT_CERTIFICATES],
   posts: [],
   adminData: null,
+  adminAiRuntime: null,
+  adminAiProbeResults: [],
+  adminAiLogFilter: 'all',
   didInitialAuthRedirect: false,
 };
 
@@ -754,8 +763,15 @@ function render() {
   } else if (state.view === 'studio') {
     root.innerHTML = renderStudioView(state);
   } else if (state.view === 'admin') {
-    if (state.adminTab === 'ai') state.adminTab = 'users';
     root.innerHTML = renderAdminView(state);
+    if (state.adminTab === 'ai' && state.isAdmin && !state.adminAiRuntime) {
+      adminFetchAiRuntimeStatus()
+        .then((rt) => {
+          state.adminAiRuntime = rt;
+          if (state.view === 'admin' && state.adminTab === 'ai') render();
+        })
+        .catch(() => {});
+    }
   } else if (state.view === 'settings') {
     root.innerHTML = renderSettingsPage(state);
   } else if (state.view === 'privacy') {
@@ -903,13 +919,19 @@ async function loadUserContext(user) {
   state.teamInquiries = dash.teamInquiries || [];
   if (isAdm) {
     state.adminData = await fetchAdminBundle();
+    state.adminAiRuntime = await adminFetchAiRuntimeStatus().catch(() => state.adminAiRuntime);
   }
   render();
 }
 
 async function refreshAdmin() {
   if (!state.isAdmin) return;
-  state.adminData = await fetchAdminBundle();
+  const [bundle, rt] = await Promise.all([
+    fetchAdminBundle(),
+    adminFetchAiRuntimeStatus().catch(() => state.adminAiRuntime),
+  ]);
+  state.adminData = bundle;
+  state.adminAiRuntime = rt;
   await loadPublic();
 }
 
@@ -1797,6 +1819,14 @@ document.addEventListener('click', async (e) => {
   if (aTab) {
     state.adminTab = aTab.getAttribute('data-admin-tab') || 'users';
     render();
+    if (state.adminTab === 'ai' && state.isAdmin) {
+      adminFetchAiRuntimeStatus()
+        .then((rt) => {
+          state.adminAiRuntime = rt;
+          if (state.view === 'admin' && state.adminTab === 'ai') render();
+        })
+        .catch(() => {});
+    }
     return;
   }
   if (target.closest('#btn-admin-refresh')) {
@@ -2106,11 +2136,106 @@ document.addEventListener('click', async (e) => {
     }
     return;
   }
+
+  // Admin AI System Actions
+  const aiProbeBtn = target.closest('#btn-ai-probe-all') || target.closest('[data-ai-key-probe]');
+  if (aiProbeBtn && state.isAdmin) {
+    const keyId = aiProbeBtn.getAttribute('data-ai-key-probe') || 'all';
+    const orig = aiProbeBtn.textContent;
+    aiProbeBtn.disabled = true;
+    aiProbeBtn.textContent = 'Testing...';
+    try {
+      const results = await adminProbeAllAiKeys(keyId);
+      state.adminAiProbeResults = results;
+      await refreshAdmin();
+      const okCount = results.filter((r) => r.ok).length;
+      showAdminToast(`AI Key Check Complete: ${okCount}/${results.length} key(s) working with live Gemini models!`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not test AI key(s).', true);
+    } finally {
+      aiProbeBtn.disabled = false;
+      aiProbeBtn.textContent = orig;
+    }
+    return;
+  }
+
+  const aiDefaultBtn = target.closest('[data-ai-key-default]');
+  if (aiDefaultBtn && state.isAdmin) {
+    const keyId = aiDefaultBtn.getAttribute('data-ai-key-default');
+    aiDefaultBtn.disabled = true;
+    try {
+      await adminToggleManagedAiKey(keyId, { isDefault: true }, state.adminData?.aiKeys || []);
+      await refreshAdmin();
+      showAdminToast('Primary Default API Key updated cleanly!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not update default key.', true);
+    }
+    return;
+  }
+
+  const aiToggleBtn = target.closest('[data-ai-key-toggle]');
+  if (aiToggleBtn && state.isAdmin) {
+    const keyId = aiToggleBtn.getAttribute('data-ai-key-toggle');
+    const nextActive = aiToggleBtn.getAttribute('data-ai-next-active') === '1';
+    aiToggleBtn.disabled = true;
+    try {
+      await adminToggleManagedAiKey(keyId, { isActive: nextActive }, state.adminData?.aiKeys || []);
+      await refreshAdmin();
+      showAdminToast(nextActive ? 'API Key activated in live pool!' : 'API Key paused.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not toggle API Key.', true);
+    }
+    return;
+  }
+
+  const aiDelBtn = target.closest('[data-ai-key-delete]');
+  if (aiDelBtn && state.isAdmin) {
+    const keyId = aiDelBtn.getAttribute('data-ai-key-delete');
+    if (aiDelBtn.getAttribute('data-confirm') !== '1') {
+      aiDelBtn.setAttribute('data-confirm', '1');
+      aiDelBtn.textContent = 'Confirm Delete?';
+      setTimeout(() => {
+        if (aiDelBtn.isConnected) {
+          aiDelBtn.removeAttribute('data-confirm');
+          aiDelBtn.textContent = 'Delete';
+        }
+      }, 3500);
+      return;
+    }
+    aiDelBtn.disabled = true;
+    try {
+      await adminDeleteManagedAiKey(keyId);
+      await refreshAdmin();
+      showAdminToast('API Key removed from pool & encrypted vault.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not delete API Key.', true);
+    }
+    return;
+  }
+
+  const clearAiLogsBtn = target.closest('#btn-ai-clear-logs');
+  if (clearAiLogsBtn && state.isAdmin) {
+    clearAiLogsBtn.disabled = true;
+    try {
+      const count = await adminClearAiUsageEvents(state.adminData?.aiUsageEvents || []);
+      await refreshAdmin();
+      showAdminToast(`Cleared ${count} AI usage log entries.`);
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not clear AI usage logs.', true);
+    }
+    return;
+  }
 });
 
 // ---------- UNIVERSAL IMAGE UPLOAD + STATUS DROPDOWN HANDLERS ----------
 document.addEventListener('change', async (e) => {
   const target = e.target;
+
+  if (target instanceof HTMLSelectElement && target.id === 'ai-usage-filter') {
+    state.adminAiLogFilter = target.value || 'all';
+    render();
+    return;
+  }
 
   // 1. Direct Image File Upload (Compresses & writes data URL into paired URL input!)
   if (target instanceof HTMLInputElement && target.type === 'file' && target.hasAttribute('data-upload-target')) {
@@ -3326,6 +3451,70 @@ document.addEventListener('submit', async (e) => {
       showAdminToast('Manual payment accounts (bKash / Nagad / Rocket) saved live!');
     } catch (err) {
       showAdminToast(err?.message || 'Could not save payment accounts.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
+    return;
+  }
+
+  // 13D. Admin: AI Auto-Serve Controls
+  if (form.id === 'admin-ai-config-form') {
+    e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        aiAutoServeEnabled: Boolean(document.getElementById('ai-cfg-autoserve')?.checked),
+        aiCvEnabled: Boolean(document.getElementById('ai-cfg-cv')?.checked),
+        aiReelsEnabled: Boolean(document.getElementById('ai-cfg-reels')?.checked),
+      });
+      await refreshAdmin();
+      showAdminToast('AI System Auto-Serve controls updated live!');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not save AI controls.', true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
+    return;
+  }
+
+  // 13E. Admin: Add & Probe New Google AI Studio Key
+  if (form.id === 'admin-ai-add-key-form') {
+    e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origText = submitBtn?.textContent || '';
+    const label = document.getElementById('ai-key-label')?.value?.trim() || 'Gemini API Key';
+    const apiKey = document.getElementById('ai-key-secret')?.value?.trim() || '';
+    const note = document.getElementById('ai-key-note')?.value?.trim() || '';
+    const isDefault = Boolean(document.getElementById('ai-key-default')?.checked);
+    if (!apiKey) return;
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verifying Models...';
+    }
+    try {
+      const res = await adminAddManagedAiKey(
+        { label, apiKey, note, isDefault, isActive: true },
+        state.adminData?.aiKeys || [],
+      );
+      await refreshAdmin();
+      showAdminToast(
+        `API Key "${res.label}" added! Auto-discovered ${res.models?.length || 0} text + ${res.ttsModels?.length || 0} voice models.`,
+      );
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not verify/add API Key.', true);
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;

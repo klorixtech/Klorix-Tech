@@ -352,7 +352,7 @@
 
   function updateButtons(){
     const api = B.getApiState();
-    const hasKey = Boolean(api.key);
+    const hasKey = Boolean(api.hasAccess || api.key || api.managed);
     const hasItems = TD.items.length > 0 && TD.items.some(it => (it.arabic || '').trim().length > 0);
     if($('btnTdGenPack')) $('btnTdGenPack').disabled = !hasKey || TD.busy;
     if($('btnTdBuildVoice')) $('btnTdBuildVoice').disabled = !hasKey || !hasItems || TD.busy;
@@ -518,7 +518,7 @@
 
   async function generateAiDhikrPack(){
     const api = B.getApiState();
-    if(!api.key){ alert('আগে উপরে আপনার API Key দিয়ে কানেক্ট করুন।'); return; }
+    if(!api.hasAccess && !api.key && !api.managed){ setStatus('✕ আগে উপরে API সংযোগ বা আপনার API Key দিন।', 'err'); return; }
     const count = parseInt($('tdDhikrCount')?.value || '3', 10) || 3;
     const cat = $('tdCategory')?.value || 'any';
     const catMap = {
@@ -609,12 +609,24 @@ Return strictly valid JSON ONLY:
   =================================================================== */
   async function synthesizeSingleArabicDhikr(arabicText, voiceName){
     const api = B.getApiState();
-    if(!api.key) throw new Error('আগে উপরে API Key দিয়ে কানেক্ট করুন।');
+    if(!api.hasAccess && !api.key && !api.managed) throw new Error('আগে উপরে API সংযোগ বা API Key দিন।');
 
     const isFemale = voiceName === 'Zephyr' || voiceName === 'Kore';
     const styleDesc = isFemale
       ? 'Calm, serene, respectful Classical Arabic female recitation voice with clear Tajweed pronunciation, warm devotional tone, steady peaceful cadence. Speak ONLY the Arabic phrase once cleanly.'
       : 'Deep, calm, resonant Classical Arabic male recitation voice (like an Imam reciting Dhikr peacefully) with crisp Tajweed pronunciation, warm devotional tone, steady cadence. Speak ONLY the Arabic phrase once cleanly.';
+
+    if(api.managed && !api.key && typeof B.generateTts === 'function'){
+      const res = await B.generateTts({
+        text: arabicText,
+        voiceName,
+        styleDesc,
+        promptFallback: `Recite ONLY this exact Classical Arabic Dhikr phrase once slowly and clearly in a calm devotional voice, with zero extra words:\n\n${arabicText}`,
+        fileName: 'dhikr_clip'
+      });
+      if(res?.modelUsed) B.setTtsModel(res.modelUsed);
+      return res.file;
+    }
 
     const queue = (Array.isArray(api.ttsModels) && api.ttsModels.length)
       ? api.ttsModels
@@ -948,8 +960,9 @@ Return strictly valid JSON ONLY:
       alert('কমপক্ষে ১টি আরবি জিকির লিখুন বা তৈরি করুন।');
       return;
     }
-    if(withVoice && !B.getApiState().key){
-      alert('আগে উপরে API Key দিয়ে কানেক্ট করুন।');
+    const apiState = B.getApiState();
+    if(withVoice && !apiState.hasAccess && !apiState.key && !apiState.managed){
+      setStatus('✕ আগে উপরে API সংযোগ বা আপনার API Key দিন।', 'err');
       return;
     }
 

@@ -381,7 +381,7 @@ service cloud.firestore {
         'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
         'googleVerification',
         'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
-        'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
+        'aiAutoServeEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
         'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
@@ -413,6 +413,7 @@ service cloud.firestore {
       (!('whatsappMessage' in data) || (data.whatsappMessage is string && data.whatsappMessage.size() <= 300)) &&
       (!('whatsappLabel' in data) || (data.whatsappLabel is string && data.whatsappLabel.size() <= 30)) &&
       (!('whatsappEnabled' in data) || data.whatsappEnabled is bool) &&
+      (!('aiAutoServeEnabled' in data) || data.aiAutoServeEnabled is bool) &&
       (!('aiReelsEnabled' in data) || data.aiReelsEnabled is bool) &&
       (!('aiCvEnabled' in data) || data.aiCvEnabled is bool) &&
       (!('aiDefaultModel' in data) || data.aiDefaultModel in ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']) &&
@@ -457,6 +458,65 @@ service cloud.firestore {
       data.isActive is bool &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
+    }
+
+    function isValidAdminAiKey(data) {
+      return data.keys().hasAll([
+        'keyId', 'label', 'maskedKey', 'isDefault', 'isActive',
+        'models', 'ttsModels', 'priority', 'note', 'lastStatus',
+        'lastCheckedAt', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'keyId', 'label', 'maskedKey', 'isDefault', 'isActive',
+        'models', 'ttsModels', 'priority', 'note', 'lastStatus',
+        'lastCheckedAt', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.keyId) &&
+      data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+      data.maskedKey is string && data.maskedKey.size() >= 4 && data.maskedKey.size() <= 40 &&
+      data.isDefault is bool &&
+      data.isActive is bool &&
+      isValidBoundedList(data.models, 35) &&
+      isValidBoundedList(data.ttsModels, 15) &&
+      data.priority is number && data.priority >= 0 && data.priority <= 999 &&
+      data.note is string && data.note.size() <= 300 &&
+      data.lastStatus in ['ok', 'error', 'unchecked'] &&
+      data.lastCheckedAt is timestamp &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAiRuntimeVault(data) {
+      return data.keys().hasAll(['version', 'entries', 'updatedAt']) &&
+        data.keys().hasOnly(['version', 'entries', 'updatedAt']) &&
+        data.version is number && data.version >= 1 && data.version <= 100 &&
+        isValidBoundedList(data.entries, 25) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAiUsageEvent(data) {
+      return data.keys().hasAll([
+        'uid', 'userEmail', 'userName', 'keyId', 'keyLabel',
+        'tool', 'model', 'credits', 'tokensUsed', 'status',
+        'errorCode', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'userEmail', 'userName', 'keyId', 'keyLabel',
+        'tool', 'model', 'credits', 'tokensUsed', 'status',
+        'errorCode', 'createdAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+      data.keyId is string && data.keyId.size() >= 1 && data.keyId.size() <= 128 &&
+      data.keyLabel is string && data.keyLabel.size() >= 1 && data.keyLabel.size() <= 80 &&
+      data.tool in ['cv-maker', 'reels-script', 'reels-plan', 'reels-transcribe', 'reels-tts'] &&
+      data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+      data.credits is number && data.credits >= 0 && data.credits <= 100 &&
+      data.tokensUsed is number && data.tokensUsed >= 0 && data.tokensUsed <= 2000000 &&
+      data.status in ['ok', 'error'] &&
+      data.errorCode is string && data.errorCode.size() <= 120 &&
+      data.createdAt is timestamp;
     }
 
     // --- Collection: /admins/{uid} ---
@@ -803,7 +863,7 @@ service cloud.firestore {
           'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
           'googleVerification',
           'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
-          'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
+          'aiAutoServeEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
           'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
         isAdmin();
@@ -879,6 +939,56 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(codeId) && (
         (resource != null && existing().ownerUid == request.auth.uid) || isAdmin()
       );
+    }
+
+    // --- Collection: /adminAiKeys/{keyId} (Strictly Admin-Only Managed Key Metadata) ---
+    match /adminAiKeys/{keyId} {
+      allow get: if isSignedIn() && isValidId(keyId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(keyId) && isValidAdminAiKey(incoming()) &&
+        incoming().keyId == keyId &&
+        incoming().lastCheckedAt == request.time &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() && isValidId(keyId) && isValidAdminAiKey(incoming()) &&
+        incoming().keyId == existing().keyId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'maskedKey', 'isDefault', 'isActive', 'models', 'ttsModels',
+          'priority', 'note', 'lastStatus', 'lastCheckedAt', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(keyId) && isAdmin();
+    }
+
+    // --- Collection: /aiRuntimeVault/{docId} (Server AES-256-GCM Ciphertext Pool) ---
+    match /aiRuntimeVault/{docId} {
+      allow get: if isSignedIn() && docId == 'main' && isVerified();
+      allow list: if false;
+      allow create: if isSignedIn() && docId == 'main' && isValidAiRuntimeVault(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isSignedIn() && docId == 'main' && isValidAiRuntimeVault(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['version', 'entries', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && docId == 'main' && isAdmin();
+    }
+
+    // --- Collection: /aiUsageEvents/{eventId} (Append-Only AI API Usage & Credit Audit Log) ---
+    match /aiUsageEvents/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (
+        (resource != null && existing().uid == request.auth.uid) || isAdmin()
+      );
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(eventId) && isValidAiUsageEvent(incoming()) &&
+        isVerified() &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(eventId) && isAdmin();
     }
   }
 }

@@ -2,11 +2,13 @@
 // Embeds the user-provided Reels Maker Studio tool cleanly inside the KLORIX Tools workspace
 // with automatic path resolution for both Vite/Vercel (/assets/...) and GitHub Pages (/public/assets/...).
 
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261216g';
+
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261215a';
-const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261215a';
+const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261216g';
+const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261216g';
 
 let activeCleanup = null;
 
@@ -144,7 +146,7 @@ export function renderReelsMakerWorkspaceHtml(_state, tool) {
   `;
 }
 
-export function mountReelsMakerStudio(_state) {
+export function mountReelsMakerStudio(state) {
   unmountReelsMakerStudio();
   ensureReelsFrameStyles();
   const frame = document.getElementById('kxr-embed-frame');
@@ -152,6 +154,66 @@ export function mountReelsMakerStudio(_state) {
 
   document.body.classList.add('klorix-reels-fullscreen');
   let cancelled = false;
+  let aiConfigPayload = {
+    type: 'klorix-ai-config',
+    managedReady: false,
+    autoServeEnabled: state?.siteConfig?.aiAutoServeEnabled !== false,
+    reelsEnabled: state?.siteConfig?.aiReelsEnabled !== false,
+  };
+
+  const pushConfigToFrame = () => {
+    if (cancelled || !frame?.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(aiConfigPayload, window.location.origin);
+    } catch {}
+  };
+
+  const onMessage = async (ev) => {
+    if (cancelled) return;
+    if (ev.origin !== window.location.origin) return;
+    if (ev.source !== frame.contentWindow) return;
+    const msg = ev.data || {};
+    if (msg.type === 'klorix-ai-ready-ack') {
+      pushConfigToFrame();
+      return;
+    }
+    if (msg.type === 'klorix-token-req') {
+      const token = await getCurrentIdToken();
+      try {
+        ev.source.postMessage({ type: 'klorix-token-res', id: msg.id, token }, window.location.origin);
+      } catch {}
+    }
+  };
+  window.addEventListener('message', onMessage);
+  frame.addEventListener('load', pushConfigToFrame);
+
+  (async () => {
+    try {
+      const token = await getCurrentIdToken();
+      const stResp = await fetch('/api/ai/status', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const st = await stResp.json().catch(() => ({}));
+      const cfg = state?.siteConfig || {};
+      const ready = Boolean(
+        st.ok &&
+        st.managedReady &&
+        st.autoServeEnabled !== false &&
+        st.reelsEnabled !== false &&
+        cfg.aiAutoServeEnabled !== false &&
+        cfg.aiReelsEnabled !== false,
+      );
+      aiConfigPayload = {
+        type: 'klorix-ai-config',
+        managedReady: ready,
+        autoServeEnabled: st.autoServeEnabled !== false && cfg.aiAutoServeEnabled !== false,
+        reelsEnabled: st.reelsEnabled !== false && cfg.aiReelsEnabled !== false,
+      };
+      pushConfigToFrame();
+    } catch {
+      // Keep manual BYOK fallback smoothly
+    }
+  })();
 
   (async () => {
     let targetSrc = PRIMARY_TOOL_SRC;
@@ -171,6 +233,8 @@ export function mountReelsMakerStudio(_state) {
 
   activeCleanup = () => {
     cancelled = true;
+    window.removeEventListener('message', onMessage);
+    frame.removeEventListener('load', pushConfigToFrame);
     try {
       frame.setAttribute('src', 'about:blank');
     } catch {}

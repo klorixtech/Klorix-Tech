@@ -3,6 +3,8 @@
 // Interactive Photo Crop & Face-Position Adjuster, Strict 1-Page A4 Auto-Fit, Target-Job Gemini AI Chat (BYOK),
 // Crisp Zoom Controls, and 1-Page PNG & A4 PDF Export.
 
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261216g';
+
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const CV_API_KEY_LS = 'klorix.cvmaker.gemini_key';
 const REELS_SHARED_KEY_LS = 'rms_key';
@@ -1717,7 +1719,7 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
 
             <!-- COMPACT CONNECTED BAR -->
             <div id="kxcv-api-connected-bar" class="hidden shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px]">
-              <span class="font-semibold text-emerald-700 dark:text-emerald-300">✓ API সংযুক্ত আছে</span>
+              <span id="kxcv-api-conn-label" class="font-semibold text-emerald-700 dark:text-emerald-300">✓ API সংযুক্ত আছে</span>
               <div class="flex items-center gap-2">
                 <button type="button" id="kxcv-api-change-btn" class="text-[11px] font-bold text-sky-700 hover:underline dark:text-[#00D2FF]">কী বদলান</button>
                 <button type="button" id="kxcv-api-disconnect-btn" class="text-[11px] font-bold text-rose-600 hover:underline dark:text-rose-300">ডিসকানেক্ট</button>
@@ -2057,17 +2059,21 @@ export function mountCvMakerStudio(state) {
   let sessionHiResCroppedPhoto = ''; // Keeps lossless 1200px cropped photo in memory for razor-sharp PNG/PDF export
   let sessionCropParams = null; // Keeps exact { x, y, zoom } so export renders directly from raw source without double resampling
 
-  // BYOK Google AI Studio Gemini state (silent 3.6 -> 3.5 -> 2.5 failover)
+  // Managed Auto-Serve + BYOK Google AI Studio Gemini state (silent failover)
   const apiState = {
     key: '',
     models: [],
     model: '',
+    managedReady: false,
+    useManaged: false,
     busy: false,
     editingKey: false,
   };
   let hasAiBuiltOnce = false;
   const WELCOME_MSG =
     'আসসালামু আলাইকুম! প্রথমে উপরে Google AI Studio API Key কানেক্ট করুন। এরপর টার্গেট জব (চাইলে) লিখে নিচে আপনার সব তথ্য পেস্ট করলেই আমি ১ পেজ A4 ফরম্যাটে পুরো সিভি সাজিয়ে দিব—পরে চ্যাট করে যেকোনো অংশ বদলাতে পারবেন।';
+  const MANAGED_WELCOME_MSG =
+    'আসসালামু আলাইকুম! KLORIX Auto AI সংযুক্ত আছে (নিজস্ব API কী ছাড়াই)। টার্গেট জব (চাইলে) লিখে নিচে আপনার সব তথ্য পেস্ট করলেই আমি ১ পেজ A4 ফরম্যাটে পুরো সিভি সাজিয়ে দিব—পরে চ্যাট করে যেকোনো অংশ বদলাতে পারবেন।';
   let chatHistory = [{ role: 'ai', text: WELCOME_MSG }];
 
   const getAllTemplates = () => [...BUILTIN_TPLS, ...customTpls];
@@ -2159,11 +2165,19 @@ export function mountCvMakerStudio(state) {
     const pill = document.getElementById('kxcv-api-pill');
     const apiBar = document.getElementById('kxcv-api-bar');
     const connBar = document.getElementById('kxcv-api-connected-bar');
+    const connLabel = document.getElementById('kxcv-api-conn-label');
+    const changeBtn = document.getElementById('kxcv-api-change-btn');
+    const discBtn = document.getElementById('kxcv-api-disconnect-btn');
     const runBtn = document.getElementById('kxcv-ai-run-btn');
-    const connected = Boolean(apiState.key && apiState.models.length);
+    const hasOwnKey = Boolean(apiState.key && apiState.models.length);
+    const isManaged = Boolean(apiState.useManaged && apiState.managedReady && !hasOwnKey);
+    const connected = hasOwnKey || isManaged;
 
     if (pill) {
-      if (connected && statusKind !== 'error') {
+      if (isManaged && statusKind !== 'error') {
+        pill.className = 'text-[11px] font-bold text-emerald-700 dark:text-emerald-300';
+        pill.textContent = '✓ Auto AI সংযুক্ত';
+      } else if (hasOwnKey && statusKind !== 'error') {
         pill.className = 'text-[11px] font-bold text-emerald-700 dark:text-emerald-300';
         pill.textContent = 'API সংযুক্ত';
       } else if (statusKind === 'error') {
@@ -2173,6 +2187,15 @@ export function mountCvMakerStudio(state) {
         pill.className = 'text-[11px] font-bold kx-muted';
         pill.textContent = 'API সংযুক্ত নয়';
       }
+    }
+    if (connLabel) {
+      connLabel.textContent = isManaged ? '✓ KLORIX অটো AI সংযুক্ত (কী লাগবে না)' : '✓ API সংযুক্ত আছে';
+    }
+    if (changeBtn) {
+      changeBtn.textContent = isManaged ? 'নিজের কী দিন' : 'কী বদলান';
+    }
+    if (discBtn) {
+      discBtn.classList.toggle('hidden', isManaged);
     }
     if (apiBar && connBar) {
       const showCompact = connected && !apiState.editingKey;
@@ -2210,19 +2233,23 @@ export function mountCvMakerStudio(state) {
       apiState.key = key;
       apiState.models = ordered;
       apiState.model = ordered[0];
+      apiState.useManaged = false;
       apiState.editingKey = false;
       if (remChk?.checked !== false) lsSet(CV_API_KEY_LS, key);
       else lsDel(CV_API_KEY_LS);
       syncApiUi('ok');
       if (!silent) {
-        setAiStatus('✓ API সংযুক্ত হয়েছে! এখন আপনার তথ্য দিয়ে ১ পেজ সিভি সাজান।', 'success');
+        setAiStatus('✓ আপনার নিজস্ব API সংযুক্ত হয়েছে! এখন ১ পেজ সিভি সাজান।', 'success');
       }
       return true;
     } catch {
       apiState.key = '';
       apiState.models = [];
       apiState.model = '';
-      syncApiUi('error');
+      if (apiState.managedReady) {
+        apiState.useManaged = true;
+      }
+      syncApiUi(apiState.useManaged ? 'ok' : 'error');
       if (!silent) {
         setAiStatus('API কাজ করছে না। অনুগ্রহ করে সঠিক Google AI Studio API Key দিন।', 'error');
       }
@@ -2236,6 +2263,43 @@ export function mountCvMakerStudio(state) {
   };
 
   const callGeminiJson = async (promptText, systemInstruction) => {
+    if (!apiState.key && apiState.useManaged && apiState.managedReady) {
+      const token = await getCurrentIdToken();
+      if (!token) {
+        throw new Error('KLORIX Auto AI ব্যবহার করতে অনুগ্রহ করে আপনার অ্যাকাউন্ট দিয়ে লগইন করুন অথবা নিজের API Key দিন।');
+      }
+      const r = await fetch('/api/ai/proxy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          tool: 'cv-maker',
+          systemInstruction,
+          contents: [{ role: 'user', parts: [{ text: promptText }] }],
+          json: true,
+          temperature: 0.35,
+          maxOutputTokens: 8192,
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (d.code === 'AUTO_SERVE_OFF' || d.code === 'TOOL_DISABLED' || d.code === 'NO_ACTIVE_KEYS') {
+          apiState.managedReady = false;
+          apiState.useManaged = false;
+          syncApiUi('idle');
+        }
+        throw new Error(d.error || 'KLORIX Auto AI এই মুহূর্তে রেসপন্স করতে পারেনি।');
+      }
+      const parsed = d.parsed || parseJsonSafe(d.text || '');
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('AI আউটপুট ফরম্যাট করা যায়নি। আবার চেষ্টা করুন।');
+      }
+      apiState.model = d.modelUsed || 'auto-pool';
+      return parsed;
+    }
+
     if (!apiState.key) throw new Error('আগে আপনার Google AI Studio API Key কানেক্ট করুন।');
     const queue = apiState.models.length ? apiState.models : apiState.model ? [apiState.model] : [];
     if (!queue.length) throw new Error('API কাজ করছে না।');
@@ -4085,11 +4149,17 @@ export function mountCvMakerStudio(state) {
       lsSet(CV_API_KEY_LS, '__disconnected__');
       const keyInput = document.getElementById('kxcv-api-key');
       if (keyInput) keyInput.value = '';
-      syncApiUi('idle');
-      setAiStatus('API সংযোগ বিচ্ছিন্ন করা হয়েছে। নতুন API Key দিয়ে আবার কানেক্ট করতে পারবেন।', 'info');
+      if (apiState.managedReady) {
+        apiState.useManaged = true;
+        syncApiUi('ok');
+        setAiStatus('নিজস্ব কী সরানো হয়েছে — এখন KLORIX Auto AI চালু আছে।', 'info');
+      } else {
+        syncApiUi('idle');
+        setAiStatus('API সংযোগ বিচ্ছিন্ন করা হয়েছে। নতুন API Key দিয়ে আবার কানেক্ট করতে পারবেন।', 'info');
+      }
     } else if (id === 'kxcv-chat-clear') {
       hasAiBuiltOnce = false;
-      chatHistory = [{ role: 'ai', text: WELCOME_MSG }];
+      chatHistory = [{ role: 'ai', text: apiState.useManaged && !apiState.key ? MANAGED_WELCOME_MSG : WELCOME_MSG }];
       renderChatLog();
       setAiStatus('');
     } else if (id === 'kxcv-ai-run-btn') {
@@ -4280,6 +4350,36 @@ export function mountCvMakerStudio(state) {
     if (apiKeyEl) apiKeyEl.value = savedKey;
     connectGeminiApi(true);
   }
+
+  (async () => {
+    try {
+      const token = await getCurrentIdToken();
+      const resp = await fetch('/api/ai/status', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const st = await resp.json().catch(() => ({}));
+      const siteCfg = state.siteConfig || {};
+      const ready = Boolean(
+        st.ok &&
+        st.managedReady &&
+        st.autoServeEnabled !== false &&
+        st.cvEnabled !== false &&
+        siteCfg.aiAutoServeEnabled !== false &&
+        siteCfg.aiCvEnabled !== false,
+      );
+      apiState.managedReady = ready;
+      if (ready && !apiState.key && !apiState.editingKey) {
+        apiState.useManaged = true;
+        if (chatHistory.length === 1 && chatHistory[0].text === WELCOME_MSG) {
+          chatHistory[0].text = MANAGED_WELCOME_MSG;
+          renderChatLog();
+        }
+        syncApiUi('ok');
+      }
+    } catch {
+      // Keep manual BYOK fallback smoothly
+    }
+  })();
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {

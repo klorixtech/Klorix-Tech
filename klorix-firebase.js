@@ -97,6 +97,26 @@ export function isPrimaryAdmin(email) {
   return String(email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
 }
 
+export function handleFirestoreError(error, operationType, path) {
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    uid: auth?.currentUser?.uid || null,
+  };
+  console.error('Firestore Error:', errInfo);
+  throw new Error(errInfo.error || 'Database operation failed.');
+}
+
+export async function getCurrentIdToken(forceRefresh = false) {
+  if (!auth?.currentUser) return '';
+  try {
+    return await auth.currentUser.getIdToken(forceRefresh);
+  } catch {
+    return '';
+  }
+}
+
 // ---------- CLIENT-SIDE IMAGE UPLOAD & COMPRESSION HELPER ----------
 // Produces a compact data URL (<= 330,000 chars) compatible with Firestore without external storage dependency.
 export function compressImageFile(file, opts = {}) {
@@ -212,6 +232,7 @@ export const DEFAULT_SITE_CONFIG = {
   whatsappMessage: 'Hello KLORIX TECH, I would like to inquire about your services or tools.',
   whatsappLabel: 'WhatsApp',
   whatsappEnabled: true,
+  aiAutoServeEnabled: true,
   aiReelsEnabled: true,
   aiCvEnabled: true,
   aiDefaultModel: 'gemini-4-hydrogen',
@@ -2297,21 +2318,37 @@ export async function adminResetUserAiCvQuota(uid, email, maxUses = 3) {
 // ---------- ADMIN CRUD OPERATIONS ----------
 export async function fetchAdminBundle() {
   if (!db) return null;
-  const [usersSnap, adminsSnap, membersSnap, walletsSnap, txSnap, ordersSnap, svcSnap, certSnap, postSnap, inqSnap, slidesSnap, aiUsageSnap] =
-    await Promise.all([
-      getDocs(query(collection(db, 'userAccounts'), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
-      getDocs(query(collection(db, 'publicMembers'), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'wallets'), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'walletTransactions'), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'serviceOrders'), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'services'), limit(150))).catch(() => null),
-      getDocs(query(collection(db, 'certificates'), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'posts'), limit(50))).catch(() => null),
-      getDocs(query(collection(db, 'inquiries'), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'heroSlides'), limit(20))).catch(() => null),
-      getDocs(query(collection(db, 'aiCvUsage'), limit(100))).catch(() => null),
-    ]);
+  const [
+    usersSnap,
+    adminsSnap,
+    membersSnap,
+    walletsSnap,
+    txSnap,
+    ordersSnap,
+    svcSnap,
+    certSnap,
+    postSnap,
+    inqSnap,
+    slidesSnap,
+    aiUsageSnap,
+    aiKeysSnap,
+    aiEventsSnap,
+  ] = await Promise.all([
+    getDocs(query(collection(db, 'userAccounts'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
+    getDocs(query(collection(db, 'publicMembers'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'wallets'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'walletTransactions'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'serviceOrders'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'services'), limit(150))).catch(() => null),
+    getDocs(query(collection(db, 'certificates'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'posts'), limit(50))).catch(() => null),
+    getDocs(query(collection(db, 'inquiries'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'heroSlides'), limit(20))).catch(() => null),
+    getDocs(query(collection(db, 'aiCvUsage'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'adminAiKeys'), limit(30))).catch(() => null),
+    getDocs(query(collection(db, 'aiUsageEvents'), limit(250))).catch(() => null),
+  ]);
 
   const toArr = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : []);
   return {
@@ -2327,6 +2364,11 @@ export async function fetchAdminBundle() {
     inquiries: toArr(inqSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
     slides: toArr(slidesSnap).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)),
     aiCvUsage: toArr(aiUsageSnap),
+    aiKeys: toArr(aiKeysSnap).sort((a, b) => {
+      if (Boolean(a.isDefault) !== Boolean(b.isDefault)) return a.isDefault ? -1 : 1;
+      return (a.priority ?? 10) - (b.priority ?? 10) || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+    }),
+    aiUsageEvents: toArr(aiEventsSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
   };
 }
 
@@ -2832,6 +2874,7 @@ export async function adminSaveSiteConfig(cfg) {
     whatsappMessage: clamp(cfg.whatsappMessage ?? DEFAULT_SITE_CONFIG.whatsappMessage, 300),
     whatsappLabel: clamp(cfg.whatsappLabel || DEFAULT_SITE_CONFIG.whatsappLabel, 30),
     whatsappEnabled: cfg.whatsappEnabled !== false,
+    aiAutoServeEnabled: cfg.aiAutoServeEnabled !== false,
     aiReelsEnabled: cfg.aiReelsEnabled !== false,
     aiCvEnabled: cfg.aiCvEnabled !== false,
     aiDefaultModel: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'].includes(cfg.aiDefaultModel)
@@ -2847,6 +2890,259 @@ export async function adminSaveSiteConfig(cfg) {
   } else {
     await setDoc(ref, payload);
   }
+}
+
+// ---------- ADMIN MULTI-KEY AI POOL & AUDIT HELPERS ----------
+export async function adminFetchAiRuntimeStatus() {
+  const token = await getCurrentIdToken();
+  const resp = await fetch('/api/ai/status?admin=1&refresh=1', {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || 'AI runtime status load failed.');
+  return data;
+}
+
+export async function adminAddManagedAiKey({ label, apiKey, isDefault = false, isActive = true, note = '' }, existingKeys = []) {
+  if (!db) throw new Error('Database not ready.');
+  const token = await getCurrentIdToken();
+  if (!token) throw new Error('Admin login session missing.');
+
+  const resp = await fetch('/api/admin/ai-keys/seal', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ label, apiKey, isDefault: Boolean(isDefault), isActive: isActive !== false, note }),
+  });
+  const sealed = await resp.json().catch(() => ({}));
+  if (!resp.ok || !sealed.ok) {
+    throw new Error(sealed.error || 'API Key যাচাই করা যায়নি।');
+  }
+
+  const keyId = sealed.keyId;
+  const vaultRef = doc(db, 'aiRuntimeVault', 'main');
+  const vaultSnap = await getDoc(vaultRef).catch(() => null);
+  const prevEntries = vaultSnap && vaultSnap.exists() && Array.isArray(vaultSnap.data()?.entries)
+    ? vaultSnap.data().entries
+    : [];
+
+  if (prevEntries.length >= 25) {
+    throw new Error('সর্বোচ্চ ২৫টি কাস্টম API Key যুক্ত করা যাবে। অনুগ্রহ করে পুরোনো কোনো কী মুছে তারপর নতুনটি যোগ করুন।');
+  }
+
+  const nextEntries = prevEntries.map((e) => (isDefault ? { ...e, isDefault: false } : e));
+  nextEntries.push({
+    id: keyId,
+    label: clamp(sealed.label || label || 'Gemini API Key', 80),
+    cipher: sealed.cipher,
+    isDefault: Boolean(isDefault),
+    isActive: sealed.isActive !== false,
+    models: Array.isArray(sealed.models) ? sealed.models.slice(0, 35) : [],
+    ttsModels: Array.isArray(sealed.ttsModels) ? sealed.ttsModels.slice(0, 15) : [],
+  });
+
+  const batch = writeBatch(db);
+  if (isDefault && Array.isArray(existingKeys)) {
+    for (const k of existingKeys) {
+      if (k?.id && k.isDefault) {
+        batch.update(doc(db, 'adminAiKeys', k.id), {
+          isDefault: false,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+  }
+
+  batch.set(doc(db, 'adminAiKeys', keyId), {
+    keyId,
+    label: clamp(sealed.label || label || 'Gemini API Key', 80),
+    maskedKey: clamp(sealed.maskedKey || 'AIza••••', 40),
+    isDefault: Boolean(isDefault),
+    isActive: sealed.isActive !== false,
+    models: Array.isArray(sealed.models) ? sealed.models.slice(0, 35) : [],
+    ttsModels: Array.isArray(sealed.ttsModels) ? sealed.ttsModels.slice(0, 15) : [],
+    priority: isDefault ? 1 : prevEntries.length + 2,
+    note: clamp(note || '', 300),
+    lastStatus: 'ok',
+    lastCheckedAt: serverTimestamp(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(vaultRef, {
+    version: 1,
+    entries: nextEntries,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, 'write', `adminAiKeys/${keyId}`);
+  }
+  return sealed;
+}
+
+export async function adminToggleManagedAiKey(keyId, patch, allKeys = []) {
+  if (!db || !keyId) return;
+  const vaultRef = doc(db, 'aiRuntimeVault', 'main');
+  const vaultSnap = await getDoc(vaultRef).catch(() => null);
+  const prevEntries = vaultSnap && vaultSnap.exists() && Array.isArray(vaultSnap.data()?.entries)
+    ? vaultSnap.data().entries
+    : [];
+
+  const batch = writeBatch(db);
+  const keyPatch = { updatedAt: serverTimestamp() };
+  if (patch.isActive !== undefined) keyPatch.isActive = Boolean(patch.isActive);
+  if (patch.isDefault !== undefined) {
+    keyPatch.isDefault = Boolean(patch.isDefault);
+    if (patch.isDefault) {
+      keyPatch.isActive = true;
+      keyPatch.priority = 1;
+      for (const k of allKeys) {
+        if (k?.id && k.id !== keyId && k.isDefault) {
+          batch.update(doc(db, 'adminAiKeys', k.id), {
+            isDefault: false,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    }
+  }
+  batch.update(doc(db, 'adminAiKeys', keyId), keyPatch);
+
+  if (vaultSnap && vaultSnap.exists()) {
+    const nextEntries = prevEntries.map((e) => {
+      if (e.id === keyId) {
+        return {
+          ...e,
+          isActive: patch.isDefault ? true : patch.isActive !== undefined ? Boolean(patch.isActive) : e.isActive,
+          isDefault: patch.isDefault !== undefined ? Boolean(patch.isDefault) : e.isDefault,
+        };
+      }
+      return patch.isDefault ? { ...e, isDefault: false } : e;
+    });
+    batch.update(vaultRef, {
+      entries: nextEntries,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, 'update', `adminAiKeys/${keyId}`);
+  }
+}
+
+export async function adminDeleteManagedAiKey(keyId) {
+  if (!db || !keyId) return;
+  const vaultRef = doc(db, 'aiRuntimeVault', 'main');
+  const vaultSnap = await getDoc(vaultRef).catch(() => null);
+  const prevEntries = vaultSnap && vaultSnap.exists() && Array.isArray(vaultSnap.data()?.entries)
+    ? vaultSnap.data().entries
+    : [];
+
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'adminAiKeys', keyId));
+  if (vaultSnap && vaultSnap.exists()) {
+    batch.update(vaultRef, {
+      entries: prevEntries.filter((e) => e.id !== keyId),
+      updatedAt: serverTimestamp(),
+    });
+  }
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, 'delete', `adminAiKeys/${keyId}`);
+  }
+}
+
+export async function adminProbeAllAiKeys(keyId = 'all') {
+  if (!db) throw new Error('Database not ready.');
+  const token = await getCurrentIdToken();
+  if (!token) throw new Error('Admin login session missing.');
+
+  const resp = await fetch('/api/admin/ai-keys/probe', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ keyId }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !data.ok) {
+    throw new Error(data.error || 'API Key প্রোব করা যায়নি।');
+  }
+
+  const results = Array.isArray(data.results) ? data.results : [];
+  const customResults = results.filter((r) => !r.isEnv && r.keyId);
+
+  if (customResults.length > 0) {
+    const vaultRef = doc(db, 'aiRuntimeVault', 'main');
+    const vaultSnap = await getDoc(vaultRef).catch(() => null);
+    const prevEntries = vaultSnap && vaultSnap.exists() && Array.isArray(vaultSnap.data()?.entries)
+      ? vaultSnap.data().entries
+      : [];
+    const byId = new Map(customResults.map((r) => [r.keyId, r]));
+
+    const batch = writeBatch(db);
+    for (const r of customResults) {
+      batch.update(doc(db, 'adminAiKeys', r.keyId), {
+        models: Array.isArray(r.models) ? r.models.slice(0, 35) : [],
+        ttsModels: Array.isArray(r.ttsModels) ? r.ttsModels.slice(0, 15) : [],
+        lastStatus: r.ok ? 'ok' : 'error',
+        lastCheckedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    if (vaultSnap && vaultSnap.exists()) {
+      const nextEntries = prevEntries.map((e) => {
+        const hit = byId.get(e.id);
+        if (!hit) return e;
+        return {
+          ...e,
+          models: Array.isArray(hit.models) ? hit.models.slice(0, 35) : e.models,
+          ttsModels: Array.isArray(hit.ttsModels) ? hit.ttsModels.slice(0, 15) : e.ttsModels,
+        };
+      });
+      batch.update(vaultRef, {
+        entries: nextEntries,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, 'update', 'adminAiKeys');
+    }
+  }
+
+  return results;
+}
+
+export async function adminClearAiUsageEvents(events = []) {
+  if (!db || !Array.isArray(events) || !events.length) return 0;
+  let cleared = 0;
+  for (let i = 0; i < events.length; i += 400) {
+    const chunk = events.slice(i, i + 400);
+    const batch = writeBatch(db);
+    for (const ev of chunk) {
+      if (ev?.id) {
+        batch.delete(doc(db, 'aiUsageEvents', ev.id));
+        cleared += 1;
+      }
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, 'delete', 'aiUsageEvents');
+    }
+  }
+  return cleared;
 }
 
 // ---------- DYNAMIC QR CODE STUDIO (FIRESTORE PERSISTENCE & GATEWAY) ----------
