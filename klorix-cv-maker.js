@@ -715,7 +715,7 @@ function ensureCvAssets() {
       font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
     }
     @media (min-width: 640px) {
-      #kxcv-studio { top: 72px; }
+      #kxcv-studio { top: 74px; }
     }
 
     #kxcv-topbar {
@@ -723,12 +723,14 @@ function ensureCvAssets() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       padding: 8px 14px;
       border-bottom: 1px solid var(--kx-border, #d8dee8);
       background: var(--kx-card, #ffffff);
       overflow-x: auto;
+      scrollbar-width: none;
     }
+    #kxcv-topbar::-webkit-scrollbar { display: none; }
     .kxcv-seg {
       display: inline-flex;
       align-items: center;
@@ -1070,7 +1072,9 @@ function ensureCvAssets() {
     #kxcv-crop-modal.open { display: flex; }
     .kxcv-crop-card {
       width: 100%;
-      max-width: 400px;
+      max-width: min(400px, calc(100vw - 24px));
+      max-height: 90dvh;
+      overflow-y: auto;
       border-radius: 14px;
       border: 1px solid var(--kx-border, #d8dee8);
       background: var(--kx-card, #ffffff);
@@ -1079,8 +1083,8 @@ function ensureCvAssets() {
     }
     #kxcv-crop-cv {
       display: block;
-      width: 244px;
-      height: 244px;
+      width: min(244px, calc(100vw - 88px));
+      height: min(244px, calc(100vw - 88px));
       margin: 10px auto 0;
       border-radius: 12px;
       border: 1px solid var(--kx-border, #cbd5e1);
@@ -1092,41 +1096,141 @@ function ensureCvAssets() {
 
     /* Responsive Breakpoints (Tablet & Mobile) */
     #kxcv-mobile-tabs { display: none; }
+    #kxcv-mob-preview-bar { display: none; }
+    .kxcv-mob-only { display: none; }
     @media (max-width: 980px) {
-      #kxcv-studio { bottom: 52px; }
-      #kxcv-body {
-        display: block;
-        height: 100%;
+      .kxcv-desk-only { display: none !important; }
+      .kxcv-mob-only { display: inline-flex; }
+      #kxcv-studio { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+      #kxcv-topbar {
+        padding: 6px 10px;
+        gap: 8px;
       }
+      #kxcv-topbar .kxcv-seg { display: none !important; }
+      #kxcv-body {
+        position: relative;
+        display: block;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      /* Keep preview sheet in layout (visibility:hidden instead of display:none) so A4 auto-fit math stays 100% identical to desktop */
       #kxcv-col-editor, #kxcv-right {
+        position: absolute;
+        inset: 0;
         height: 100%;
         width: 100%;
         border: 0;
       }
-      #kxcv-studio.mob-edit #kxcv-right { display: none; }
-      #kxcv-studio.mob-view #kxcv-col-editor { display: none; }
-      #kxcv-mobile-tabs {
+      #kxcv-studio.mob-edit #kxcv-right {
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 0;
+      }
+      #kxcv-studio.mob-edit #kxcv-col-editor {
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      #kxcv-studio.mob-view #kxcv-col-editor {
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 0;
+      }
+      #kxcv-studio.mob-view #kxcv-right {
+        visibility: visible;
+        pointer-events: auto;
+        z-index: 2;
+      }
+      #kxcv-pane-ai.is-active {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 12px 12px 24px;
+        gap: 10px;
+      }
+      #kxcv-chat-log {
+        flex: none;
+        min-height: 145px;
+        max-height: 36vh;
+      }
+      #kxcv-pane-manual.is-active,
+      .kxcv-pane-scroll {
+        padding: 12px 12px 28px;
+      }
+      #kxcv-studio input.kxcv-inp,
+      #kxcv-studio textarea.kxcv-inp,
+      #kxcv-studio select.kxcv-inp {
+        font-size: 14px;
+        padding: 9px 11px;
+        min-height: 40px;
+      }
+      #kxcv-studio details.kxcv-acc > summary {
+        min-height: 44px;
+        font-size: 13px;
+      }
+      #kxcv-mob-preview-bar {
         display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--kx-border, #d8dee8);
+        background: var(--kx-card, #ffffff);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      #kxcv-mob-preview-bar::-webkit-scrollbar { display: none; }
+      #kxcv-stage.is-fit { padding: 8px; }
+      #kxcv-stage.is-manual { padding: 12px; }
+      #kxcv-mobile-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
         position: fixed;
         left: 0;
         right: 0;
         bottom: 0;
-        height: 52px;
+        height: calc(56px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         z-index: 35;
-        background: var(--kx-card, #fff);
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(10px);
         border-top: 1px solid var(--kx-border, #d9dde5);
       }
+      html.dark #kxcv-mobile-tabs {
+        background: rgba(11, 21, 43, 0.96);
+      }
       #kxcv-mobile-tabs button {
-        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 48px;
         border: 0;
         background: transparent;
-        font: 700 11.5px/1 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
+        font: 700 10.5px/1.1 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
         color: var(--kx-subtle, #64748b);
         cursor: pointer;
+        transition: color .15s ease, background .15s ease;
+      }
+      #kxcv-mobile-tabs button svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       #kxcv-mobile-tabs button.on {
         color: #ea580c;
-        box-shadow: inset 0 3px 0 #ea580c;
+        background: rgba(234, 88, 12, 0.07);
+        box-shadow: inset 0 2.5px 0 #ea580c;
+      }
+      html.dark #kxcv-mobile-tabs button.on {
+        color: #fb923c;
+        background: rgba(251, 146, 60, 0.1);
+        box-shadow: inset 0 2.5px 0 #fb923c;
       }
     }
 
@@ -1190,6 +1294,16 @@ function ensureCvAssets() {
     .kx-cv.is-bn .it p,
     .kx-cv.is-bn .bl,
     .kx-cv.is-bn .about { line-height: 1.52; }
+
+    .kx-cv .it .bl { margin-top: 3px; }
+
+    /* Balanced Airy Density Mode when concise CVs have generous vertical space */
+    .kx-cv.is-airy { line-height: 1.54; }
+    .kx-cv.is-airy .sec { margin-bottom: 1.28em; }
+    .kx-cv.is-airy .it { margin-bottom: .76em; }
+    .kx-cv.is-airy .about { line-height: 1.58; }
+    .kx-cv.is-airy.ats { padding: 36px 46px; }
+    .kx-cv.is-airy.ats .sec { margin-bottom: 1.15em; }
 
     /* Automatic 1-Page Compact Density Modes (triggered smoothly by auto-fit when content is rich) */
     .kx-cv.is-dense { line-height: 1.42; --hk: 0.92; }
@@ -1323,13 +1437,13 @@ function ensureCvAssets() {
     .kx-cv.ats .ats-c { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .88em; line-height: 1.4; color: #374151; margin-top: 7px; }
     .kx-cv.ats .ats-c .ats-sep { color: var(--a); font-weight: 700; }
     .kx-cv.ats .it-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
-    .kx-cv.ats .it-hd b { font-size: 1em; color: #111827; line-height: 1.35; }
+    .kx-cv.ats .it-hd b { font-size: 1.02em; color: #0f172a; line-height: 1.35; }
     .kx-cv.ats .it-hd span { font-size: .86em; line-height: 1.35; color: #4b5563; font-weight: 600; white-space: nowrap; flex: none; }
     .kx-cv.ats .it i { display: block; color: #374151; font-style: italic; line-height: 1.36; margin-top: 1px; margin-bottom: 2px; }
-    .kx-cv.ats .sd .sec { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: flex-start; }
+    .kx-cv.ats .sd .sec { display: flex; flex-wrap: wrap; gap: 5px 20px; align-items: flex-start; }
     .kx-cv.ats .sd .sec h3 { width: 100%; margin-bottom: .42em; }
-    .kx-cv.ats .sd .sec .bl { width: calc(50% - 9px); margin: .12em 0; }
-    .kx-cv.ats .sd .sec .it { margin-bottom: .34em; width: calc(50% - 9px); }
+    .kx-cv.ats .sd .sec .bl { width: calc(50% - 10px); margin: .12em 0; }
+    .kx-cv.ats .sd .sec .it { margin-bottom: .34em; width: calc(50% - 10px); }
     .kx-cv.ats .sd .sec .it.fw { width: 100%; }
     .kx-cv.ats .sb { display: none; }
 
@@ -1407,11 +1521,11 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
     <div id="kxcv-studio" class="mob-edit" data-tool-id="${esc(tool?.id || 'tool_inhouse_cv_maker')}">
       <!-- TOP STUDIO TOOLBAR (CLEAN MODE TABS + TEXT SIZE + ZOOM + DOWNLOAD) -->
       <header id="kxcv-topbar">
-        <div class="flex shrink-0 items-center gap-2.5">
+        <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <a href="#/tools" class="kx-card-alt inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold kx-text hover:border-sky-500">
             ← Tools
           </a>
-          <span class="whitespace-nowrap font-display text-sm font-extrabold kx-text">CV Maker</span>
+          <span class="whitespace-nowrap font-display text-[13.5px] font-extrabold kx-text sm:text-sm">CV Maker</span>
 
           <div class="kxcv-seg" role="tablist" aria-label="ওয়ার্কস্পেস সেকশন">
             <button type="button" id="kxcv-mode-ai" class="on" role="tab" aria-selected="true">AI অটো সাজান</button>
@@ -1420,29 +1534,29 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
           </div>
         </div>
 
-        <div class="flex shrink-0 items-center gap-2">
-          <!-- TEXT SIZE -->
-          <div class="flex items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="সিভির লেখার সাইজ কমান বা বাড়ান">
-            <button type="button" id="kxcv-font-dec" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা ছোট করুন">A−</button>
-            <button type="button" id="kxcv-font-auto" class="whitespace-nowrap rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white" title="অটো ১ পেজ ফিট">Auto</button>
-            <button type="button" id="kxcv-font-inc" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা বড় করুন">A+</button>
+        <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <!-- TEXT SIZE (Desktop topbar; on mobile lives inside A4 Preview bar) -->
+          <div class="kxcv-desk-only flex items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="সিভির লেখার সাইজ কমান বা বাড়ান">
+            <button type="button" id="kxcv-font-dec" data-cv-act="font-dec" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা ছোট করুন">A−</button>
+            <button type="button" id="kxcv-font-auto" data-cv-act="font-auto" data-cv-font-auto class="whitespace-nowrap rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white" title="অটো ১ পেজ ফিট">Auto</button>
+            <button type="button" id="kxcv-font-inc" data-cv-act="font-inc" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="লেখা বড় করুন">A+</button>
           </div>
 
-          <!-- ZOOM CONTROLS -->
-          <div class="flex items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="A4 প্রিভিউ জুম ইন / জুম আউট">
-            <button type="button" id="kxcv-zoom-fit" class="whitespace-nowrap rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Fit</button>
-            <button type="button" id="kxcv-zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom Out">−</button>
-            <span id="kxcv-zoom-pct" class="min-w-[40px] text-center font-mono text-[11px] font-bold tabular-nums kx-text">Fit</span>
-            <button type="button" id="kxcv-zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom In">+</button>
-            <button type="button" id="kxcv-zoom-100" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">100%</button>
+          <!-- ZOOM CONTROLS (Desktop topbar; on mobile lives inside A4 Preview bar) -->
+          <div class="kxcv-desk-only flex items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]" title="A4 প্রিভিউ জুম ইন / জুম আউট">
+            <button type="button" id="kxcv-zoom-fit" data-cv-act="zoom-fit" data-cv-zoom-fit class="whitespace-nowrap rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Fit</button>
+            <button type="button" id="kxcv-zoom-out" data-cv-act="zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom Out">−</button>
+            <span id="kxcv-zoom-pct" data-cv-zoom-pct class="min-w-[40px] text-center font-mono text-[11px] font-bold tabular-nums kx-text">Fit</span>
+            <button type="button" id="kxcv-zoom-in" data-cv-act="zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text hover:bg-white/70 dark:hover:bg-white/10" title="Zoom In">+</button>
+            <button type="button" id="kxcv-zoom-100" data-cv-act="zoom-100" class="whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">100%</button>
           </div>
 
           <!-- EXPORT -->
-          <button type="button" id="kxcv-exp-png" class="kx-card-alt whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold kx-text transition-colors hover:border-sky-500">
-            PNG ডাউনলোড
+          <button type="button" id="kxcv-exp-png" class="kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold kx-text transition-colors hover:border-sky-500 sm:px-3 sm:text-xs">
+            PNG<span class="hidden sm:inline"> ডাউনলোড</span>
           </button>
-          <button type="button" id="kxcv-exp-pdf" class="whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-500">
-            PDF ডাউনলোড
+          <button type="button" id="kxcv-exp-pdf" class="whitespace-nowrap rounded-lg bg-orange-600 px-3 py-1.5 text-[11.5px] font-bold text-white shadow-sm transition-colors hover:bg-orange-500 sm:px-3.5 sm:text-xs">
+            PDF<span class="hidden sm:inline"> ডাউনলোড</span>
           </button>
         </div>
       </header>
@@ -1535,20 +1649,23 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
                 placeholder="আপনার সব তথ্য একসাথে পেস্ট করুন (নাম, পড়াশোনা, স্কিল, প্রজেক্ট, অভিজ্ঞতা) — অথবা বলুন কী বদলাতে চান..."
                 class="kxcv-inp"
               ></textarea>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" id="kxcv-chat-clear" class="kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold kx-muted hover:border-sky-500 hover:text-sky-600">
                     নতুন চ্যাট
                   </button>
                   <button type="button" id="kxcv-jump-manual" class="kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-sky-700 hover:border-sky-500 dark:text-[#00D2FF]">
-                    ম্যানুয়াল এডিট →
+                    ম্যানুয়াল →
+                  </button>
+                  <button type="button" id="kxcv-mob-jump-preview" class="kxcv-mob-only kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 hover:border-emerald-500 dark:text-emerald-300">
+                    প্রিভিউ →
                   </button>
                 </div>
                 <button
                   type="button"
                   id="kxcv-ai-run-btn"
                   disabled
-                  class="whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  class="whitespace-nowrap rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   পাঠান ও সাজান
                 </button>
@@ -1571,7 +1688,7 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
                   <button type="button" id="kxcv-toggle-add-tpl" class="whitespace-nowrap rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">
                     + নতুন টেমপ্লেট
                   </button>
-                  <button type="button" id="kxcv-close-design-btn" class="kx-card whitespace-nowrap rounded-md border kx-border px-2 py-1 text-[11px] font-bold kx-muted hover:text-sky-600" title="টেমপ্লেট বন্ধ করে এডিটরে ফিরুন">
+                  <button type="button" id="kxcv-close-design-btn" class="kxcv-desk-only kx-card whitespace-nowrap rounded-md border kx-border px-2 py-1 text-[11px] font-bold kx-muted hover:text-sky-600" title="টেমপ্লেট বন্ধ করে এডিটরে ফিরুন">
                     ✕ বন্ধ করুন
                   </button>
                 </div>
@@ -1657,13 +1774,29 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
 
         <!-- COLUMN 2: LIVE STRICT 1-PAGE A4 PREVIEW -->
         <section id="kxcv-right">
-          <div class="flex shrink-0 items-center justify-between gap-2 border-b kx-border bg-white/70 px-4 py-1.5 text-[11.5px] dark:bg-[#0b152b]/90">
-            <div class="flex items-center gap-2 kx-muted">
-              <span class="font-bold kx-text" id="kxcv-active-tpl-label">Navy</span>
+          <div class="flex shrink-0 items-center justify-between gap-2 border-b kx-border bg-white/70 px-3 py-1.5 text-[11.5px] dark:bg-[#0b152b]/90 sm:px-4">
+            <div class="flex min-w-0 items-center gap-2 kx-muted">
+              <span class="shrink-0 font-bold kx-text" id="kxcv-active-tpl-label">Navy</span>
               <span aria-hidden="true">·</span>
-              <span id="kxcv-page-fit-status" class="font-semibold text-emerald-700 dark:text-emerald-300">১ পেজ A4 ফিট ✓</span>
+              <span id="kxcv-page-fit-status" class="truncate font-semibold text-emerald-700 dark:text-emerald-300">১ পেজ A4 ফিট ✓</span>
             </div>
-            <span id="kxcv-save-pill" class="font-mono text-[10.5px] font-semibold kx-muted">Auto-Saved</span>
+            <span id="kxcv-save-pill" class="shrink-0 font-mono text-[10.5px] font-semibold kx-muted">Auto-Saved</span>
+          </div>
+
+          <!-- MOBILE PREVIEW CONTROLS (TEXT SIZE + ZOOM) -->
+          <div id="kxcv-mob-preview-bar">
+            <div class="flex shrink-0 items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]">
+              <button type="button" data-cv-act="font-dec" class="rounded-md px-2.5 py-1 text-[11px] font-bold kx-text">A−</button>
+              <button type="button" data-cv-act="font-auto" data-cv-font-auto class="rounded-md bg-orange-600 px-2.5 py-1 font-mono text-[10.5px] font-bold text-white">Auto</button>
+              <button type="button" data-cv-act="font-inc" class="rounded-md px-2.5 py-1 text-[11px] font-bold kx-text">A+</button>
+            </div>
+            <div class="flex shrink-0 items-center gap-0.5 rounded-lg border kx-border bg-slate-100/80 p-0.5 dark:bg-[#081024]">
+              <button type="button" data-cv-act="zoom-fit" data-cv-zoom-fit class="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Fit</button>
+              <button type="button" data-cv-act="zoom-out" class="rounded-md px-2 py-1 text-xs font-bold kx-text">−</button>
+              <span data-cv-zoom-pct class="min-w-[38px] text-center font-mono text-[11px] font-bold tabular-nums kx-text">Fit</span>
+              <button type="button" data-cv-act="zoom-in" class="rounded-md px-2 py-1 text-xs font-bold kx-text">+</button>
+              <button type="button" data-cv-act="zoom-100" class="rounded-md px-2 py-1 text-[11px] font-semibold kx-muted">100%</button>
+            </div>
           </div>
 
           <div id="kxcv-stage" class="is-fit">
@@ -1726,11 +1859,23 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
     </div>
 
     <!-- MOBILE BOTTOM TAB BAR -->
-    <div id="kxcv-mobile-tabs">
-      <button type="button" id="kxcv-tab-ai" class="on">AI অটো</button>
-      <button type="button" id="kxcv-tab-manual">ম্যানুয়াল</button>
-      <button type="button" id="kxcv-tab-design">টেমপ্লেট</button>
-      <button type="button" id="kxcv-tab-view">A4 প্রিভিউ</button>
+    <div id="kxcv-mobile-tabs" role="tablist" aria-label="মোবাইল নেভিগেশন">
+      <button type="button" id="kxcv-tab-ai" class="on">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z"/><path d="M5 18l.8 1.8L7.5 20.5l-1.7.7L5 23l-.8-1.8-1.7-.7 1.7-.7L5 18z"/></svg>
+        <span>AI অটো</span>
+      </button>
+      <button type="button" id="kxcv-tab-manual">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>ম্যানুয়াল</span>
+      </button>
+      <button type="button" id="kxcv-tab-design">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>টেমপ্লেট</span>
+      </button>
+      <button type="button" id="kxcv-tab-view">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+        <span>প্রিভিউ</span>
+      </button>
     </div>
   `;
 }
@@ -1840,6 +1985,12 @@ export function mountCvMakerStudio(state) {
     paneAi?.classList.toggle('is-active', editorMode === 'ai');
     paneMan?.classList.toggle('is-active', editorMode === 'manual');
     paneDes?.classList.toggle('is-active', editorMode === 'design');
+    if (!studio.classList.contains('mob-view')) {
+      document.getElementById('kxcv-tab-ai')?.classList.toggle('on', editorMode === 'ai');
+      document.getElementById('kxcv-tab-manual')?.classList.toggle('on', editorMode === 'manual');
+      document.getElementById('kxcv-tab-design')?.classList.toggle('on', editorMode === 'design');
+      document.getElementById('kxcv-tab-view')?.classList.remove('on');
+    }
   };
 
   const setAiStatus = (msg, tone = 'info') => {
@@ -2482,16 +2633,16 @@ export function mountCvMakerStudio(state) {
 
   const syncZoomUi = (scaleUsed) => {
     currentScale = scaleUsed;
-    const pctEl = document.getElementById('kxcv-zoom-pct');
-    const fitBtn = document.getElementById('kxcv-zoom-fit');
     const stageEl = document.getElementById('kxcv-stage');
-    if (pctEl) pctEl.textContent = `${Math.round(scaleUsed * 100)}%`;
-    if (fitBtn) {
+    document.querySelectorAll('[data-cv-zoom-pct]').forEach((pctEl) => {
+      pctEl.textContent = `${Math.round(scaleUsed * 100)}%`;
+    });
+    document.querySelectorAll('[data-cv-zoom-fit]').forEach((fitBtn) => {
       fitBtn.className =
         zoomMode === 'fit'
           ? 'whitespace-nowrap rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]'
           : 'whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]';
-    }
+    });
     if (stageEl) {
       stageEl.classList.toggle('is-fit', zoomMode === 'fit');
       stageEl.classList.toggle('is-manual', zoomMode === 'manual');
@@ -2504,10 +2655,12 @@ export function mountCvMakerStudio(state) {
     const box = document.getElementById('kxcv-box');
     if (!c || !stage || !box) return;
 
-    const availW = Math.max(220, stage.clientWidth - 28);
-    const availH = Math.max(220, stage.clientHeight - 24);
+    const padX = window.innerWidth <= 980 ? 16 : 28;
+    const padY = window.innerWidth <= 980 ? 16 : 24;
+    const availW = Math.max(220, (stage.clientWidth || Math.max(260, window.innerWidth - 20)) - padX);
+    const availH = Math.max(220, (stage.clientHeight || Math.max(300, window.innerHeight - 210)) - padY);
     const fitScale = Math.min(1, availW / A4W, availH / A4H);
-    const s = zoomMode === 'fit' ? Math.max(0.28, fitScale) : Math.max(0.35, Math.min(2.0, manualZoom));
+    const s = zoomMode === 'fit' ? Math.max(0.28, fitScale) : Math.max(0.32, Math.min(2.0, manualZoom));
 
     c.style.transform = `scale(${s})`;
     box.style.width = `${Math.round(A4W * s)}px`;
@@ -2564,10 +2717,16 @@ export function mountCvMakerStudio(state) {
     const bl = (t) =>
       String(t || '')
         .split('\n')
-        .map((s) => s.replace(/^[\s·•\-]+/, '').trim())
+        .map((s) => s.replace(/^[\s·•\-*]+/, '').trim())
         .filter(Boolean)
         .map((s) => `<div class="bl"><span class="bl-dot" aria-hidden="true"></span><span>${esc(s)}</span></div>`)
         .join('');
+    const renderItemDesc = (t) => {
+      const txt = String(t || '').trim();
+      if (!txt) return '';
+      if (txt.includes('\n') || /^[\s]*[•\-*]/.test(txt)) return bl(txt);
+      return `<p>${esc(txt)}</p>`;
+    };
     const ini = (d.name || '?')
       .trim()
       .split(/\s+/)
@@ -2589,8 +2748,8 @@ export function mountCvMakerStudio(state) {
       show.exp !== false
         ? L(d.exp, (e) =>
             isATS
-              ? `<div class="it"><div class="it-hd"><b>${esc(e.role)}</b><span>${esc(e.period)}</span></div>${e.org ? `<i>${esc(e.org)}</i>` : ''}${e.desc ? `<p>${esc(e.desc)}</p>` : ''}</div>`
-              : `<div class="it"><b>${esc(e.role)}</b><i>${[e.org, e.period].filter(Boolean).map(esc).join(' | ')}</i>${e.desc ? `<p>${esc(e.desc)}</p>` : ''}</div>`,
+              ? `<div class="it"><div class="it-hd"><b>${esc(e.role)}</b><span>${esc(e.period)}</span></div>${e.org ? `<i>${esc(e.org)}</i>` : ''}${renderItemDesc(e.desc)}</div>`
+              : `<div class="it"><b>${esc(e.role)}</b><i>${[e.org, e.period].filter(Boolean).map(esc).join(' | ')}</i>${renderItemDesc(e.desc)}</div>`,
           )
         : '';
     const eduH =
@@ -2605,7 +2764,7 @@ export function mountCvMakerStudio(state) {
       show.skills !== false
         ? L(d.skills, (s) =>
             isATS
-              ? `<div class="bl"><span class="bl-dot" aria-hidden="true"></span><span><b>${esc(s.n)}</b> (${Number(s.l) || 0}%)</span></div>`
+              ? `<div class="bl"><span class="bl-dot" aria-hidden="true"></span><span><b>${esc(s.n)}</b></span></div>`
               : `<div class="it"><b>${esc(s.n)}</b><div class="sb"><span style="width:${Number(s.l) || 0}%"></span></div></div>`,
           )
         : '';
@@ -2628,12 +2787,20 @@ export function mountCvMakerStudio(state) {
     const certH = show.certs !== false ? L(d.certs, (s) => `<div class="it">${esc(s.n)}</div>`) : '';
     const refH =
       show.refs !== false
-        ? L(d.refs, (e) => `<div class="it"><b>${esc(e.n)}</b>${e.t ? `<i>${esc(e.t)}</i>` : ''}</div>`)
+        ? L(d.refs, (e) => `<div class="it${isATS ? ' fw' : ''}"><b>${esc(e.n)}</b>${e.t ? `<i>${esc(e.t)}</i>` : ''}</div>`)
         : '';
 
     const safePhotoSrc =
       d.photo && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.photo) ? d.photo : '';
     const displayPhotoSrc = safePhotoSrc ? sessionHiResCroppedPhoto || safePhotoSrc : '';
+
+    // Avoid redundant duplicate Core + Skills block on ATS if both hold overlapping items
+    const coreSet = new Set((d.core || []).map((x) => String(x?.n || '').trim().toLowerCase()));
+    const skillsUniqueAts = (d.skills || []).filter((x) => !coreSet.has(String(x?.n || '').trim().toLowerCase()));
+    const atsSkillH =
+      isATS && show.skills !== false && skillsUniqueAts.length
+        ? L(skillsUniqueAts, (s) => `<div class="bl"><span class="bl-dot" aria-hidden="true"></span><span><b>${esc(s.n)}</b></span></div>`)
+        : '';
 
     c.innerHTML = `
       <div class="ph">
@@ -2651,35 +2818,38 @@ export function mountCvMakerStudio(state) {
       <div class="sd">
         ${T3 || isATS ? '' : S('Contact', ct ? `<div class="ct">${ct}</div>` : '')}
         ${S('Core Skills', coreH, 'mon')}
-        ${S('Skills', sklH, 'mon')}
-        ${S('Technical &amp; Software Skills', tchH, 'mon')}
-        ${S('Languages', langH, 'globe')}
-        ${S('Certifications', certH, 'grad')}
+        ${isATS ? S('Technical &amp; Software Skills', tchH, 'mon') : S('Skills', sklH, 'mon')}
+        ${isATS ? S('Additional Proficiencies', atsSkillH, 'mon') : S('Technical &amp; Software Skills', tchH, 'mon')}
+        ${isATS ? S('Certifications', certH, 'grad') : S('Languages', langH, 'globe')}
+        ${isATS ? S('Languages', langH, 'globe') : S('Certifications', certH, 'grad')}
+        ${isATS ? S('References', refH, 'ppl') : ''}
       </div>
       <div class="mn">
         ${show.about !== false && String(d.about || '').trim() ? S('Professional Summary', `<div class="about">${esc(d.about)}</div>`, 'sum') : ''}
-        ${S('Academic Projects', projH, 'case')}
-        ${S('Experience', expH, 'case')}
+        ${isATS ? S('Experience', expH, 'case') : S('Academic Projects', projH, 'case')}
+        ${isATS ? S('Academic Projects', projH, 'case') : S('Experience', expH, 'case')}
         ${S('Education', eduH, 'grad')}
-        ${S('References', refH, 'ppl')}
+        ${isATS ? '' : S('References', refH, 'ppl')}
       </div>
     `;
 
-    // Measure natural height cleanly and auto-fit STRICTLY inside 1-page A4 with bottom safety margin
+    // Measure natural height cleanly (must clear minHeight so short CVs don't report 1123px and over-shrink!)
     const syncFontUi = (scaleVal, isManual) => {
-      const autoBtn = document.getElementById('kxcv-font-auto');
-      if (!autoBtn) return;
-      autoBtn.textContent = isManual ? `${Math.round(scaleVal * 100)}%` : 'Auto';
-      autoBtn.className = isManual
-        ? 'whitespace-nowrap rounded-md px-2 py-1 font-mono text-[10.5px] font-bold text-orange-600 dark:text-orange-300'
-        : 'whitespace-nowrap rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white';
+      document.querySelectorAll('[data-cv-font-auto]').forEach((autoBtn) => {
+        autoBtn.textContent = isManual ? `${Math.round(scaleVal * 100)}%` : 'Auto';
+        autoBtn.className = isManual
+          ? 'whitespace-nowrap rounded-md px-2 py-1 font-mono text-[10.5px] font-bold text-orange-600 dark:text-orange-300'
+          : 'whitespace-nowrap rounded-md bg-orange-600 px-2 py-1 font-mono text-[10.5px] font-bold text-white';
+      });
     };
 
     const measureNaturalHeight = () => {
       c.style.height = 'auto';
+      c.style.minHeight = '0px';
       c.style.maxHeight = 'none';
       const h = Math.max(c.scrollHeight || 0, c.offsetHeight || 0);
       c.style.height = `${A4H}px`;
+      c.style.minHeight = `${A4H}px`;
       c.style.maxHeight = `${A4H}px`;
       return h;
     };
@@ -2687,6 +2857,7 @@ export function mountCvMakerStudio(state) {
     let finalH = A4H;
     if (typeof d.fontScale === 'number' && Number.isFinite(d.fontScale)) {
       const kManual = Math.max(0.6, Math.min(1.28, Math.round(d.fontScale * 100) / 100));
+      c.classList.remove('is-airy');
       c.classList.toggle('is-dense', kManual <= 0.88);
       c.classList.toggle('is-ultra', kManual <= 0.74);
       c.style.setProperty('--k', String(kManual));
@@ -2694,15 +2865,32 @@ export function mountCvMakerStudio(state) {
       syncFontUi(kManual, true);
     } else {
       let k = 1.05;
-      c.classList.remove('is-dense', 'is-ultra');
+      c.classList.remove('is-airy', 'is-dense', 'is-ultra');
       c.style.setProperty('--k', String(k));
       finalH = measureNaturalHeight();
-      while (k > 0.56 && finalH > A4H - 14) {
-        k = Math.round((k - 0.02) * 100) / 100;
-        c.classList.toggle('is-dense', k <= 0.9);
-        c.classList.toggle('is-ultra', k <= 0.76);
-        c.style.setProperty('--k', String(k));
+      if (finalH > A4H - 18) {
+        while (k > 0.6 && finalH > A4H - 18) {
+          k = Math.round((k - 0.02) * 100) / 100;
+          c.classList.toggle('is-dense', k <= 0.9);
+          c.classList.toggle('is-ultra', k <= 0.76);
+          c.style.setProperty('--k', String(k));
+          finalH = measureNaturalHeight();
+        }
+      } else if (finalH > 0 && finalH < A4H - 155) {
+        c.classList.add('is-airy');
         finalH = measureNaturalHeight();
+        while (k < 1.13 && finalH < A4H - 46) {
+          const nextK = Math.round((k + 0.02) * 100) / 100;
+          c.style.setProperty('--k', String(nextK));
+          const nextH = measureNaturalHeight();
+          if (nextH > A4H - 28) {
+            c.style.setProperty('--k', String(k));
+            finalH = measureNaturalHeight();
+            break;
+          }
+          k = nextK;
+          finalH = nextH;
+        }
       }
       syncFontUi(k, false);
     }
@@ -2710,11 +2898,11 @@ export function mountCvMakerStudio(state) {
     const fitStatusEl = document.getElementById('kxcv-page-fit-status');
     if (fitStatusEl) {
       if (finalH <= A4H - 4) {
-        fitStatusEl.className = 'font-semibold text-emerald-700 dark:text-emerald-300';
+        fitStatusEl.className = 'truncate font-semibold text-emerald-700 dark:text-emerald-300';
         fitStatusEl.textContent = '১ পেজ A4 ফিট ✓';
       } else {
-        fitStatusEl.className = 'font-semibold text-amber-600 dark:text-amber-300';
-        fitStatusEl.textContent = 'তথ্য একটু বেশি — বাম/মাঝখান থেকে কিছু সেকশন কমপ্যাক্ট করুন';
+        fitStatusEl.className = 'truncate font-semibold text-amber-600 dark:text-amber-300';
+        fitStatusEl.textContent = 'তথ্য একটু বেশি — কিছু অংশ সংক্ষিপ্ত করুন';
       }
     }
 
@@ -3047,19 +3235,23 @@ export function mountCvMakerStudio(state) {
 }`;
 
       const systemInstruction = [
-        'You are an executive 1-Page ATS Resume Architect.',
+        'You are an executive 1-Page ATS Resume Architect crafting recruiter-ready CVs for real job applications.',
         langDirective,
         targetDirective,
         'Always return VALID JSON ONLY matching this exact top-level shape:',
         cvSchemaHint,
-        'STRICT 1-PAGE A4 BUDGET RULES (CRITICAL):',
-        '1. The ENTIRE CV MUST fit cleanly onto ONE SINGLE A4 page with balanced visual density. If the candidate pastes huge amounts of raw notes, curate and condense the HIGHEST-IMPACT items rather than dumping everything.',
-        '2. Keep "about" to 2-3 crisp sentences (35–50 words max).',
-        '3. Keep each exp[].desc and projects[].d to 2 concise achievement bullets separated by \\n (max 18 words per bullet). Keep max 3–4 experience entries and max 2–3 top projects.',
-        '4. Keep core skills to 4–5 items, skill bars to 4–5 top skills (level 60–98), and tech categories to 2–4 crisp lines so the sidebar never overflows 1 page.',
-        '5. NEVER invent fake universities, companies, phone numbers, emails, or degrees not present in the user input or existing CV. Leave truly missing sections as [] or "".',
-        '6. Order education and work experience newest first.',
-        '7. When updating an existing CV, preserve all untouched existing fields accurately and apply ONLY the requested additions, edits, removals, or tailoring.',
+        'STRICT EXECUTIVE PLACEMENT & 1-PAGE A4 BUDGET RULES (CRITICAL):',
+        '1. The ENTIRE CV MUST fit cleanly onto ONE SINGLE A4 page with balanced, well-proportioned visual density (fill 85%-95% of the page cleanly, neither overflowing nor crammed in one corner).',
+        '2. Keep "about" to 2-3 high-impact sentences (35-55 words max) highlighting domain strengths, tools, and measurable value for the target role—avoid generic clichés.',
+        '3. Frame each exp[].desc and projects[].d with 2-3 sharp action-verb achievement bullets separated by \\n (max 16-18 words per bullet). Keep max 3-4 experience entries and max 2-3 top projects.',
+        '4. ZERO SKILL DUPLICATION ACROSS SECTIONS:',
+        '   - "core": 4-5 concise strategic competencies (e.g., "Social Media Strategy", "Performance Marketing", "Client Communication"). Transform generic personality traits ("Quick Learner", "Hardworking") into job-relevant competencies or omit them.',
+        '   - "tech": 2-4 clean categorized tool groups (e.g., n: "Design & Content", d: "Canva, Adobe Photoshop, CapCut").',
+        '   - "skills": 4-5 distinct top functional/technical proficiencies (level 75-95) that DO NOT repeat the exact phrasing of "core".',
+        '5. "edu": Order newest degree first with clean CGPA/GPA formatting (e.g., "CGPA: 3.24 / 4.00").',
+        '6. "refs": Keep "refs": [] unless the candidate explicitly provided real referee details or requested References (modern 1-page job CVs omit filler "Available upon request").',
+        '7. NEVER invent fake universities, companies, phone numbers, emails, or degrees not present in the user input or existing CV. Leave truly missing sections as [] or "".',
+        '8. Order education and work experience newest first. When updating an existing CV, preserve all untouched existing fields accurately.',
       ].join('\n');
 
       let userPrompt = '';
@@ -3150,7 +3342,12 @@ export function mountCvMakerStudio(state) {
       const replyText = cleanStr(out?.reply, 320) || summarizeCvCounts(parsed);
       chatHistory.push({ role: 'ai', text: replyText });
       renderChatLog();
-      setAiStatus('✓ ১ পেজ A4 সিভি সাজানো হয়েছে! ডানপাশে প্রিভিউ দেখুন।', 'success');
+      setAiStatus(
+        window.innerWidth <= 980
+          ? '✓ ১ পেজ A4 সিভি সাজানো হয়েছে! নিচের "প্রিভিউ" ট্যাবে দেখুন বা PDF ডাউনলোড করুন।'
+          : '✓ ১ পেজ A4 সিভি সাজানো হয়েছে! ডানপাশে প্রিভিউ দেখুন।',
+        'success',
+      );
     } catch (err) {
       const msg = err?.message || 'API কাজ করছে না। আবার চেষ্টা করুন।';
       chatHistory.push({ role: 'err', text: msg });
@@ -3389,12 +3586,59 @@ export function mountCvMakerStudio(state) {
   };
 
   const onStudioClick = (e) => {
-    const id = e.target.closest('button')?.id;
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const id = btn.id;
+    const act = btn.getAttribute('data-cv-act');
+    if (act === 'font-auto' || id === 'kxcv-font-auto') {
+      D.fontScale = 'auto';
+      renderCv();
+      save();
+      return;
+    }
+    if (act === 'font-inc' || act === 'font-dec' || id === 'kxcv-font-inc' || id === 'kxcv-font-dec') {
+      const isInc = act === 'font-inc' || id === 'kxcv-font-inc';
+      const sheet = document.getElementById('kxcv-sheet');
+      const curK =
+        typeof D.fontScale === 'number'
+          ? D.fontScale
+          : parseFloat(sheet?.style.getPropertyValue('--k') || '1') || 1;
+      const nextK = isInc ? Math.min(1.28, curK + 0.05) : Math.max(0.62, curK - 0.05);
+      D.fontScale = Math.round(nextK * 100) / 100;
+      renderCv();
+      save();
+      return;
+    }
+    if (act === 'zoom-fit' || id === 'kxcv-zoom-fit') {
+      zoomMode = 'fit';
+      fit();
+      return;
+    }
+    if (act === 'zoom-100' || id === 'kxcv-zoom-100') {
+      zoomMode = 'manual';
+      manualZoom = 1.0;
+      fit();
+      return;
+    }
+    if (act === 'zoom-in' || id === 'kxcv-zoom-in') {
+      zoomMode = 'manual';
+      manualZoom = Math.min(2.0, Math.round((currentScale + 0.1) * 100) / 100);
+      fit();
+      return;
+    }
+    if (act === 'zoom-out' || id === 'kxcv-zoom-out') {
+      zoomMode = 'manual';
+      manualZoom = Math.max(0.32, Math.round((currentScale - 0.1) * 100) / 100);
+      fit();
+      return;
+    }
     if (!id) return;
     if (id === 'kxcv-mode-ai') {
       setEditorMode('ai');
     } else if (id === 'kxcv-mode-manual' || id === 'kxcv-jump-manual') {
       setEditorMode('manual');
+    } else if (id === 'kxcv-mob-jump-preview') {
+      setMobTab('view');
     } else if (id === 'kxcv-mode-design') {
       setEditorMode(editorMode === 'design' ? lastContentMode : 'design');
     } else if (id === 'kxcv-close-design-btn') {
@@ -3433,35 +3677,6 @@ export function mountCvMakerStudio(state) {
       setAiStatus('');
     } else if (id === 'kxcv-ai-run-btn') {
       handleAiChatSend();
-    } else if (id === 'kxcv-font-auto') {
-      D.fontScale = 'auto';
-      renderCv();
-      save();
-    } else if (id === 'kxcv-font-inc' || id === 'kxcv-font-dec') {
-      const sheet = document.getElementById('kxcv-sheet');
-      const curK =
-        typeof D.fontScale === 'number'
-          ? D.fontScale
-          : parseFloat(sheet?.style.getPropertyValue('--k') || '1') || 1;
-      const nextK = id === 'kxcv-font-inc' ? Math.min(1.28, curK + 0.05) : Math.max(0.64, curK - 0.05);
-      D.fontScale = Math.round(nextK * 100) / 100;
-      renderCv();
-      save();
-    } else if (id === 'kxcv-zoom-fit') {
-      zoomMode = 'fit';
-      fit();
-    } else if (id === 'kxcv-zoom-100') {
-      zoomMode = 'manual';
-      manualZoom = 1.0;
-      fit();
-    } else if (id === 'kxcv-zoom-in') {
-      zoomMode = 'manual';
-      manualZoom = Math.min(2.0, Math.round((currentScale + 0.1) * 100) / 100);
-      fit();
-    } else if (id === 'kxcv-zoom-out') {
-      zoomMode = 'manual';
-      manualZoom = Math.max(0.35, Math.round((currentScale - 0.1) * 100) / 100);
-      fit();
     } else if (id === 'kxcv-exp-png') {
       exportCv('png');
     } else if (id === 'kxcv-exp-pdf') {
@@ -3577,7 +3792,10 @@ export function mountCvMakerStudio(state) {
     tabManualBtn?.classList.toggle('on', mode === 'manual');
     tabDesignBtn?.classList.toggle('on', mode === 'design');
     tabViewBtn?.classList.toggle('on', isView);
-    if (isView) setTimeout(fit, 30);
+    if (isView) {
+      requestAnimationFrame(() => fit());
+      setTimeout(fit, 50);
+    }
   };
   const onMobAi = () => setMobTab('ai');
   const onMobManual = () => setMobTab('manual');
