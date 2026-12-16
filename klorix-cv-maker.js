@@ -105,28 +105,28 @@ function sanitizeParsedCv(raw) {
     web: cleanStr(src.web, 220),
     about: cleanStr(src.about, 750),
     core: arr(src.core)
-      .slice(0, 8)
-      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 110) }))
+      .slice(0, 10)
+      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 160) }))
       .filter((o) => o.n),
     projects: arr(src.projects)
       .slice(0, 5)
       .map((o) => ({
-        n: cleanStr(o?.n || o?.name || o?.title, 120),
-        d: cleanStr(Array.isArray(o?.d) ? o.d.join('\n') : o?.d || o?.desc || o?.description, 480),
+        n: cleanStr(o?.n || o?.name || o?.title, 140),
+        d: cleanStr(Array.isArray(o?.d) ? o.d.join('\n') : o?.d || o?.desc || o?.description, 950),
       }))
       .filter((o) => o.n || o.d),
     tech: arr(src.tech)
       .slice(0, 6)
       .map((o) => ({
         n: cleanStr(o?.n || o?.category || o?.name, 90),
-        d: cleanStr(Array.isArray(o?.d) ? o.d.join(', ') : o?.d || o?.items || o?.skills, 320),
+        d: cleanStr(Array.isArray(o?.d) ? o.d.join(', ') : o?.d || o?.items || o?.skills, 450),
       }))
       .filter((o) => o.n || o.d),
     edu: arr(src.edu)
       .slice(0, 5)
       .map((o) => ({
-        deg: cleanStr(o?.deg || o?.degree, 120),
-        inst: cleanStr(o?.inst || o?.institution || o?.school, 160),
+        deg: cleanStr(o?.deg || o?.degree, 140),
+        inst: cleanStr(o?.inst || o?.institution || o?.school, 170),
         period: cleanStr(o?.period || o?.year, 50),
         note: cleanStr(o?.note || o?.gpa || o?.cgpa || o?.result, 120),
       }))
@@ -134,16 +134,16 @@ function sanitizeParsedCv(raw) {
     exp: arr(src.exp)
       .slice(0, 5)
       .map((o) => ({
-        role: cleanStr(o?.role || o?.title || o?.position, 110),
-        org: cleanStr(o?.org || o?.co || o?.company || o?.organization, 140),
+        role: cleanStr(o?.role || o?.title || o?.position, 130),
+        org: cleanStr(o?.org || o?.co || o?.company || o?.organization, 160),
         period: cleanStr(o?.period || o?.duration, 50),
-        desc: cleanStr(Array.isArray(o?.desc) ? o.desc.join('\n') : o?.desc || o?.description, 480),
+        desc: cleanStr(Array.isArray(o?.desc) ? o.desc.join('\n') : o?.desc || o?.description, 950),
       }))
       .filter((o) => o.role || o.org),
     skills: arr(src.skills)
       .slice(0, 7)
       .map((o) => ({
-        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 70),
+        n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 80),
         l: Math.max(10, Math.min(100, Math.round(Number(o?.l ?? o?.p ?? o?.level ?? 75) || 75))),
       }))
       .filter((o) => o.n),
@@ -151,12 +151,12 @@ function sanitizeParsedCv(raw) {
       .slice(0, 5)
       .map((o) => ({
         n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name, 50),
-        l: cleanStr(o?.l || o?.level || '', 50),
+        l: cleanStr(o?.l || o?.level || '', 60),
       }))
       .filter((o) => o.n),
     certs: arr(src.certs)
-      .slice(0, 6)
-      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name || o?.title, 150) }))
+      .slice(0, 8)
+      .map((o) => ({ n: cleanStr(typeof o === 'string' ? o : o?.n || o?.name || o?.title, 220) }))
       .filter((o) => o.n),
     refs: arr(src.refs)
       .slice(0, 3)
@@ -251,16 +251,37 @@ function renderTplMiniSvg(base, accent) {
       .join('');
 
   // ATS Templates (t9 - t12)
-  if (base === 't9' || base === 't11') {
-    const isMod = base === 't11';
+  if (base === 't9') {
     return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
       <rect width="100" height="140" fill="#ffffff"/>
-      <rect x="${isMod ? 10 : 25}" y="11" width="${isMod ? 52 : 50}" height="6" rx="2" fill="${isMod ? '#0f172a' : a}"/>
-      <rect x="${isMod ? 10 : 20}" y="20" width="${isMod ? 38 : 60}" height="3" rx="1.5" fill="${isMod ? a : '#64748b'}"/>
+      <rect x="10" y="10" width="52" height="5.5" rx="1.5" fill="#0f172a"/>
+      <rect x="10" y="18" width="38" height="3" rx="1.2" fill="${a}"/>
+      <rect x="10" y="23" width="76" height="2" rx="1" fill="#64748b"/>
+      <rect x="10" y="28" width="80" height="1.4" fill="#94a3b8"/>
+      <rect x="10" y="34" width="36" height="3.2" rx="1" fill="#0f172a"/>
+      <rect x="10" y="38.5" width="80" height="1" fill="#cbd5e1"/>
+      ${bars(10, 42.5, 80, 3, '#cbd5e1', 5)}
+      <rect x="10" y="61" width="34" height="3.2" rx="1" fill="#0f172a"/>
+      <rect x="10" y="65.5" width="80" height="1" fill="#cbd5e1"/>
+      ${bars(10, 69.5, 80, 4, '#cbd5e1', 5)}
+      <rect x="10" y="93" width="38" height="3.2" rx="1" fill="#0f172a"/>
+      <rect x="10" y="97.5" width="80" height="1" fill="#cbd5e1"/>
+      ${bars(10, 101.5, 80, 3, '#94a3b8', 5)}
+      <rect x="10" y="120" width="32" height="3.2" rx="1" fill="#0f172a"/>
+      <rect x="10" y="124.5" width="80" height="1" fill="#cbd5e1"/>
+      ${bars(10, 128, 80, 2, '#94a3b8', 5)}
+    </svg>`;
+  }
+
+  if (base === 't11') {
+    return `<svg viewBox="0 0 100 140" class="kxcv-mini-svg" aria-hidden="true">
+      <rect width="100" height="140" fill="#ffffff"/>
+      <rect x="10" y="11" width="52" height="6" rx="2" fill="#0f172a"/>
+      <rect x="10" y="20" width="38" height="3" rx="1.5" fill="${a}"/>
       <rect x="10" y="28" width="80" height="1.8" fill="${a}"/>
-      ${isMod ? `<rect x="10" y="36" width="80" height="6" fill="#f1f5f9"/><rect x="10" y="36" width="3" height="6" fill="${a}"/>` : `<rect x="10" y="36" width="34" height="3.5" rx="1" fill="${a}"/><rect x="10" y="41" width="80" height="1" fill="${a}"/>`}
+      <rect x="10" y="36" width="80" height="6" fill="#f1f5f9"/><rect x="10" y="36" width="3" height="6" fill="${a}"/>
       ${bars(10, 46, 80, 3, '#cbd5e1', 6)}
-      ${isMod ? `<rect x="10" y="68" width="80" height="6" fill="#f1f5f9"/><rect x="10" y="68" width="3" height="6" fill="${a}"/>` : `<rect x="10" y="68" width="30" height="3.5" rx="1" fill="${a}"/><rect x="10" y="73" width="80" height="1" fill="${a}"/>`}
+      <rect x="10" y="68" width="80" height="6" fill="#f1f5f9"/><rect x="10" y="68" width="3" height="6" fill="${a}"/>
       ${bars(10, 78, 80, 4, '#cbd5e1', 6)}
       <rect x="10" y="106" width="28" height="3.5" rx="1" fill="${a}"/>
       <rect x="10" y="111" width="80" height="1" fill="${a}"/>
@@ -518,29 +539,28 @@ const SAMPLE = {
   address: 'Comilla, Bangladesh',
   web: 'linkedin.com/in/tanvir-ahmed',
   about:
-    'Highly motivated Diploma in Engineering student specializing in Python programming, Machine Learning, and AI-driven robotics. Proven expertise in developing predictive models (ANN, CNN) and scalable automation systems while leveraging digital marketing and design skills to build impactful solutions.',
+    'Motivated Computer Science & Engineering diploma candidate specializing in Python, Machine Learning, and AI-driven automation. Experienced in building predictive models (ANN, CNN), robotics prototypes, and data-backed digital marketing campaigns to deliver practical, measurable results.',
   core: [
-    { n: 'Python Programming' },
-    { n: 'Machine Learning & AI' },
-    { n: 'Digital Marketing' },
-    { n: 'Graphic Design' },
-    { n: 'Robotics Automation' },
+    { n: 'Python Programming & Automation' },
+    { n: 'Machine Learning & Deep Learning (ANN, CNN)' },
+    { n: 'Digital Marketing & SEO Strategy' },
+    { n: 'Graphic Design & Visual Content' },
+    { n: 'Robotics & IoT Prototyping' },
   ],
   projects: [
     {
       n: 'AI-Driven Predictive Models',
-      d: 'Developed ML models including Student Enrollment, Salary Prediction, and ANN/CNN classification systems.\nImplemented data preprocessing and feature importance analysis to optimize model accuracy.',
+      d: 'Built Student Enrollment, Salary Prediction, and ANN/CNN classification models in Python.\nApplied data preprocessing and feature analysis to improve validation accuracy.',
     },
     {
       n: 'Robotics & IoT Systems',
-      d: 'Designed and prototyped Fingerprint Security, Smart Traffic Barriers, and Robotic Hand hardware.\nIntegrated Arduino and Python-based automation for real-world problem solving.',
+      d: 'Prototyped Fingerprint Security, Smart Traffic Barrier, and Robotic Hand controllers.\nIntegrated Arduino sensors with Python scripts for real-time hardware automation.',
     },
   ],
   tech: [
     { n: 'Programming & AI', d: 'Python, C++, Scikit-learn, TensorFlow, Keras, Pandas, NumPy' },
     { n: 'Web & Database', d: 'HTML, CSS, JavaScript, PHP, SQL, Firebase' },
-    { n: 'Design & Marketing', d: 'Adobe Illustrator, SEO, Social Media Management, Content Creation' },
-    { n: 'Tools & Hardware', d: 'Arduino, N8N, Git, Blogger, Video Editing' },
+    { n: 'Design & Tools', d: 'Adobe Illustrator, Canva, SEO, Arduino, Git, N8N' },
   ],
   edu: [
     {
@@ -555,38 +575,30 @@ const SAMPLE = {
       role: 'Machine Learning Intern',
       org: 'IT Bangladesh Institute',
       period: 'Ongoing',
-      desc: 'Collaborated on real-world ML model development and data preprocessing workflows.\nApplied ANN and CNN architectures for classification and deployment-ready projects.',
+      desc: 'Collaborated on real-world ML model training, cleaning, and preprocessing pipelines.\nEvaluated ANN and CNN architectures for deployment-ready classification tasks.',
     },
     {
-      role: 'Founder / Creator',
+      role: 'Founder & Lead Creator',
       org: 'Tech & Robotics Studio',
       period: '2022 – Present',
-      desc: 'Managed a personal tech brand focused on robotics and automation content creation.\nDeveloped and documented technical projects and digital automation solutions.',
-    },
-    {
-      role: 'Entrepreneur',
-      org: 'Tree Pen (Eco Initiative)',
-      period: '2022 – Present',
-      desc: 'Launched and managed an eco-friendly venture producing recycled paper pens.\nOversaw end-to-end operations from production planning to marketing.',
+      desc: 'Produced technical tutorials, robotics builds, and workflow automation demos.\nManaged content planning, visual branding, and organic audience growth.',
     },
   ],
   skills: [
-    { n: 'Python Programming', l: 95 },
-    { n: 'Machine Learning', l: 90 },
-    { n: 'Digital Marketing', l: 85 },
-    { n: 'Robotics', l: 85 },
+    { n: 'Python & Machine Learning', l: 94 },
+    { n: 'Web & Database (JS/SQL)', l: 86 },
+    { n: 'Digital Marketing & SEO', l: 84 },
     { n: 'Graphic Design', l: 80 },
   ],
   langs: [
     { n: 'Bengali', l: 'Native' },
     { n: 'English', l: 'Professional' },
-    { n: 'Hindi', l: 'Conversational' },
   ],
   certs: [
-    { n: '1st Place Winner – Upazila Science Fair (2024)' },
-    { n: 'Certificate in Machine Learning & Deep Learning (2024)' },
+    { n: '1st Place Winner – Upazila Science Fair | 2024' },
+    { n: 'Machine Learning & Deep Learning Certificate | 2024' },
   ],
-  refs: [{ n: 'Available upon request', t: '' }],
+  refs: [],
 };
 
 const BLANK_CV = {
@@ -708,6 +720,8 @@ function ensureCvAssets() {
       left: 0;
       right: 0;
       bottom: 0;
+      max-width: 100%;
+      overflow: hidden;
       z-index: 30;
       display: flex;
       flex-direction: column;
@@ -723,8 +737,8 @@ function ensureCvAssets() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 8px 14px;
+      gap: 8px;
+      padding: 7px 12px;
       border-bottom: 1px solid var(--kx-border, #d8dee8);
       background: var(--kx-card, #ffffff);
       overflow-x: auto;
@@ -746,9 +760,9 @@ function ensureCvAssets() {
       border: 0;
       background: transparent;
       color: var(--kx-muted, #475569);
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-radius: 7px;
-      font: 700 12px/1 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
+      font: 700 12px/1.38 'Hind Siliguri','Plus Jakarta Sans',sans-serif;
       cursor: pointer;
       white-space: nowrap;
       transition: background .15s ease, color .15s ease;
@@ -766,7 +780,7 @@ function ensureCvAssets() {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: minmax(395px, 465px) 1fr;
+      grid-template-columns: minmax(360px, 435px) minmax(0, 1fr);
     }
 
     #kxcv-col-editor {
@@ -868,6 +882,77 @@ function ensureCvAssets() {
       background: var(--kx-bg, #e6ebf2);
     }
     html.dark #kxcv-right { background: #060c1c; }
+
+    #kxcv-stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #kxcv-ats-corner {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    #kxcv-ats-score-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--kx-border, #cbd5e1);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      color: #0f172a;
+      font: 700 11.5px/1 'Plus Jakarta Sans','Hind Siliguri',sans-serif;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease;
+    }
+    #kxcv-ats-score-btn:hover { transform: translateY(-1px); border-color: #0284c7; }
+    html.dark #kxcv-ats-score-btn {
+      background: rgba(11, 21, 43, 0.92);
+      border-color: rgba(148, 163, 184, 0.28);
+      color: #f8fafc;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    #kxcv-ats-score-btn .ats-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      flex: none;
+    }
+    #kxcv-ats-score-btn.is-mid .ats-dot { background: #f59e0b; }
+    #kxcv-ats-score-btn.is-low .ats-dot { background: #ef4444; }
+    #kxcv-ats-popover {
+      display: none;
+      margin-top: 6px;
+      width: min(270px, calc(100vw - 28px));
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--kx-border, #cbd5e1);
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      color: #0f172a;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+    #kxcv-ats-popover.open { display: block; }
+    html.dark #kxcv-ats-popover {
+      background: rgba(11, 21, 43, 0.97);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: #f1f5f9;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
 
     #kxcv-stage {
       flex: 1;
@@ -1262,6 +1347,7 @@ function ensureCvAssets() {
     .kx-cv .pic { width: 136px; height: 136px; border-radius: 50%; border: 5px solid var(--a); background: #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 600; color: #fff; overflow: hidden; }
     .kx-cv .pic img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; image-rendering: auto; }
     .kx-cv.no-photo .pic { display: none; }
+    .kx-cv:not(.t3):not(.ats).no-photo .ph { padding: 14px 0 4px; }
     .kx-cv .hd h1 { font-size: calc(29px * var(--hk, 1)); line-height: 1.2; margin: 0; font-weight: 700; text-transform: uppercase; color: var(--h); word-break: break-word; overflow-wrap: anywhere; }
     .kx-cv .hd p { letter-spacing: 1.4px; text-transform: uppercase; color: var(--a); margin: 7px 0 0; font-size: calc(11.6px * var(--hk, 1)); line-height: 1.38; font-weight: 600; word-break: break-word; overflow-wrap: anywhere; }
     .kx-cv .sec { margin-bottom: 1.08em; }
@@ -1275,8 +1361,9 @@ function ensureCvAssets() {
     .kx-cv .it i { display: block; font-style: normal; color: #555; font-size: .91em; line-height: 1.36; margin-top: 1px; word-break: break-word; }
     .kx-cv .it p { margin: 3px 0 0; font-size: .94em; line-height: 1.46; white-space: pre-line; word-break: break-word; }
     .kx-cv .sd .it i { color: inherit; opacity: .84; }
-    .kx-cv .bl { position: relative; display: block; padding-left: 1.18em; font-size: .94em; line-height: 1.44; margin: .18em 0; word-break: break-word; }
-    .kx-cv .bl .bl-dot { position: absolute; left: .2em; top: .56em; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--a); pointer-events: none; }
+    .kx-cv .bl { display: flex; align-items: flex-start; gap: 7px; font-size: .94em; line-height: 1.44; margin: .18em 0; word-break: break-word; }
+    .kx-cv .bl > span:last-child { flex: 1; min-width: 0; }
+    .kx-cv .bl .bl-dot { flex: none; margin-top: .5em; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--a); pointer-events: none; }
     .kx-cv .ct div { margin-bottom: .42em; font-size: .92em; line-height: 1.38; word-break: break-word; }
     .kx-cv .ct small { display: block; color: var(--a); font-size: .78em; line-height: 1.3; text-transform: uppercase; letter-spacing: .6px; font-weight: 600; margin-bottom: 1px; }
     .kx-cv .sb { height: 5px; background: rgba(128,128,128,.35); border-radius: 3px; margin-top: 6px; overflow: hidden; }
@@ -1351,6 +1438,9 @@ function ensureCvAssets() {
     .kx-cv.t3 .mn { grid-area: 1/2/4/3; padding: 28px 32px 22px 20px; }
     .kx-cv.t3.is-dense .mn { padding: 20px 28px 16px 18px; }
     .kx-cv.t3 .shape { display: block; position: absolute; left: 0; top: 0; width: 274px; height: 100%; z-index: 0; }
+    .kx-cv.t3.no-photo .ph { min-height: 82px; padding: 0; }
+    .kx-cv.t3.no-photo .shape { height: 82px; }
+    .kx-cv.t3.no-photo .hd { padding-top: 8px; }
     .kx-cv .shape .n { fill: var(--h); }
     .kx-cv .shape .a { fill: none; stroke: #c7d5f2; stroke-width: 9; stroke-linecap: round; }
     .kx-cv.t3 .pic { position: relative; z-index: 1; width: 174px; height: 174px; border: 5px solid #fff; box-shadow: 0 3px 14px rgba(11,42,122,.26); }
@@ -1390,6 +1480,8 @@ function ensureCvAssets() {
     .kx-cv.t5 .mn .sec h3 { border: 0; border-left: 5px solid var(--a); padding: 5px 10px 7px 13px; background: #f3f4f6; line-height: 1.28; }
     .kx-cv.t5 .mn .it { border-left: 2px solid #d1d5db; padding-left: 16px; margin-left: 6px; position: relative; }
     .kx-cv.t5 .mn .it::before { content: ""; position: absolute; left: -6px; top: .44em; width: 10px; height: 10px; border-radius: 50%; background: var(--a); }
+    .kx-cv.t5 .mn .sec.no-tl .it { border-left: 0; padding-left: 0; margin-left: 0; }
+    .kx-cv.t5 .mn .sec.no-tl .it::before { display: none; }
     .kx-cv.t5 .ph { padding-bottom: 15px; border-bottom: 5px solid var(--a); }
     .kx-cv.t5.is-dense .ph { padding-bottom: 11px; }
     .kx-cv.t5 .sd .sec h3 { border-bottom: 1px solid rgba(255,255,255,.32); padding-bottom: 6px; }
@@ -1447,11 +1539,33 @@ function ensureCvAssets() {
     .kx-cv.ats .sd .sec .it.fw { width: 100%; }
     .kx-cv.ats .sb { display: none; }
 
-    .kx-cv.t9 .ph { display: none; }
-    .kx-cv.t9 .hd { padding: 0 0 14px; text-align: center; border-bottom: 2px solid var(--a); margin-bottom: 14px; }
-    .kx-cv.t9 .hd h1 { font-size: calc(25px * var(--hk, 1)); line-height: 1.2; letter-spacing: .8px; color: var(--a); }
-    .kx-cv.t9 .hd p { margin: 5px 0 0; font-size: 11.2px; line-height: 1.38; letter-spacing: 1.2px; color: #374151; font-weight: 600; }
-    .kx-cv.t9 .ats-c { justify-content: center; }
+    .kx-cv.t9 { padding: 28px 42px; color: #1f2937; }
+    .kx-cv.t9.is-dense { padding: 22px 38px; }
+    .kx-cv.t9.is-ultra { padding: 17px 34px; }
+    .kx-cv.t9.is-airy { padding: 34px 44px; }
+    .kx-cv.t9 .ph, .kx-cv.t9 .sd { display: none; }
+    .kx-cv.t9 .hd { padding: 0 0 10px; text-align: left; border-bottom: 1.8px solid #94a3b8; margin-bottom: 11px; }
+    .kx-cv.t9 .hd h1 { font-size: calc(24px * var(--hk, 1)); line-height: 1.15; letter-spacing: .3px; color: #0f172a; font-weight: 800; }
+    .kx-cv.t9 .hd p { margin: 2px 0 0; font-size: 11.8px; line-height: 1.32; letter-spacing: .6px; color: var(--a); font-weight: 700; }
+    .kx-cv.t9 .ats-c { justify-content: flex-start; gap: 2px 8px; margin-top: 5px; font-size: .88em; color: #374151; }
+    .kx-cv.t9 .ats-c .ats-sep { color: #94a3b8; font-weight: 400; }
+    .kx-cv.t9 .sec { margin-bottom: .78em; }
+    .kx-cv.t9.is-dense .sec { margin-bottom: .62em; }
+    .kx-cv.t9.is-ultra .sec { margin-bottom: .46em; }
+    .kx-cv.t9 .sec h3 { color: #0f172a; border-bottom: 1.4px solid #cbd5e1; padding-top: 0; padding-bottom: 4px; margin-bottom: .42em; font-size: 1em; line-height: 1.25; letter-spacing: .5px; font-weight: 800; }
+    .kx-cv.t9 .about { font-size: .93em; line-height: 1.46; color: #1f2937; }
+    .kx-cv.t9 .bl { font-size: .92em; line-height: 1.42; margin: .14em 0; gap: 7px; }
+    .kx-cv.t9 .bl .bl-dot { background: #1f2937; width: 4px; height: 4px; margin-top: .54em; }
+    .kx-cv.t9 .it { margin-bottom: .48em; }
+    .kx-cv.t9 .it-hd b { font-size: .98em; font-weight: 700; color: #0f172a; }
+    .kx-cv.t9 .it-hd span { font-size: .86em; color: #475569; font-weight: 600; }
+    .kx-cv.t9 .inline-line { font-size: .92em; line-height: 1.44; margin-bottom: .28em; color: #1f2937; word-break: break-word; }
+    .kx-cv.t9 .inline-line:last-child { margin-bottom: 0; }
+    .kx-cv.t9 .inline-line b { color: #0f172a; font-weight: 700; }
+    .kx-cv.t9 .inline-edu { font-size: .92em; line-height: 1.44; margin-bottom: .24em; color: #1f2937; word-break: break-word; }
+    .kx-cv.t9 .inline-edu:last-child { margin-bottom: 0; }
+    .kx-cv.t9 .inline-edu b { color: #0f172a; font-weight: 700; }
+    .kx-cv.t9 .inline-edu .pipe { color: #64748b; margin: 0 5px; }
 
     .kx-cv.t10 { display: grid !important; grid-template-columns: 1fr 118px; grid-template-rows: auto auto 1fr; padding: 30px 42px; }
     .kx-cv.t10.is-dense { padding: 22px 38px; }
@@ -1552,11 +1666,11 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
           </div>
 
           <!-- EXPORT -->
-          <button type="button" id="kxcv-exp-png" class="kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold kx-text transition-colors hover:border-sky-500 sm:px-3 sm:text-xs">
-            PNG<span class="hidden sm:inline"> ডাউনলোড</span>
+          <button type="button" id="kxcv-exp-png" class="kx-card-alt whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold kx-text transition-colors hover:border-sky-500">
+            PNG সেভ
           </button>
-          <button type="button" id="kxcv-exp-pdf" class="whitespace-nowrap rounded-lg bg-orange-600 px-3 py-1.5 text-[11.5px] font-bold text-white shadow-sm transition-colors hover:bg-orange-500 sm:px-3.5 sm:text-xs">
-            PDF<span class="hidden sm:inline"> ডাউনলোড</span>
+          <button type="button" id="kxcv-exp-pdf" class="whitespace-nowrap rounded-lg bg-orange-600 px-2.5 py-1.5 text-[11.5px] font-bold text-white shadow-sm transition-colors hover:bg-orange-500">
+            PDF সেভ
           </button>
         </div>
       </header>
@@ -1799,9 +1913,19 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
             </div>
           </div>
 
-          <div id="kxcv-stage" class="is-fit">
-            <div id="kxcv-box">
-              <div id="kxcv-sheet" class="kx-cv"></div>
+          <div id="kxcv-stage-wrap">
+            <div id="kxcv-ats-corner">
+              <button type="button" id="kxcv-ats-score-btn" aria-expanded="false" aria-controls="kxcv-ats-popover">
+                <span class="ats-dot" aria-hidden="true"></span>
+                <span id="kxcv-ats-score-txt">ATS: --/100</span>
+                <span aria-hidden="true">▾</span>
+              </button>
+              <div id="kxcv-ats-popover" role="region" aria-label="ATS Score Breakdown"></div>
+            </div>
+            <div id="kxcv-stage" class="is-fit">
+              <div id="kxcv-box">
+                <div id="kxcv-sheet" class="kx-cv"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -1906,8 +2030,12 @@ export function mountCvMakerStudio(state) {
   } catch {
     D = null;
   }
-  if (!D) {
-    D = JSON.parse(JSON.stringify(SAMPLE));
+  // Refresh untouched legacy Tanvir sample smoothly if user hasn't customized personal data
+  if (!D || (D.name === 'Tanvir Ahmed' && D.email === 'tanvir.ahmed@example.com' && !D.photo && (D.exp || []).length === 3 && (D.tech || []).length === 4)) {
+    const keepTpl = D?.tpl || SAMPLE.tpl;
+    const keepAccent = D?.accent || SAMPLE.accent;
+    const keepFont = D?.fontFamily || SAMPLE.fontFamily;
+    D = { ...JSON.parse(JSON.stringify(SAMPLE)), tpl: keepTpl, accent: keepAccent, fontFamily: keepFont };
   }
   D.show = { ...DEFAULT_SHOW, ...(D.show || {}) };
   if (!FONT_FAMILIES[D.fontFamily]) D.fontFamily = 'sans';
@@ -2668,11 +2796,143 @@ export function mountCvMakerStudio(state) {
     syncZoomUi(s);
   };
 
+  const computeAtsScore = (d, finalH) => {
+    const isATS = ['t9', 't10', 't11', 't12'].includes(d.tpl);
+    const show = d.show || DEFAULT_SHOW;
+    const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+
+    // 1. Contact Info (15)
+    let contactPts = 0;
+    if (String(d.name || '').trim()) contactPts += 3;
+    if (String(d.title || '').trim()) contactPts += 3;
+    if (/@/.test(String(d.email || ''))) contactPts += 3;
+    if (String(d.phone || '').replace(/\D/g, '').length >= 6) contactPts += 3;
+    if (String(d.address || '').trim() || String(d.web || '').trim()) contactPts += 3;
+
+    // 2. Summary Quality (15)
+    let summaryPts = 0;
+    const aboutWords = show.about !== false ? words(d.about) : 0;
+    if (aboutWords >= 12) summaryPts += 5;
+    if (aboutWords >= 28 && aboutWords <= 125) summaryPts += 5;
+    else if (aboutWords > 12) summaryPts += 2;
+    if (aboutWords >= 42) summaryPts += 5;
+    else if (aboutWords >= 25) summaryPts += 3;
+
+    // 3. Experience & Projects (25)
+    const expList = show.exp !== false && Array.isArray(d.exp) ? d.exp.filter((e) => e?.role || e?.org || e?.desc) : [];
+    const projList = show.projects !== false && Array.isArray(d.projects) ? d.projects.filter((p) => p?.n || p?.d) : [];
+    let expPts = 0;
+    if (expList.length + projList.length >= 2) expPts += 8;
+    else if (expList.length + projList.length === 1) expPts += 5;
+    const bulletLines = [
+      ...expList.flatMap((e) => String(e.desc || '').split('\n').map((x) => x.trim()).filter(Boolean)),
+      ...projList.flatMap((p) => String(p.d || '').split('\n').map((x) => x.trim()).filter(Boolean)),
+    ];
+    if (bulletLines.length >= 5) expPts += 7;
+    else if (bulletLines.length >= 2) expPts += 4;
+    const combinedExpText = bulletLines.join(' ');
+    const hasImpact = /\d+%|\b(led|built|created|managed|designed|developed|researched|planned|optimized|grew|increased|supported|executed|carried|published|analyzed|prepared)\b/i.test(
+      combinedExpText,
+    );
+    if (hasImpact) expPts += 6;
+    else if (bulletLines.length >= 2) expPts += 3;
+    if (expList.some((e) => e.org || e.period) || projList.length >= 2) expPts += 4;
+    else if (expList.length || projList.length) expPts += 2;
+
+    // 4. Skills & Digital Tools (20)
+    const coreCount = show.core !== false && Array.isArray(d.core) ? d.core.filter((x) => x?.n).length : 0;
+    const sklCount = show.skills !== false && Array.isArray(d.skills) ? d.skills.filter((x) => x?.n).length : 0;
+    const techCount = show.tech !== false && Array.isArray(d.tech) ? d.tech.filter((x) => x?.n || x?.d).length : 0;
+    const langCount = show.langs !== false && Array.isArray(d.langs) ? d.langs.filter((x) => x?.n).length : 0;
+    let skillPts = 0;
+    if (coreCount + sklCount >= 5) skillPts += 8;
+    else if (coreCount + sklCount >= 2) skillPts += 5;
+    if (techCount >= 2) skillPts += 7;
+    else if (techCount === 1) skillPts += 4;
+    if (langCount >= 1) skillPts += 5;
+
+    // 5. Education & Certifications (15)
+    const eduList = show.edu !== false && Array.isArray(d.edu) ? d.edu.filter((e) => e?.deg || e?.inst) : [];
+    const certCount = show.certs !== false && Array.isArray(d.certs) ? d.certs.filter((c) => c?.n).length : 0;
+    let eduPts = 0;
+    if (eduList.length >= 1) eduPts += 8;
+    if (eduList.some((e) => e.period || e.note)) eduPts += 3;
+    if (certCount >= 1) eduPts += 4;
+
+    // 6. ATS Format & 1-Page A4 Fit (10)
+    let fmtPts = isATS ? 5 : 2;
+    if (finalH <= A4H - 4) fmtPts += 5;
+    else fmtPts += 1;
+
+    const total = Math.max(0, Math.min(100, contactPts + summaryPts + expPts + skillPts + eduPts + fmtPts));
+    const rows = [
+      { label: 'Contact & Header', val: contactPts, max: 15 },
+      { label: 'Summary', val: summaryPts, max: 15 },
+      { label: 'Experience & Projects', val: expPts, max: 25 },
+      { label: 'Skills & Tools', val: skillPts, max: 20 },
+      { label: 'Education & Training', val: eduPts, max: 15 },
+      { label: 'ATS Format & 1-Page Fit', val: fmtPts, max: 10 },
+    ];
+    const tips = [];
+    if (!isATS) tips.push('সর্বোচ্চ ATS স্কোরের জন্য ATS Classic টেমপ্লেট ব্যবহার করুন।');
+    if (contactPts < 12) tips.push('ফোন, ইমেইল, ঠিকানা ও পোর্টফোলিও লিংক দিন।');
+    if (summaryPts < 12) tips.push('Professional Summary ৪৫–৮০ শব্দে আরও স্পষ্ট লিখুন।');
+    if (expPts < 18) tips.push('অভিজ্ঞতা/প্রজেক্টে অ্যাকশন ভার্বসহ ৪+ বুলেট পয়েন্ট যোগ করুন।');
+    if (skillPts < 15) tips.push('Core Skills ও Technical Tools ক্যাটাগরি আকারে যোগ করুন।');
+    if (eduPts < 12) tips.push('ডিগ্রির সাল/CGPA এবং ট্রেনিং সার্টিফিকেট যুক্ত করুন।');
+    if (finalH > A4H - 4) tips.push('কিছু অংশ সংক্ষিপ্ত করে ১ পেজ A4-এ ফিট করুন।');
+
+    return { total, rows, tips: tips.slice(0, 2) };
+  };
+
+  const renderAtsCornerUi = (d, finalH) => {
+    const btn = document.getElementById('kxcv-ats-score-btn');
+    const txt = document.getElementById('kxcv-ats-score-txt');
+    const pop = document.getElementById('kxcv-ats-popover');
+    if (!btn || !txt || !pop) return;
+    const { total, rows, tips } = computeAtsScore(d, finalH);
+    const tierClass = total >= 80 ? 'is-high' : total >= 60 ? 'is-mid' : 'is-low';
+    btn.classList.remove('is-high', 'is-mid', 'is-low');
+    btn.classList.add(tierClass);
+    txt.textContent = `ATS: ${total}/100`;
+
+    const verdict = total >= 85 ? 'চমৎকার ATS স্কোর' : total >= 70 ? 'ভালো — আরও একটু উন্নত করা যায়' : 'তথ্য বাড়িয়ে স্কোর উন্নত করুন';
+    const barColor = total >= 80 ? '#10b981' : total >= 60 ? '#f59e0b' : '#ef4444';
+    pop.innerHTML = `
+      <div class="flex items-center justify-between gap-2 border-b pb-2 mb-2 border-slate-200 dark:border-slate-700">
+        <div>
+          <div class="font-extrabold text-xs">ATS Score</div>
+          <div class="text-[10.5px] opacity-75">${verdict}</div>
+        </div>
+        <div class="font-mono text-base font-extrabold" style="color:${barColor}">${total}<span class="text-[11px] font-semibold opacity-65">/100</span></div>
+      </div>
+      <div class="space-y-1.5">
+        ${rows
+          .map((r) => {
+            const pct = Math.round((r.val / r.max) * 100);
+            return `<div>
+              <div class="flex justify-between text-[10.5px] font-semibold"><span>${r.label}</span><span class="font-mono">${r.val}/${r.max}</span></div>
+              <div class="mt-0.5 h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><span class="block h-full rounded-full" style="width:${pct}%;background:${pct >= 80 ? '#10b981' : pct >= 55 ? '#f59e0b' : '#ef4444'}"></span></div>
+            </div>`;
+          })
+          .join('')}
+      </div>
+      ${
+        tips.length
+          ? `<div class="mt-2.5 border-t pt-2 border-slate-200 dark:border-slate-700 space-y-1 text-[10.5px] text-amber-700 dark:text-amber-300">
+              ${tips.map((t) => `<div>• ${esc(t)}</div>`).join('')}
+            </div>`
+          : `<div class="mt-2.5 border-t pt-2 border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">✓ চাকরিতে আবেদনের জন্য সিভিটি প্রস্তুত!</div>`
+      }
+    `;
+  };
+
   const renderCv = () => {
     const c = document.getElementById('kxcv-sheet');
     if (!c) return;
     const d = D;
     const show = d.show || DEFAULT_SHOW;
+    const isT9 = d.tpl === 't9';
     const isATS = ['t9', 't10', 't11', 't12'].includes(d.tpl);
     const hasBengali = /[\u0980-\u09FF]/.test(
       [d.name, d.title, d.about, d.address, ...(d.exp || []).map((e) => `${e.role} ${e.org} ${e.desc}`), ...(d.edu || []).map((e) => `${e.deg} ${e.inst}`)].join(' '),
@@ -2696,9 +2956,9 @@ export function mountCvMakerStudio(state) {
       globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 2.1V11H5.1A7 7 0 0 1 11 4.1ZM13 4.1A7 7 0 0 1 18.9 11H13V4.1ZM5.1 13H11v6.9A7 7 0 0 1 5.1 13Zm7.9 6.9V13h5.9A7 7 0 0 1 13 19.9Z',
       ppl: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3 0-7 1.5-7 4v3h14v-3c0-2.5-4-4-7-4Zm7.5.1c.4 0 .8-.1 1.2-.1 2.8 0 6.3 1.4 6.3 3.8V20h-6v-3c0-1.5-.7-2.9-1.5-3.9Z',
     };
-    const S = (t, b, ic) =>
+    const S = (t, b, ic, cls = '') =>
       b
-        ? `<div class="sec"><h3><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24"><path d="${IC[ic] || ''}"/></svg></span><span>${t}</span></h3>${b}</div>`
+        ? `<div class="sec${cls ? ` ${cls}` : ''}"><h3><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24"><path d="${IC[ic] || ''}"/></svg></span><span>${t}</span></h3>${b}</div>`
         : '';
     const T3 = d.tpl === 't3';
     const P = {
@@ -2710,10 +2970,11 @@ export function mountCvMakerStudio(state) {
     const r3 = (ic, l, v) =>
       v ? `<div><svg width="14" height="14" viewBox="0 0 24 24"><path d="${P[ic]}"/></svg><span><b>${l}:</b> ${esc(v)}</span></div>` : '';
     const c3 = `<div class="c3">${r3('pin', 'Address', d.address)}${r3('mail', 'Email', d.email)}${r3('tel', 'Phone', d.phone)}${r3('web', 'Web', d.web)}</div>`;
-    const atsItems = [d.phone, d.email, d.address, d.web].filter(Boolean);
+    const atsItems = (isT9 ? [d.address, d.phone, d.email, d.web] : [d.phone, d.email, d.address, d.web]).filter(Boolean);
+    const atsSepChar = isT9 ? '|' : '•';
     const atsC = `<div class="ats-c">${atsItems
       .map((v) => `<span>${esc(v)}</span>`)
-      .join('<span class="ats-sep" aria-hidden="true">•</span>')}</div>`;
+      .join(`<span class="ats-sep" aria-hidden="true">${atsSepChar}</span>`)}</div>`;
     const bl = (t) =>
       String(t || '')
         .split('\n')
@@ -2755,9 +3016,18 @@ export function mountCvMakerStudio(state) {
     const eduH =
       show.edu !== false
         ? L(d.edu, (e) =>
-            isATS
-              ? `<div class="it"><div class="it-hd"><b>${esc(e.deg)}</b><span>${esc(e.period)}</span></div>${e.inst ? `<i>${esc(e.inst)}</i>` : ''}${e.note ? `<p>${esc(e.note)}</p>` : ''}</div>`
-              : `<div class="it"><b>${esc(e.deg)}</b><i>${[e.inst, e.period].filter(Boolean).map(esc).join(' | ')}</i>${e.note ? `<p>${esc(e.note)}</p>` : ''}</div>`,
+            isT9
+              ? `<div class="inline-edu">${[
+                  e.deg ? `<b>${esc(e.deg)}</b>` : '',
+                  e.inst ? esc(e.inst) : '',
+                  e.period ? esc(e.period) : '',
+                  e.note ? esc(e.note) : '',
+                ]
+                  .filter(Boolean)
+                  .join('<span class="pipe">|</span>')}</div>`
+              : isATS
+                ? `<div class="it"><div class="it-hd"><b>${esc(e.deg)}</b><span>${esc(e.period)}</span></div>${e.inst ? `<i>${esc(e.inst)}</i>` : ''}${e.note ? `<p>${esc(e.note)}</p>` : ''}</div>`
+                : `<div class="it"><b>${esc(e.deg)}</b><i>${[e.inst, e.period].filter(Boolean).map(esc).join(' | ')}</i>${e.note ? `<p>${esc(e.note)}</p>` : ''}</div>`,
           )
         : '';
     const sklH =
@@ -2770,7 +3040,11 @@ export function mountCvMakerStudio(state) {
         : '';
     const tchH =
       show.tech !== false
-        ? L(d.tech, (s) => `<div class="it${isATS ? ' fw' : ''}"><b>${esc(s.n)}</b>${s.d ? `<p>${esc(s.d)}</p>` : ''}</div>`)
+        ? L(d.tech, (s) =>
+            isT9
+              ? `<div class="inline-line">${s.n ? `<b>${esc(s.n)}:</b> ` : ''}${esc(s.d || '')}</div>`
+              : `<div class="it${isATS ? ' fw' : ''}"><b>${esc(s.n)}</b>${s.d ? `<p>${esc(s.d)}</p>` : ''}</div>`,
+          )
         : '';
     const coreH =
       show.core !== false
@@ -2778,13 +3052,25 @@ export function mountCvMakerStudio(state) {
         : '';
     const projH =
       show.projects !== false
-        ? L(d.projects, (p) => `<div class="it"><b>${esc(p.n)}</b>${bl(p.d)}</div>`)
+        ? L(d.projects, (p) => `<div class="it"><b>${esc(p.n)}</b>${renderItemDesc(p.d)}</div>`)
         : '';
     const langH =
       show.langs !== false
-        ? L(d.langs, (s) => `<div class="it"><b>${esc(s.n)}</b><i>${esc(s.l)}</i></div>`)
+        ? isT9
+          ? (() => {
+              const items = (d.langs || []).filter(ok).map((s) => `${esc(s.n)}${s.l ? ` (${esc(s.l)})` : ''}`);
+              return items.length ? `<div class="inline-line"><b>Languages:</b> ${items.join('; ')}</div>` : '';
+            })()
+          : L(d.langs, (s) => `<div class="it"><b>${esc(s.n)}</b><i>${esc(s.l)}</i></div>`)
         : '';
-    const certH = show.certs !== false ? L(d.certs, (s) => `<div class="it">${esc(s.n)}</div>`) : '';
+    const certH =
+      show.certs !== false
+        ? L(d.certs, (s) =>
+            isT9
+              ? `<div class="inline-edu">${esc(s.n).replace(/\s*\|\s*/g, '<span class="pipe">|</span>')}</div>`
+              : `<div class="it">${esc(s.n)}</div>`,
+          )
+        : '';
     const refH =
       show.refs !== false
         ? L(d.refs, (e) => `<div class="it${isATS ? ' fw' : ''}"><b>${esc(e.n)}</b>${e.t ? `<i>${esc(e.t)}</i>` : ''}</div>`)
@@ -2795,14 +3081,41 @@ export function mountCvMakerStudio(state) {
     const displayPhotoSrc = safePhotoSrc ? sessionHiResCroppedPhoto || safePhotoSrc : '';
 
     // Avoid redundant duplicate Core + Skills block on ATS if both hold overlapping items
-    const coreSet = new Set((d.core || []).map((x) => String(x?.n || '').trim().toLowerCase()));
-    const skillsUniqueAts = (d.skills || []).filter((x) => !coreSet.has(String(x?.n || '').trim().toLowerCase()));
+    const coreArrLower = (d.core || []).map((x) => String(x?.n || '').trim().toLowerCase()).filter(Boolean);
+    const skillsUniqueAts = (d.skills || []).filter((x) => {
+      const sLow = String(x?.n || '').trim().toLowerCase();
+      return sLow && !coreArrLower.some((coreStr) => coreStr === sLow || coreStr.includes(sLow) || sLow.includes(coreStr));
+    });
     const atsSkillH =
       isATS && show.skills !== false && skillsUniqueAts.length
-        ? L(skillsUniqueAts, (s) => `<div class="bl"><span class="bl-dot" aria-hidden="true"></span><span><b>${esc(s.n)}</b></span></div>`)
+        ? L(skillsUniqueAts, (s) => `<div class="bl"><span class="bl-dot" aria-hidden="true"></span><span>${esc(s.n)}</span></div>`)
         : '';
 
-    c.innerHTML = `
+    // For ATS Classic (t9), match exact executive single-column order of the reference sample
+    const t9CoreMerged = isT9 ? `${coreH}${atsSkillH}` : '';
+
+    c.innerHTML = isT9
+      ? `
+      <div class="ph"></div>
+      <div class="hd">
+        <h1>${esc(d.name || 'Your Name')}</h1>
+        ${d.title ? `<p>${esc(d.title)}</p>` : ''}
+        ${atsC}
+      </div>
+      <div class="sd"></div>
+      <div class="mn">
+        ${show.about !== false && String(d.about || '').trim() ? S('Professional Summary', `<div class="about">${esc(d.about)}</div>`, 'sum') : ''}
+        ${S('Core Skills &amp; Competencies', t9CoreMerged, 'mon')}
+        ${S('Technical Skills &amp; Digital Tools', tchH, 'mon')}
+        ${S('Experience', expH, 'case')}
+        ${S('Projects &amp; Portfolio Highlights', projH, 'case')}
+        ${S('Educational Qualifications', eduH, 'grad')}
+        ${S('Professional Training &amp; Certifications', certH, 'grad')}
+        ${S('Languages &amp; Additional Details', langH, 'globe')}
+        ${S('References', refH, 'ppl')}
+      </div>
+    `
+      : `
       <div class="ph">
         <svg class="shape" width="274" height="220" viewBox="0 0 276 262" preserveAspectRatio="none">
           <path class="n" d="M0 0H276C190 8 70 60 0 205Z"/>
@@ -2819,21 +3132,23 @@ export function mountCvMakerStudio(state) {
         ${T3 || isATS ? '' : S('Contact', ct ? `<div class="ct">${ct}</div>` : '')}
         ${S('Core Skills', coreH, 'mon')}
         ${isATS ? S('Technical &amp; Software Skills', tchH, 'mon') : S('Skills', sklH, 'mon')}
-        ${isATS ? S('Additional Proficiencies', atsSkillH, 'mon') : S('Technical &amp; Software Skills', tchH, 'mon')}
+        ${isATS ? S('Additional Proficiencies', atsSkillH, 'mon') : ''}
         ${isATS ? S('Certifications', certH, 'grad') : S('Languages', langH, 'globe')}
-        ${isATS ? S('Languages', langH, 'globe') : S('Certifications', certH, 'grad')}
+        ${isATS ? S('Languages', langH, 'globe') : ''}
         ${isATS ? S('References', refH, 'ppl') : ''}
       </div>
       <div class="mn">
         ${show.about !== false && String(d.about || '').trim() ? S('Professional Summary', `<div class="about">${esc(d.about)}</div>`, 'sum') : ''}
         ${isATS ? S('Experience', expH, 'case') : S('Academic Projects', projH, 'case')}
         ${isATS ? S('Academic Projects', projH, 'case') : S('Experience', expH, 'case')}
+        ${isATS ? '' : S('Technical &amp; Software Skills', tchH, 'mon', 'no-tl')}
         ${S('Education', eduH, 'grad')}
-        ${isATS ? '' : S('References', refH, 'ppl')}
+        ${isATS ? '' : S('Certifications', certH, 'grad', 'no-tl')}
+        ${isATS ? '' : S('References', refH, 'ppl', 'no-tl')}
       </div>
     `;
 
-    // Measure natural height cleanly (must clear minHeight so short CVs don't report 1123px and over-shrink!)
+    // Measure natural height cleanly across grid tracks (.sd & .mn) as well as root container
     const syncFontUi = (scaleVal, isManual) => {
       document.querySelectorAll('[data-cv-font-auto]').forEach((autoBtn) => {
         autoBtn.textContent = isManual ? `${Math.round(scaleVal * 100)}%` : 'Auto';
@@ -2843,69 +3158,169 @@ export function mountCvMakerStudio(state) {
       });
     };
 
+    const clearBalanceGaps = () => {
+      c.querySelectorAll('.sd > .sec, .mn > .sec').forEach((sec) => {
+        sec.style.marginBottom = '';
+      });
+    };
+
+    const getColContentBottom = (col) => {
+      if (!col || window.getComputedStyle(col).display === 'none') return 0;
+      const lastChild = col.lastElementChild;
+      if (!lastChild) return 0;
+      let top = 0;
+      let cur = lastChild;
+      while (cur && cur !== c) {
+        top += cur.offsetTop;
+        cur = cur.offsetParent;
+      }
+      const cs = window.getComputedStyle(col);
+      const padBot = parseFloat(cs.paddingBottom) || 0;
+      const marBot = parseFloat(cs.marginBottom) || 0;
+      return Math.ceil(top + lastChild.offsetHeight + padBot + marBot);
+    };
+
     const measureNaturalHeight = () => {
       c.style.height = 'auto';
       c.style.minHeight = '0px';
       c.style.maxHeight = 'none';
-      const h = Math.max(c.scrollHeight || 0, c.offsetHeight || 0);
+      const sdEl = c.querySelector('.sd');
+      const mnEl = c.querySelector('.mn');
+      const sdBot = getColContentBottom(sdEl);
+      const mnBot = getColContentBottom(mnEl);
+      const sheetPadBot = isATS ? parseFloat(window.getComputedStyle(c).paddingBottom) || 0 : 0;
+      const contentBot = Math.max(sdBot, mnBot) + sheetPadBot;
+      const h = Math.max(c.scrollHeight || 0, c.offsetHeight || 0, contentBot);
       c.style.height = `${A4H}px`;
       c.style.minHeight = `${A4H}px`;
       c.style.maxHeight = `${A4H}px`;
-      return h;
+      return { h, sdBot, mnBot };
+    };
+
+    // Distribute extra bottom space evenly so left & right columns (or stacked ATS sections) fill 90-96% of A4 gracefully
+    const balanceColumnRhythm = () => {
+      clearBalanceGaps();
+      if (isATS) {
+        const sheetPadBot = parseFloat(window.getComputedStyle(c).paddingBottom) || 0;
+        const targetBot = A4H - Math.max(24, sheetPadBot);
+        const secs = isT9
+          ? Array.from(c.querySelectorAll('.mn > .sec'))
+          : Array.from(c.querySelectorAll('.mn > .sec, .sd > .sec'));
+        if (secs.length < 2) return;
+        const sdEl = !isT9 ? c.querySelector('.sd') : null;
+        const mnEl = c.querySelector('.mn');
+        const bot = Math.max(getColContentBottom(mnEl), getColContentBottom(sdEl));
+        const extra = targetBot - bot;
+        if (extra > 20) {
+          const addPx = Math.min(18, Math.floor(extra / (secs.length - 1)));
+          if (addPx >= 2) {
+            for (let i = 0; i < secs.length - 1; i++) {
+              const curMb = parseFloat(window.getComputedStyle(secs[i]).marginBottom) || 0;
+              secs[i].style.marginBottom = `${Math.round(curMb + addPx)}px`;
+            }
+          }
+        }
+        return;
+      }
+
+      const targetBot = A4H - 22;
+      ['.sd', '.mn'].forEach((sel) => {
+        const col = c.querySelector(sel);
+        if (!col) return;
+        const secs = Array.from(col.querySelectorAll(':scope > .sec'));
+        if (secs.length < 2) return;
+        const bot = getColContentBottom(col);
+        const extra = targetBot - bot;
+        if (extra > 18) {
+          const addPx = Math.min(28, Math.floor(extra / (secs.length - 1)));
+          if (addPx >= 2) {
+            for (let i = 0; i < secs.length - 1; i++) {
+              const curMb = parseFloat(window.getComputedStyle(secs[i]).marginBottom) || 0;
+              secs[i].style.marginBottom = `${Math.round(curMb + addPx)}px`;
+            }
+          }
+        }
+      });
     };
 
     let finalH = A4H;
+    let clampedFromManual = false;
+    clearBalanceGaps();
     if (typeof d.fontScale === 'number' && Number.isFinite(d.fontScale)) {
-      const kManual = Math.max(0.6, Math.min(1.28, Math.round(d.fontScale * 100) / 100));
+      let kManual = Math.max(0.58, Math.min(1.24, Math.round(d.fontScale * 100) / 100));
       c.classList.remove('is-airy');
-      c.classList.toggle('is-dense', kManual <= 0.88);
-      c.classList.toggle('is-ultra', kManual <= 0.74);
+      c.classList.toggle('is-dense', kManual <= 0.9);
+      c.classList.toggle('is-ultra', kManual <= 0.76);
       c.style.setProperty('--k', String(kManual));
-      finalH = measureNaturalHeight();
+      finalH = measureNaturalHeight().h;
+
+      // Never allow manual A+ scale to clip off the bottom: compress spacing first, then clamp inside 1 page A4
+      if (finalH > A4H - 14) {
+        c.classList.add('is-dense');
+        finalH = measureNaturalHeight().h;
+      }
+      if (finalH > A4H - 14) {
+        c.classList.add('is-ultra');
+        finalH = measureNaturalHeight().h;
+      }
+      if (finalH > A4H - 12) {
+        clampedFromManual = true;
+        while (kManual > 0.56 && finalH > A4H - 14) {
+          kManual = Math.round((kManual - 0.02) * 100) / 100;
+          c.style.setProperty('--k', String(kManual));
+          finalH = measureNaturalHeight().h;
+        }
+        d.fontScale = kManual;
+      }
+      balanceColumnRhythm();
+      finalH = measureNaturalHeight().h;
       syncFontUi(kManual, true);
     } else {
-      let k = 1.05;
+      let k = 1.02;
       c.classList.remove('is-airy', 'is-dense', 'is-ultra');
       c.style.setProperty('--k', String(k));
-      finalH = measureNaturalHeight();
-      if (finalH > A4H - 18) {
-        while (k > 0.6 && finalH > A4H - 18) {
+      finalH = measureNaturalHeight().h;
+      if (finalH > A4H - 22) {
+        while (k > 0.56 && finalH > A4H - 22) {
           k = Math.round((k - 0.02) * 100) / 100;
-          c.classList.toggle('is-dense', k <= 0.9);
-          c.classList.toggle('is-ultra', k <= 0.76);
+          c.classList.toggle('is-dense', k <= 0.92);
+          c.classList.toggle('is-ultra', k <= 0.78);
           c.style.setProperty('--k', String(k));
-          finalH = measureNaturalHeight();
+          finalH = measureNaturalHeight().h;
         }
-      } else if (finalH > 0 && finalH < A4H - 155) {
+      } else if (finalH > 0 && finalH < A4H - 150) {
         c.classList.add('is-airy');
-        finalH = measureNaturalHeight();
-        while (k < 1.13 && finalH < A4H - 46) {
+        finalH = measureNaturalHeight().h;
+        while (k < 1.12 && finalH < A4H - 48) {
           const nextK = Math.round((k + 0.02) * 100) / 100;
           c.style.setProperty('--k', String(nextK));
-          const nextH = measureNaturalHeight();
-          if (nextH > A4H - 28) {
+          const nextH = measureNaturalHeight().h;
+          if (nextH > A4H - 32) {
             c.style.setProperty('--k', String(k));
-            finalH = measureNaturalHeight();
+            finalH = measureNaturalHeight().h;
             break;
           }
           k = nextK;
           finalH = nextH;
         }
       }
+      balanceColumnRhythm();
+      finalH = measureNaturalHeight().h;
       syncFontUi(k, false);
     }
 
     const fitStatusEl = document.getElementById('kxcv-page-fit-status');
     if (fitStatusEl) {
-      if (finalH <= A4H - 4) {
+      if (finalH <= A4H - 6) {
         fitStatusEl.className = 'truncate font-semibold text-emerald-700 dark:text-emerald-300';
-        fitStatusEl.textContent = '১ পেজ A4 ফিট ✓';
+        fitStatusEl.textContent = clampedFromManual ? '১ পেজ A4 সর্বোচ্চ সাইজে ফিট ✓' : '১ পেজ A4 ফিট ✓';
       } else {
         fitStatusEl.className = 'truncate font-semibold text-amber-600 dark:text-amber-300';
         fitStatusEl.textContent = 'তথ্য একটু বেশি — কিছু অংশ সংক্ষিপ্ত করুন';
       }
     }
 
+    renderAtsCornerUi(d, finalH);
     fit();
   };
 
@@ -3221,37 +3636,38 @@ export function mountCvMakerStudio(state) {
     "email": "name@example.com",
     "address": "City, Country",
     "web": "linkedin.com/in/...",
-    "about": "Tight 2-3 sentence ATS Professional Summary (max 45 words)",
-    "core": [{"n": "Core Skill"}],
-    "projects": [{"n": "Project Title", "d": "Concise impact line 1\\nConcise impact line 2"}],
-    "tech": [{"n": "Category", "d": "Tool 1, Tool 2, Tool 3"}],
-    "edu": [{"deg": "Degree", "inst": "Institution", "period": "Year", "note": "CGPA/GPA"}],
-    "exp": [{"role": "Job Title", "org": "Company", "period": "Duration", "desc": "Concise impact line 1\\nConcise impact line 2"}],
-    "skills": [{"n": "Top Skill", "l": 88}],
-    "langs": [{"n": "Bengali", "l": "Native"}],
-    "certs": [{"n": "Certificate Name (Year)"}],
-    "refs": [{"n": "Available upon request", "t": ""}]
+    "about": "Rich 3-4 sentence executive ATS Professional Summary (55-85 words) covering education/training, practical domains, key tools, and target value",
+    "core": [{"n": "Descriptive Core Competency Phrase (e.g. Social Media Marketing, Content Planning, and Organic Distribution)"}],
+    "projects": [{"n": "Project or Portfolio Title", "d": "Detailed action-verb bullet 1\\nDetailed action-verb bullet 2\\nDetailed action-verb bullet 3"}],
+    "tech": [{"n": "Category Name (e.g. Design, Digital Marketing, Productivity)", "d": "Tool 1 (scope), Tool 2 (scope), Tool 3 (scope)"}],
+    "edu": [{"deg": "Degree Name", "inst": "Institution Name", "period": "Year", "note": "CGPA: X.XX/4.00"}],
+    "exp": [{"role": "Role or Practical Work Title", "org": "Company or Context Subtitle", "period": "Duration or Present", "desc": "Strong action-verb bullet 1\\nStrong action-verb bullet 2\\nStrong action-verb bullet 3\\nStrong action-verb bullet 4"}],
+    "skills": [{"n": "Distinct Specialized Proficiency", "l": 88}],
+    "langs": [{"n": "Bangla", "l": "Native"}],
+    "certs": [{"n": "Course / Certificate Name | Issuing Authority | Batch/Year"}],
+    "refs": []
   }
 }`;
 
       const systemInstruction = [
-        'You are an executive 1-Page ATS Resume Architect crafting recruiter-ready CVs for real job applications.',
+        'You are an executive 1-Page ATS Resume Architect crafting polished, recruiter-ready single-page A4 resumes for real job applications.',
         langDirective,
         targetDirective,
         'Always return VALID JSON ONLY matching this exact top-level shape:',
         cvSchemaHint,
-        'STRICT EXECUTIVE PLACEMENT & 1-PAGE A4 BUDGET RULES (CRITICAL):',
-        '1. The ENTIRE CV MUST fit cleanly onto ONE SINGLE A4 page with balanced, well-proportioned visual density (fill 85%-95% of the page cleanly, neither overflowing nor crammed in one corner).',
-        '2. Keep "about" to 2-3 high-impact sentences (35-55 words max) highlighting domain strengths, tools, and measurable value for the target role—avoid generic clichés.',
-        '3. Frame each exp[].desc and projects[].d with 2-3 sharp action-verb achievement bullets separated by \\n (max 16-18 words per bullet). Keep max 3-4 experience entries and max 2-3 top projects.',
-        '4. ZERO SKILL DUPLICATION ACROSS SECTIONS:',
-        '   - "core": 4-5 concise strategic competencies (e.g., "Social Media Strategy", "Performance Marketing", "Client Communication"). Transform generic personality traits ("Quick Learner", "Hardworking") into job-relevant competencies or omit them.',
-        '   - "tech": 2-4 clean categorized tool groups (e.g., n: "Design & Content", d: "Canva, Adobe Photoshop, CapCut").',
-        '   - "skills": 4-5 distinct top functional/technical proficiencies (level 75-95) that DO NOT repeat the exact phrasing of "core".',
-        '5. "edu": Order newest degree first with clean CGPA/GPA formatting (e.g., "CGPA: 3.24 / 4.00").',
-        '6. "refs": Keep "refs": [] unless the candidate explicitly provided real referee details or requested References (modern 1-page job CVs omit filler "Available upon request").',
-        '7. NEVER invent fake universities, companies, phone numbers, emails, or degrees not present in the user input or existing CV. Leave truly missing sections as [] or "".',
-        '8. Order education and work experience newest first. When updating an existing CV, preserve all untouched existing fields accurately.',
+        'STRICT EXECUTIVE DEPTH & 1-PAGE A4 BUDGET RULES (CRITICAL):',
+        '1. Fill 85%-95% of ONE SINGLE A4 page cleanly with rich, authentic professional substance—never sparse 2-word fragments and never overflowing past 1 page.',
+        '2. Write "about" as a strong 55-85 word Professional Summary weaving together academic background, training, hands-on practical experience, core digital tools/software, and what value the candidate brings.',
+        '3. Expand candidate strengths and activities into rich, concrete, truthful ATS phrasing:',
+        '   - "core": 5-7 descriptive multi-word competency phrases tailored to the target job (e.g. "Pinterest Marketing, board organization, pin publishing, and pin optimization").',
+        '   - "tech": 2-4 clean categorized tool groups with brief context in parentheses where helpful (e.g., n: "Design", d: "Canva (design and layouts), Adobe Illustrator (vector artwork), Adobe Photoshop (social assets)").',
+        '   - "exp": Write 3-5 strong, clear action-verb bullet lines separated by \\n per role (10-16 words per bullet) showing real execution and workflows.',
+        '   - "projects": Summarize portfolio highlights or 1-3 concrete projects with crisp deliverables and tools used.',
+        '   - "skills": 0-4 distinct extra specialized skills ONLY if they do NOT duplicate "core" items (avoid repetition!).',
+        '4. Format "edu" newest degree first with clean GPA/CGPA labels ("CGPA: X.XX/4.00"). Format "certs" cleanly with training name and issuing organization separated by " | ".',
+        '5. "refs": Keep "refs": [] unless the candidate explicitly provided actual named referee details—do NOT add "Available upon request" filler.',
+        '6. NEVER invent fake employers, universities, phone numbers, emails, or degrees not grounded in the user input or existing CV.',
+        '7. When updating an existing CV, preserve all untouched accurate details.',
       ].join('\n');
 
       let userPrompt = '';
@@ -3478,6 +3894,7 @@ export function mountCvMakerStudio(state) {
         D.tpl = found.base;
         D.customTplId = found.custom ? found.id : '';
         D.accent = found.accent;
+        D.fontScale = 'auto';
         if (found.font && FONT_FAMILIES[found.font]) D.fontFamily = found.font;
         renderDesignPanel();
         renderForm();
@@ -3677,10 +4094,26 @@ export function mountCvMakerStudio(state) {
       setAiStatus('');
     } else if (id === 'kxcv-ai-run-btn') {
       handleAiChatSend();
+    } else if (id === 'kxcv-ats-score-btn') {
+      const pop = document.getElementById('kxcv-ats-popover');
+      if (pop) {
+        const isOpen = pop.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
     } else if (id === 'kxcv-exp-png') {
       exportCv('png');
     } else if (id === 'kxcv-exp-pdf') {
       exportCv('pdf');
+    }
+  };
+
+  const onDocAtsOutsideClick = (e) => {
+    const corner = document.getElementById('kxcv-ats-corner');
+    const pop = document.getElementById('kxcv-ats-popover');
+    const btn = document.getElementById('kxcv-ats-score-btn');
+    if (pop?.classList.contains('open') && corner && !corner.contains(e.target)) {
+      pop.classList.remove('open');
+      btn?.setAttribute('aria-expanded', 'false');
     }
   };
 
@@ -3831,6 +4264,7 @@ export function mountCvMakerStudio(state) {
     ro.observe(stageEl);
   }
   window.addEventListener('resize', fit);
+  document.addEventListener('click', onDocAtsOutsideClick);
 
   // Initial render & silent API key restore
   setEditorMode('ai');
@@ -3877,6 +4311,7 @@ export function mountCvMakerStudio(state) {
     tabDesignBtn?.removeEventListener('click', onMobDesign);
     tabViewBtn?.removeEventListener('click', onMobView);
     window.removeEventListener('resize', fit);
+    document.removeEventListener('click', onDocAtsOutsideClick);
     if (ro) ro.disconnect();
   };
 }
