@@ -17,11 +17,12 @@ const ALLOWED_CORS_ORIGINS = new Set([
   'https://klorixtech.vercel.app',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
+  ...(process.env.APP_URL ? [process.env.APP_URL.trim().replace(/\/$/, '')] : []),
 ]);
 
 app.use((req, res, next) => {
   const origin = String(req.headers.origin || '').trim();
-  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+  if (origin && (ALLOWED_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.run\.app$/i.test(origin))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -210,28 +211,46 @@ interface ProbeKeyResult {
 
 const discoveredModelsCache = new Map<string, { checkedAt: number; models: string[]; ttsModels: string[] }>();
 
+function normalizeInputApiKey(rawKey: unknown): string {
+  let clean = String(rawKey || '').trim().replace(/^['"`]+|['"`]+$/g, '');
+  if (/^[A-Z0-9_]+=\s*/i.test(clean)) {
+    clean = clean.replace(/^[A-Z0-9_]+=\s*/i, '').trim().replace(/^['"`]+|['"`]+$/g, '');
+  }
+  return clean.replace(/\s+/g, '');
+}
+
 async function probeGeminiApiKey(rawKey: string): Promise<ProbeKeyResult> {
-  const clean = String(rawKey || '').trim();
+  const clean = normalizeInputApiKey(rawKey);
   const maskedKey = maskApiKey(clean);
-  if (clean.length < 15 || !/^AIza/i.test(clean)) {
-    return { ok: false, maskedKey, models: [], ttsModels: [], error: 'সঠিক Google AI Studio API Key (AIza...) দিন।' };
+  if (clean.length < 20 || !/^AIza/i.test(clean)) {
+    return {
+      ok: false,
+      maskedKey,
+      models: [],
+      ttsModels: [],
+      error: 'সঠিক Google AI Studio API Key (অবশ্যই AIza... দিয়ে শুরু হতে হবে) দিন।',
+    };
   }
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000);
+  const timer = setTimeout(() => ctrl.abort(), 14000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
       headers: { 'x-goog-api-key': clean },
       signal: ctrl.signal,
     });
     clearTimeout(timer);
-    const d = (await r.json().catch(() => ({}))) as { models?: any[]; error?: { message?: string } };
+    const d = (await r.json().catch(() => ({}))) as { models?: any[]; error?: { message?: string; status?: string } };
     if (!r.ok) {
+      const apiMsg = String(d?.error?.message || '').trim();
+      const friendly = /API key not valid|API_KEY_INVALID/i.test(apiMsg)
+        ? 'API Key-টি সঠিক নয় বা নিষ্ক্রিয় (Invalid API Key)। Google AI Studio থেকে নতুন সচল কী কপি করে দিন।'
+        : apiMsg || `Google AI Studio যাচাই ব্যর্থ হয়েছে (HTTP ${r.status})।`;
       return {
         ok: false,
         maskedKey,
         models: [],
         ttsModels: [],
-        error: d?.error?.message || 'API Key যাচাই করা যায়নি বা কাজ করছে না।',
+        error: friendly,
       };
     }
     const models = buildFreeModelPriorityList(d.models || [], 'fast');
@@ -250,12 +269,16 @@ async function probeGeminiApiKey(rawKey: string): Promise<ProbeKeyResult> {
     return { ok: true, maskedKey, models, ttsModels };
   } catch (err) {
     clearTimeout(timer);
+    const rawMsg = err instanceof Error ? err.message : '';
+    const isTimeout = /abort/i.test(rawMsg);
     return {
       ok: false,
       maskedKey,
       models: [],
       ttsModels: [],
-      error: err instanceof Error ? err.message : 'Google AI Studio-এর সাথে সংযোগ ব্যর্থ হয়েছে।',
+      error: isTimeout
+        ? 'Google AI Studio-এর সাথে সংযোগে সময় বেশি লেগেছে (Timeout)। অনুগ্রহ করে আবার চেষ্টা করুন।'
+        : rawMsg || 'Google AI Studio-এর সাথে সংযোগ ব্যর্থ হয়েছে।',
     };
   }
 }
@@ -342,9 +365,9 @@ async function runWithModelAndKeyPool<T>(
 let cachedCerts: Record<string, string> = {};
 let certsExpireAt = 0;
 
-async function getGooglePublicCerts(): Promise<Record<string, string>> {
+async function getGooglePublicCerts(forceRefresh = false): Promise<Record<string, string>> {
   const now = Date.now();
-  if (now < certsExpireAt && Object.keys(cachedCerts).length > 0) {
+  if (!forceRefresh && now < certsExpireAt && Object.keys(cachedCerts).length > 0) {
     return cachedCerts;
   }
   const resp = await fetch(GOOGLE_CERTS_URL);
@@ -402,8 +425,12 @@ async function verifyFirebaseIdToken(authHeader: string | undefined): Promise<Ve
     if (!payload.sub || typeof payload.sub !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(payload.sub)) return null;
     if (!payload.email || payload.email_verified !== true) return null;
 
-    const certs = await getGooglePublicCerts();
-    const certPem = certs[header.kid];
+    let certs = await getGooglePublicCerts(false);
+    let certPem = certs[header.kid];
+    if (!certPem) {
+      certs = await getGooglePublicCerts(true);
+      certPem = certs[header.kid];
+    }
     if (!certPem) return null;
 
     const verifier = crypto.createVerify('RSA-SHA256');
@@ -1068,19 +1095,32 @@ function formatGeminiRouteError(err: unknown): { status: number; error: string }
 app.post('/api/admin/ai-keys/seal', jsonSmall, async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
   if (!(await isVerifiedAdminUser(user))) {
-    res.status(403).json({ error: 'শুধুমাত্র KLORIX Admin নতুন API Key যোগ ও যাচাই করতে পারবেন।' });
+    res.status(403).json({ error: 'শুধুমাত্র KLORIX Admin নতুন API Key যোগ ও যাচাই করতে পারবেন (সেশন রিফ্রেশ করে আবার চেষ্টা করুন)।' });
     return;
   }
 
-  const apiKey = String(req.body?.apiKey || '').trim();
+  const apiKey = normalizeInputApiKey(req.body?.apiKey);
   const label = cleanStr(req.body?.label, 80) || 'Gemini API Key';
   const note = cleanStr(req.body?.note, 300);
   const isDefault = Boolean(req.body?.isDefault);
   const isActive = req.body?.isActive !== false;
+  const validateOnly = Boolean(req.body?.validateOnly);
 
   const probed = await probeGeminiApiKey(apiKey);
   if (!probed.ok) {
     res.status(400).json({ error: probed.error || 'API Key কাজ করছে না।' });
+    return;
+  }
+
+  if (validateOnly) {
+    res.json({
+      ok: true,
+      validateOnly: true,
+      label,
+      maskedKey: probed.maskedKey,
+      models: probed.models,
+      ttsModels: probed.ttsModels,
+    });
     return;
   }
 
@@ -1225,6 +1265,7 @@ app.get('/api/ai/status', async (req, res) => {
 
   const payload: Record<string, unknown> = {
     ok: true,
+    isAdmin: isAdm,
     connected: pool.length > 0,
     managedReady,
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
@@ -1232,6 +1273,7 @@ app.get('/api/ai/status', async (req, res) => {
     reelsEnabled: siteCfg.aiReelsEnabled,
     keyCount: pool.length,
     activeKeyCount: pool.length,
+    envKeyCount: envEntries.length,
     message: managedReady ? 'KLORIX Auto AI সংযুক্ত আছে' : status.message,
     models: models.length ? models : FREE_REELS_MODELS,
     audioModel: 'gemini-3.5-transcribe',

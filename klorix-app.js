@@ -34,6 +34,7 @@ import {
   adminSaveSiteConfig,
   adminSaveSlide,
   adminSyncDefaultCatalog,
+  adminTestRawAiKey,
   adminToggleManagedAiKey,
   adminUpdateInquiryStatus,
   adminUpdateOrderStatus,
@@ -62,7 +63,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261216g';
+} from './klorix-firebase.js?v=20261216h';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -79,22 +80,22 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261216g';
+} from './klorix-views-public.js?v=20261216h';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261216g';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216g';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261216g';
+} from './klorix-views-workspace.js?v=20261216h';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216h';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261216h';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261214j';
+} from './klorix-qr-maker.js?v=20261216h';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -240,6 +241,9 @@ const state = {
   posts: [],
   adminData: null,
   adminAiRuntime: null,
+  adminAiRuntimeError: '',
+  adminAiRuntimeLoading: false,
+  adminAiFeedback: null,
   adminAiProbeResults: [],
   adminAiLogFilter: 'all',
   didInitialAuthRedirect: false,
@@ -764,13 +768,14 @@ function render() {
     root.innerHTML = renderStudioView(state);
   } else if (state.view === 'admin') {
     root.innerHTML = renderAdminView(state);
-    if (state.adminTab === 'ai' && state.isAdmin && !state.adminAiRuntime) {
-      adminFetchAiRuntimeStatus()
-        .then((rt) => {
-          state.adminAiRuntime = rt;
-          if (state.view === 'admin' && state.adminTab === 'ai') render();
-        })
-        .catch(() => {});
+    if (
+      state.adminTab === 'ai' &&
+      state.isAdmin &&
+      !state.adminAiRuntime &&
+      !state.adminAiRuntimeError &&
+      !state.adminAiRuntimeLoading
+    ) {
+      void loadAdminAiRuntimeStatus(true);
     }
   } else if (state.view === 'settings') {
     root.innerHTML = renderSettingsPage(state);
@@ -919,19 +924,40 @@ async function loadUserContext(user) {
   state.teamInquiries = dash.teamInquiries || [];
   if (isAdm) {
     state.adminData = await fetchAdminBundle();
-    state.adminAiRuntime = await adminFetchAiRuntimeStatus().catch(() => state.adminAiRuntime);
+    await loadAdminAiRuntimeStatus(false);
   }
   render();
 }
 
+async function loadAdminAiRuntimeStatus(renderIfChanged = false) {
+  if (!state.isAdmin || state.adminAiRuntimeLoading) return state.adminAiRuntime;
+  state.adminAiRuntimeLoading = true;
+  try {
+    const rt = await adminFetchAiRuntimeStatus();
+    state.adminAiRuntime = rt;
+    state.adminAiRuntimeError = '';
+    return rt;
+  } catch (err) {
+    state.adminAiRuntimeError = formatUiError(
+      err,
+      'AI সার্ভার স্ট্যাটাস (/api/ai/status) লোড করা যায়নি।',
+    );
+    return state.adminAiRuntime;
+  } finally {
+    state.adminAiRuntimeLoading = false;
+    if (renderIfChanged && state.view === 'admin' && state.adminTab === 'ai') {
+      render();
+    }
+  }
+}
+
 async function refreshAdmin() {
   if (!state.isAdmin) return;
-  const [bundle, rt] = await Promise.all([
+  const [bundle] = await Promise.all([
     fetchAdminBundle(),
-    adminFetchAiRuntimeStatus().catch(() => state.adminAiRuntime),
+    loadAdminAiRuntimeStatus(false),
   ]);
   state.adminData = bundle;
-  state.adminAiRuntime = rt;
   await loadPublic();
 }
 
@@ -1130,15 +1156,71 @@ function openOrderDetailModal(orderId) {
   openModal('modal-order-detail');
 }
 
+const toastTimers = new Map();
+
+function formatUiError(err, fallback = 'অপারেশনটি সম্পন্ন করা যায়নি।') {
+  const raw = typeof err === 'string' ? err : err?.message || '';
+  if (!raw) return fallback;
+  let clean = raw;
+  if (raw.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed?.error) clean = String(parsed.error);
+    } catch {
+      // keep raw
+    }
+  }
+  if (/Missing or insufficient permissions|permission-denied/i.test(clean)) {
+    return `Firestore পারমিশন পাওয়া যায়নি (${clean})। দয়া করে অ্যাডমিন লগইন ও Firestore Rules যাচাই করুন।`;
+  }
+  return clean;
+}
+
 function showToast(id, msg, isError = false) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.textContent = msg;
-  el.className = isError
-    ? 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-200'
-    : 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+  el.textContent = formatUiError(msg, String(msg || ''));
+  if (id === 'admin-toast') {
+    el.className = isError
+      ? 'fixed top-20 right-4 left-4 sm:left-auto sm:w-[440px] z-[70] rounded-xl border border-rose-400/50 bg-rose-600/95 px-4 py-3 text-xs font-semibold text-white shadow-2xl backdrop-blur-md'
+      : 'fixed top-20 right-4 left-4 sm:left-auto sm:w-[440px] z-[70] rounded-xl border border-emerald-400/50 bg-emerald-600/95 px-4 py-3 text-xs font-semibold text-white shadow-2xl backdrop-blur-md';
+  } else {
+    el.className = isError
+      ? 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-200'
+      : 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+  }
   el.classList.remove('hidden');
-  window.setTimeout(() => el.classList.add('hidden'), 4200);
+  const prevTimer = toastTimers.get(id);
+  if (prevTimer) window.clearTimeout(prevTimer);
+  const timer = window.setTimeout(() => {
+    const node = document.getElementById(id);
+    if (node) node.classList.add('hidden');
+  }, isError ? 6500 : 4500);
+  toastTimers.set(id, timer);
+}
+
+function setAdminAiFeedback(feedback) {
+  state.adminAiFeedback = feedback || null;
+  const box = document.getElementById('admin-ai-add-feedback');
+  if (!box) return;
+  if (!feedback || !feedback.message) {
+    box.innerHTML = '';
+    box.classList.add('hidden');
+    return;
+  }
+  const cls =
+    feedback.type === 'ok'
+      ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-800 dark:text-emerald-200'
+      : feedback.type === 'info'
+        ? 'border-sky-500/45 bg-sky-500/12 text-sky-800 dark:text-sky-200'
+        : 'border-rose-500/45 bg-rose-500/12 text-rose-800 dark:text-rose-200';
+  box.innerHTML = `
+    <div class="rounded-xl border px-4 py-3 text-xs ${cls}">
+      ${feedback.title ? `<p class="font-bold">${esc(feedback.title)}</p>` : ''}
+      <p class="${feedback.title ? 'mt-1' : ''} whitespace-pre-line leading-relaxed">${esc(feedback.message)}</p>
+    </div>
+  `;
+  box.classList.remove('hidden');
 }
 
 function showAdminToast(msg, isError = false) {
@@ -1820,12 +1902,7 @@ document.addEventListener('click', async (e) => {
     state.adminTab = aTab.getAttribute('data-admin-tab') || 'users';
     render();
     if (state.adminTab === 'ai' && state.isAdmin) {
-      adminFetchAiRuntimeStatus()
-        .then((rt) => {
-          state.adminAiRuntime = rt;
-          if (state.view === 'admin' && state.adminTab === 'ai') render();
-        })
-        .catch(() => {});
+      void loadAdminAiRuntimeStatus(true);
     }
     return;
   }
@@ -2138,6 +2215,80 @@ document.addEventListener('click', async (e) => {
   }
 
   // Admin AI System Actions
+  const toggleSecretBtn = target.closest('#btn-toggle-ai-secret');
+  if (toggleSecretBtn) {
+    const inp = document.getElementById('ai-key-secret');
+    if (inp instanceof HTMLInputElement) {
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      toggleSecretBtn.textContent = show ? 'Hide' : 'Show';
+    }
+    return;
+  }
+
+  const retryAiStatusBtn = target.closest('#btn-ai-retry-status');
+  if (retryAiStatusBtn && state.isAdmin) {
+    const orig = retryAiStatusBtn.textContent;
+    retryAiStatusBtn.disabled = true;
+    retryAiStatusBtn.textContent = 'Connecting...';
+    state.adminAiRuntimeError = '';
+    try {
+      await loadAdminAiRuntimeStatus(false);
+      await refreshAdmin();
+      if (state.adminAiRuntimeError) {
+        showAdminToast(state.adminAiRuntimeError, true);
+      } else if (state.adminAiRuntime?.isAdmin === false) {
+        showAdminToast('সার্ভার অ্যাডমিন সেশন যাচাই করতে পারেনি। অনুগ্রহ করে লগআউট করে পুনরায় লগইন করুন।', true);
+      } else {
+        showAdminToast(`AI সার্ভার সংযুক্ত হয়েছে! (${state.adminAiRuntime?.envKeyCount ?? state.adminAiRuntime?.keyCount ?? 0} টি কী সচল)`);
+      }
+    } finally {
+      if (retryAiStatusBtn.isConnected) {
+        retryAiStatusBtn.disabled = false;
+        retryAiStatusBtn.textContent = orig;
+      }
+    }
+    return;
+  }
+
+  const testDraftBtn = target.closest('#btn-ai-test-draft-key');
+  if (testDraftBtn && state.isAdmin) {
+    const apiKey = document.getElementById('ai-key-secret')?.value?.trim() || '';
+    if (!apiKey || apiKey.length < 20) {
+      const msg = 'অনুগ্রহ করে আগে বৈধ Google AI Studio API Key (AIza...) লিখুন বা পেস্ট করুন।';
+      setAdminAiFeedback({ type: 'err', title: 'API Key পাওয়া যায়নি', message: msg });
+      showAdminToast(msg, true);
+      document.getElementById('ai-key-secret')?.focus();
+      return;
+    }
+    const orig = testDraftBtn.textContent;
+    testDraftBtn.disabled = true;
+    testDraftBtn.textContent = 'Testing...';
+    setAdminAiFeedback({
+      type: 'info',
+      title: 'Google AI Studio যাচাই চলছে...',
+      message: 'সার্ভার সরাসরি Google Gemini API-এর সাথে আপনার কী টেস্ট করছে এবং ফ্রি মডেল খুঁজছে।',
+    });
+    try {
+      const res = await adminTestRawAiKey(apiKey);
+      const textList = (res.models || []).slice(0, 4).join(', ');
+      const ttsList = (res.ttsModels || []).slice(0, 2).join(', ');
+      const detail = `কী (${res.maskedKey}) সচল আছে! Text মডেল: ${res.models?.length || 0} টি${textList ? ` (${textList})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${ttsList ? ` (${ttsList})` : ''}. এখন "Verify Models & Add API Key" ক্লিক করে সেভ করুন।`;
+      setAdminAiFeedback({ type: 'ok', title: 'API Key Validated Successfully', message: detail });
+      showAdminToast(`API Key যাচাই সফল! ${res.models?.length || 0} Text + ${res.ttsModels?.length || 0} TTS মডেল সচল।`);
+    } catch (err) {
+      const msg = formatUiError(err, 'API Key যাচাই করা যায়নি।');
+      setAdminAiFeedback({ type: 'err', title: 'API Key Verification Failed', message: msg });
+      showAdminToast(msg, true);
+    } finally {
+      if (testDraftBtn.isConnected) {
+        testDraftBtn.disabled = false;
+        testDraftBtn.textContent = orig;
+      }
+    }
+    return;
+  }
+
   const aiProbeBtn = target.closest('#btn-ai-probe-all') || target.closest('[data-ai-key-probe]');
   if (aiProbeBtn && state.isAdmin) {
     const keyId = aiProbeBtn.getAttribute('data-ai-key-probe') || 'all';
@@ -2149,12 +2300,26 @@ document.addEventListener('click', async (e) => {
       state.adminAiProbeResults = results;
       await refreshAdmin();
       const okCount = results.filter((r) => r.ok).length;
-      showAdminToast(`AI Key Check Complete: ${okCount}/${results.length} key(s) working with live Gemini models!`);
+      const failReasons = results
+        .filter((r) => !r.ok && r.error)
+        .map((r) => `${r.label || r.keyId}: ${r.error}`)
+        .join('; ');
+      if (okCount < results.length && failReasons) {
+        setAdminAiFeedback({ type: 'err', title: `AI Key Check (${okCount}/${results.length} OK)`, message: failReasons });
+      }
+      showAdminToast(
+        `AI Key Check Complete: ${okCount}/${results.length} key(s) working with live Gemini models!`,
+        okCount === 0 && results.length > 0,
+      );
     } catch (err) {
-      showAdminToast(err?.message || 'Could not test AI key(s).', true);
+      const msg = formatUiError(err, 'Could not test AI key(s).');
+      setAdminAiFeedback({ type: 'err', title: 'Key Pool Probe Failed', message: msg });
+      showAdminToast(msg, true);
     } finally {
-      aiProbeBtn.disabled = false;
-      aiProbeBtn.textContent = orig;
+      if (aiProbeBtn.isConnected) {
+        aiProbeBtn.disabled = false;
+        aiProbeBtn.textContent = orig;
+      }
     }
     return;
   }
@@ -2168,7 +2333,9 @@ document.addEventListener('click', async (e) => {
       await refreshAdmin();
       showAdminToast('Primary Default API Key updated cleanly!');
     } catch (err) {
-      showAdminToast(err?.message || 'Could not update default key.', true);
+      const msg = formatUiError(err, 'Could not update default key.');
+      setAdminAiFeedback({ type: 'err', title: 'Update Failed', message: msg });
+      showAdminToast(msg, true);
     }
     return;
   }
@@ -2183,7 +2350,9 @@ document.addEventListener('click', async (e) => {
       await refreshAdmin();
       showAdminToast(nextActive ? 'API Key activated in live pool!' : 'API Key paused.');
     } catch (err) {
-      showAdminToast(err?.message || 'Could not toggle API Key.', true);
+      const msg = formatUiError(err, 'Could not toggle API Key.');
+      setAdminAiFeedback({ type: 'err', title: 'Toggle Failed', message: msg });
+      showAdminToast(msg, true);
     }
     return;
   }
@@ -2208,7 +2377,9 @@ document.addEventListener('click', async (e) => {
       await refreshAdmin();
       showAdminToast('API Key removed from pool & encrypted vault.');
     } catch (err) {
-      showAdminToast(err?.message || 'Could not delete API Key.', true);
+      const msg = formatUiError(err, 'Could not delete API Key.');
+      setAdminAiFeedback({ type: 'err', title: 'Delete Failed', message: msg });
+      showAdminToast(msg, true);
     }
     return;
   }
@@ -2221,7 +2392,8 @@ document.addEventListener('click', async (e) => {
       await refreshAdmin();
       showAdminToast(`Cleared ${count} AI usage log entries.`);
     } catch (err) {
-      showAdminToast(err?.message || 'Could not clear AI usage logs.', true);
+      const msg = formatUiError(err, 'Could not clear AI usage logs.');
+      showAdminToast(msg, true);
     }
     return;
   }
@@ -3479,7 +3651,9 @@ document.addEventListener('submit', async (e) => {
       await refreshAdmin();
       showAdminToast('AI System Auto-Serve controls updated live!');
     } catch (err) {
-      showAdminToast(err?.message || 'Could not save AI controls.', true);
+      const msg = formatUiError(err, 'Could not save AI controls.');
+      setAdminAiFeedback({ type: 'err', title: 'Auto-Serve Settings Save Failed', message: msg });
+      showAdminToast(msg, true);
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -3493,32 +3667,70 @@ document.addEventListener('submit', async (e) => {
   if (form.id === 'admin-ai-add-key-form') {
     e.preventDefault();
     const submitBtn = form.querySelector('button[type="submit"]');
+    const testBtn = document.getElementById('btn-ai-test-draft-key');
     const origText = submitBtn?.textContent || '';
     const label = document.getElementById('ai-key-label')?.value?.trim() || 'Gemini API Key';
     const apiKey = document.getElementById('ai-key-secret')?.value?.trim() || '';
     const note = document.getElementById('ai-key-note')?.value?.trim() || '';
     const isDefault = Boolean(document.getElementById('ai-key-default')?.checked);
-    if (!apiKey) return;
+
+    if (!apiKey || apiKey.length < 20) {
+      const msg = 'অনুগ্রহ করে বৈধ Google AI Studio API Key (AIza...) দিন।';
+      setAdminAiFeedback({ type: 'err', title: 'API Key পাওয়া যায়নি', message: msg });
+      showAdminToast(msg, true);
+      document.getElementById('ai-key-secret')?.focus();
+      return;
+    }
+    if (!state.isAdmin) {
+      const msg = 'আপনার অ্যাডমিন পারমিশন সক্রিয় নেই।';
+      setAdminAiFeedback({ type: 'err', title: 'Access Denied', message: msg });
+      showAdminToast(msg, true);
+      return;
+    }
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Verifying Models...';
+      submitBtn.textContent = 'Verifying & Saving...';
     }
+    if (testBtn) testBtn.disabled = true;
+    setAdminAiFeedback({
+      type: 'info',
+      title: 'Google AI Studio যাচাই ও সেভ চলছে...',
+      message: 'সার্ভার আপনার API Key দিয়ে ফ্রি Gemini মডেল (Text + TTS) যাচাই করে এনক্রিপ্টেড ভল্টে সেভ করছে। অনুগ্রহ করে অপেক্ষা করুন।',
+    });
+
     try {
       const res = await adminAddManagedAiKey(
         { label, apiKey, note, isDefault, isActive: true },
         state.adminData?.aiKeys || [],
       );
+      const sampleText = (res.models || []).slice(0, 4).join(', ');
+      const sampleTts = (res.ttsModels || []).slice(0, 2).join(', ');
+      const okMsg = `"${res.label}" (${res.maskedKey || 'AIza••••'}) সফলভাবে সেভ ও কানেক্ট হয়েছে! সচল Text মডেল: ${res.models?.length || 0} টি${sampleText ? ` (${sampleText})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${sampleTts ? ` (${sampleTts})` : ''}.`;
+      state.adminAiFeedback = {
+        type: 'ok',
+        title: 'API Key Connected & Saved!',
+        message: okMsg,
+      };
       await refreshAdmin();
       showAdminToast(
-        `API Key "${res.label}" added! Auto-discovered ${res.models?.length || 0} text + ${res.ttsModels?.length || 0} voice models.`,
+        `API Key "${res.label}" সেভ হয়েছে! (${res.models?.length || 0} text + ${res.ttsModels?.length || 0} voice models)`,
       );
     } catch (err) {
-      showAdminToast(err?.message || 'Could not verify/add API Key.', true);
+      const msg = formatUiError(err, 'API Key যাচাই বা সেভ করা যায়নি।');
+      setAdminAiFeedback({
+        type: 'err',
+        title: 'API Key Connect / Save Failed',
+        message: msg,
+      });
+      showAdminToast(msg, true);
     } finally {
-      if (submitBtn) {
+      if (submitBtn && submitBtn.isConnected) {
         submitBtn.disabled = false;
         submitBtn.textContent = origText;
+      }
+      if (testBtn && testBtn.isConnected) {
+        testBtn.disabled = false;
       }
     }
     return;

@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261216g';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261216g';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261216h';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261216h';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2953,8 +2953,45 @@ export function renderAdminView(state) {
       ...aiKeys.map((k) => ({ id: k.keyId || k.id, label: k.label })),
     ];
 
+    const runtimeErr = String(state.adminAiRuntimeError || '').trim();
+    const serverAdminRejected = Boolean(state.adminAiRuntime && state.adminAiRuntime.isAdmin === false);
+    const fb = state.adminAiFeedback || null;
+    const renderFeedbackBanner = (feedback) => {
+      if (!feedback || !feedback.message) return '';
+      const cls =
+        feedback.type === 'ok'
+          ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-800 dark:text-emerald-200'
+          : feedback.type === 'info'
+            ? 'border-sky-500/45 bg-sky-500/12 text-sky-800 dark:text-sky-200'
+            : 'border-rose-500/45 bg-rose-500/12 text-rose-800 dark:text-rose-200';
+      return `
+        <div class="rounded-xl border px-4 py-3 text-xs ${cls}">
+          ${feedback.title ? `<p class="font-bold">${esc(feedback.title)}</p>` : ''}
+          <p class="${feedback.title ? 'mt-1' : ''} whitespace-pre-line leading-relaxed">${esc(feedback.message)}</p>
+        </div>
+      `;
+    };
+
     panelHtml = `
       <div class="space-y-6">
+        ${
+          runtimeErr || serverAdminRejected
+            ? `<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/45 bg-amber-500/10 px-5 py-4 text-xs text-amber-900 dark:text-amber-200">
+                <div class="min-w-0 flex-1">
+                  <p class="font-bold">AI Server Runtime Status Warning</p>
+                  <p class="mt-1 leading-relaxed">${
+                    runtimeErr
+                      ? esc(runtimeErr)
+                      : 'সার্ভার আপনার অ্যাডমিন টোকেন যাচাই করতে পারেনি (Admin session not verified on /api/ai/status)। দয়া করে Retry বাটনে ক্লিক করুন বা পুনরায় লগইন করুন।'
+                  }</p>
+                </div>
+                <button type="button" id="btn-ai-retry-status" class="rounded-lg border border-amber-500/50 bg-amber-500/20 px-3.5 py-2 text-xs font-bold hover:bg-amber-500/30">
+                  Retry Server Connection
+                </button>
+              </div>`
+            : ''
+        }
+
         <!-- 1. MASTER AUTO-SERVE CONTROL & STATUS -->
         <form id="admin-ai-config-form" class="kx-card rounded-2xl border-sky-500/35 p-6">
           <div class="flex flex-wrap items-start justify-between gap-4">
@@ -3025,31 +3062,44 @@ export function renderAdminView(state) {
         </div>
 
         <!-- 3. ADD MULTIPLE GOOGLE AI STUDIO KEYS -->
-        <form id="admin-ai-add-key-form" class="kx-card rounded-2xl p-6">
+        <form id="admin-ai-add-key-form" novalidate class="kx-card rounded-2xl p-6">
           <h3 class="font-display text-base font-bold kx-text">Add Google AI Studio API Key (অনেকগুলো API একসাথে রাখা যাবে)</h3>
           <p class="mt-0.5 text-xs kx-muted">কী যোগ করার সময় সার্ভার সরাসরি Google AI Studio থেকে যাচাই করে সচল ফ্রি Gemini মডেলগুলো (Text + TTS) অটোমেটিক ডিটেক্ট করে এনক্রিপ্টেড ভল্টে সেভ করবে।</p>
           <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label class="mb-1 block text-[11px] font-semibold kx-subtle">Key Label (পরিচিত নাম)</label>
-              <input id="ai-key-label" type="text" required maxlength="80" placeholder="e.g. Primary Gmail Key #1" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
+              <input id="ai-key-label" type="text" maxlength="80" placeholder="e.g. Primary Gmail Key #1" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
             </div>
             <div>
               <label class="mb-1 block text-[11px] font-semibold kx-subtle">Google AI Studio API Key</label>
-              <input id="ai-key-secret" type="password" required minlength="20" maxlength="160" placeholder="AIzaSy..." autocomplete="off" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs font-mono" />
+              <div class="relative flex items-center">
+                <input id="ai-key-secret" type="password" maxlength="200" placeholder="AIzaSy..." autocomplete="off" class="kx-input w-full rounded-lg py-2.5 pl-3 pr-16 text-xs font-mono" />
+                <button type="button" id="btn-toggle-ai-secret" class="absolute right-2 rounded px-2 py-1 text-[10px] font-bold kx-subtle hover:kx-text">Show</button>
+              </div>
             </div>
             <div>
               <label class="mb-1 block text-[11px] font-semibold kx-subtle">Optional Note</label>
               <input id="ai-key-note" type="text" maxlength="300" placeholder="e.g. Free Tier Pool A" class="kx-input w-full rounded-lg px-3 py-2.5 text-xs" />
             </div>
           </div>
+
+          <div id="admin-ai-add-feedback" class="mt-4 ${fb ? '' : 'hidden'}">
+            ${fb ? renderFeedbackBanner(fb) : ''}
+          </div>
+
           <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t kx-border pt-4">
             <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold kx-text">
               <input id="ai-key-default" type="checkbox" ${aiKeys.length === 0 ? 'checked' : ''} class="h-4 w-4 rounded accent-orange-500" />
               <span>Set as Primary Default Key (ডিফল্ট API হিসেবে ব্যবহার করুন)</span>
             </label>
-            <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-              Verify Models &amp; Add API Key
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-ai-test-draft-key" class="rounded-lg border kx-border px-4 py-2.5 text-xs font-bold kx-text hover:border-sky-500">
+                Test Key Only
+              </button>
+              <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                Verify Models &amp; Add API Key
+              </button>
+            </div>
           </div>
         </form>
 
@@ -3211,7 +3261,7 @@ export function renderAdminView(state) {
           <button type="button" id="btn-admin-refresh" class="kx-card rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">Refresh Live Data</button>
         </div>
 
-        <div id="admin-toast" class="sticky top-20 z-40 mt-4 hidden rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-800 shadow-lg backdrop-blur-md dark:text-emerald-200"></div>
+        <div id="admin-toast" class="fixed top-20 right-4 left-4 sm:left-auto sm:w-[440px] z-[70] hidden rounded-xl border border-emerald-500/40 bg-emerald-500/95 px-4 py-3 text-xs font-semibold text-white shadow-2xl backdrop-blur-md"></div>
 
         <div class="kx-card mt-6 flex w-full gap-1 overflow-x-auto rounded-xl p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
           ${tabBtn('users', `Users & Members (${data.users.length})`)}

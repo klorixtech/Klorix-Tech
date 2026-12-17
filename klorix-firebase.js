@@ -97,15 +97,38 @@ export function isPrimaryAdmin(email) {
   return String(email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
 }
 
+export const OperationType = Object.freeze({
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write',
+});
+
 export function handleFirestoreError(error, operationType, path) {
+  const user = auth?.currentUser || null;
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: user?.uid || null,
+      email: user?.email || null,
+      emailVerified: user?.emailVerified ?? null,
+      isAnonymous: user?.isAnonymous ?? null,
+      tenantId: user?.tenantId || null,
+      providerInfo: Array.isArray(user?.providerData)
+        ? user.providerData.map((p) => ({
+            providerId: p?.providerId || null,
+            email: p?.email || null,
+          }))
+        : [],
+    },
     operationType,
-    path,
-    uid: auth?.currentUser?.uid || null,
+    path: path || null,
   };
-  console.error('Firestore Error:', errInfo);
-  throw new Error(errInfo.error || 'Database operation failed.');
+  const serialized = JSON.stringify(errInfo);
+  console.error('Firestore Error: ', serialized);
+  throw new Error(serialized);
 }
 
 export async function getCurrentIdToken(forceRefresh = false) {
@@ -2893,40 +2916,95 @@ export async function adminSaveSiteConfig(cfg) {
 }
 
 // ---------- ADMIN MULTI-KEY AI POOL & AUDIT HELPERS ----------
-export async function adminFetchAiRuntimeStatus() {
-  const token = await getCurrentIdToken();
-  const resp = await fetch('/api/ai/status?admin=1&refresh=1', {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(data.error || 'AI runtime status load failed.');
+function cleanApiKeyInput(raw) {
+  let clean = String(raw || '').trim().replace(/^['"`]+|['"`]+$/g, '');
+  if (/^[A-Z0-9_]+=\s*/i.test(clean)) {
+    clean = clean.replace(/^[A-Z0-9_]+=\s*/i, '').trim().replace(/^['"`]+|['"`]+$/g, '');
+  }
+  return clean.replace(/\s+/g, '');
+}
+
+async function fetchJsonWithAdminAuth(url, options = {}) {
+  const send = async (forceRefresh) => {
+    const token = await getCurrentIdToken(forceRefresh);
+    const headers = {
+      ...(options.headers || {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+    return fetch(url, { ...options, headers });
+  };
+
+  let resp = await send(false);
+  if ((resp.status === 401 || resp.status === 403) && auth?.currentUser) {
+    resp = await send(true);
+  }
+
+  const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+  const rawText = await resp.text().catch(() => '');
+  let data = {};
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = {};
+    }
+  }
+
+  if (!ct.includes('application/json') && !Object.keys(data).length) {
+    if (resp.status === 404 || rawText.trim().startsWith('<')) {
+      throw new Error(
+        `AI সার্ভার এন্ডপয়েন্ট (${url}) পাওয়া যায়নি (HTTP ${resp.status})। আপনি যদি স্ট্যাটিক হোস্টিংয়ে থাকেন, অনুগ্রহ করে মূল সার্ভার/Vercel বা AI Studio Preview লিংক থেকে অ্যাডমিন প্যানেল ব্যবহার করুন।`,
+      );
+    }
+    throw new Error(`সার্ভার থেকে সঠিক রেসপন্স পাওয়া যায়নি (HTTP ${resp.status})।`);
+  }
+
+  if (!resp.ok) {
+    throw new Error(data.error || `AI সার্ভার রিকোয়েস্ট ব্যর্থ হয়েছে (HTTP ${resp.status})।`);
+  }
+
   return data;
+}
+
+export async function adminFetchAiRuntimeStatus() {
+  return fetchJsonWithAdminAuth('/api/ai/status?admin=1&refresh=1', { method: 'GET' });
+}
+
+export async function adminTestRawAiKey(apiKey) {
+  if (!auth?.currentUser) throw new Error('অ্যাডমিন অ্যাকাউন্টে লগইন নেই।');
+  const cleanKey = cleanApiKeyInput(apiKey);
+  return fetchJsonWithAdminAuth('/api/admin/ai-keys/seal', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey: cleanKey, validateOnly: true }),
+  });
 }
 
 export async function adminAddManagedAiKey({ label, apiKey, isDefault = false, isActive = true, note = '' }, existingKeys = []) {
   if (!db) throw new Error('Database not ready.');
-  const token = await getCurrentIdToken();
-  if (!token) throw new Error('Admin login session missing.');
+  if (!auth?.currentUser) throw new Error('অ্যাডমিন লগইন সেশন পাওয়া যায়নি। পেজ রিলোড করে আবার লগইন করুন।');
+  const cleanKey = cleanApiKeyInput(apiKey);
 
-  const resp = await fetch('/api/admin/ai-keys/seal', {
+  const sealed = await fetchJsonWithAdminAuth('/api/admin/ai-keys/seal', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ label, apiKey, isDefault: Boolean(isDefault), isActive: isActive !== false, note }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label, apiKey: cleanKey, isDefault: Boolean(isDefault), isActive: isActive !== false, note }),
   });
-  const sealed = await resp.json().catch(() => ({}));
-  if (!resp.ok || !sealed.ok) {
-    throw new Error(sealed.error || 'API Key যাচাই করা যায়নি।');
+  if (!sealed?.ok) {
+    throw new Error(sealed?.error || 'API Key যাচাই করা যায়নি।');
   }
 
   const keyId = sealed.keyId;
   const vaultRef = doc(db, 'aiRuntimeVault', 'main');
-  const vaultSnap = await getDoc(vaultRef).catch(() => null);
-  const prevEntries = vaultSnap && vaultSnap.exists() && Array.isArray(vaultSnap.data()?.entries)
-    ? vaultSnap.data().entries
-    : [];
+  let prevEntries = [];
+  try {
+    const vaultSnap = await getDoc(vaultRef);
+    if (vaultSnap.exists() && Array.isArray(vaultSnap.data()?.entries)) {
+      prevEntries = vaultSnap.data().entries;
+    }
+  } catch {
+    prevEntries = [];
+  }
 
   if (prevEntries.length >= 25) {
     throw new Error('সর্বোচ্চ ২৫টি কাস্টম API Key যুক্ত করা যাবে। অনুগ্রহ করে পুরোনো কোনো কী মুছে তারপর নতুনটি যোগ করুন।');
@@ -2980,7 +3058,7 @@ export async function adminAddManagedAiKey({ label, apiKey, isDefault = false, i
   try {
     await batch.commit();
   } catch (err) {
-    handleFirestoreError(err, 'write', `adminAiKeys/${keyId}`);
+    handleFirestoreError(err, OperationType.WRITE, `adminAiKeys/${keyId}`);
   }
   return sealed;
 }
@@ -3033,7 +3111,7 @@ export async function adminToggleManagedAiKey(keyId, patch, allKeys = []) {
   try {
     await batch.commit();
   } catch (err) {
-    handleFirestoreError(err, 'update', `adminAiKeys/${keyId}`);
+    handleFirestoreError(err, OperationType.UPDATE, `adminAiKeys/${keyId}`);
   }
 }
 
@@ -3056,26 +3134,21 @@ export async function adminDeleteManagedAiKey(keyId) {
   try {
     await batch.commit();
   } catch (err) {
-    handleFirestoreError(err, 'delete', `adminAiKeys/${keyId}`);
+    handleFirestoreError(err, OperationType.DELETE, `adminAiKeys/${keyId}`);
   }
 }
 
 export async function adminProbeAllAiKeys(keyId = 'all') {
   if (!db) throw new Error('Database not ready.');
-  const token = await getCurrentIdToken();
-  if (!token) throw new Error('Admin login session missing.');
+  if (!auth?.currentUser) throw new Error('অ্যাডমিন লগইন সেশন পাওয়া যায়নি।');
 
-  const resp = await fetch('/api/admin/ai-keys/probe', {
+  const data = await fetchJsonWithAdminAuth('/api/admin/ai-keys/probe', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ keyId }),
   });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok || !data.ok) {
-    throw new Error(data.error || 'API Key প্রোব করা যায়নি।');
+  if (!data?.ok) {
+    throw new Error(data?.error || 'API Key প্রোব করা যায়নি।');
   }
 
   const results = Array.isArray(data.results) ? data.results : [];
@@ -3117,7 +3190,7 @@ export async function adminProbeAllAiKeys(keyId = 'all') {
     try {
       await batch.commit();
     } catch (err) {
-      handleFirestoreError(err, 'update', 'adminAiKeys');
+      handleFirestoreError(err, OperationType.UPDATE, 'adminAiKeys');
     }
   }
 
