@@ -6,7 +6,7 @@
 <title>Reels Maker Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f1f5f9;
@@ -412,6 +412,7 @@ body.flowrix-embed{overflow:hidden;height:100vh;background:#090d16}
 body.flowrix-embed header.toolbar,
 body.flowrix-embed #studioTabs,
 body.flowrix-embed main.studio[data-studio="tasbih"],
+body.flowrix-embed main.studio[data-studio="quran"],
 body.flowrix-embed main.studio[data-studio="story"] > .pane:not(.stage-pane),
 body.flowrix-embed .stage-meta,
 body.flowrix-embed .controls{display:none !important}
@@ -591,6 +592,43 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
   background:#050706;
   object-fit:contain;
 }
+#qdStage{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:18px;
+  background:#030304;
+  object-fit:contain;
+}
+.qd-logo-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  background:var(--panel2);
+  border:1px dashed var(--line-strong);
+  border-radius:9px;
+  margin-bottom:9px;
+}
+.qd-logo-thumb{
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  object-fit:cover;
+  background:#030304;
+  border:1px solid var(--line-strong);
+  flex:none;
+  display:none;
+}
+.qd-logo-meta{
+  flex:1;
+  min-width:0;
+  font-size:12px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
 </style>
 </head>
 <body>
@@ -602,6 +640,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <div class="studio-tabs" id="studioTabs" role="tablist">
         <button type="button" class="studio-tab on" data-studio="story" role="tab" aria-selected="true">অ্যানিমেশন স্টোরি রিলস</button>
         <button type="button" class="studio-tab" data-studio="tasbih" role="tab" aria-selected="false">তাসবিহ ও জিকির রিলস</button>
+        <button type="button" class="studio-tab" data-studio="quran" role="tab" aria-selected="false">দোয়া, আয়াত ও সূরা রিলস</button>
       </div>
     </div>
     <span class="tb-divider" aria-hidden="true"></span>
@@ -949,6 +988,208 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
   </section>
 </main>
 
+<!-- =====================================================================
+     STUDIO 3: MINIMAL BLACK DUA, AYAH & SURAH REELS STUDIO
+====================================================================== -->
+<main class="studio" id="studioQuranDua" data-studio="quran" style="display:none">
+  <!-- COLUMN 1: DUA / AYAH CONTENT & MODE -->
+  <section class="pane">
+    <div class="sec-head">
+      <h2><span class="step">১</span>দোয়া, আয়াত ও সূরা</h2>
+      <div class="seg" id="qdModeSeg">
+        <button type="button" data-qmode="short_dua" class="on">ছোট দোয়া</button>
+        <button type="button" data-qmode="ayah_surah">বড় আয়াত / সূরা</button>
+      </div>
+    </div>
+
+    <div class="td-controls-grid">
+      <div style="grid-column:1 / -1">
+        <label for="qdCategory">বিষয় / ধরন (AI নতুন করে বানাবে)</label>
+        <select id="qdCategory">
+          <option value="any" data-for="both" selected>যেকোনো নতুন ও সহীহ দোয়া / আয়াত (AI বেছে নেবে)</option>
+          <option value="forgive" data-for="short_dua">ইস্তেগফার ও ক্ষমা প্রার্থনা (Forgiveness)</option>
+          <option value="peace" data-for="short_dua">মনের প্রশান্তি ও তাওয়াক্কুল (Peace &amp; Reliance)</option>
+          <option value="protection" data-for="short_dua">সকাল-সন্ধ্যার হেফাজত (Protection)</option>
+          <option value="rizq" data-for="short_dua">রিজিক, বরকত ও দোয়া (Rizq &amp; Blessings)</option>
+          <option value="parents_ummah" data-for="short_dua">মা-বাবা ও হেদায়াতের দোয়া (Parents &amp; Guidance)</option>
+          <option value="short_surah" data-for="ayah_surah">সম্পূর্ণ ছোট সূরা (সূরা ইখলাস, আসর, কাউসার, ফালাক...)</option>
+          <option value="long_ayah" data-for="ayah_surah">বড় আয়াত (আয়াতুল কুরসি, সুরা বাকারা শেষ ২ আয়াত...)</option>
+          <option value="rabbana" data-for="ayah_surah">কোরআনের রাব্বানা দোয়া সমূহ (Rabbana Ayahs)</option>
+        </select>
+      </div>
+
+      <div style="grid-column:1 / -1">
+        <label for="qdCustomTopic">নির্দিষ্ট সূরা, আয়াত বা দোয়ার নাম (খালি রাখলে AI নতুন আনবে)</label>
+        <input type="text" id="qdCustomTopic" placeholder="যেমন: Surah Al-Mulk 1-4 / Ayat al-Kursi / Dua for parents">
+      </div>
+
+      <div id="qdDuaCountWrap">
+        <label for="qdDuaCount">দোয়া সংখ্যা (প্রত্যেকটি আলাদা)</label>
+        <select id="qdDuaCount">
+          <option value="1" selected>১টি দোয়া (সবচেয়ে পরিচ্ছন্ন)</option>
+          <option value="2">২টি আলাদা দোয়া</option>
+          <option value="3">৩টি আলাদা দোয়া</option>
+          <option value="4">৪টি আলাদা দোয়া</option>
+        </select>
+      </div>
+
+      <div id="qdTasbihBox">
+        <label for="qdReps">তাসবিহ গুটির সংখ্যা</label>
+        <select id="qdReps">
+          <option value="0">তাসবিহ ছাড়া (১ বার)</option>
+          <option value="7">৭ বার</option>
+          <option value="10">১০ বার</option>
+          <option value="33" selected>৩৩ বার</option>
+          <option value="50">৫০ বার</option>
+          <option value="100">১০০ বার</option>
+          <option value="custom">কাস্টম সংখ্যা...</option>
+        </select>
+      </div>
+
+      <div id="qdCustomRepsWrap" style="display:none;grid-column:1 / -1">
+        <label for="qdCustomReps">কাস্টম তাসবিহ সংখ্যা (১ – ৩০০)</label>
+        <input type="number" id="qdCustomReps" min="1" max="300" value="33">
+      </div>
+    </div>
+
+    <div class="row" style="flex:none">
+      <button type="button" class="btn blue" id="btnQdGenPack" disabled>AI দিয়ে নতুন দোয়া তৈরি করো</button>
+      <button type="button" class="btn sm" id="btnQdPreset" style="flex:none;height:36px;padding:0 12px" title="বিল্ট-ইন টেমপ্লেট পরিবর্তন করুন">টেমপ্লেট বদলাও</button>
+    </div>
+
+    <div class="td-list-head">
+      <span id="qdListSummary">১টি আলাদা দোয়া · ৩৩ বার</span>
+      <button type="button" class="btn sm" id="btnQdAddItem">+ দোয়া যোগ</button>
+    </div>
+
+    <div class="td-list" id="qdList"></div>
+  </section>
+
+  <!-- COLUMN 2: ARABIC VOICE, HIGHLIGHTING & PAGE BRANDING -->
+  <section class="pane scroll-y">
+    <div class="sec-head">
+      <h2><span class="step">২</span>তেলাওয়াত, হাইলাইট ও পেইজ লোগো</h2>
+    </div>
+
+    <div class="tts-card">
+      <div class="tts-head">
+        <strong>AI আরবি তেলাওয়াত ও সিঙ্ক</strong>
+      </div>
+      <div class="tts-grid">
+        <div>
+          <label for="qdVoice">কণ্ঠস্বর (আরবি উচ্চারণ)</label>
+          <select id="qdVoice">
+            <option value="Charon" selected>পুরুষ — গম্ভীর ও প্রশান্ত (সেরা)</option>
+            <option value="Fenrir">পুরুষ — স্পষ্ট ও দৃঢ় কণ্ঠ</option>
+            <option value="Orus">পুরুষ — শান্ত ও আধ্যাত্মিক</option>
+            <option value="Puck">পুরুষ — স্বাভাবিক ও পরিষ্কার</option>
+            <option value="Zephyr">নারী — কোমল ও শান্ত কণ্ঠ</option>
+          </select>
+        </div>
+        <div>
+          <label for="qdAccent">উচ্চারণ হাইলাইট রঙ</label>
+          <select id="qdAccent">
+            <option value="gold" selected>সোনালী (Warm Gold)</option>
+            <option value="emerald">সবুজ (Soft Emerald)</option>
+            <option value="ivory">সাদা গ্লো (Pure Ivory)</option>
+            <option value="sky">নীল (Moonlight Blue)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px">
+        <label for="qdPause">আয়াত / দোয়ার মাঝে বিরতি</label>
+        <select id="qdPause">
+          <option value="0.25">দ্রুত ও টানা (০.২৫ সে.)</option>
+          <option value="0.42" selected>স্বাভাবিক ও পরিমিত (০.৪ সে.)</option>
+          <option value="0.75">ধীর ও চিন্তাশীল (০.৭৫ সে.)</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn primary" id="btnQdBuildVoice" disabled>AI আরবি তেলাওয়াত ও ভিডিও তৈরি করো</button>
+        <button type="button" class="btn sm" id="btnQdDownloadWav" style="display:none;flex:none;height:36px;padding:0 12px">⬇ WAV</button>
+      </div>
+      <div class="row" style="margin-top:7px">
+        <button type="button" class="btn sm" id="btnQdBuildSilent" style="height:33px">ভয়েস ছাড়া হাইলাইট প্রিভিউ</button>
+      </div>
+      <audio id="qdAudioPlayer" class="tts-player" controls></audio>
+      <div class="td-status" id="qdStatus"></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="sec-head">
+      <h2><span class="step">৩</span>পেইজের নাম ও লোগো (ভিডিওর নিচে)</h2>
+    </div>
+
+    <div class="check-row" style="margin-bottom:8px">
+      <label class="check"><input type="checkbox" id="qdShowBrand" checked> নিচে পেইজের নাম দেখাও</label>
+      <label class="check"><input type="checkbox" id="qdShowEmblem" checked> মিনিমাল ইসলামিক লোগো দেখাও</label>
+    </div>
+
+    <div class="td-controls-grid" style="margin-bottom:8px">
+      <div>
+        <label for="qdBrandName">পেইজের নাম (English)</label>
+        <input type="text" id="qdBrandName" value="Sada al Dhikr" placeholder="Your Page Name">
+      </div>
+      <div>
+        <label for="qdBrandSub">ছোট ট্যাগলাইন (ঐচ্ছিক)</label>
+        <input type="text" id="qdBrandSub" value="Echoes of Remembrance" placeholder="Optional subtitle">
+      </div>
+    </div>
+
+    <div class="qd-logo-row">
+      <img id="qdLogoThumb" class="qd-logo-thumb" alt="Page Logo">
+      <span class="qd-logo-meta" id="qdLogoLabel">ঐচ্ছিক: পেইজ লোগো আপলোড করুন (PNG/JPG)</span>
+      <input type="file" id="qdLogoFile" accept="image/*" hidden>
+      <button type="button" class="btn sm" onclick="document.getElementById('qdLogoFile').click()">লোগো বাছুন</button>
+      <button type="button" class="btn sm" id="btnQdClearLogo" style="display:none">মুছুন</button>
+    </div>
+
+    <div class="check-row">
+      <span id="qdClickOptWrap"><label class="check"><input type="checkbox" id="qdOptClick" checked> তাসবিহ হালকা ক্লিক ও চাইম</label></span>
+      <label class="check"><input type="checkbox" id="qdOptReverb" checked> ভয়েসে হালকা রিভার্ব (ইকো)</label>
+      <label class="check"><input type="checkbox" id="qdShowRef" checked> উপরে আয়াত নম্বর (English)</label>
+      <span style="display:none"><input type="checkbox" id="qdOptChime" checked></span>
+    </div>
+
+    <div class="mini-head" id="qdSeoHead" style="display:none;margin-top:8px">
+      <span>পোস্টের ক্যাপশন ও হ্যাশট্যাগ (English)</span>
+      <button type="button" class="btn sm" id="btnQdCopySeo">কপি</button>
+    </div>
+    <div class="outbox" id="qdSeoBox"></div>
+    <p class="hint">নোট: ভিডিও ক্যানভাসে শুধু আরবি, ইংরেজি উচ্চারণ, ইংরেজি অর্থ এবং নিচে আপনার পেইজের নাম/লোগো থাকবে — কোনো বাংলা থাকবে না।</p>
+  </section>
+
+  <!-- COLUMN 3: LIVE 9:16 MINIMAL BLACK PREVIEW & EXPORT -->
+  <section class="pane stage-pane">
+    <div class="stage-meta">
+      <span>৯:১৬ লাইভ প্রিভিউ (মিনিমাল ব্ল্যাক)</span>
+      <span>1080×1920 · 30fps</span>
+    </div>
+
+    <div class="phone-holder">
+      <div class="phone">
+        <canvas id="qdStage" width="1080" height="1920"></canvas>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <button type="button" class="btn sm" id="btnQdPlay" style="flex:none;width:86px;height:34px" disabled>▶ চালাও</button>
+        <input type="range" id="qdSeek" min="0" max="1000" value="0" disabled>
+        <span class="time" id="qdTimeLbl">0:00 / 0:00</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn primary" id="btnQdExport" style="height:38px" disabled>⬇ এক্সপোর্ট ও ডাউনলোড</button>
+      </div>
+      <div class="bar" id="qdExportBar"><i></i></div>
+      <p class="hint" id="qdExportInfo">ফেসবুক, ইনস্টাগ্রাম ও টিকটক রেডি। এক্সপোর্ট চলার সময় ট্যাব খোলা রাখুন।</p>
+    </div>
+  </section>
+</main>
+
 <script>
 'use strict';
 /* =====================================================================
@@ -1085,6 +1326,9 @@ function updateButtons(){
   $('btnGenerate').disabled = !S.audioBuf;
   if(window.TD_STUDIO && typeof window.TD_STUDIO.onApiStateChange === 'function'){
     window.TD_STUDIO.onApiStateChange();
+  }
+  if(window.QD_STUDIO && typeof window.QD_STUDIO.onApiStateChange === 'function'){
+    window.QD_STUDIO.onApiStateChange();
   }
 }
 
@@ -5310,6 +5554,8 @@ async function runFlowrixAutomationJob(d){
     await document.fonts.load(`700 60px 'Plus Jakarta Sans'`,'ABC');
     await document.fonts.load(`300 120px 'Plus Jakarta Sans'`,'0123456789');
     await document.fonts.load(`700 72px 'Amiri'`,'حَسْبُنَا اللَّهُ');
+    await document.fonts.load(`500 48px 'Cormorant Garamond'`,'Astaghfirullah');
+    await document.fonts.load(`italic 400 40px 'Cormorant Garamond'`,'I seek forgiveness from Allah.');
     await document.fonts.load(`700 60px 'Hind Siliguri'`,'অআক');
     await document.fonts.load(`600 40px 'Hind Siliguri'`,'অআক');
   }catch(e){}
@@ -5322,10 +5568,13 @@ async function runFlowrixAutomationJob(d){
 ===================================================================== */
 let activeStudio = IS_FLOWRIX_EMBED ? 'story' : (lsGet('rms_active_studio') || 'story');
 function switchStudio(id){
-  const valid = ['story', 'tasbih'].includes(id) ? id : 'story';
+  const valid = ['story', 'tasbih', 'quran'].includes(id) ? id : 'story';
   if(valid !== 'story') stopPlay();
   if(valid !== 'tasbih' && window.TD_STUDIO && typeof window.TD_STUDIO.stopPlay === 'function'){
     window.TD_STUDIO.stopPlay();
+  }
+  if(valid !== 'quran' && window.QD_STUDIO && typeof window.QD_STUDIO.stopPlay === 'function'){
+    window.QD_STUDIO.stopPlay();
   }
   activeStudio = valid;
   if(!IS_FLOWRIX_EMBED) lsSet('rms_active_studio', valid);
@@ -5340,6 +5589,9 @@ function switchStudio(id){
   if(valid === 'story' && !S.T){ renderFrame(0); }
   if(valid === 'tasbih' && window.TD_STUDIO && typeof window.TD_STUDIO.onActivate === 'function'){
     window.TD_STUDIO.onActivate();
+  }
+  if(valid === 'quran' && window.QD_STUDIO && typeof window.QD_STUDIO.onActivate === 'function'){
+    window.QD_STUDIO.onActivate();
   }
 }
 document.querySelectorAll('#studioTabs .studio-tab').forEach(btn=>{
@@ -5372,6 +5624,7 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./tasbih_reels_engine.js?v=20261216g"></script>
+<script src="./tasbih_reels_engine.js?v=20261217c"></script>
+<script src="./quran_dua_reels_engine.js?v=20261217c"></script>
 </body>
 </html>
