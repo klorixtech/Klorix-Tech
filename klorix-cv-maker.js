@@ -3,7 +3,7 @@
 // Interactive Photo Crop & Face-Position Adjuster, Strict 1-Page A4 Auto-Fit, Target-Job Gemini AI Chat (BYOK),
 // Crisp Zoom Controls, and 1-Page PNG & A4 PDF Export.
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261216h';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261216i';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const CV_API_KEY_LS = 'klorix.cvmaker.gemini_key';
@@ -1696,7 +1696,7 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
                   type="password"
                   id="kxcv-api-key"
                   autocomplete="off"
-                  placeholder="AIza... Google AI Studio API Key দিন"
+                  placeholder="Google AI Studio API Key দিন (AQ... / AIza...)"
                   title="কী শুধু আপনার ব্রাউজারে থাকে এবং সরাসরি Google-এর সার্ভারে পাঠানো হয়।"
                   class="kxcv-inp !py-1.5 !text-[12px] flex-1"
                 />
@@ -2212,7 +2212,8 @@ export function mountCvMakerStudio(state) {
     const keyInput = document.getElementById('kxcv-api-key');
     const connBtn = document.getElementById('kxcv-api-connect-btn');
     const remChk = document.getElementById('kxcv-api-remember');
-    const key = String(keyInput?.value || '').trim();
+    const raw = String(keyInput?.value || '').trim().replace(/^['"`]+|['"`]+$/g, '');
+    const key = raw.replace(/^[A-Z0-9_]+=\s*/i, '').replace(/^['"`]+|['"`]+$/g, '').replace(/\s+/g, '');
     if (!key) {
       if (!silent) setAiStatus('অনুগ্রহ করে আপনার Google AI Studio API Key দিন।', 'error');
       return false;

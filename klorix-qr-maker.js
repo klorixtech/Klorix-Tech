@@ -11,7 +11,7 @@ import {
   recordQrCodeScan,
   sanitizeQrShortCode,
   saveDynamicQrCode,
-} from './klorix-firebase.js?v=20261216h';
+} from './klorix-firebase.js?v=20261216i';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

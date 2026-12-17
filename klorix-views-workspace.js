@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261216h';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261216h';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261216i';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261216i';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2875,8 +2875,10 @@ export function renderAdminView(state) {
     const probeResultsById = new Map(
       (Array.isArray(state.adminAiProbeResults) ? state.adminAiProbeResults : []).map((r) => [r.keyId, r]),
     );
+    const envPoolEnabled = state.adminAiRuntime?.envPoolEnabled ?? siteConfig.aiEnvPoolEnabled !== false;
     const activeCustomCount = aiKeys.filter((k) => k.isActive !== false).length;
-    const totalActivePoolCount = activeCustomCount + envKeys.length;
+    const activeEnvCount = envPoolEnabled ? envKeys.filter((ek) => ek.isActive !== false).length : 0;
+    const totalActivePoolCount = activeCustomCount + activeEnvCount;
     const autoServeOn = siteConfig.aiAutoServeEnabled !== false;
     const cvEnabledOn = siteConfig.aiCvEnabled !== false;
     const reelsEnabledOn = siteConfig.aiReelsEnabled !== false;
@@ -2995,28 +2997,55 @@ export function renderAdminView(state) {
         <!-- 1. MASTER AUTO-SERVE CONTROL & STATUS -->
         <form id="admin-ai-config-form" class="kx-card rounded-2xl border-sky-500/35 p-6">
           <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
+            <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="font-display text-lg font-bold kx-text">AI System &amp; Client Auto-Serve Control</h2>
                 <span class="rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                   autoServeOn && totalActivePoolCount > 0
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                }">${autoServeOn ? (totalActivePoolCount > 0 ? 'Auto-Serve LIVE' : 'Needs Active Key') : 'Client BYOK Only'}</span>
+                    : !autoServeOn
+                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                }">${
+                  autoServeOn
+                    ? totalActivePoolCount > 0
+                      ? 'PUBLIC AI: ACTIVE (সবাই ইউজ করতে পারবে)'
+                      : 'Needs Active Key'
+                    : 'DEACTIVATED (পার্সোনাল API লাগবে)'
+                }</span>
               </div>
-              <p class="mt-1 text-xs kx-muted">এখান থেকে একাধিক Google AI Studio API Key যোগ করে অন রাখলে ক্লায়েন্টরা অটোমেটিক আপনার অ্যাক্টিভ API Pool ব্যবহার করে CV Maker এবং Reels Maker চালাতে পারবে। অফ করলে ক্লায়েন্টকে নিজের API Key দিতে হবে।</p>
+              <p class="mt-1 text-xs kx-muted">এখান থেকে এক ক্লিকে সবার জন্য AI অ্যাক্টিভ বা ডিঅ্যাক্টিভ করতে পারবেন। <strong>অ্যাক্টিভ</strong> থাকলে সবাই আপনার অ্যাক্টিভ API Key দিয়ে CV ও Reels বানাতে পারবে; <strong>ডিঅ্যাক্টিভ</strong> করলে সবাইকে নিজেদের পার্সোনাল API Key দিয়ে ব্যবহার করতে হবে।</p>
             </div>
-            <button type="button" id="btn-ai-probe-all" class="rounded-lg border kx-border bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300">
-              Test All Keys &amp; Discover Models
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="btn-ai-toggle-autoserve"
+                data-next-autoserve="${autoServeOn ? '0' : '1'}"
+                class="rounded-lg px-4 py-2 text-xs font-bold text-white shadow-sm ${
+                  autoServeOn ? 'bg-rose-600 hover:bg-rose-500' : 'bg-emerald-600 hover:bg-emerald-500'
+                }"
+              >
+                ${autoServeOn ? 'Deactivate (পার্সোনাল API চালু)' : 'Activate (সবাই ইউজ করবে)'}
+              </button>
+              <button type="button" id="btn-ai-probe-all" class="rounded-lg border kx-border bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300">
+                Test All Keys
+              </button>
+            </div>
           </div>
 
-          <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
             <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
               <input id="ai-cfg-autoserve" type="checkbox" ${autoServeOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
               <div>
-                <p class="text-xs font-bold kx-text">Auto-Serve Clients (মাস্টার সুইচ)</p>
-                <p class="mt-0.5 text-[11px] kx-muted">অন থাকলে লগইন করা ক্লায়েন্টদের নিজের API Key লাগবে না।</p>
+                <p class="text-xs font-bold kx-text">Public Auto AI (মাস্টার সুইচ)</p>
+                <p class="mt-0.5 text-[11px] kx-muted">অন থাকলে সবাই অ্যাক্টিভ API পাবে; অফ করলে নিজের কী লাগবে।</p>
+              </div>
+            </label>
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
+              <input id="ai-cfg-envpool" type="checkbox" ${envPoolEnabled ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
+              <div>
+                <p class="text-xs font-bold kx-text">Built-in Env Backup</p>
+                <p class="mt-0.5 text-[11px] kx-muted">সার্ভার বিল্ট-ইন Env কী ব্যাকআপ হিসেবে রাখুন।</p>
               </div>
             </label>
             <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
@@ -3036,7 +3065,7 @@ export function renderAdminView(state) {
           </div>
 
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">
-            <p class="text-[11px] kx-muted">Priority Order: Admin Default Key → Other Active Admin Keys (Round-Robin) → Server Env Default Failover</p>
+            <p class="text-[11px] kx-muted">Priority Order: Admin Default Key → Other Active Admin Keys (Round-Robin) → Built-in Env Failover</p>
             <button type="submit" class="rounded-lg bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">Save AI Controls</button>
           </div>
         </form>
@@ -3045,7 +3074,7 @@ export function renderAdminView(state) {
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div class="kx-card rounded-xl p-4">
             <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Active Key Pool</p>
-            <p class="mt-1 font-display text-2xl font-extrabold kx-text">${totalActivePoolCount} <span class="text-xs font-medium kx-muted">(${activeCustomCount} Custom + ${envKeys.length} Env)</span></p>
+            <p class="mt-1 font-display text-2xl font-extrabold kx-text">${totalActivePoolCount} <span class="text-xs font-medium kx-muted">(${activeCustomCount} Custom + ${activeEnvCount} Env${envKeys.length && !envPoolEnabled ? ' Off' : ''})</span></p>
           </div>
           <div class="kx-card rounded-xl p-4">
             <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Total Requests</p>
@@ -3064,7 +3093,7 @@ export function renderAdminView(state) {
         <!-- 3. ADD MULTIPLE GOOGLE AI STUDIO KEYS -->
         <form id="admin-ai-add-key-form" novalidate class="kx-card rounded-2xl p-6">
           <h3 class="font-display text-base font-bold kx-text">Add Google AI Studio API Key (অনেকগুলো API একসাথে রাখা যাবে)</h3>
-          <p class="mt-0.5 text-xs kx-muted">কী যোগ করার সময় সার্ভার সরাসরি Google AI Studio থেকে যাচাই করে সচল ফ্রি Gemini মডেলগুলো (Text + TTS) অটোমেটিক ডিটেক্ট করে এনক্রিপ্টেড ভল্টে সেভ করবে।</p>
+          <p class="mt-0.5 text-xs kx-muted">যেকোনো বৈধ Google AI Studio API Key (যেমন AQ... বা AIza...) দিন — কী-এর নাম বা শুরুর অক্ষর না দেখে সার্ভার সরাসরি কাজ করছে কিনা যাচাই করে সচল ফ্রি মডেলগুলো (Text + TTS) অটোমেটিক অ্যাক্টিভ করবে।</p>
           <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label class="mb-1 block text-[11px] font-semibold kx-subtle">Key Label (পরিচিত নাম)</label>
@@ -3073,7 +3102,7 @@ export function renderAdminView(state) {
             <div>
               <label class="mb-1 block text-[11px] font-semibold kx-subtle">Google AI Studio API Key</label>
               <div class="relative flex items-center">
-                <input id="ai-key-secret" type="password" maxlength="200" placeholder="AIzaSy..." autocomplete="off" class="kx-input w-full rounded-lg py-2.5 pl-3 pr-16 text-xs font-mono" />
+                <input id="ai-key-secret" type="password" maxlength="200" placeholder="AQ... বা AIza... কী পেস্ট করুন" autocomplete="off" class="kx-input w-full rounded-lg py-2.5 pl-3 pr-16 text-xs font-mono" />
                 <button type="button" id="btn-toggle-ai-secret" class="absolute right-2 rounded px-2 py-1 text-[10px] font-bold kx-subtle hover:kx-text">Show</button>
               </div>
             </div>
@@ -3097,7 +3126,7 @@ export function renderAdminView(state) {
                 Test Key Only
               </button>
               <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-                Verify Models &amp; Add API Key
+                Verify &amp; Activate API Key
               </button>
             </div>
           </div>
@@ -3105,11 +3134,20 @@ export function renderAdminView(state) {
 
         <!-- 4. CONNECTED API KEYS & PER-KEY USAGE -->
         <div class="kx-card rounded-2xl p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="font-display text-base font-bold kx-text">Connected API Key Pool (${aiKeys.length + envKeys.length})</h3>
-              <p class="mt-0.5 text-xs kx-muted">প্রতিটি API Key কখন ও কতটুকু ব্যবহৃত হয়েছে এবং কোন ফ্রি মডেলগুলো সচল আছে তা এখান থেকে দেখুন ও কন্ট্রোল করুন।</p>
+              <p class="mt-0.5 text-xs kx-muted">প্রতিটি API Key এখান থেকে Activate বা Deactivate করুন। অ্যাক্টিভ করলে সবাই এটি ব্যবহার করতে পারবে, আর সব ডিঅ্যাক্টিভ করলে ইউজারদের নিজের পার্সোনাল API Key দিতে হবে।</p>
             </div>
+            ${
+              envKeys.length
+                ? `<button type="button" id="btn-ai-toggle-env-pool" data-next-env-active="${envPoolEnabled ? '0' : '1'}" class="rounded-lg border px-3.5 py-2 text-xs font-bold ${
+                    envPoolEnabled
+                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
+                      : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300'
+                  }">${envPoolEnabled ? 'Deactivate Env Keys' : 'Activate Env Keys'}</button>`
+                : ''
+            }
           </div>
 
           <div class="mt-4 space-y-3">
@@ -3120,14 +3158,20 @@ export function renderAdminView(state) {
                 const hasCustomDefault = aiKeys.some((k) => k.isDefault && k.isActive !== false);
                 const modelList = probe?.models || (state.adminAiRuntime?.models || []).map((m) => m.id);
                 return `
-                  <div class="rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
+                  <div class="rounded-xl border ${envPoolEnabled ? 'border-sky-500/30 bg-sky-500/5' : 'border-rose-500/25 bg-slate-500/5 opacity-70'} p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div class="flex flex-wrap items-center gap-2">
                           <span class="font-display text-sm font-bold kx-text">${esc(ek.label)}</span>
                           <span class="rounded bg-slate-500/20 px-2 py-0.5 font-mono text-[10px] font-bold kx-muted">${esc(ek.maskedKey)}</span>
                           <span class="rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">${hasCustomDefault ? 'BUILT-IN FAILOVER' : 'BUILT-IN DEFAULT'}</span>
-                          <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">${probe ? (probe.ok ? 'VERIFIED OK' : 'CHECK FAILED') : 'ENV ACTIVE'}</span>
+                          <span class="rounded px-2 py-0.5 text-[10px] font-bold ${
+                            !envPoolEnabled
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                              : probe && !probe.ok
+                                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          }">${!envPoolEnabled ? 'DEACTIVATED' : probe ? (probe.ok ? 'VERIFIED OK' : 'CHECK FAILED') : 'ENV ACTIVE'}</span>
                         </div>
                         <p class="mt-1 text-[11px] kx-muted">Calls: <strong>${st.calls}</strong> · Credits: <strong>${st.credits}</strong> · Tokens: <strong>${st.tokens.toLocaleString()}</strong> · CV: ${st.cv} · Reels: ${st.reels} · TTS: ${st.tts} · Last Used: <strong>${esc(fmtTs(st.lastUsedAt))}</strong></p>
                         ${modelList.length ? `<p class="mt-1 text-[10px] kx-subtle">Models: ${modelList.slice(0, 5).map((m) => esc(String(m).replace(/^models\//, ''))).join(', ')}</p>` : ''}
@@ -3149,14 +3193,14 @@ export function renderAdminView(state) {
                     const models = Array.isArray(k.models) ? k.models : [];
                     const ttsModels = Array.isArray(k.ttsModels) ? k.ttsModels : [];
                     return `
-                      <div class="rounded-xl border ${isActive ? 'kx-border' : 'border-rose-500/25 opacity-75'} p-4">
+                      <div class="rounded-xl border ${isActive ? 'border-emerald-500/35' : 'border-rose-500/30 opacity-75'} p-4">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                           <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                               <span class="font-display text-sm font-bold kx-text">${esc(k.label)}</span>
                               <span class="rounded bg-slate-500/15 px-2 py-0.5 font-mono text-[10px] font-bold kx-muted">${esc(k.maskedKey)}</span>
                               ${k.isDefault ? '<span class="rounded bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">PRIMARY DEFAULT</span>' : ''}
-                              <span class="rounded px-2 py-0.5 text-[10px] font-bold ${isActive ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/20 text-slate-600 dark:text-slate-300'}">${isActive ? 'ACTIVE' : 'PAUSED'}</span>
+                              <span class="rounded px-2 py-0.5 text-[10px] font-bold ${isActive ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}">${isActive ? 'ACTIVE' : 'DEACTIVATED'}</span>
                               <span class="rounded px-2 py-0.5 text-[10px] font-bold ${k.lastStatus === 'error' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'}">${esc(String(k.lastStatus || 'ok').toUpperCase())}</span>
                             </div>
                             ${k.note ? `<p class="mt-0.5 text-[11px] kx-muted">${esc(k.note)}</p>` : ''}
@@ -3175,7 +3219,7 @@ export function renderAdminView(state) {
                           <div class="flex flex-wrap items-center gap-1.5">
                             <button type="button" data-ai-key-probe="${esc(kid)}" class="rounded-lg border kx-border px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500">Test</button>
                             ${!k.isDefault ? `<button type="button" data-ai-key-default="${esc(kid)}" class="rounded-lg border border-orange-500/40 bg-orange-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-orange-700 hover:bg-orange-500/20 dark:text-orange-300">Make Default</button>` : ''}
-                            <button type="button" data-ai-key-toggle="${esc(kid)}" data-ai-next-active="${isActive ? '0' : '1'}" class="rounded-lg border kx-border px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-amber-500">${isActive ? 'Pause' : 'Activate'}</button>
+                            <button type="button" data-ai-key-toggle="${esc(kid)}" data-ai-next-active="${isActive ? '0' : '1'}" class="rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${isActive ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300' : 'border-emerald-500/45 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300'}">${isActive ? 'Deactivate' : 'Activate'}</button>
                             <button type="button" data-ai-key-delete="${esc(kid)}" class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300">Delete</button>
                           </div>
                         </div>

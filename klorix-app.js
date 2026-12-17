@@ -63,7 +63,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261216h';
+} from './klorix-firebase.js?v=20261216i';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -80,22 +80,22 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261216h';
+} from './klorix-views-public.js?v=20261216i';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261216h';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216h';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261216h';
+} from './klorix-views-workspace.js?v=20261216i';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216i';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261216i';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261216h';
+} from './klorix-qr-maker.js?v=20261216i';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -2251,11 +2251,78 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const toggleAutoServeBtn = target.closest('#btn-ai-toggle-autoserve');
+  if (toggleAutoServeBtn && state.isAdmin) {
+    const nextOn = toggleAutoServeBtn.getAttribute('data-next-autoserve') === '1';
+    const orig = toggleAutoServeBtn.textContent;
+    toggleAutoServeBtn.disabled = true;
+    toggleAutoServeBtn.textContent = 'Updating...';
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        aiAutoServeEnabled: nextOn,
+      });
+      state.adminAiFeedback = {
+        type: 'ok',
+        title: nextOn ? 'Public Auto AI: ACTIVE' : 'Public Auto AI: DEACTIVATED',
+        message: nextOn
+          ? 'সব ইউজার এখন আপনার অ্যাক্টিভ API Key দিয়ে ফ্রি AI (CV Maker ও Reels Maker) ব্যবহার করতে পারবে।'
+          : 'পাবলিক অটো AI বন্ধ করা হয়েছে — এখন সবাইকে নিজের পার্সোনাল API Key দিয়ে AI ব্যবহার করতে হবে।',
+      };
+      await refreshAdmin();
+      showAdminToast(
+        nextOn
+          ? 'Public AI অ্যাক্টিভ হয়েছে! এখন সবাই এটি ব্যবহার করতে পারবে।'
+          : 'Public AI ডিঅ্যাক্টিভ করা হয়েছে — ইউজারদের নিজের পার্সোনাল API দিতে হবে।',
+      );
+    } catch (err) {
+      const msg = formatUiError(err, 'Could not toggle Public Auto AI.');
+      setAdminAiFeedback({ type: 'err', title: 'Update Failed', message: msg });
+      showAdminToast(msg, true);
+    } finally {
+      if (toggleAutoServeBtn.isConnected) {
+        toggleAutoServeBtn.disabled = false;
+        toggleAutoServeBtn.textContent = orig;
+      }
+    }
+    return;
+  }
+
+  const toggleEnvPoolBtn = target.closest('#btn-ai-toggle-env-pool');
+  if (toggleEnvPoolBtn && state.isAdmin) {
+    const nextEnvOn = toggleEnvPoolBtn.getAttribute('data-next-env-active') === '1';
+    const orig = toggleEnvPoolBtn.textContent;
+    toggleEnvPoolBtn.disabled = true;
+    toggleEnvPoolBtn.textContent = 'Updating...';
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        aiEnvPoolEnabled: nextEnvOn,
+      });
+      await refreshAdmin();
+      showAdminToast(
+        nextEnvOn
+          ? 'Built-in Server Env Keys অ্যাক্টিভ করা হয়েছে।'
+          : 'Built-in Server Env Keys ডিঅ্যাক্টিভ করা হয়েছে।',
+      );
+    } catch (err) {
+      const msg = formatUiError(err, 'Could not update Built-in Env Keys.');
+      setAdminAiFeedback({ type: 'err', title: 'Update Failed', message: msg });
+      showAdminToast(msg, true);
+    } finally {
+      if (toggleEnvPoolBtn.isConnected) {
+        toggleEnvPoolBtn.disabled = false;
+        toggleEnvPoolBtn.textContent = orig;
+      }
+    }
+    return;
+  }
+
   const testDraftBtn = target.closest('#btn-ai-test-draft-key');
   if (testDraftBtn && state.isAdmin) {
     const apiKey = document.getElementById('ai-key-secret')?.value?.trim() || '';
-    if (!apiKey || apiKey.length < 20) {
-      const msg = 'অনুগ্রহ করে আগে বৈধ Google AI Studio API Key (AIza...) লিখুন বা পেস্ট করুন।';
+    if (!apiKey || apiKey.length < 16) {
+      const msg = 'অনুগ্রহ করে আগে বৈধ Google AI Studio API Key (অন্তত ১৬ অক্ষরের কী) লিখুন বা পেস্ট করুন।';
       setAdminAiFeedback({ type: 'err', title: 'API Key পাওয়া যায়নি', message: msg });
       showAdminToast(msg, true);
       document.getElementById('ai-key-secret')?.focus();
@@ -2273,7 +2340,7 @@ document.addEventListener('click', async (e) => {
       const res = await adminTestRawAiKey(apiKey);
       const textList = (res.models || []).slice(0, 4).join(', ');
       const ttsList = (res.ttsModels || []).slice(0, 2).join(', ');
-      const detail = `কী (${res.maskedKey}) সচল আছে! Text মডেল: ${res.models?.length || 0} টি${textList ? ` (${textList})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${ttsList ? ` (${ttsList})` : ''}. এখন "Verify Models & Add API Key" ক্লিক করে সেভ করুন।`;
+      const detail = `কী (${res.maskedKey}) সচল আছে! Text মডেল: ${res.models?.length || 0} টি${textList ? ` (${textList})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${ttsList ? ` (${ttsList})` : ''}. এখন "Verify & Activate API Key" ক্লিক করে সেভ করুন।`;
       setAdminAiFeedback({ type: 'ok', title: 'API Key Validated Successfully', message: detail });
       showAdminToast(`API Key যাচাই সফল! ${res.models?.length || 0} Text + ${res.ttsModels?.length || 0} TTS মডেল সচল।`);
     } catch (err) {
@@ -2330,8 +2397,11 @@ document.addEventListener('click', async (e) => {
     aiDefaultBtn.disabled = true;
     try {
       await adminToggleManagedAiKey(keyId, { isDefault: true }, state.adminData?.aiKeys || []);
+      if (state.siteConfig?.aiAutoServeEnabled === false) {
+        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: true });
+      }
       await refreshAdmin();
-      showAdminToast('Primary Default API Key updated cleanly!');
+      showAdminToast('Primary Default API Key অ্যাক্টিভ ও আপডেট হয়েছে!');
     } catch (err) {
       const msg = formatUiError(err, 'Could not update default key.');
       setAdminAiFeedback({ type: 'err', title: 'Update Failed', message: msg });
@@ -2344,11 +2414,31 @@ document.addEventListener('click', async (e) => {
   if (aiToggleBtn && state.isAdmin) {
     const keyId = aiToggleBtn.getAttribute('data-ai-key-toggle');
     const nextActive = aiToggleBtn.getAttribute('data-ai-next-active') === '1';
+    const allKeys = state.adminData?.aiKeys || [];
     aiToggleBtn.disabled = true;
     try {
-      await adminToggleManagedAiKey(keyId, { isActive: nextActive }, state.adminData?.aiKeys || []);
+      await adminToggleManagedAiKey(keyId, { isActive: nextActive }, allKeys);
+      const remainingActiveCustom = allKeys.filter((k) => {
+        const kid = k.keyId || k.id;
+        return kid === keyId ? nextActive : k.isActive !== false;
+      }).length;
+      if (nextActive && state.siteConfig?.aiAutoServeEnabled === false) {
+        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: true });
+      } else if (!nextActive && remainingActiveCustom === 0 && state.siteConfig?.aiAutoServeEnabled !== false) {
+        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: false });
+      }
+      const feedbackMsg = nextActive
+        ? 'API Key অ্যাক্টিভ করা হয়েছে — এখন সব ইউজার এটি ব্যবহার করতে পারবে।'
+        : remainingActiveCustom === 0
+          ? 'API Key ডিঅ্যাক্টিভ করা হয়েছে। কোনো অ্যাক্টিভ কাস্টম কী না থাকায় এখন সবাইকে নিজের পার্সোনাল API Key দিয়ে ব্যবহার করতে হবে।'
+          : 'API Key ডিঅ্যাক্টিভ করা হয়েছে (অন্য অ্যাক্টিভ কাস্টম কী চালু আছে)।';
+      state.adminAiFeedback = {
+        type: 'ok',
+        title: nextActive ? 'API Key Activated' : 'API Key Deactivated',
+        message: feedbackMsg,
+      };
       await refreshAdmin();
-      showAdminToast(nextActive ? 'API Key activated in live pool!' : 'API Key paused.');
+      showAdminToast(feedbackMsg);
     } catch (err) {
       const msg = formatUiError(err, 'Could not toggle API Key.');
       setAdminAiFeedback({ type: 'err', title: 'Toggle Failed', message: msg });
@@ -3645,6 +3735,7 @@ document.addEventListener('submit', async (e) => {
       await adminSaveSiteConfig({
         ...state.siteConfig,
         aiAutoServeEnabled: Boolean(document.getElementById('ai-cfg-autoserve')?.checked),
+        aiEnvPoolEnabled: Boolean(document.getElementById('ai-cfg-envpool')?.checked),
         aiCvEnabled: Boolean(document.getElementById('ai-cfg-cv')?.checked),
         aiReelsEnabled: Boolean(document.getElementById('ai-cfg-reels')?.checked),
       });
@@ -3674,8 +3765,8 @@ document.addEventListener('submit', async (e) => {
     const note = document.getElementById('ai-key-note')?.value?.trim() || '';
     const isDefault = Boolean(document.getElementById('ai-key-default')?.checked);
 
-    if (!apiKey || apiKey.length < 20) {
-      const msg = 'অনুগ্রহ করে বৈধ Google AI Studio API Key (AIza...) দিন।';
+    if (!apiKey || apiKey.length < 16) {
+      const msg = 'অনুগ্রহ করে বৈধ Google AI Studio API Key (অন্তত ১৬ অক্ষরের কী) দিন।';
       setAdminAiFeedback({ type: 'err', title: 'API Key পাওয়া যায়নি', message: msg });
       showAdminToast(msg, true);
       document.getElementById('ai-key-secret')?.focus();
@@ -3690,13 +3781,13 @@ document.addEventListener('submit', async (e) => {
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Verifying & Saving...';
+      submitBtn.textContent = 'Verifying & Activating...';
     }
     if (testBtn) testBtn.disabled = true;
     setAdminAiFeedback({
       type: 'info',
-      title: 'Google AI Studio যাচাই ও সেভ চলছে...',
-      message: 'সার্ভার আপনার API Key দিয়ে ফ্রি Gemini মডেল (Text + TTS) যাচাই করে এনক্রিপ্টেড ভল্টে সেভ করছে। অনুগ্রহ করে অপেক্ষা করুন।',
+      title: 'Google AI Studio যাচাই ও অ্যাক্টিভেশন চলছে...',
+      message: 'সার্ভার আপনার API Key দিয়ে ফ্রি Gemini মডেল (Text + TTS) যাচাই করে এনক্রিপ্টেড ভল্টে সেভ ও অ্যাক্টিভ করছে। অনুগ্রহ করে অপেক্ষা করুন।',
     });
 
     try {
@@ -3704,17 +3795,20 @@ document.addEventListener('submit', async (e) => {
         { label, apiKey, note, isDefault, isActive: true },
         state.adminData?.aiKeys || [],
       );
+      if (state.siteConfig?.aiAutoServeEnabled === false) {
+        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: true });
+      }
       const sampleText = (res.models || []).slice(0, 4).join(', ');
       const sampleTts = (res.ttsModels || []).slice(0, 2).join(', ');
-      const okMsg = `"${res.label}" (${res.maskedKey || 'AIza••••'}) সফলভাবে সেভ ও কানেক্ট হয়েছে! সচল Text মডেল: ${res.models?.length || 0} টি${sampleText ? ` (${sampleText})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${sampleTts ? ` (${sampleTts})` : ''}.`;
+      const okMsg = `"${res.label}" (${res.maskedKey || '••••'}) সফলভাবে সেভ ও অ্যাক্টিভ হয়েছে! এখন সবাই এটি ব্যবহার করতে পারবে। সচল Text মডেল: ${res.models?.length || 0} টি${sampleText ? ` (${sampleText})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${sampleTts ? ` (${sampleTts})` : ''}.`;
       state.adminAiFeedback = {
         type: 'ok',
-        title: 'API Key Connected & Saved!',
+        title: 'API Key Verified & Activated!',
         message: okMsg,
       };
       await refreshAdmin();
       showAdminToast(
-        `API Key "${res.label}" সেভ হয়েছে! (${res.models?.length || 0} text + ${res.ttsModels?.length || 0} voice models)`,
+        `API Key "${res.label}" অ্যাক্টিভ হয়েছে! (${res.models?.length || 0} text + ${res.ttsModels?.length || 0} voice models)`,
       );
     } catch (err) {
       const msg = formatUiError(err, 'API Key যাচাই বা সেভ করা যায়নি।');

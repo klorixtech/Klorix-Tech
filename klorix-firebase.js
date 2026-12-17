@@ -256,6 +256,7 @@ export const DEFAULT_SITE_CONFIG = {
   whatsappLabel: 'WhatsApp',
   whatsappEnabled: true,
   aiAutoServeEnabled: true,
+  aiEnvPoolEnabled: true,
   aiReelsEnabled: true,
   aiCvEnabled: true,
   aiDefaultModel: 'gemini-4-hydrogen',
@@ -2898,6 +2899,7 @@ export async function adminSaveSiteConfig(cfg) {
     whatsappLabel: clamp(cfg.whatsappLabel || DEFAULT_SITE_CONFIG.whatsappLabel, 30),
     whatsappEnabled: cfg.whatsappEnabled !== false,
     aiAutoServeEnabled: cfg.aiAutoServeEnabled !== false,
+    aiEnvPoolEnabled: cfg.aiEnvPoolEnabled !== false,
     aiReelsEnabled: cfg.aiReelsEnabled !== false,
     aiCvEnabled: cfg.aiCvEnabled !== false,
     aiDefaultModel: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'].includes(cfg.aiDefaultModel)
@@ -2912,6 +2914,21 @@ export async function adminSaveSiteConfig(cfg) {
     await updateDoc(ref, payload);
   } else {
     await setDoc(ref, payload);
+  }
+  await invalidateAiRuntimeCache();
+}
+
+export async function invalidateAiRuntimeCache() {
+  if (!auth?.currentUser) return;
+  try {
+    const token = await getCurrentIdToken();
+    if (!token) return;
+    await fetch('/api/admin/ai-cache/invalidate', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // Non-blocking cache refresh
   }
 }
 
@@ -3036,7 +3053,7 @@ export async function adminAddManagedAiKey({ label, apiKey, isDefault = false, i
   batch.set(doc(db, 'adminAiKeys', keyId), {
     keyId,
     label: clamp(sealed.label || label || 'Gemini API Key', 80),
-    maskedKey: clamp(sealed.maskedKey || 'AIza••••', 40),
+    maskedKey: clamp(sealed.maskedKey || '••••', 40),
     isDefault: Boolean(isDefault),
     isActive: sealed.isActive !== false,
     models: Array.isArray(sealed.models) ? sealed.models.slice(0, 35) : [],
@@ -3060,6 +3077,7 @@ export async function adminAddManagedAiKey({ label, apiKey, isDefault = false, i
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `adminAiKeys/${keyId}`);
   }
+  await invalidateAiRuntimeCache();
   return sealed;
 }
 
@@ -3113,6 +3131,7 @@ export async function adminToggleManagedAiKey(keyId, patch, allKeys = []) {
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `adminAiKeys/${keyId}`);
   }
+  await invalidateAiRuntimeCache();
 }
 
 export async function adminDeleteManagedAiKey(keyId) {
@@ -3136,6 +3155,7 @@ export async function adminDeleteManagedAiKey(keyId) {
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `adminAiKeys/${keyId}`);
   }
+  await invalidateAiRuntimeCache();
 }
 
 export async function adminProbeAllAiKeys(keyId = 'all') {

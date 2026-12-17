@@ -222,13 +222,13 @@ function normalizeInputApiKey(rawKey: unknown): string {
 async function probeGeminiApiKey(rawKey: string): Promise<ProbeKeyResult> {
   const clean = normalizeInputApiKey(rawKey);
   const maskedKey = maskApiKey(clean);
-  if (clean.length < 20 || !/^AIza/i.test(clean)) {
+  if (clean.length < 16 || /[\s\u0000-\u001f]/.test(clean)) {
     return {
       ok: false,
       maskedKey,
       models: [],
       ttsModels: [],
-      error: 'সঠিক Google AI Studio API Key (অবশ্যই AIza... দিয়ে শুরু হতে হবে) দিন।',
+      error: 'সঠিক Google AI Studio API Key (অন্তত ১৬ অক্ষরের বৈধ কী) দিন।',
     };
   }
   const ctrl = new AbortController();
@@ -530,6 +530,7 @@ async function persistUserAiQuota(user: VerifiedFirebaseUser, nextCount: number,
 // ---------- SITE CONFIG, ADMIN CHECK, RUNTIME VAULT & USAGE TELEMETRY ----------
 interface SiteAiSettings {
   aiAutoServeEnabled: boolean;
+  aiEnvPoolEnabled: boolean;
   aiCvEnabled: boolean;
   aiReelsEnabled: boolean;
   aiDefaultModel: string;
@@ -555,11 +556,12 @@ function parseFsStringArray(field: any): string[] {
 
 async function readSiteAiSettings(idToken?: string, forceRefresh = false): Promise<SiteAiSettings> {
   const now = Date.now();
-  if (!forceRefresh && cachedSiteAiSettings && now - cachedSiteAiSettings.fetchedAt < 10_000) {
+  if (!forceRefresh && cachedSiteAiSettings && now - cachedSiteAiSettings.fetchedAt < 2_000) {
     return cachedSiteAiSettings.data;
   }
   const fallback: SiteAiSettings = {
     aiAutoServeEnabled: true,
+    aiEnvPoolEnabled: true,
     aiCvEnabled: true,
     aiReelsEnabled: true,
     aiDefaultModel: 'gemini-3.5-flash-lite',
@@ -573,6 +575,7 @@ async function readSiteAiSettings(idToken?: string, forceRefresh = false): Promi
     const f = doc?.fields || {};
     const parsed: SiteAiSettings = {
       aiAutoServeEnabled: parseFsBool(f.aiAutoServeEnabled, true),
+      aiEnvPoolEnabled: parseFsBool(f.aiEnvPoolEnabled, true),
       aiCvEnabled: parseFsBool(f.aiCvEnabled, true),
       aiReelsEnabled: parseFsBool(f.aiReelsEnabled, true),
       aiDefaultModel: parseFsString(f.aiDefaultModel, 'gemini-3.5-flash-lite'),
@@ -634,9 +637,10 @@ async function readRuntimeVaultEntries(idToken: string): Promise<PoolKeyEntry[]>
   }
 }
 
-async function resolveActiveKeyPool(idToken?: string): Promise<PoolKeyEntry[]> {
+async function resolveActiveKeyPool(idToken?: string, siteCfgOverride?: SiteAiSettings): Promise<PoolKeyEntry[]> {
+  const siteCfg = siteCfgOverride || (await readSiteAiSettings(idToken));
   const vaultEntries = idToken ? await readRuntimeVaultEntries(idToken) : [];
-  const envEntries = getEnvPoolEntries();
+  const envEntries = siteCfg.aiEnvPoolEnabled !== false ? getEnvPoolEntries() : [];
 
   const merged: PoolKeyEntry[] = [];
   const seenKeys = new Set<string>();
@@ -994,10 +998,15 @@ interface GeminiStatusResult {
 
 let reelsStatusCache: GeminiStatusResult | null = null;
 
-async function verifyReelsGeminiConnection(forceRefresh = false, idToken?: string): Promise<GeminiStatusResult> {
+async function verifyReelsGeminiConnection(
+  forceRefresh = false,
+  idToken?: string,
+  siteCfgOverride?: SiteAiSettings,
+): Promise<GeminiStatusResult> {
   const now = Date.now();
+  const siteCfg = siteCfgOverride || (await readSiteAiSettings(idToken, forceRefresh));
   const vaultEntries = idToken ? await readRuntimeVaultEntries(idToken) : [];
-  const envKeys = getConfiguredGeminiKeys();
+  const envKeys = siteCfg.aiEnvPoolEnabled !== false ? getConfiguredGeminiKeys() : [];
   const totalCount = vaultEntries.length + envKeys.length;
 
   if (!idToken && !forceRefresh && reelsStatusCache && now - reelsStatusCache.checkedAt < 60_000) {
@@ -1236,15 +1245,27 @@ app.post('/api/admin/ai-keys/probe', jsonSmall, async (req, res) => {
   res.json({ ok: true, results });
 });
 
+app.post('/api/admin/ai-cache/invalidate', jsonSmall, async (req, res) => {
+  const user = await verifyFirebaseIdToken(req.headers.authorization);
+  if (!(await isVerifiedAdminUser(user))) {
+    res.status(403).json({ error: 'শুধুমাত্র KLORIX Admin ক্যাশ রিফ্রেশ করতে পারবেন।' });
+    return;
+  }
+  cachedSiteAiSettings = null;
+  reelsStatusCache = null;
+  res.json({ ok: true });
+});
+
 // ---------- STATUS ROUTES ----------
 app.get('/api/cv/ai-status', async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
   const siteCfg = await readSiteAiSettings(user?.idToken);
-  const pool = await resolveActiveKeyPool(user?.idToken);
+  const pool = await resolveActiveKeyPool(user?.idToken, siteCfg);
   res.json({
     ok: true,
     aiReady: pool.length > 0 && siteCfg.aiAutoServeEnabled && siteCfg.aiCvEnabled,
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
+    envPoolEnabled: siteCfg.aiEnvPoolEnabled !== false,
     cvEnabled: siteCfg.aiCvEnabled,
     keyCount: pool.length,
     maxFreeUses: MAX_FREE_AI_USES,
@@ -1257,9 +1278,10 @@ app.get('/api/ai/status', async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
   const isAdm = req.query.admin === '1' ? await isVerifiedAdminUser(user) : false;
   const siteCfg = await readSiteAiSettings(user?.idToken, force);
-  const pool = await resolveActiveKeyPool(user?.idToken);
+  const pool = await resolveActiveKeyPool(user?.idToken, siteCfg);
   const envEntries = getEnvPoolEntries();
-  const status = await verifyReelsGeminiConnection(force, user?.idToken);
+  const envEnabled = siteCfg.aiEnvPoolEnabled !== false;
+  const status = await verifyReelsGeminiConnection(force, user?.idToken, siteCfg);
   const models = FREE_REELS_MODELS.filter((m) => status.availableIds.includes(m.id));
   const managedReady = Boolean(siteCfg.aiAutoServeEnabled && pool.length > 0);
 
@@ -1269,12 +1291,18 @@ app.get('/api/ai/status', async (req, res) => {
     connected: pool.length > 0,
     managedReady,
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
+    envPoolEnabled: envEnabled,
     cvEnabled: siteCfg.aiCvEnabled,
     reelsEnabled: siteCfg.aiReelsEnabled,
     keyCount: pool.length,
     activeKeyCount: pool.length,
-    envKeyCount: envEntries.length,
-    message: managedReady ? 'KLORIX Auto AI সংযুক্ত আছে' : status.message,
+    envKeyCount: envEnabled ? envEntries.length : 0,
+    envTotalCount: envEntries.length,
+    message: !siteCfg.aiAutoServeEnabled
+      ? 'অ্যাডমিন পাবলিক অটো AI ডিঅ্যাক্টিভ রেখেছেন (ইউজারদের পার্সোনাল API Key ব্যবহার করতে হবে)'
+      : managedReady
+        ? 'KLORIX Auto AI সংযুক্ত আছে'
+        : status.message,
     models: models.length ? models : FREE_REELS_MODELS,
     audioModel: 'gemini-3.5-transcribe',
     maxFreeCvUses: MAX_FREE_AI_USES,
@@ -1286,6 +1314,7 @@ app.get('/api/ai/status', async (req, res) => {
       label: e.label,
       maskedKey: maskApiKey(e.rawKey),
       isDefault: e.isDefault,
+      isActive: envEnabled,
     }));
   }
   res.json(payload);
@@ -1295,13 +1324,14 @@ app.get('/api/reels/status', async (req, res) => {
   const force = req.query.refresh === '1';
   const user = await verifyFirebaseIdToken(req.headers.authorization);
   const siteCfg = await readSiteAiSettings(user?.idToken, force);
-  const status = await verifyReelsGeminiConnection(force, user?.idToken);
+  const status = await verifyReelsGeminiConnection(force, user?.idToken, siteCfg);
   const models = FREE_REELS_MODELS.filter((m) => status.availableIds.includes(m.id));
   res.json({
     ok: true,
     connected: status.connected,
     managedReady: Boolean(siteCfg.aiAutoServeEnabled && siteCfg.aiReelsEnabled && status.connected),
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
+    envPoolEnabled: siteCfg.aiEnvPoolEnabled !== false,
     reelsEnabled: siteCfg.aiReelsEnabled,
     keyCount: status.keyCount,
     activeKeyCount: status.activeKeyCount,

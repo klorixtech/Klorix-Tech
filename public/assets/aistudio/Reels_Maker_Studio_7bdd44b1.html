@@ -593,7 +593,7 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
     </div>
     <span class="tb-divider" aria-hidden="true"></span>
     <span class="tb-label" id="apiKeyLabel">API সংযোগ:</span>
-    <input type="password" id="apiKey" class="tb-key" placeholder="AIza... API Key দিন" title="কী শুধু আপনার ব্রাউজারে থাকে এবং সরাসরি Google-এর সার্ভারে পাঠানো হয়।">
+    <input type="password" id="apiKey" class="tb-key" placeholder="Google AI API Key দিন (AQ.../AIza...)" title="কী শুধু আপনার ব্রাউজারে থাকে এবং সরাসরি Google-এর সার্ভারে পাঠানো হয়।">
     <button class="btn blue tb-btn" id="btnConnect">কানেক্ট</button>
     <label class="tb-check" id="rememberKeyWrap" title="এই ব্রাউজারে কী সংরক্ষণ করে রাখুন"><input type="checkbox" id="rememberKey" checked> মনে রাখো</label>
   </div>
@@ -1173,7 +1173,8 @@ function buildFreeTtsModelPriority(rawModels){
 }
 
 async function connect(){
-  const key = $('apiKey').value.trim();
+  const raw = $('apiKey').value.trim().replace(/^['"`]+|['"`]+$/g, '');
+  const key = raw.replace(/^[A-Z0-9_]+=\s*/i, '').replace(/^['"`]+|['"`]+$/g, '').replace(/\s+/g, '');
   if(!key){ alert('API Key দিন'); return; }
   $('btnConnect').disabled = true; $('btnConnect').textContent = 'যাচাই হচ্ছে...';
   try{
