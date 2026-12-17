@@ -408,6 +408,19 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
   .phone{height:480px;width:auto}
 }
 
+body.flowrix-embed{overflow:hidden;height:100vh;background:#090d16}
+body.flowrix-embed header.toolbar,
+body.flowrix-embed #studioTabs,
+body.flowrix-embed main.studio[data-studio="tasbih"],
+body.flowrix-embed main.studio[data-studio="story"] > .pane:not(.stage-pane),
+body.flowrix-embed .stage-meta,
+body.flowrix-embed .controls{display:none !important}
+body.flowrix-embed main.studio[data-studio="story"]{display:flex !important;height:100vh;width:100vw;overflow:hidden}
+body.flowrix-embed .pane.stage-pane{width:100%;height:100%;padding:0;background:#090d16}
+body.flowrix-embed .phone-holder{height:100%;width:100%;padding:0}
+body.flowrix-embed .phone{height:100%;width:100%;max-height:none;max-width:none;border-radius:0;padding:0;border:0;box-shadow:none}
+body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:contain}
+
 /* Scalable Reel Type Switcher Strip */
 .studio-switcher{
   display:flex;
@@ -4968,6 +4981,82 @@ function pickMime(){
               'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   return list.find(m=>window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
 }
+async function renderVideoBlobForAutomation(onProgress){
+  if(!S.T || !S.audioBuf) throw new Error('অ্যানিমেশন টাইমলাইন বা অডিও প্রস্তুত নয়।');
+  stopPlay();
+  const mime=pickMime();
+  if(!mime) throw new Error('এই ব্রাউজারে ভিডিও রেকর্ড করা যায় না। Chrome ব্যবহার করুন।');
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  await ac.resume().catch(()=>{});
+  const dest=ac.createMediaStreamDestination();
+  const src=ac.createBufferSource();
+  src.buffer=S.audioBuf;
+  src.connect(dest);
+  // Silent anchor keeps AudioContext clock advancing reliably even if tab momentarily throttles
+  const muteGain=ac.createGain();
+  muteGain.gain.value=0;
+  src.connect(muteGain);
+  muteGain.connect(ac.destination);
+
+  const vstream=stage.captureStream(FPS);
+  const stream=new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:7500000, audioBitsPerSecond:128000});
+  const chunks=[];
+  rec.ondataavailable=e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  const done=new Promise(res=>{ rec.onstop=res; });
+
+  renderFrame(0);
+  rec.start(400);
+  const t0=ac.currentTime+0.25;
+  src.start(t0);
+  let lastPct=-1;
+  let finished=false;
+  await new Promise(res=>{
+    let iv=0;
+    const step=()=>{
+      if(finished) return;
+      const t=ac.currentTime-t0;
+      renderFrame(Math.max(0,t));
+      const pct=Math.min(100, Math.max(0, Math.round(clamp(t/Math.max(0.5, S.dur))*100)));
+      if(pct!==lastPct && typeof onProgress==='function'){
+        lastPct=pct;
+        try{ onProgress(pct); }catch(_){}
+      }
+      if(t>=S.dur+0.25){
+        finished=true;
+        if(iv) clearInterval(iv);
+        res();
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    iv=setInterval(()=>{
+      if(finished) return;
+      const t=ac.currentTime-t0;
+      if(t>=S.dur+0.25){
+        finished=true;
+        clearInterval(iv);
+        res();
+      } else {
+        renderFrame(Math.max(0,t));
+      }
+    }, 50);
+    requestAnimationFrame(step);
+  });
+
+  if(rec.state!=='inactive') rec.stop();
+  await done;
+  try{ src.stop(); }catch(_){}
+  try{ vstream.getTracks().forEach(tr=>tr.stop()); }catch(_){}
+  await ac.close().catch(()=>{});
+
+  const cleanMime=mime.split(';')[0] || 'video/webm';
+  const ext=cleanMime.startsWith('video/mp4')?'mp4':'webm';
+  const blob=new Blob(chunks,{type:cleanMime});
+  renderFrame(0);
+  return { blob, mimeType: cleanMime, ext, duration: S.dur };
+}
+
 async function exportVideo(){
   if(!S.T) return; stopPlay();
   const mime=pickMime(); if(!mime){ alert('এই ব্রাউজারে ভিডিও রেকর্ড করা যায় না। Chrome ব্যবহার করুন।'); return; }
@@ -5077,7 +5166,105 @@ $('btnApplyTiming').onclick=()=>{ document.querySelectorAll('#timingTable input'
 $('optFace').onchange=()=>{ if(S.T){ for(const id in S.T.chars) S.T.chars[id].faceless=!$('optFace').checked; renderFrame(curTime()); } };
 $('optCaption').onchange=()=>{ if(S.T) renderFrame(curTime()); };
 
+const IS_FLOWRIX_EMBED = new URLSearchParams(window.location.search).get('flowrix') === '1';
+
+async function runFlowrixAutomationJob(d){
+  const jobId = String(d?.jobId || 'job');
+  const postToParent = (payload, transfer = []) => {
+    if(!window.parent || window.parent === window) return;
+    try{ window.parent.postMessage(payload, window.location.origin, transfer); }catch(_){}
+  };
+
+  try{
+    switchStudio('story');
+    S.mode = d.mode === 'compare' ? 'compare' : 'story';
+    S.lang = ['bn','en','other'].includes(d.lang) ? d.lang : 'bn';
+    applyLangUI();
+
+    if(d.aiConfig){
+      S.managedReady = Boolean(d.aiConfig.managedReady);
+      const pKey = String(d.aiConfig.personalKey || '').trim();
+      if(pKey && pKey !== S.key){
+        try{
+          const mr = await fetch(API + 'models?pageSize=1000', { headers: { 'x-goog-api-key': pKey } });
+          if(mr.ok){
+            const md = await mr.json().catch(()=>({}));
+            const ord = buildFreeModelPriority(md.models || [], 'fast');
+            const dir = buildFreeModelPriority(md.models || [], 'director');
+            if(ord.length){
+              S.key = pKey;
+              S.models = ord;
+              S.directorModels = dir.length ? dir : ord;
+              S.fastModel = ord[0];
+              S.directorModel = S.directorModels[0];
+              S.model = ord[0];
+            }
+          }
+        }catch(_){}
+      } else if(!pKey && S.managedReady){
+        S.key = '';
+      }
+      syncManagedToolbar();
+    }
+
+    const lines = Array.isArray(d.lines) ? d.lines.map(x=>String(x||'').trim()).filter(Boolean) : [];
+    if(!lines.length) throw new Error('অ্যানিমেশনের জন্য কোনো স্ক্রিপ্ট লাইন পাওয়া যায়নি।');
+    if($('topic')) $('topic').value = String(d.topic || '');
+    S.scriptMeta = d.scriptMeta || null;
+    if($('script')) $('script').value = lines.join('\n');
+    updateScriptStats();
+
+    if($('optFace')) $('optFace').checked = d.showFace !== false;
+    if($('optCaption')) $('optCaption').checked = d.showCaption !== false;
+
+    const rawBytes = d.audioBytes ? new Uint8Array(d.audioBytes) : null;
+    if(!rawBytes || !rawBytes.byteLength) throw new Error('অ্যানিমেশনের জন্য ভয়েসওভার অডিও ডেটা পাওয়া যায়নি।');
+    const audioFile = new File([rawBytes], String(d.audioName || 'voiceover.wav'), { type: String(d.audioMime || 'audio/wav') });
+    await loadAudio(audioFile);
+    if(!S.audioBuf || !S.dur) throw new Error('ভয়েসওভার অডিও ডিকোড করা যায়নি।');
+
+    S.times = computeTiming(lines);
+    let plan = d.plan || null;
+    if(!plan && hasAiAccess()){
+      postToParent({ type: 'klorix-flowrix-phase', jobId, phase: 'planning' });
+      try{ plan = await makePlan(lines); }catch(_){}
+    }
+    S.plan = sanitizePlan(plan || autoPlan(lines), lines);
+    rebuild(lines);
+
+    postToParent({
+      type: 'klorix-flowrix-phase',
+      jobId,
+      phase: 'rendering',
+      duration: S.dur,
+      lineCount: lines.length,
+      planTitle: S.plan?.title || ''
+    });
+
+    const rendered = await renderVideoBlobForAutomation((pct)=>{
+      postToParent({ type: 'klorix-flowrix-progress', jobId, pct });
+    });
+    const buffer = await rendered.blob.arrayBuffer();
+    postToParent({
+      type: 'klorix-flowrix-rendered',
+      jobId,
+      buffer,
+      mimeType: rendered.mimeType,
+      ext: rendered.ext,
+      duration: rendered.duration,
+      plan: S.plan
+    }, [buffer]);
+  }catch(err){
+    postToParent({
+      type: 'klorix-flowrix-error',
+      jobId,
+      error: (err && err.message) ? err.message : 'ভিডিও রেন্ডার করতে ব্যর্থ হয়েছে।'
+    });
+  }
+}
+
 (async function init(){
+  if(IS_FLOWRIX_EMBED) document.body.classList.add('flowrix-embed');
   const syncTheme=()=>{
     try{
       const dark = (window.parent && window.parent !== window && window.parent.document?.documentElement?.classList?.contains('dark'))
@@ -5097,18 +5284,26 @@ $('optCaption').onchange=()=>{ if(S.T) renderFrame(curTime()); };
       syncManagedToolbar();
       updateButtons();
     }
+    if(d.type==='klorix-flowrix-render'){
+      void runFlowrixAutomationJob(d);
+    }
   });
   if(window.parent && window.parent !== window){
-    try{ window.parent.postMessage({ type: 'klorix-ai-ready-ack' }, window.location.origin); }catch(_){}
+    try{
+      window.parent.postMessage({ type: 'klorix-ai-ready-ack' }, window.location.origin);
+      if(IS_FLOWRIX_EMBED){
+        window.parent.postMessage({ type: 'klorix-flowrix-engine-ready' }, window.location.origin);
+      }
+    }catch(_){}
   }
   const savedLang = lsGet('rms_lang');
-  if(savedLang && ['bn','en','other'].includes(savedLang)) S.lang = savedLang;
+  if(!IS_FLOWRIX_EMBED && savedLang && ['bn','en','other'].includes(savedLang)) S.lang = savedLang;
   const savedOther = lsGet('rms_other_lang');
   if(savedOther) S.otherLang = savedOther;
   const savedCustom = lsGet('rms_custom_lang');
   if(savedCustom){ S.customLang = savedCustom; if($('customLangInput')) $('customLangInput').value = savedCustom; }
   applyLangUI();
-  const k=lsGet('rms_key'); if(k){ $('apiKey').value=k; }
+  const k=lsGet('rms_key'); if(!IS_FLOWRIX_EMBED && k){ $('apiKey').value=k; }
   syncManagedToolbar();
   updateButtons();
   try{
@@ -5119,13 +5314,13 @@ $('optCaption').onchange=()=>{ if(S.T) renderFrame(curTime()); };
     await document.fonts.load(`600 40px 'Hind Siliguri'`,'অআক');
   }catch(e){}
   const idle=()=>{ if(!S.T && activeStudio === 'story'){ renderFrame(0); } requestAnimationFrame(idle); }; idle();
-  if(k) connect();
+  if(!IS_FLOWRIX_EMBED && k) connect();
 })();
 
 /* =====================================================================
    SCALABLE MULTI-STUDIO SWITCHER & SHARED BRIDGE
 ===================================================================== */
-let activeStudio = lsGet('rms_active_studio') || 'story';
+let activeStudio = IS_FLOWRIX_EMBED ? 'story' : (lsGet('rms_active_studio') || 'story');
 function switchStudio(id){
   const valid = ['story', 'tasbih'].includes(id) ? id : 'story';
   if(valid !== 'story') stopPlay();
@@ -5133,7 +5328,7 @@ function switchStudio(id){
     window.TD_STUDIO.stopPlay();
   }
   activeStudio = valid;
-  lsSet('rms_active_studio', valid);
+  if(!IS_FLOWRIX_EMBED) lsSet('rms_active_studio', valid);
   document.querySelectorAll('#studioTabs .studio-tab').forEach(btn=>{
     const on = btn.dataset.studio === valid;
     btn.classList.toggle('on', on);

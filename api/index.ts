@@ -9,7 +9,21 @@ const MAX_FREE_AI_USES = 3;
 const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
 const app = express();
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
+
+function getFlowrixAppUrl(): string {
+  const raw = String(process.env['APP_URL'] || 'http://localhost:3000').trim();
+  return raw.replace(/\/+$/, '');
+}
+
+function getFlowrixExpectedOrigin(): string {
+  try {
+    return new URL(getFlowrixAppUrl()).origin;
+  } catch {
+    return 'http://localhost:3000';
+  }
+}
 
 const ALLOWED_CORS_ORIGINS = new Set([
   'https://klorixtech.sites.bd',
@@ -17,16 +31,18 @@ const ALLOWED_CORS_ORIGINS = new Set([
   'https://klorixtech.vercel.app',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
-  ...(process.env.APP_URL ? [process.env.APP_URL.trim().replace(/\/$/, '')] : []),
+  ...(process.env['APP_URL'] ? [process.env['APP_URL'].trim().replace(/\/+$/, '')] : []),
 ]);
 
 app.use((req, res, next) => {
   const origin = String(req.headers.origin || '').trim();
-  if (origin && (ALLOWED_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.run\.app$/i.test(origin))) {
+  const expectedOrigin = getFlowrixExpectedOrigin();
+  if (origin && (origin === expectedOrigin || ALLOWED_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.run\.app$/i.test(origin))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Flowrix-Meta');
   }
   if (req.method === 'OPTIONS') {
     res.status(204).end();
@@ -685,7 +701,7 @@ async function ensureEntryModelsDiscovered(entry: PoolKeyEntry): Promise<PoolKey
   return entry;
 }
 
-type AiToolName = 'cv-maker' | 'reels-script' | 'reels-plan' | 'reels-transcribe' | 'reels-tts';
+type AiToolName = 'cv-maker' | 'reels-script' | 'reels-plan' | 'reels-transcribe' | 'reels-tts' | 'flowrix-seo';
 
 async function recordAiUsageEvent(
   user: VerifiedFirebaseUser,
@@ -1358,7 +1374,8 @@ app.post('/api/ai/proxy', jsonLarge, async (req, res) => {
     rawTool === 'cv-maker' ||
     rawTool === 'reels-script' ||
     rawTool === 'reels-plan' ||
-    rawTool === 'reels-transcribe'
+    rawTool === 'reels-transcribe' ||
+    rawTool === 'flowrix-seo'
       ? rawTool
       : 'reels-script';
 
@@ -2318,6 +2335,1123 @@ ${common}
     res.status(formatted.status).json({ error: formatted.error });
   } finally {
     inFlightReelsUsers.delete(user.uid);
+  }
+});
+
+// ==================== FLOWRIX MOTION — OAUTH 2.0 (YOUTUBE & FACEBOOK PAGES), AI SEO & AUTO-PUBLISH ====================
+const FLOWRIX_STATE_TTL_MS = 10 * 60 * 1000;
+const FLOWRIX_MAX_STATES = 1000;
+const FLOWRIX_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const FLOWRIX_MAX_SESSIONS = 4000;
+
+const FLOWRIX_G_STATE_COOKIE = 'flowrix_g_nonce';
+const FLOWRIX_FB_STATE_COOKIE = 'flowrix_fb_nonce';
+const FLOWRIX_G_SID_COOKIE = 'flowrix_g_sid';
+const FLOWRIX_FB_SID_COOKIE = 'flowrix_fb_sid';
+const FLOWRIX_G_VAULT_COOKIE = 'flowrix_g_vault';
+const FLOWRIX_FB_VAULT_COOKIE = 'flowrix_fb_vault';
+
+interface FlowrixPendingState {
+  provider: 'google' | 'facebook';
+  nonceHash: string;
+  expiresAt: number;
+}
+
+interface FlowrixYouTubeChannel {
+  id: string;
+  title: string;
+  thumbnail: string;
+  subscribers: string;
+}
+
+interface FlowrixGoogleSession {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+  email: string;
+  name: string;
+  selectedChannelId: string;
+  channels: FlowrixYouTubeChannel[];
+  sessionExpiresAt: number;
+}
+
+interface FlowrixFacebookPage {
+  id: string;
+  name: string;
+  category: string;
+  picture: string;
+  accessToken: string;
+}
+
+interface FlowrixFacebookSession {
+  userAccessToken: string;
+  userId: string;
+  userName: string;
+  selectedPageId: string;
+  pages: FlowrixFacebookPage[];
+  sessionExpiresAt: number;
+}
+
+const flowrixGlobal = globalThis as typeof globalThis & {
+  __flowrixPendingStates?: Map<string, FlowrixPendingState>;
+  __flowrixGoogleSessions?: Map<string, FlowrixGoogleSession>;
+  __flowrixFacebookSessions?: Map<string, FlowrixFacebookSession>;
+};
+
+const flowrixPendingStates = (flowrixGlobal.__flowrixPendingStates ??= new Map());
+const flowrixGoogleSessions = (flowrixGlobal.__flowrixGoogleSessions ??= new Map());
+const flowrixFacebookSessions = (flowrixGlobal.__flowrixFacebookSessions ??= new Map());
+
+function parseFlowrixCookies(req: express.Request): Record<string, string> {
+  const raw = String(req.headers.cookie || '');
+  const out: Record<string, string> = {};
+  if (!raw) return out;
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+function getFlowrixRedirectUri(callbackPath: string): string {
+  return `${getFlowrixAppUrl()}${callbackPath}`;
+}
+
+function isAllowedFlowrixOrigin(originHeader: string | undefined): boolean {
+  const origin = String(originHeader || '').trim();
+  if (!origin) return false;
+  if (origin === getFlowrixExpectedOrigin()) return true;
+  return ALLOWED_CORS_ORIGINS.has(origin);
+}
+
+function sha256Hex(val: string): string {
+  return crypto.createHash('sha256').update(val, 'utf8').digest('hex');
+}
+
+function createFlowrixOAuthState(provider: 'google' | 'facebook'): { state: string; nonce: string } {
+  const now = Date.now();
+  for (const [k, v] of flowrixPendingStates.entries()) {
+    if (v.expiresAt <= now) flowrixPendingStates.delete(k);
+  }
+  while (flowrixPendingStates.size >= FLOWRIX_MAX_STATES) {
+    const first = flowrixPendingStates.keys().next().value;
+    if (!first) break;
+    flowrixPendingStates.delete(first);
+  }
+  const state = crypto.randomBytes(32).toString('hex');
+  const nonce = crypto.randomBytes(32).toString('hex');
+  flowrixPendingStates.set(state, {
+    provider,
+    nonceHash: sha256Hex(nonce),
+    expiresAt: now + FLOWRIX_STATE_TTL_MS,
+  });
+  return { state, nonce };
+}
+
+function consumeFlowrixOAuthState(
+  provider: 'google' | 'facebook',
+  incomingState: string | undefined,
+  cookieNonce: string | undefined,
+): boolean {
+  if (!incomingState || !cookieNonce) return false;
+  const entry = flowrixPendingStates.get(incomingState);
+  if (!entry) return false;
+  flowrixPendingStates.delete(incomingState);
+  if (entry.provider !== provider || entry.expiresAt <= Date.now()) return false;
+  const expected = Buffer.from(entry.nonceHash, 'utf8');
+  const actual = Buffer.from(sha256Hex(cookieNonce), 'utf8');
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+function renderFlowrixOAuthCallbackHtml(
+  provider: 'google' | 'facebook',
+  success: boolean,
+  errorMessage?: string,
+): string {
+  const payload = success
+    ? { type: 'OAUTH_AUTH_SUCCESS', provider }
+    : { type: 'OAUTH_AUTH_ERROR', provider, error: errorMessage || 'Authentication failed' };
+  const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+  const statusText = success
+    ? `${provider === 'google' ? 'Google / YouTube' : 'Facebook'} connected! Closing window...`
+    : `Authentication failed: ${String(errorMessage || 'Please try again').replace(/[<>&]/g, '')}`;
+
+  return `<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>Flowrix OAuth Callback</title></head>
+  <body style="font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
+    <div>
+      <p style="font-size:15px;font-weight:600;margin:0 0 8px;">${statusText}</p>
+      <p style="font-size:12px;color:#94a3b8;margin:0;">You can safely close this popup if it does not close automatically.</p>
+    </div>
+    <script>
+      (function () {
+        var msg = ${safeJson};
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage(msg, window.location.origin);
+            window.close();
+          } else {
+            window.location.href = '/#/tool/tool_inhouse_flowrix';
+          }
+        } catch (e) {
+          window.location.href = '/#/tool/tool_inhouse_flowrix';
+        }
+      })();
+    </script>
+  </body>
+</html>`;
+}
+
+const FLOWRIX_ROOT_COOKIE_OPTS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'none' as const,
+  path: '/',
+};
+
+function pruneSessionMap<T extends { sessionExpiresAt: number }>(map: Map<string, T>) {
+  const now = Date.now();
+  for (const [k, v] of map.entries()) {
+    if (v.sessionExpiresAt <= now) map.delete(k);
+  }
+  while (map.size >= FLOWRIX_MAX_SESSIONS) {
+    const first = map.keys().next().value;
+    if (!first) break;
+    map.delete(first);
+  }
+}
+
+function sealFlowrixJson(obj: Record<string, unknown>): string {
+  const raw = JSON.stringify(obj);
+  return sealApiKey(raw);
+}
+
+function unsealFlowrixJson<T>(cipher: string | undefined): T | null {
+  if (!cipher) return null;
+  const raw = unsealApiKey(cipher);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGoogleYouTubeChannels(accessToken: string): Promise<FlowrixYouTubeChannel[]> {
+  try {
+    const resp = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true&maxResults=25', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!resp.ok) return [];
+    const data = (await resp.json().catch(() => ({}))) as { items?: any[] };
+    return (data.items || []).map((c: any) => ({
+      id: String(c?.id || ''),
+      title: String(c?.snippet?.title || 'YouTube Channel'),
+      thumbnail: String(c?.snippet?.thumbnails?.default?.url || c?.snippet?.thumbnails?.medium?.url || ''),
+      subscribers: String(c?.statistics?.subscriberCount || '0'),
+    })).filter((c) => Boolean(c.id));
+  } catch {
+    return [];
+  }
+}
+
+async function getHydratedGoogleSession(req: express.Request): Promise<{ sid: string; session: FlowrixGoogleSession } | null> {
+  const cookies = parseFlowrixCookies(req);
+  const sid = cookies[FLOWRIX_G_SID_COOKIE];
+  if (sid) {
+    const mem = flowrixGoogleSessions.get(sid);
+    if (mem && mem.sessionExpiresAt > Date.now()) {
+      return { sid, session: mem };
+    }
+    if (mem) flowrixGoogleSessions.delete(sid);
+  }
+
+  const vault = unsealFlowrixJson<{
+    accessToken?: string;
+    refreshToken?: string;
+    expiresAt?: number;
+    email?: string;
+    name?: string;
+    selectedChannelId?: string;
+  }>(cookies[FLOWRIX_G_VAULT_COOKIE]);
+
+  if (vault && (vault.refreshToken || vault.accessToken)) {
+    const newSid = sid || crypto.randomBytes(24).toString('hex');
+    const restored: FlowrixGoogleSession = {
+      accessToken: String(vault.accessToken || ''),
+      refreshToken: String(vault.refreshToken || ''),
+      expiresAt: Number(vault.expiresAt || 0),
+      email: String(vault.email || ''),
+      name: String(vault.name || ''),
+      selectedChannelId: String(vault.selectedChannelId || ''),
+      channels: [],
+      sessionExpiresAt: Date.now() + FLOWRIX_SESSION_TTL_MS,
+    };
+    const freshToken = await ensureFreshGoogleAccessToken(restored);
+    if (freshToken) {
+      restored.channels = await fetchGoogleYouTubeChannels(freshToken);
+      if (!restored.selectedChannelId && restored.channels[0]) {
+        restored.selectedChannelId = restored.channels[0].id;
+      }
+      pruneSessionMap(flowrixGoogleSessions);
+      flowrixGoogleSessions.set(newSid, restored);
+      return { sid: newSid, session: restored };
+    }
+  }
+  return null;
+}
+
+async function ensureFreshGoogleAccessToken(session: FlowrixGoogleSession): Promise<string> {
+  if (session.accessToken && session.expiresAt > Date.now() + 60_000) {
+    return session.accessToken;
+  }
+  const clientId = String(process.env['GOOGLE_OAUTH_CLIENT_ID'] || '').trim();
+  const clientSecret = String(process.env['GOOGLE_OAUTH_CLIENT_SECRET'] || '').trim();
+  if (!session.refreshToken || !clientId || !clientSecret) {
+    return session.accessToken || '';
+  }
+  try {
+    const resp = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: session.refreshToken,
+        grant_type: 'refresh_token',
+      }),
+    });
+    const data = (await resp.json().catch(() => ({}))) as { access_token?: string; expires_in?: number };
+    if (resp.ok && data.access_token) {
+      session.accessToken = data.access_token;
+      session.expiresAt = Date.now() + Math.max(300, Number(data.expires_in || 3600)) * 1000;
+      return session.accessToken;
+    }
+  } catch {
+    // Fall back to existing token if refresh fails transiently
+  }
+  return session.accessToken || '';
+}
+
+async function fetchFacebookPagesList(userAccessToken: string): Promise<FlowrixFacebookPage[]> {
+  try {
+    const resp = await fetch(
+      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,category,access_token,picture{url}&limit=50&access_token=${encodeURIComponent(userAccessToken)}`,
+    );
+    if (!resp.ok) return [];
+    const data = (await resp.json().catch(() => ({}))) as { data?: any[] };
+    return (data.data || []).map((p: any) => ({
+      id: String(p?.id || ''),
+      name: String(p?.name || 'Facebook Page'),
+      category: String(p?.category || 'Page'),
+      picture: String(p?.picture?.data?.url || ''),
+      accessToken: String(p?.access_token || ''),
+    })).filter((p) => Boolean(p.id) && Boolean(p.accessToken));
+  } catch {
+    return [];
+  }
+}
+
+async function getHydratedFacebookSession(req: express.Request): Promise<{ sid: string; session: FlowrixFacebookSession } | null> {
+  const cookies = parseFlowrixCookies(req);
+  const sid = cookies[FLOWRIX_FB_SID_COOKIE];
+  if (sid) {
+    const mem = flowrixFacebookSessions.get(sid);
+    if (mem && mem.sessionExpiresAt > Date.now()) {
+      return { sid, session: mem };
+    }
+    if (mem) flowrixFacebookSessions.delete(sid);
+  }
+
+  const vault = unsealFlowrixJson<{
+    userAccessToken?: string;
+    userId?: string;
+    userName?: string;
+    selectedPageId?: string;
+  }>(cookies[FLOWRIX_FB_VAULT_COOKIE]);
+
+  if (vault?.userAccessToken) {
+    const pages = await fetchFacebookPagesList(vault.userAccessToken);
+    if (pages.length || vault.userName) {
+      const newSid = sid || crypto.randomBytes(24).toString('hex');
+      const restored: FlowrixFacebookSession = {
+        userAccessToken: vault.userAccessToken,
+        userId: String(vault.userId || ''),
+        userName: String(vault.userName || 'Facebook User'),
+        selectedPageId: String(vault.selectedPageId || pages[0]?.id || ''),
+        pages,
+        sessionExpiresAt: Date.now() + FLOWRIX_SESSION_TTL_MS,
+      };
+      pruneSessionMap(flowrixFacebookSessions);
+      flowrixFacebookSessions.set(newSid, restored);
+      return { sid: newSid, session: restored };
+    }
+  }
+  return null;
+}
+
+// 1. Google / YouTube OAuth URL + Callback
+app.get('/api/flowrix/oauth/google/url', (_req, res) => {
+  const clientId = String(process.env['GOOGLE_OAUTH_CLIENT_ID'] || '').trim();
+  const clientSecret = String(process.env['GOOGLE_OAUTH_CLIENT_SECRET'] || '').trim();
+  if (!clientId || !clientSecret) {
+    res.status(400).json({
+      configured: false,
+      error: 'GOOGLE_OAUTH_CLIENT_ID ও GOOGLE_OAUTH_CLIENT_SECRET Settings > Secrets-এ সেট করা নেই।',
+      callbackUrl: getFlowrixRedirectUri('/auth/google/callback'),
+    });
+    return;
+  }
+
+  const { state, nonce } = createFlowrixOAuthState('google');
+  res.cookie(FLOWRIX_G_STATE_COOKIE, nonce, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/auth/google/callback',
+    maxAge: FLOWRIX_STATE_TTL_MS,
+  });
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: getFlowrixRedirectUri('/auth/google/callback'),
+    response_type: 'code',
+    access_type: 'offline',
+    prompt: 'consent',
+    include_granted_scopes: 'true',
+    scope: [
+      'https://www.googleapis.com/auth/youtube.upload',
+      'https://www.googleapis.com/auth/youtube.readonly',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+    ].join(' '),
+    state,
+  });
+  res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}` });
+});
+
+app.get(['/auth/google/callback', '/auth/google/callback/'], async (req, res) => {
+  const cookies = parseFlowrixCookies(req);
+  const error = typeof req.query['error'] === 'string' ? req.query['error'] : undefined;
+  const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+  const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
+  const nonce = cookies[FLOWRIX_G_STATE_COOKIE];
+
+  res.clearCookie(FLOWRIX_G_STATE_COOKIE, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/auth/google/callback',
+  });
+
+  if (error || !code || !consumeFlowrixOAuthState('google', state, nonce)) {
+    res.status(400).type('html').send(renderFlowrixOAuthCallbackHtml('google', false, error || 'Invalid OAuth state'));
+    return;
+  }
+
+  try {
+    const clientId = String(process.env['GOOGLE_OAUTH_CLIENT_ID'] || '').trim();
+    const clientSecret = String(process.env['GOOGLE_OAUTH_CLIENT_SECRET'] || '').trim();
+    const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: getFlowrixRedirectUri('/auth/google/callback'),
+        grant_type: 'authorization_code',
+      }),
+    });
+    const tokenData = (await tokenResp.json().catch(() => ({}))) as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      error?: string;
+      error_description?: string;
+    };
+    if (!tokenResp.ok || !tokenData.access_token) {
+      throw new Error(tokenData.error_description || tokenData.error || 'Token exchange failed');
+    }
+
+    const userResp = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const userInfo = (await userResp.json().catch(() => ({}))) as { email?: string; name?: string };
+    const channels = await fetchGoogleYouTubeChannels(tokenData.access_token);
+
+    const sid = crypto.randomBytes(32).toString('hex');
+    const session: FlowrixGoogleSession = {
+      accessToken: tokenData.access_token,
+      refreshToken: String(tokenData.refresh_token || ''),
+      expiresAt: Date.now() + Math.max(300, Number(tokenData.expires_in || 3600)) * 1000,
+      email: String(userInfo.email || ''),
+      name: String(userInfo.name || userInfo.email || 'Google Account'),
+      selectedChannelId: channels[0]?.id || '',
+      channels,
+      sessionExpiresAt: Date.now() + FLOWRIX_SESSION_TTL_MS,
+    };
+
+    pruneSessionMap(flowrixGoogleSessions);
+    flowrixGoogleSessions.set(sid, session);
+
+    const vaultCookie = sealFlowrixJson({
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      expiresAt: session.expiresAt,
+      email: session.email,
+      name: session.name,
+      selectedChannelId: session.selectedChannelId,
+    });
+
+    res.cookie(FLOWRIX_G_SID_COOKIE, sid, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+    if (vaultCookie.length < 3600) {
+      res.cookie(FLOWRIX_G_VAULT_COOKIE, vaultCookie, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+    }
+    res.type('html').send(renderFlowrixOAuthCallbackHtml('google', true));
+  } catch (err) {
+    console.error('Flowrix Google OAuth error:', err);
+    res.status(500).type('html').send(renderFlowrixOAuthCallbackHtml('google', false, err instanceof Error ? err.message : 'OAuth error'));
+  }
+});
+
+// 2. Facebook OAuth URL + Callback
+app.get('/api/flowrix/oauth/facebook/url', (_req, res) => {
+  const appId = String(process.env['FACEBOOK_APP_ID'] || '').trim();
+  const appSecret = String(process.env['FACEBOOK_APP_SECRET'] || '').trim();
+  if (!appId || !appSecret) {
+    res.status(400).json({
+      configured: false,
+      error: 'FACEBOOK_APP_ID ও FACEBOOK_APP_SECRET Settings > Secrets-এ সেট করা নেই।',
+      callbackUrl: getFlowrixRedirectUri('/auth/facebook/callback'),
+    });
+    return;
+  }
+
+  const { state, nonce } = createFlowrixOAuthState('facebook');
+  res.cookie(FLOWRIX_FB_STATE_COOKIE, nonce, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/auth/facebook/callback',
+    maxAge: FLOWRIX_STATE_TTL_MS,
+  });
+
+  const params = new URLSearchParams({
+    client_id: appId,
+    redirect_uri: getFlowrixRedirectUri('/auth/facebook/callback'),
+    response_type: 'code',
+    scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,publish_video',
+    state,
+  });
+  res.json({ url: `https://www.facebook.com/v21.0/dialog/oauth?${params.toString()}` });
+});
+
+app.get(['/auth/facebook/callback', '/auth/facebook/callback/'], async (req, res) => {
+  const cookies = parseFlowrixCookies(req);
+  const error = typeof req.query['error'] === 'string' ? req.query['error'] : undefined;
+  const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+  const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
+  const nonce = cookies[FLOWRIX_FB_STATE_COOKIE];
+
+  res.clearCookie(FLOWRIX_FB_STATE_COOKIE, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/auth/facebook/callback',
+  });
+
+  if (error || !code || !consumeFlowrixOAuthState('facebook', state, nonce)) {
+    res.status(400).type('html').send(renderFlowrixOAuthCallbackHtml('facebook', false, error || 'Invalid OAuth state'));
+    return;
+  }
+
+  try {
+    const appId = String(process.env['FACEBOOK_APP_ID'] || '').trim();
+    const appSecret = String(process.env['FACEBOOK_APP_SECRET'] || '').trim();
+
+    const tokenParams = new URLSearchParams({
+      client_id: appId,
+      client_secret: appSecret,
+      redirect_uri: getFlowrixRedirectUri('/auth/facebook/callback'),
+      code,
+    });
+    const tokenResp = await fetch(`https://graph.facebook.com/v21.0/oauth/access_token?${tokenParams.toString()}`);
+    const tokenData = (await tokenResp.json().catch(() => ({}))) as { access_token?: string; error?: { message?: string } };
+    if (!tokenResp.ok || !tokenData.access_token) {
+      throw new Error(tokenData.error?.message || 'Facebook token exchange failed');
+    }
+
+    let userToken = tokenData.access_token;
+    // Upgrade to long-lived user token (60 days) when possible
+    try {
+      const llParams = new URLSearchParams({
+        grant_type: 'fb_exchange_token',
+        client_id: appId,
+        client_secret: appSecret,
+        fb_exchange_token: userToken,
+      });
+      const llResp = await fetch(`https://graph.facebook.com/v21.0/oauth/access_token?${llParams.toString()}`);
+      const llData = (await llResp.json().catch(() => ({}))) as { access_token?: string };
+      if (llResp.ok && llData.access_token) userToken = llData.access_token;
+    } catch {
+      // Keep short-lived token if exchange fails
+    }
+
+    const meResp = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name&access_token=${encodeURIComponent(userToken)}`);
+    const meData = (await meResp.json().catch(() => ({}))) as { id?: string; name?: string };
+    const pages = await fetchFacebookPagesList(userToken);
+
+    const sid = crypto.randomBytes(32).toString('hex');
+    const session: FlowrixFacebookSession = {
+      userAccessToken: userToken,
+      userId: String(meData.id || ''),
+      userName: String(meData.name || 'Facebook Account'),
+      selectedPageId: pages[0]?.id || '',
+      pages,
+      sessionExpiresAt: Date.now() + FLOWRIX_SESSION_TTL_MS,
+    };
+
+    pruneSessionMap(flowrixFacebookSessions);
+    flowrixFacebookSessions.set(sid, session);
+
+    const vaultCookie = sealFlowrixJson({
+      userAccessToken: session.userAccessToken,
+      userId: session.userId,
+      userName: session.userName,
+      selectedPageId: session.selectedPageId,
+    });
+
+    res.cookie(FLOWRIX_FB_SID_COOKIE, sid, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+    if (vaultCookie.length < 3600) {
+      res.cookie(FLOWRIX_FB_VAULT_COOKIE, vaultCookie, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+    }
+    res.type('html').send(renderFlowrixOAuthCallbackHtml('facebook', true));
+  } catch (err) {
+    console.error('Flowrix Facebook OAuth error:', err);
+    res.status(500).type('html').send(renderFlowrixOAuthCallbackHtml('facebook', false, err instanceof Error ? err.message : 'OAuth error'));
+  }
+});
+
+// 3. Connections Status, Channel/Page Selection & Disconnect
+app.get('/api/flowrix/connections', async (req, res) => {
+  const googleConfigured = Boolean(
+    String(process.env['GOOGLE_OAUTH_CLIENT_ID'] || '').trim() &&
+    String(process.env['GOOGLE_OAUTH_CLIENT_SECRET'] || '').trim(),
+  );
+  const facebookConfigured = Boolean(
+    String(process.env['FACEBOOK_APP_ID'] || '').trim() &&
+    String(process.env['FACEBOOK_APP_SECRET'] || '').trim(),
+  );
+
+  const gHydrated = await getHydratedGoogleSession(req);
+  const fbHydrated = await getHydratedFacebookSession(req);
+
+  if (gHydrated) {
+    res.cookie(FLOWRIX_G_SID_COOKIE, gHydrated.sid, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+  }
+  if (fbHydrated) {
+    res.cookie(FLOWRIX_FB_SID_COOKIE, fbHydrated.sid, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+  }
+
+  res.json({
+    ok: true,
+    googleConfigured,
+    facebookConfigured,
+    callbackUrls: {
+      google: getFlowrixRedirectUri('/auth/google/callback'),
+      facebook: getFlowrixRedirectUri('/auth/facebook/callback'),
+    },
+    google: gHydrated
+      ? {
+          connected: true,
+          email: gHydrated.session.email,
+          name: gHydrated.session.name,
+          selectedChannelId: gHydrated.session.selectedChannelId,
+          channels: gHydrated.session.channels,
+        }
+      : { connected: false, email: '', name: '', selectedChannelId: '', channels: [] },
+    facebook: fbHydrated
+      ? {
+          connected: true,
+          userName: fbHydrated.session.userName,
+          selectedPageId: fbHydrated.session.selectedPageId,
+          pages: fbHydrated.session.pages.map((p) => ({
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            picture: p.picture,
+          })),
+        }
+      : { connected: false, userName: '', selectedPageId: '', pages: [] },
+  });
+});
+
+app.post('/api/flowrix/connections/select', jsonSmall, async (req, res) => {
+  if (!isAllowedFlowrixOrigin(req.headers.origin)) {
+    res.status(403).json({ error: 'Forbidden origin' });
+    return;
+  }
+  const provider = req.body?.provider === 'facebook' ? 'facebook' : 'google';
+  const targetId = cleanStr(req.body?.id, 128);
+  if (!targetId) {
+    res.status(400).json({ error: 'Target ID required' });
+    return;
+  }
+
+  if (provider === 'google') {
+    const g = await getHydratedGoogleSession(req);
+    if (!g) {
+      res.status(401).json({ error: 'Google/YouTube সংযুক্ত নয়।' });
+      return;
+    }
+    if (g.session.channels.some((c) => c.id === targetId)) {
+      g.session.selectedChannelId = targetId;
+      const vaultCookie = sealFlowrixJson({
+        accessToken: g.session.accessToken,
+        refreshToken: g.session.refreshToken,
+        expiresAt: g.session.expiresAt,
+        email: g.session.email,
+        name: g.session.name,
+        selectedChannelId: targetId,
+      });
+      if (vaultCookie.length < 3600) {
+        res.cookie(FLOWRIX_G_VAULT_COOKIE, vaultCookie, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+      }
+    }
+    res.json({ ok: true, selectedChannelId: g.session.selectedChannelId });
+    return;
+  }
+
+  const fb = await getHydratedFacebookSession(req);
+  if (!fb) {
+    res.status(401).json({ error: 'Facebook সংযুক্ত নয়।' });
+    return;
+  }
+  if (fb.session.pages.some((p) => p.id === targetId)) {
+    fb.session.selectedPageId = targetId;
+    const vaultCookie = sealFlowrixJson({
+      userAccessToken: fb.session.userAccessToken,
+      userId: fb.session.userId,
+      userName: fb.session.userName,
+      selectedPageId: targetId,
+    });
+    if (vaultCookie.length < 3600) {
+      res.cookie(FLOWRIX_FB_VAULT_COOKIE, vaultCookie, { ...FLOWRIX_ROOT_COOKIE_OPTS, maxAge: FLOWRIX_SESSION_TTL_MS });
+    }
+  }
+  res.json({ ok: true, selectedPageId: fb.session.selectedPageId });
+});
+
+app.post('/api/flowrix/connections/disconnect', jsonSmall, (req, res) => {
+  if (!isAllowedFlowrixOrigin(req.headers.origin)) {
+    res.status(403).json({ error: 'Forbidden origin' });
+    return;
+  }
+  const cookies = parseFlowrixCookies(req);
+  const provider = req.body?.provider === 'facebook' ? 'facebook' : req.body?.provider === 'google' ? 'google' : 'all';
+
+  if (provider === 'google' || provider === 'all') {
+    const sid = cookies[FLOWRIX_G_SID_COOKIE];
+    if (sid) flowrixGoogleSessions.delete(sid);
+    res.clearCookie(FLOWRIX_G_SID_COOKIE, FLOWRIX_ROOT_COOKIE_OPTS);
+    res.clearCookie(FLOWRIX_G_VAULT_COOKIE, FLOWRIX_ROOT_COOKIE_OPTS);
+  }
+  if (provider === 'facebook' || provider === 'all') {
+    const sid = cookies[FLOWRIX_FB_SID_COOKIE];
+    if (sid) flowrixFacebookSessions.delete(sid);
+    res.clearCookie(FLOWRIX_FB_SID_COOKIE, FLOWRIX_ROOT_COOKIE_OPTS);
+    res.clearCookie(FLOWRIX_FB_VAULT_COOKIE, FLOWRIX_ROOT_COOKIE_OPTS);
+  }
+  res.json({ ok: true });
+});
+
+// 4. Flowrix AI SEO Generator (Supports both KLORIX Admin Auto Pool AND Personal Gemini Key)
+app.post('/api/flowrix/seo', jsonSmall, async (req, res) => {
+  const user = await verifyFirebaseIdToken(req.headers.authorization);
+  const personalKey = normalizeInputApiKey(req.body?.personalApiKey);
+
+  if (!user && !personalKey) {
+    res.status(401).json({ error: 'SEO জেনারেট করতে লগইন করুন বা পার্সোনাল Gemini API Key দিন।' });
+    return;
+  }
+  if (user && !checkReelsRateLimit(user.uid)) {
+    res.status(429).json({ error: 'অনেকগুলো রিকোয়েস্ট পাঠানো হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।' });
+    return;
+  }
+
+  const title = cleanStr(req.body?.title, 160);
+  const topic = cleanStr(req.body?.topic, 240);
+  const language = req.body?.language === 'en' ? 'English' : 'Bangla';
+  const mode = req.body?.mode === 'compare' ? 'Comparison Reel' : 'Animated Story Reel';
+  const scriptLines = Array.isArray(req.body?.lines)
+    ? req.body.lines.map((l: unknown) => cleanStr(l, 200)).filter(Boolean).slice(0, 30)
+    : [];
+
+  if (!title && !scriptLines.length && !topic) {
+    res.status(400).json({ error: 'ভিডিওর টাইটেল বা স্ক্রিপ্ট দিন।' });
+    return;
+  }
+
+  let pool: PoolKeyEntry[] = [];
+  if (personalKey && personalKey.length >= 16) {
+    pool = [
+      {
+        keyId: 'personal_user_key',
+        label: 'Personal API Key',
+        rawKey: personalKey,
+        isDefault: true,
+        isEnv: false,
+        models: [],
+        ttsModels: [],
+      },
+    ];
+  } else if (user) {
+    const siteCfg = await readSiteAiSettings(user.idToken);
+    if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiReelsEnabled) {
+      res.status(403).json({
+        code: 'AUTO_SERVE_OFF',
+        error: 'অ্যাডমিন অটো AI বন্ধ রেখেছেন। Connections ট্যাবে আপনার পার্সোনাল Gemini API Key দিন।',
+      });
+      return;
+    }
+    pool = await resolveActiveKeyPool(user.idToken, siteCfg);
+  }
+
+  if (!pool.length) {
+    res.status(503).json({ error: 'কোনো সক্রিয় AI API Key পাওয়া যায়নি।' });
+    return;
+  }
+
+  const seoPrompt = `You are a viral YouTube Shorts & Facebook Reels SEO Strategist.
+Language: ${language}
+Video Format: ${mode}
+Video Title: ${title || topic}
+Topic: ${topic || title}
+Voiceover Script:
+${scriptLines.join('\n')}
+
+Return strict JSON only with high-CTR social metadata:
+{
+  "ytTitle": "Catchy YouTube Shorts title under 85 chars with #Shorts at end",
+  "ytDescription": "3-5 engaging lines summarizing the video, call-to-action to subscribe, and relevant keywords",
+  "ytTags": ["tag1", "tag2", "... 12-18 comma-ready SEO keywords without #"],
+  "ytHashtags": ["#Shorts", "#tag2", "... 5-8 hashtags"],
+  "fbCaption": "Engaging 2-4 line Facebook Reels caption ending with a question to boost comments",
+  "fbHashtags": ["#Reels", "#tag2", "... 8-12 hashtags"]
+}`;
+
+  try {
+    const discoveredPool = await Promise.all(pool.map((e) => ensureEntryModelsDiscovered(e)));
+    let tokensUsed = 0;
+    const { result: rawText, modelUsed, keyUsed, lastErr } = await runWithModelAndKeyPool<string>(
+      ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen', 'gemini-3-flash-preview'],
+      async (ai, model) => {
+        const resp = await ai.models.generateContent({
+          model,
+          contents: seoPrompt,
+          config: { responseMimeType: 'application/json' },
+        });
+        const txt = String(resp.text || '').trim();
+        if (txt) {
+          tokensUsed = Number((resp as any)?.usageMetadata?.totalTokenCount || 0) || Math.max(120, Math.round(txt.length / 3));
+        }
+        return txt || null;
+      },
+      discoveredPool,
+    );
+
+    if (!rawText) {
+      const formatted = formatGeminiRouteError(lastErr);
+      res.status(formatted.status).json({ error: formatted.error });
+      return;
+    }
+
+    const parsed = extractJsonObject(rawText);
+    const ytTags = Array.isArray(parsed.ytTags) ? parsed.ytTags.map((t) => cleanStr(t, 45)).filter(Boolean).slice(0, 20) : [];
+    const ytHashtags = Array.isArray(parsed.ytHashtags) ? parsed.ytHashtags.map((t) => cleanStr(t, 50)).filter(Boolean).slice(0, 12) : [];
+    const fbHashtags = Array.isArray(parsed.fbHashtags) ? parsed.fbHashtags.map((t) => cleanStr(t, 50)).filter(Boolean).slice(0, 15) : [];
+
+    if (user && !personalKey) {
+      await recordAiUsageEvent(user, {
+        keyId: keyUsed?.keyId || 'env_default',
+        keyLabel: keyUsed?.label || 'Server Default API',
+        tool: 'flowrix-seo',
+        model: modelUsed,
+        credits: 1,
+        tokensUsed,
+        status: 'ok',
+      });
+    }
+
+    res.json({
+      ok: true,
+      modelUsed,
+      seo: {
+        ytTitle: cleanStr(parsed.ytTitle, 100) || title || 'Animated Story #Shorts',
+        ytDescription: cleanStr(parsed.ytDescription, 1800),
+        ytTags,
+        ytHashtags,
+        fbCaption: cleanStr(parsed.fbCaption, 1000),
+        fbHashtags,
+      },
+    });
+  } catch (err) {
+    const formatted = formatGeminiRouteError(err);
+    res.status(formatted.status).json({ error: formatted.error });
+  }
+});
+
+// 5. Auto-Publish Video to YouTube Shorts (Resumable Binary Upload)
+const rawVideoBody = express.raw({
+  type: ['video/*', 'application/octet-stream'],
+  limit: '95mb',
+});
+
+function decodeFlowrixMetaHeader(headerVal: string | string[] | undefined): Record<string, any> {
+  const raw = Array.isArray(headerVal) ? headerVal[0] : headerVal;
+  if (!raw) return {};
+  try {
+    const jsonStr = Buffer.from(String(raw), 'base64').toString('utf8');
+    return JSON.parse(jsonStr) as Record<string, any>;
+  } catch {
+    return {};
+  }
+}
+
+app.post('/api/flowrix/publish/youtube', rawVideoBody, async (req, res) => {
+  if (!isAllowedFlowrixOrigin(req.headers.origin)) {
+    res.status(403).json({ error: 'Forbidden origin' });
+    return;
+  }
+  const g = await getHydratedGoogleSession(req);
+  if (!g) {
+    res.status(401).json({ error: 'প্রথমে Connections ট্যাব থেকে আপনার Google / YouTube অ্যাকাউন্ট কানেক্ট করুন।' });
+    return;
+  }
+
+  const videoBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!videoBuf.length) {
+    res.status(400).json({ error: 'আপলোডের জন্য ভিডিও ফাইল খালি রয়েছে।' });
+    return;
+  }
+
+  const meta = decodeFlowrixMetaHeader(req.headers['x-flowrix-meta']);
+  const title = cleanStr(meta.title, 100) || 'Flowrix Motion Short #Shorts';
+  const description = cleanStr(meta.description, 4500);
+  const tags = Array.isArray(meta.tags)
+    ? meta.tags.map((t: unknown) => cleanStr(t, 40)).filter(Boolean).slice(0, 25)
+    : [];
+  const privacyStatus = ['public', 'unlisted', 'private'].includes(String(meta.privacyStatus || ''))
+    ? String(meta.privacyStatus)
+    : 'public';
+  const mimeType = String(req.headers['content-type'] || 'video/mp4').split(';')[0].trim() || 'video/mp4';
+
+  try {
+    const accessToken = await ensureFreshGoogleAccessToken(g.session);
+    if (!accessToken) {
+      res.status(401).json({ error: 'YouTube অ্যাক্সেস টোকেন মেয়াদোত্তীর্ণ। অনুগ্রহ করে পুনরায় Google কানেক্ট করুন।' });
+      return;
+    }
+
+    const initResp = await fetch(
+      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Length': String(videoBuf.length),
+          'X-Upload-Content-Type': mimeType,
+        },
+        body: JSON.stringify({
+          snippet: {
+            title,
+            description,
+            tags,
+            categoryId: '24',
+          },
+          status: {
+            privacyStatus,
+            selfDeclaredMadeForKids: false,
+          },
+        }),
+      },
+    );
+
+    if (!initResp.ok) {
+      const errData = (await initResp.json().catch(() => ({}))) as { error?: { message?: string } };
+      res.status(initResp.status).json({
+        error: errData?.error?.message || `YouTube upload init failed (HTTP ${initResp.status})`,
+      });
+      return;
+    }
+
+    const uploadLocation = initResp.headers.get('location');
+    if (!uploadLocation) {
+      res.status(502).json({ error: 'YouTube resumable upload URL পাওয়া যায়নি।' });
+      return;
+    }
+
+    const putResp = await fetch(uploadLocation, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': mimeType,
+        'Content-Length': String(videoBuf.length),
+      },
+      body: new Uint8Array(videoBuf),
+    });
+
+    const ytData = (await putResp.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+    if (!putResp.ok || !ytData.id) {
+      res.status(putResp.status || 502).json({
+        error: ytData?.error?.message || `YouTube video upload failed (HTTP ${putResp.status})`,
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      platform: 'youtube',
+      videoId: ytData.id,
+      url: `https://www.youtube.com/shorts/${ytData.id}`,
+      watchUrl: `https://www.youtube.com/watch?v=${ytData.id}`,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'YouTube upload failed' });
+  }
+});
+
+// 6. Auto-Publish Video to Facebook Page (Reels API with Video Fallback)
+app.post('/api/flowrix/publish/facebook', rawVideoBody, async (req, res) => {
+  if (!isAllowedFlowrixOrigin(req.headers.origin)) {
+    res.status(403).json({ error: 'Forbidden origin' });
+    return;
+  }
+  const fb = await getHydratedFacebookSession(req);
+  if (!fb) {
+    res.status(401).json({ error: 'প্রথমে Connections ট্যাব থেকে আপনার Facebook অ্যাকাউন্ট ও পেজ কানেক্ট করুন।' });
+    return;
+  }
+
+  const videoBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (!videoBuf.length) {
+    res.status(400).json({ error: 'আপলোডের জন্য ভিডিও ফাইল খালি রয়েছে।' });
+    return;
+  }
+
+  const meta = decodeFlowrixMetaHeader(req.headers['x-flowrix-meta']);
+  const requestedPageId = cleanStr(meta.pageId, 80) || fb.session.selectedPageId;
+  const page = fb.session.pages.find((p) => p.id === requestedPageId) || fb.session.pages[0];
+  if (!page || !page.accessToken) {
+    res.status(400).json({ error: 'কোনো Facebook Page পাওয়া যায়নি। Connections ট্যাবে গিয়ে পেজ সিলেক্ট করুন।' });
+    return;
+  }
+
+  const description = cleanStr(meta.description, 2200);
+  const title = cleanStr(meta.title, 120) || 'Flowrix Motion Reel';
+  const mimeType = String(req.headers['content-type'] || 'video/mp4').split(';')[0].trim() || 'video/mp4';
+  const isMp4 = mimeType.includes('mp4');
+
+  try {
+    // Prefer official Facebook Page Reels endpoint when MP4 container is available
+    if (isMp4) {
+      const startResp = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(page.id)}/video_reels`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          upload_phase: 'start',
+          access_token: page.accessToken,
+        }),
+      });
+      const startData = (await startResp.json().catch(() => ({}))) as {
+        video_id?: string;
+        upload_url?: string;
+        error?: { message?: string };
+      };
+
+      if (startResp.ok && startData.video_id && startData.upload_url) {
+        const upResp = await fetch(startData.upload_url, {
+          method: 'POST',
+          headers: {
+            Authorization: `OAuth ${page.accessToken}`,
+            offset: '0',
+            file_size: String(videoBuf.length),
+            'Content-Type': 'application/octet-stream',
+          },
+          body: new Uint8Array(videoBuf),
+        });
+        const upData = (await upResp.json().catch(() => ({}))) as { success?: boolean; debug_info?: { message?: string } };
+
+        if (upResp.ok && upData.success !== false) {
+          const finishParams = new URLSearchParams({
+            access_token: page.accessToken,
+            video_id: startData.video_id,
+            upload_phase: 'finish',
+            video_state: 'PUBLISHED',
+            description,
+          });
+          const finResp = await fetch(
+            `https://graph.facebook.com/v21.0/${encodeURIComponent(page.id)}/video_reels?${finishParams.toString()}`,
+            { method: 'POST' },
+          );
+          const finData = (await finResp.json().catch(() => ({}))) as { success?: boolean; error?: { message?: string } };
+          if (finResp.ok && finData.success !== false) {
+            res.json({
+              ok: true,
+              platform: 'facebook',
+              publishType: 'reel',
+              pageId: page.id,
+              pageName: page.name,
+              videoId: startData.video_id,
+              url: `https://www.facebook.com/reel/${startData.video_id}`,
+            });
+            return;
+          }
+        }
+      }
+    }
+
+    // Standard Page Video Upload fallback (works for both MP4 & WebM)
+    const form = new FormData();
+    const ext = isMp4 ? 'mp4' : 'webm';
+    form.append('source', new Blob([new Uint8Array(videoBuf)], { type: mimeType }), `flowrix_reel.${ext}`);
+    form.append('title', title);
+    form.append('description', description);
+    form.append('access_token', page.accessToken);
+
+    const vidResp = await fetch(`https://graph-video.facebook.com/v21.0/${encodeURIComponent(page.id)}/videos`, {
+      method: 'POST',
+      body: form,
+    });
+    const vidData = (await vidResp.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+    if (!vidResp.ok || !vidData.id) {
+      res.status(vidResp.status || 502).json({
+        error: vidData?.error?.message || `Facebook Page publish failed (HTTP ${vidResp.status})`,
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      platform: 'facebook',
+      publishType: 'video',
+      pageId: page.id,
+      pageName: page.name,
+      videoId: vidData.id,
+      url: `https://www.facebook.com/${encodeURIComponent(page.id)}/videos/${vidData.id}`,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Facebook upload failed' });
   }
 });
 

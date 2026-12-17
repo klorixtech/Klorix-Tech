@@ -428,7 +428,7 @@
         "userName": { "type": "string", "maxLength": 80 },
         "keyId": { "type": "string", "maxLength": 128 },
         "keyLabel": { "type": "string", "maxLength": 80 },
-        "tool": { "type": "string", "enum": ["cv-maker", "reels-script", "reels-plan", "reels-transcribe", "reels-tts"] },
+        "tool": { "type": "string", "enum": ["cv-maker", "reels-script", "reels-plan", "reels-transcribe", "reels-tts", "flowrix-seo"] },
         "model": { "type": "string", "maxLength": 100 },
         "credits": { "type": "number" },
         "tokensUsed": { "type": "number" },
@@ -439,6 +439,25 @@
       "required": [
         "uid", "userEmail", "userName", "keyId", "keyLabel", "tool",
         "model", "credits", "tokensUsed", "status", "errorCode", "createdAt"
+      ]
+    },
+    "AutomationWorkflow": {
+      "title": "AutomationWorkflow",
+      "description": "User-configured Flowrix Motion Reels automation workflow, schedule settings, and execution run history",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workflowName": { "type": "string", "maxLength": 120 },
+        "configJson": { "type": "string", "maxLength": 12000 },
+        "runsJson": { "type": "string", "maxLength": 60000 },
+        "scheduleEnabled": { "type": "boolean" },
+        "nextRunAt": { "type": "string", "maxLength": 64 },
+        "lastRunAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "workflowName", "configJson", "runsJson",
+        "scheduleEnabled", "nextRunAt", "lastRunAt", "updatedAt"
       ]
     }
   },
@@ -460,6 +479,7 @@
     "/qrCodes/{codeId}": { "schema": { "$ref": "#/entities/DynamicQrCode" }, "description": "Saved dynamic QR codes routed through the KLORIX scan gateway." },
     "/adminAiKeys/{keyId}": { "schema": { "$ref": "#/entities/AdminAiKey" }, "description": "Admin-managed Google AI Studio API keys metadata." },
     "/aiRuntimeVault/{docId}": { "schema": { "$ref": "#/entities/AiRuntimeVault" }, "description": "Server-encrypted AI key runtime vault." },
-    "/aiUsageEvents/{eventId}": { "schema": { "$ref": "#/entities/AiUsageEvent" }, "description": "Per-request AI API key usage & credit log." }
+    "/aiUsageEvents/{eventId}": { "schema": { "$ref": "#/entities/AiUsageEvent" }, "description": "Per-request AI API key usage & credit log." },
+    "/automationWorkflows/{uid}": { "schema": { "$ref": "#/entities/AutomationWorkflow" }, "description": "Per-user Flowrix Motion automation pipeline configuration and run logs." }
   }
 }

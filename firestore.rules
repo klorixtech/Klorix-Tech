@@ -511,13 +511,32 @@ service cloud.firestore {
       data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
       data.keyId is string && data.keyId.size() >= 1 && data.keyId.size() <= 128 &&
       data.keyLabel is string && data.keyLabel.size() >= 1 && data.keyLabel.size() <= 80 &&
-      data.tool in ['cv-maker', 'reels-script', 'reels-plan', 'reels-transcribe', 'reels-tts'] &&
+      data.tool in ['cv-maker', 'reels-script', 'reels-plan', 'reels-transcribe', 'reels-tts', 'flowrix-seo'] &&
       data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
       data.credits is number && data.credits >= 0 && data.credits <= 100 &&
       data.tokensUsed is number && data.tokensUsed >= 0 && data.tokensUsed <= 2000000 &&
       data.status in ['ok', 'error'] &&
       data.errorCode is string && data.errorCode.size() <= 120 &&
       data.createdAt is timestamp;
+    }
+
+    function isValidAutomationWorkflow(data) {
+      return data.keys().hasAll([
+        'uid', 'workflowName', 'configJson', 'runsJson',
+        'scheduleEnabled', 'nextRunAt', 'lastRunAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'workflowName', 'configJson', 'runsJson',
+        'scheduleEnabled', 'nextRunAt', 'lastRunAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.workflowName is string && data.workflowName.size() >= 1 && data.workflowName.size() <= 120 &&
+      data.configJson is string && data.configJson.size() <= 12000 &&
+      data.runsJson is string && data.runsJson.size() <= 60000 &&
+      data.scheduleEnabled is bool &&
+      data.nextRunAt is string && data.nextRunAt.size() <= 64 &&
+      data.lastRunAt is string && data.lastRunAt.size() <= 64 &&
+      data.updatedAt is timestamp;
     }
 
     // --- Collection: /admins/{uid} ---
@@ -990,6 +1009,27 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isSignedIn() && isValidId(eventId) && isAdmin();
+    }
+
+    // --- Collection: /automationWorkflows/{uid} (Owner-Scoped Flowrix Motion Automation Config & Run Logs) ---
+    match /automationWorkflows/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && isValidAutomationWorkflow(incoming()) &&
+        isVerified() &&
+        isOwner(uid) &&
+        incoming().uid == uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(uid) && isValidAutomationWorkflow(incoming()) &&
+        isVerified() &&
+        (isOwner(uid) || isAdmin()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'workflowName', 'configJson', 'runsJson',
+          'scheduleEnabled', 'nextRunAt', 'lastRunAt', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
     }
   }
 }

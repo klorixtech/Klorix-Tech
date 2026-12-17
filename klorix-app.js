@@ -63,7 +63,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261216i';
+} from './klorix-firebase.js?v=20261217b';
 import {
   esc,
   hasUnlockedToolAccess,
@@ -80,22 +80,23 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261216i';
+} from './klorix-views-public.js?v=20261217b';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261216i';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261216i';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261216i';
+} from './klorix-views-workspace.js?v=20261217b';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261217b';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261217b';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261216i';
+} from './klorix-qr-maker.js?v=20261217b';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261217b';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -736,6 +737,7 @@ function render() {
   unmountReelsMakerStudio();
   unmountQrMakerStudio();
   unmountQrGatewayPage();
+  unmountFlowrixStudio();
   unmountKeywordResearchStudio();
   updateNavbarUI();
 
@@ -799,6 +801,7 @@ function render() {
     const isCvMakerTool = activeTool.actionUrl === 'builtin:cv' || activeTool.id === 'tool_inhouse_cv_maker';
     const isReelsMakerTool = activeTool.actionUrl === 'builtin:reels-maker' || activeTool.id === 'tool_inhouse_reels_maker';
     const isQrMakerTool = activeTool.actionUrl === 'builtin:qr' || activeTool.id === 'tool_inhouse_qr_studio';
+    const isFlowrixTool = activeTool.actionUrl === 'builtin:flowrix' || activeTool.id === 'tool_inhouse_flowrix';
     const isKeywordTool =
       activeTool.actionUrl === 'builtin:keyword-research' || activeTool.id === 'tool_inhouse_keyword_research';
     if (isCvMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
@@ -807,6 +810,8 @@ function render() {
       mountReelsMakerStudio(state);
     } else if (isQrMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountQrMakerStudio(state);
+    } else if (isFlowrixTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountFlowrixStudio(state);
     } else if (isKeywordTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountKeywordResearchStudio(state);
     } else {
@@ -1795,6 +1800,7 @@ document.addEventListener('click', async (e) => {
     if (kind === 'builtin:cv') navigate('#/tool/tool_inhouse_cv_maker');
     if (kind === 'builtin:reels-maker') navigate('#/tool/tool_inhouse_reels_maker');
     if (kind === 'builtin:qr') navigate('#/tool/tool_inhouse_qr_studio');
+    if (kind === 'builtin:flowrix') navigate('#/tool/tool_inhouse_flowrix');
     if (kind === 'builtin:keyword-research') navigate('#/tool/tool_inhouse_keyword_research');
     return;
   }

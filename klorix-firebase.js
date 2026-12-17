@@ -710,6 +710,23 @@ export const DEFAULT_CATALOG = [
     featured: true,
     isActive: true,
   },
+  {
+    id: 'tool_inhouse_flowrix',
+    order: 23,
+    itemType: 'tool',
+    title: 'Nex8n — AI Reels Automation',
+    category: 'In-House Tool',
+    description:
+      'n8n-style visual AI Cartoon Reels automation pipeline — auto-write Story/Comparison scripts, generate Gemini TTS voiceovers, render 1080×1920 animated Reels, craft high-CTR SEO, and auto-publish to your connected YouTube Shorts channel and Facebook Pages on a live schedule.',
+    deliverables: ['n8n Visual Workflow', '1080×1920 Cartoon Reels', 'YouTube & FB Auto-Post', 'AI SEO & Scheduler'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
+    actionUrl: 'builtin:flowrix',
+    imageUrl: '',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
 
   // === DIGITAL PRODUCTS STORE (Complete 64-Item KLORIX Digital Catalog) ===
   {
@@ -3374,6 +3391,63 @@ export async function recordQrCodeScan(codeId, currentScanCount) {
     await updateDoc(doc(db, 'qrCodes', code), { scanCount: next });
   } catch {
     // Non-blocking telemetry
+  }
+}
+
+// ---------- FLOWRIX MOTION AUTOMATION WORKFLOW PERSISTENCE ----------
+export async function fetchAutomationWorkflow(uid) {
+  if (!db || !uid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'automationWorkflows', uid));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...snap.data() };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAutomationWorkflow(user, payload) {
+  if (!db || !user?.uid) throw new Error('Workflow সেভ করতে আগে লগইন করুন।');
+  const ref = doc(db, 'automationWorkflows', user.uid);
+  const workflowName = clamp(payload.workflowName || 'Nex8n Pipeline', 120) || 'Nex8n Pipeline';
+  const configJson = String(
+    typeof payload.configJson === 'string' ? payload.configJson : JSON.stringify(payload.configJson || {}),
+  ).slice(0, 11800);
+  const runsJson = String(
+    typeof payload.runsJson === 'string' ? payload.runsJson : JSON.stringify(payload.runsJson || []),
+  ).slice(0, 59000);
+  const scheduleEnabled = Boolean(payload.scheduleEnabled);
+  const nextRunAt = clamp(payload.nextRunAt || '', 64);
+  const lastRunAt = clamp(payload.lastRunAt || '', 64);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        workflowName,
+        configJson,
+        runsJson,
+        scheduleEnabled,
+        nextRunAt,
+        lastRunAt,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        uid: user.uid,
+        workflowName,
+        configJson,
+        runsJson,
+        scheduleEnabled,
+        nextRunAt,
+        lastRunAt,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return { ok: true };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `automationWorkflows/${user.uid}`);
+    throw err;
   }
 }
 

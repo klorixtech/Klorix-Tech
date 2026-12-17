@@ -3,7 +3,7 @@
 // Interactive Photo Crop & Face-Position Adjuster, Strict 1-Page A4 Auto-Fit, Target-Job Gemini AI Chat (BYOK),
 // Crisp Zoom Controls, and 1-Page PNG & A4 PDF Export.
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261216i';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261217b';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const CV_API_KEY_LS = 'klorix.cvmaker.gemini_key';

@@ -1,9 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261216i';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261216i';
-import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261216i';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261217b';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261217b';
+import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261217b';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261217b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
 
 export function esc(val) {
@@ -933,7 +934,8 @@ export function isInteractiveInHouseTool(item) {
     item.actionUrl === 'builtin:keyword-research' ||
     item.actionUrl === 'builtin:cv' ||
     item.actionUrl === 'builtin:reels-maker' ||
-    item.actionUrl === 'builtin:qr';
+    item.actionUrl === 'builtin:qr' ||
+    item.actionUrl === 'builtin:flowrix';
   return hasCustomCode || isBuiltIn;
 }
 
@@ -1495,7 +1497,8 @@ export function renderServicesPage(state) {
 function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
   const text = `${item.id || ''} ${item.title || ''} ${item.category || ''} ${item.actionUrl || ''}`.toLowerCase();
   let icon = isExternalTool ? 'globe' : 'wrench';
-  if (text.includes('keyword')) icon = 'search';
+  if (text.includes('nex8n') || text.includes('flowrix') || text.includes('automation') || text.includes('workflow')) icon = 'workflow';
+  else if (text.includes('keyword')) icon = 'search';
   else if (text.includes('cv') || text.includes('resume')) icon = 'file-text';
   else if (text.includes('reel') || text.includes('video') || text.includes('short')) icon = 'clapperboard';
   else if (text.includes('qr')) icon = 'qr-code';
@@ -2992,6 +2995,7 @@ export function renderToolWorkspacePage(state, tool) {
   const isCvMakerTool = tool.actionUrl === 'builtin:cv' || tool.id === 'tool_inhouse_cv_maker';
   const isReelsMakerTool = tool.actionUrl === 'builtin:reels-maker' || tool.id === 'tool_inhouse_reels_maker';
   const isQrMakerTool = tool.actionUrl === 'builtin:qr' || tool.id === 'tool_inhouse_qr_studio';
+  const isFlowrixTool = tool.actionUrl === 'builtin:flowrix' || tool.id === 'tool_inhouse_flowrix';
   const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
 
   // 1. ACCOUNT-REQUIRED GATE (Applies to ALL Free & Paid In-House Tools!)
@@ -3142,6 +3146,11 @@ export function renderToolWorkspacePage(state, tool) {
   // 3B-2. BUILT-IN FULL-SCREEN DYNAMIC ARTISTIC KLORIX QR CODE STUDIO
   if (isQrMakerTool) {
     return renderQrMakerWorkspaceHtml(state, tool);
+  }
+
+  // 3B-3. BUILT-IN n8n-STYLE FLOWRIX MOTION AI REELS AUTOMATION STUDIO
+  if (isFlowrixTool) {
+    return renderFlowrixWorkspaceHtml(state, tool);
   }
 
   // 3C. BUILT-IN LIVE ZERO-API-KEY KLORIX KEYWORD RESEARCH STUDIO
