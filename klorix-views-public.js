@@ -2387,7 +2387,7 @@ export function renderMemberPortfolioView(state, member) {
             <div class="order-2 lg:order-1 lg:col-span-6">
               <div class="inline-flex items-center gap-2 rounded-lg px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em]" style="background:${softPrimaryBg}; color:${primary}; border:1px solid ${border};">
                 <span class="h-1.5 w-1.5 rounded-full" style="background:${primary};"></span>
-                <span>KLORIX MEMBER · ${esc(member.department)}</span>
+                <span>${member.memberTier === 'community' ? 'KLORIX COMMUNITY' : `KLORIX MEMBER · ${esc(member.department)}`}</span>
               </div>
 
               <h1 style="font-family:'Syne','Outfit',sans-serif; font-size:clamp(2.5rem, 5.4vw, 4.7rem); line-height:0.96; letter-spacing:-0.03em;" class="mt-4 font-extrabold">
@@ -2399,7 +2399,7 @@ export function renderMemberPortfolioView(state, member) {
               </p>
 
               <p class="mt-5 max-w-lg text-sm leading-relaxed sm:text-base" style="color:${dim}; border-left:3px solid ${primary}; padding-left:16px;">
-                ${esc(member.bio || `${member.displayName} is an official specialist at KLORIX TECH.`)}
+                ${esc(member.bio || (member.memberTier === 'community' ? `${member.displayName} is a creator in KLORIX Community.` : `${member.displayName} is an official specialist at KLORIX TECH.`))}
               </p>
 
               <!-- Personal Quick Info Strip -->
@@ -2419,7 +2419,7 @@ export function renderMemberPortfolioView(state, member) {
                     : ''
                 }
                 <div>
-                  <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Official Post</span>
+                  <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">${member.memberTier === 'community' ? 'Role' : 'Official Post'}</span>
                   <span class="font-display text-sm font-bold" style="color:${primary};">${esc(member.roleTitle)}</span>
                 </div>
               </div>

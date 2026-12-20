@@ -80,7 +80,7 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261220a';
+} from './klorix-views-public.js?v=20261220c';
 import {
   renderAdminView,
   renderDashboardView,
@@ -182,6 +182,41 @@ function persistHeroMembersCache(members) {
   }
 }
 
+const PORTFOLIO_CACHE_KEY = 'klorix_portfolio_cache_v1';
+
+function loadCachedPortfolioBySlug(slug) {
+  const clean = String(slug || '').trim().toLowerCase();
+  if (!clean) return null;
+  try {
+    const raw = localStorage.getItem(PORTFOLIO_CACHE_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const entry = map && typeof map === 'object' ? map[clean] : null;
+    if (entry && String(entry.portfolioSlug || '').toLowerCase() === clean) return entry;
+  } catch {
+    // Ignore cache read issues
+  }
+  return null;
+}
+
+function persistPortfolioCacheBySlug(member) {
+  const clean = String(member?.portfolioSlug || '').trim().toLowerCase();
+  if (!clean || !member) return;
+  try {
+    const raw = localStorage.getItem(PORTFOLIO_CACHE_KEY);
+    const map = raw && raw.length < 300000 ? JSON.parse(raw) : {};
+    const nextMap = map && typeof map === 'object' ? map : {};
+    // Keep cache compact (max 12 most recent profiles)
+    const keys = Object.keys(nextMap);
+    if (keys.length >= 12 && !nextMap[clean]) {
+      delete nextMap[keys[0]];
+    }
+    nextMap[clean] = member;
+    localStorage.setItem(PORTFOLIO_CACHE_KEY, JSON.stringify(nextMap));
+  } catch {
+    // Ignore storage quota limits gracefully
+  }
+}
+
 const state = {
   view: 'home',
   theme: getInitialTheme(),
@@ -239,6 +274,7 @@ const state = {
   toolsBanner: { ...DEFAULT_TOOLS_BANNER },
   catalog: [...DEFAULT_CATALOG],
   members: loadCachedHeroMembers(),
+  publicMembersLoaded: false,
   certificates: [...DEFAULT_CERTIFICATES],
   posts: [],
   adminData: null,
@@ -805,13 +841,42 @@ function render() {
   } else if (state.view === 'terms') {
     root.innerHTML = renderTermsPage(state);
   } else if (state.view === 'portfolio') {
+    const targetSlug = String(state.portfolioSlug || '').trim().toLowerCase();
     const all = [...state.members, ...(state.ownMember ? [state.ownMember] : [])];
-    const found =
-      all.find((m) => String(m.portfolioSlug || '').toLowerCase() === String(state.portfolioSlug || '').toLowerCase()) ||
-      all[0];
+    const liveMatch = targetSlug
+      ? all.find((m) => String(m.portfolioSlug || '').trim().toLowerCase() === targetSlug) || null
+      : null;
+    if (liveMatch) persistPortfolioCacheBySlug(liveMatch);
+    const found = liveMatch || (!state.publicMembersLoaded ? loadCachedPortfolioBySlug(targetSlug) : null);
     activePortfolioMember = found || null;
-    if (found) ensurePortfolioPalette(found);
-    root.innerHTML = found ? renderMemberPortfolioView(state, found) : renderMembersPage(state);
+    if (found) {
+      ensurePortfolioPalette(found);
+      root.innerHTML = renderMemberPortfolioView(state, found);
+    } else if (!state.publicMembersLoaded) {
+      root.innerHTML = `
+        <section class="flex min-h-[70vh] items-center justify-center pt-28 pb-20">
+          <div class="kx-card mx-auto w-full max-w-md rounded-2xl p-8 text-center">
+            <div class="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-sky-500 border-t-transparent"></div>
+            <p class="mt-4 font-display text-base font-bold kx-text">Loading portfolio...</p>
+            <p class="mt-1 text-xs kx-muted">/portfolio/${esc(targetSlug)}</p>
+          </div>
+        </section>
+      `;
+    } else {
+      root.innerHTML = `
+        <section class="flex min-h-[70vh] items-center justify-center pt-28 pb-20">
+          <div class="kx-card mx-auto w-full max-w-lg rounded-2xl p-8 text-center">
+            <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">PORTFOLIO NOT FOUND</p>
+            <h1 class="mt-2 font-display text-2xl font-extrabold kx-text">This profile could not be found</h1>
+            <p class="mt-2 text-sm kx-muted">The portfolio link <span class="font-mono kx-text">/portfolio/${esc(targetSlug)}</span> may have changed or been removed.</p>
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+              <a href="#/members" class="rounded-xl bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Official Members</a>
+              <a href="#/community" class="kx-card rounded-xl px-5 py-2.5 text-xs font-bold kx-text hover:border-orange-500">Community</a>
+            </div>
+          </div>
+        </section>
+      `;
+    }
   } else {
     root.innerHTML = renderHomeView(state);
   }
@@ -923,6 +988,7 @@ async function loadPublic() {
   state.toolsBanner = bundle.toolsBanner;
   state.catalog = bundle.catalog;
   state.members = bundle.members;
+  state.publicMembersLoaded = true;
   persistHeroMembersCache(bundle.members);
   state.certificates = bundle.certificates;
   state.posts = bundle.posts;
