@@ -1581,14 +1581,62 @@ export function renderAdminView(state) {
         </div>
 
         <div class="kx-card rounded-2xl p-6">
-          <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Core &amp; Network Community (${data.members.length})</h2>
-          <p class="mt-1 text-xs kx-muted">Approving a user here does <strong>not</strong> auto-add them to the Home Hero Section (only Admin controls Hero photos &amp; placement in <strong>Hero</strong>). If you already added a member's photo in Hero Studio, use <strong>Connect &amp; Merge Existing Profile</strong> below so there are zero duplicates.</p>
+          ${(() => {
+            const userByUid = new Map(data.users.map((x) => [x.uid, x]));
+            const standaloneProfiles = data.members.filter((m) => !userByUid.has(m.uid));
+            const coreCount = data.users.filter((u) => {
+              const m = memberByUid.get(u.uid);
+              return m && m.memberTier !== 'community';
+            }).length;
+            const communityCount = data.users.filter((u) => memberByUid.get(u.uid)?.memberTier === 'community').length;
+            const clientCount = data.users.filter((u) => !memberByUid.get(u.uid)).length;
+            const activeUserFilter = ['all', 'core', 'community', 'client'].includes(state.adminUserFilter)
+              ? state.adminUserFilter
+              : 'all';
+            const filteredUsers = data.users.filter((u) => {
+              const m = memberByUid.get(u.uid);
+              if (activeUserFilter === 'core') return Boolean(m && m.memberTier !== 'community');
+              if (activeUserFilter === 'community') return Boolean(m && m.memberTier === 'community');
+              if (activeUserFilter === 'client') return !m;
+              return true;
+            });
+            const filterChips = [
+              { id: 'all', label: `All (${data.users.length})`, activeCls: 'bg-slate-900 text-white dark:bg-white dark:text-[#081024]' },
+              { id: 'core', label: `Official Members (${coreCount})`, activeCls: 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' },
+              { id: 'community', label: `Community (${communityCount})`, activeCls: 'bg-orange-600 text-white dark:bg-[#FF5500] dark:text-white' },
+              { id: 'client', label: `Clients (${clientCount})`, activeCls: 'bg-slate-600 text-white dark:bg-slate-300 dark:text-[#081024]' },
+            ];
+            return `
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Official Members (${coreCount}) · Community (${communityCount})</h2>
+              <p class="mt-1 text-xs kx-muted">Activate a user as <strong>Community</strong> to let them build &amp; share their own portfolio under <strong>Team → Community</strong> — they will <strong>not</strong> appear in the Home Verified Agency Roster or Hero Squad. Only <strong>Official Members</strong> appear in the agency roster.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${filterChips
+                .map(
+                  (fc) => `
+                <button
+                  type="button"
+                  data-admin-user-filter="${fc.id}"
+                  class="rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                    activeUserFilter === fc.id
+                      ? `border-transparent ${fc.activeCls}`
+                      : 'kx-card kx-muted hover:border-sky-500/60 hover:kx-text'
+                  }"
+                >
+                  ${fc.label}
+                </button>
+              `,
+                )
+                .join('')}
+            </div>
+          </div>
+
           <div class="mt-5 space-y-4">
-            ${(() => {
-              const userByUid = new Map(data.users.map((x) => [x.uid, x]));
-              const standaloneProfiles = data.members.filter((m) => !userByUid.has(m.uid));
-              return data.users.length
-                ? data.users
+            ${
+              filteredUsers.length
+                ? filteredUsers
                     .map((u) => {
                       const isPrim = String(u.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
                       const isDelAdmin = adminUids.has(u.uid);
@@ -1600,7 +1648,7 @@ export function renderAdminView(state) {
                       const fieldId = `uav_${u.uid.slice(0, 10)}`;
                       const isComm = mem?.memberTier === 'community';
                       const canPf = mem ? mem.canCustomize !== false : true;
-                      const isInHero = mem?.featured === true;
+                      const isInHero = !isComm && mem?.featured === true;
                       const previewPic = mem?.avatarUrl || mem?.heroPhotoUrl || u.photoUrl || '';
                       return `
                       <div class="kx-card-alt rounded-xl p-4">
@@ -1614,31 +1662,62 @@ export function renderAdminView(state) {
                               }
                             </div>
                             <div>
-                              <p class="font-display text-base font-bold kx-text">
-                                ${esc(u.displayName)}
-                                ${isPrim ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">PRIMARY ADMIN</span>' : isDelAdmin ? '<span class="ml-2 font-mono text-[11px] text-sky-600 dark:text-[#00D2FF]">ADMIN</span>' : ''}
+                              <p class="flex flex-wrap items-center gap-1.5 font-display text-base font-bold kx-text">
+                                <span>${esc(u.displayName)}</span>
+                                ${isPrim ? '<span class="rounded bg-orange-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-orange-600 dark:text-[#FF5500]">PRIMARY ADMIN</span>' : isDelAdmin ? '<span class="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-600 dark:text-[#00D2FF]">ADMIN</span>' : ''}
                                 ${
                                   mem
                                     ? isComm
-                                      ? '<span class="ml-2 font-mono text-[11px] text-orange-600 dark:text-[#FF5500]">NETWORK COMMUNITY</span>'
-                                      : `<span class="ml-2 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">CORE MEMBER #${mem.sortOrder}</span>`
-                                    : '<span class="ml-2 font-mono text-[11px] kx-subtle">CLIENT</span>'
+                                      ? '<span class="rounded bg-orange-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-orange-700 dark:text-[#FF5500]">COMMUNITY</span>'
+                                      : `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400">OFFICIAL MEMBER #${mem.sortOrder}</span>`
+                                    : '<span class="rounded bg-slate-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold kx-subtle">CLIENT</span>'
                                 }
-                                ${mem && canPf ? '<span class="ml-2 font-mono text-[10px] text-sky-600 dark:text-[#00D2FF]">· PORTFOLIO ON</span>' : ''}
                                 ${
                                   mem
+                                    ? canPf
+                                      ? '<span class="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]">PORTFOLIO ON</span>'
+                                      : '<span class="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300">PORTFOLIO OFF</span>'
+                                    : ''
+                                }
+                                ${
+                                  mem && !isComm
                                     ? isInHero
-                                      ? '<span class="ml-2 rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]">IN HERO</span>'
-                                      : '<span class="ml-2 rounded bg-slate-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold kx-subtle">NOT IN HERO</span>'
+                                      ? '<span class="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-[#00D2FF]">IN HERO</span>'
+                                      : '<span class="rounded bg-slate-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold kx-subtle">NOT IN HERO</span>'
                                     : ''
                                 }
                               </p>
-                              <p class="text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span> · AI CV: <span class="font-mono font-semibold ${isPrim ? 'text-emerald-600 dark:text-emerald-400' : aiUsed >= aiMax ? 'text-rose-600 dark:text-rose-400' : 'kx-text'}">${isPrim ? 'Unlimited' : `${aiUsed}/${aiMax}`}</span>${mem ? ` · Slug: <span class="font-mono">${esc(mem.portfolioSlug)}</span>` : ''}</p>
+                              <p class="mt-0.5 text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span> · AI CV: <span class="font-mono font-semibold ${isPrim ? 'text-emerald-600 dark:text-emerald-400' : aiUsed >= aiMax ? 'text-rose-600 dark:text-rose-400' : 'kx-text'}">${isPrim ? 'Unlimited' : `${aiUsed}/${aiMax}`}</span>${mem ? ` · Slug: <span class="font-mono">${esc(mem.portfolioSlug)}</span>` : ''}</p>
                             </div>
                           </div>
                           <div class="flex flex-wrap gap-2">
-                            <button type="button" data-admin-edit-member="${esc(u.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">
-                              Edit Full Profile &amp; Portfolio
+                            ${
+                              !mem
+                                ? `
+                                  <button type="button" data-admin-quick-tier="community" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">
+                                    + Enable Portfolio (Community)
+                                  </button>
+                                  <button type="button" data-admin-quick-tier="core" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                                    + Add as Official Member
+                                  </button>
+                                `
+                                : `
+                                  <button type="button" data-admin-toggle-portfolio="${esc(u.uid)}" class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                                    canPf
+                                      ? 'border-sky-500/40 bg-sky-500/10 text-sky-700 hover:bg-rose-500/10 hover:text-rose-600 hover:border-rose-500/40 dark:text-[#00D2FF]'
+                                      : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
+                                  }">
+                                    ${canPf ? 'Portfolio: ON' : 'Portfolio: OFF'}
+                                  </button>
+                                  ${
+                                    isComm
+                                      ? `<button type="button" data-admin-quick-tier="core" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg border border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-500/15 dark:text-[#00D2FF]">Move to Official Members</button>`
+                                      : `<button type="button" data-admin-quick-tier="community" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg border border-orange-500/40 px-3 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-500/15 dark:text-[#FF5500]">Move to Community</button>`
+                                  }
+                                `
+                            }
+                            <button type="button" data-admin-edit-member="${esc(u.uid)}" class="kx-card rounded-lg px-3 py-1.5 text-xs font-semibold kx-text hover:border-orange-500">
+                              Edit Full Profile
                             </button>
                             ${
                               !isPrim && aiUsed > 0
@@ -1659,7 +1738,7 @@ export function renderAdminView(state) {
                             }
                             ${
                               mem
-                                ? `<button type="button" data-admin-remove-member="${esc(u.uid)}" class="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Remove Membership</button>`
+                                ? `<button type="button" data-admin-remove-member="${esc(u.uid)}" class="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Remove</button>`
                                 : ''
                             }
                           </div>
@@ -1667,11 +1746,11 @@ export function renderAdminView(state) {
 
                         <form class="admin-member-form mt-4 grid grid-cols-1 gap-2.5 border-t kx-border pt-3 sm:grid-cols-12" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}">
                           <select name="memberTier" class="kx-input rounded-lg px-2.5 py-2 text-xs font-semibold sm:col-span-3">
-                            <option value="core" ${!isComm ? 'selected' : ''}>Official Core Member</option>
-                            <option value="community" ${isComm ? 'selected' : ''}>Network Community</option>
+                            <option value="community" ${!mem || isComm ? 'selected' : ''}>Community (Portfolio Only)</option>
+                            <option value="core" ${mem && !isComm ? 'selected' : ''}>Official Member (Team Roster)</option>
                           </select>
-                          <input name="roleTitle" type="text" required value="${esc(mem?.roleTitle || 'KLORIX Specialist')}" placeholder="Official Post / Title" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
-                          <input name="department" type="text" value="${esc(mem?.department || 'Digital Marketing')}" placeholder="Department / Specialty" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-2" />
+                          <input name="roleTitle" type="text" required value="${esc(mem?.roleTitle || 'Community Creator')}" placeholder="Official Post / Title" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
+                          <input name="department" type="text" value="${esc(mem?.department || 'KLORIX Community')}" placeholder="Department / Specialty" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-2" />
                           <div class="sm:col-span-4">
                             ${renderImageField({ id: fieldId, name: 'avatarUrl', value: mem?.avatarUrl || u.photoUrl || '', placeholder: 'Portfolio Photo URL or Upload', alpha: true, compact: true })}
                           </div>
@@ -1679,7 +1758,7 @@ export function renderAdminView(state) {
                             <div class="flex flex-wrap items-center gap-4 text-xs">
                               <label class="flex cursor-pointer items-center gap-1.5 kx-text">
                                 <input name="canCustomize" type="checkbox" ${canPf ? 'checked' : ''} class="h-4 w-4 accent-sky-600" />
-                                <span>Grant Portfolio Studio Access</span>
+                                <span>Portfolio Studio Access</span>
                               </label>
                               <label class="flex items-center gap-1.5 kx-subtle">
                                 <span>Serial #</span>
@@ -1687,7 +1766,7 @@ export function renderAdminView(state) {
                               </label>
                             </div>
                             <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-                              ${mem ? 'Save Role & Portfolio Access' : 'Approve & Assign'}
+                              ${mem ? 'Save Role & Portfolio Access' : 'Activate Account'}
                             </button>
                           </div>
                         </form>
@@ -1722,9 +1801,11 @@ export function renderAdminView(state) {
                     `;
                     })
                     .join('')
-                : '<p class="text-sm kx-muted">No users registered yet.</p>';
-            })()}
+                : `<p class="rounded-xl border border-dashed kx-border p-6 text-center text-sm kx-muted">No accounts match the <strong>${esc(activeUserFilter)}</strong> filter.</p>`
+            }
           </div>
+          `;
+          })()}
         </div>
 
         ${(() => {
@@ -2391,8 +2472,9 @@ export function renderAdminView(state) {
         <div class="kx-card rounded-2xl p-5 sm:p-6">
           ${(() => {
             const userByUid = new Map(data.users.map((u) => [u.uid, u]));
-            const heroActiveCount = sortedMembers.filter((m) => m.featured === true).length;
-            const { slots } = resolveHeroSquadSlots(sortedMembers);
+            const officialHeroPool = sortedMembers.filter((m) => m.memberTier !== 'community');
+            const heroActiveCount = officialHeroPool.filter((m) => m.featured === true).length;
+            const { slots } = resolveHeroSquadSlots(officialHeroPool);
             const hasFar = Boolean(slots['left-far'] || slots['right-far'] || heroActiveCount >= 8);
             const hasEdge = Boolean(hasFar || slots['left-edge'] || slots['right-edge'] || heroActiveCount >= 6);
             const visibleSlots = hasFar
@@ -2450,7 +2532,7 @@ export function renderAdminView(state) {
                         <div class="mt-2.5 space-y-1.5">
                           <select data-assign-hero-slot="${esc(slot.key)}" class="kx-input w-full rounded-lg px-2 py-1.5 text-[11px] font-semibold">
                             <option value="">— Empty / Auto —</option>
-                            ${sortedMembers
+                            ${officialHeroPool
                               .map(
                                 (m) => `<option value="${esc(m.uid)}" ${occupant?.uid === m.uid ? 'selected' : ''}>#${esc(m.sortOrder ?? 10)} ${esc(m.displayName)}${m.featured === true ? '' : ' (Hidden)'}</option>`,
                               )
@@ -2880,8 +2962,11 @@ export function renderAdminView(state) {
     const activeEnvCount = envPoolEnabled ? envKeys.filter((ek) => ek.isActive !== false).length : 0;
     const totalActivePoolCount = activeCustomCount + activeEnvCount;
     const autoServeOn = siteConfig.aiAutoServeEnabled !== false;
+    const allowUserKeyOn = siteConfig.aiAllowUserKey !== false;
+    const activeAiMode = !autoServeOn ? 'byok' : allowUserKeyOn ? 'dual' : 'auto';
     const cvEnabledOn = siteConfig.aiCvEnabled !== false;
     const reelsEnabledOn = siteConfig.aiReelsEnabled !== false;
+    const vaultDecryptFailedCount = Number(state.adminAiRuntime?.vaultDecryptFailedCount || 0);
 
     const fmtTs = (ts) => {
       const sec = ts?.seconds || 0;
@@ -2994,58 +3079,123 @@ export function renderAdminView(state) {
             : ''
         }
 
-        <!-- 1. MASTER AUTO-SERVE CONTROL & STATUS -->
+        ${
+          vaultDecryptFailedCount > 0
+            ? `<div class="rounded-2xl border border-rose-500/45 bg-rose-500/10 px-5 py-4 text-xs text-rose-800 dark:text-rose-200">
+                <p class="font-bold">⚠️ ${vaultDecryptFailedCount} টি সেভ করা API Key এই সার্ভারে ডিক্রিপ্ট করা যায়নি</p>
+                <p class="mt-1 leading-relaxed">AI Studio ও লাইভ ডোমেইন (Vercel)-এ আলাদা <code>GEMINI_API_KEY</code> বা <code>AI_VAULT_SECRET</code> থাকার কারণে এটি হতে পারে। সমাধান: দুই জায়গায় একই <code>AI_VAULT_SECRET</code> সেট করুন অথবা এই লাইভ প্যানেল থেকেই কীটি আবার যুক্ত করুন।</p>
+              </div>`
+            : ''
+        }
+
+        <!-- 1. MASTER 3-MODE AI ACCESS CONTROL -->
         <form id="admin-ai-config-form" class="kx-card rounded-2xl border-sky-500/35 p-6">
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="font-display text-lg font-bold kx-text">AI System &amp; Client Auto-Serve Control</h2>
+                <h2 class="font-display text-lg font-bold kx-text">AI System &amp; 3-Mode Access Control</h2>
                 <span class="rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                  autoServeOn && totalActivePoolCount > 0
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    : !autoServeOn
-                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                }">${
-                  autoServeOn
+                  activeAiMode === 'auto'
                     ? totalActivePoolCount > 0
-                      ? 'PUBLIC AI: ACTIVE (সবাই ইউজ করতে পারবে)'
-                      : 'Needs Active Key'
-                    : 'DEACTIVATED (পার্সোনাল API লাগবে)'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    : activeAiMode === 'dual'
+                      ? totalActivePoolCount > 0
+                        ? 'bg-sky-500/15 text-sky-700 dark:text-[#00D2FF]'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                }">${
+                  activeAiMode === 'auto'
+                    ? totalActivePoolCount > 0
+                      ? 'AUTO ONLY (ইউজার API হাইড)'
+                      : 'Auto Only · Key Needed'
+                    : activeAiMode === 'dual'
+                      ? totalActivePoolCount > 0
+                        ? 'DUAL MODE (অটো + নিজের কী)'
+                        : 'Dual · Key Needed'
+                      : 'BYOK ONLY (নিজের API লাগবে)'
                 }</span>
               </div>
-              <p class="mt-1 text-xs kx-muted">এখান থেকে এক ক্লিকে সবার জন্য AI অ্যাক্টিভ বা ডিঅ্যাক্টিভ করতে পারবেন। <strong>অ্যাক্টিভ</strong> থাকলে সবাই আপনার অ্যাক্টিভ API Key দিয়ে CV ও Reels বানাতে পারবে; <strong>ডিঅ্যাক্টিভ</strong> করলে সবাইকে নিজেদের পার্সোনাল API Key দিয়ে ব্যবহার করতে হবে।</p>
+              <p class="mt-1 text-xs kx-muted">এক ক্লিকে বেছে নিন ইউজাররা কোনভাবে AI ব্যবহার করবে: শুধু আপনার API দিয়ে (ইউজারের কী বক্স সম্পূর্ণ হাইড), <strong>ডুয়েল মোডে</strong> (আপনার অটো API চালু + চাইলে নিজের কী দিতে পারবে), নাকি শুধু নিজেদের API দিয়ে।</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                id="btn-ai-toggle-autoserve"
-                data-next-autoserve="${autoServeOn ? '0' : '1'}"
-                class="rounded-lg px-4 py-2 text-xs font-bold text-white shadow-sm ${
-                  autoServeOn ? 'bg-rose-600 hover:bg-rose-500' : 'bg-emerald-600 hover:bg-emerald-500'
-                }"
-              >
-                ${autoServeOn ? 'Deactivate (পার্সোনাল API চালু)' : 'Activate (সবাই ইউজ করবে)'}
-              </button>
               <button type="button" id="btn-ai-probe-all" class="rounded-lg border kx-border bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300">
                 Test All Keys
               </button>
             </div>
           </div>
 
-          <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <!-- 1-CLICK 3-MODE SELECTOR -->
+          <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <button
+              type="button"
+              data-ai-access-mode="auto"
+              class="rounded-xl border p-4 text-left transition-all ${
+                activeAiMode === 'auto'
+                  ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40'
+                  : 'kx-border hover:border-emerald-500/50'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold kx-text">1. Auto AI Only</span>
+                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${activeAiMode === 'auto' ? 'bg-emerald-600 text-white' : 'bg-slate-500/15 kx-subtle'}">${activeAiMode === 'auto' ? 'ACTIVE' : 'Select'}</span>
+              </div>
+              <p class="mt-1 text-[11px] leading-relaxed kx-muted">ইউজারদের <strong>কোনো API বক্স দেখাবে না</strong>। সবাই সরাসরি আপনার অ্যাক্টিভ API দিয়ে CV ও Reels বানাতে পারবে।</p>
+            </button>
+
+            <button
+              type="button"
+              data-ai-access-mode="dual"
+              class="rounded-xl border p-4 text-left transition-all ${
+                activeAiMode === 'dual'
+                  ? 'border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/40'
+                  : 'kx-border hover:border-sky-500/50'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold kx-text">2. Dual Mode (Auto + Own Key)</span>
+                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${activeAiMode === 'dual' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' : 'bg-slate-500/15 kx-subtle'}">${activeAiMode === 'dual' ? 'ACTIVE' : 'Select'}</span>
+              </div>
+              <p class="mt-1 text-[11px] leading-relaxed kx-muted">ডিফল্টভাবে আপনার <strong>অটো AI চালু থাকবে</strong>, আর ইউজার চাইলে <strong>“নিজের কী দিন”</strong> বাটনে ক্লিক করে নিজের API-ও ব্যবহার করতে পারবে।</p>
+            </button>
+
+            <button
+              type="button"
+              data-ai-access-mode="byok"
+              class="rounded-xl border p-4 text-left transition-all ${
+                activeAiMode === 'byok'
+                  ? 'border-rose-500 bg-rose-500/10 ring-1 ring-rose-500/40'
+                  : 'kx-border hover:border-rose-500/50'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold kx-text">3. Personal API Only</span>
+                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${activeAiMode === 'byok' ? 'bg-rose-600 text-white' : 'bg-slate-500/15 kx-subtle'}">${activeAiMode === 'byok' ? 'ACTIVE' : 'Select'}</span>
+              </div>
+              <p class="mt-1 text-[11px] leading-relaxed kx-muted">আপনার অ্যাডমিন API <strong>বন্ধ থাকবে</strong>। ইউজারদেরকে নিজেদের Google AI Studio API Key দিয়ে কাজ করতে হবে।</p>
+            </button>
+          </div>
+
+          <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
             <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
               <input id="ai-cfg-autoserve" type="checkbox" ${autoServeOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
               <div>
-                <p class="text-xs font-bold kx-text">Public Auto AI (মাস্টার সুইচ)</p>
-                <p class="mt-0.5 text-[11px] kx-muted">অন থাকলে সবাই অ্যাক্টিভ API পাবে; অফ করলে নিজের কী লাগবে।</p>
+                <p class="text-xs font-bold kx-text">Admin Auto AI</p>
+                <p class="mt-0.5 text-[11px] kx-muted">আপনার API পুল সবাই ব্যবহার করতে পারবে।</p>
+              </div>
+            </label>
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
+              <input id="ai-cfg-allowuserkey" type="checkbox" ${allowUserKeyOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
+              <div>
+                <p class="text-xs font-bold kx-text">Allow User Own Key</p>
+                <p class="mt-0.5 text-[11px] kx-muted">অফ রাখলে ইউজারদের API বক্স সম্পূর্ণ হাইড থাকবে।</p>
               </div>
             </label>
             <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
               <input id="ai-cfg-envpool" type="checkbox" ${envPoolEnabled ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
               <div>
                 <p class="text-xs font-bold kx-text">Built-in Env Backup</p>
-                <p class="mt-0.5 text-[11px] kx-muted">সার্ভার বিল্ট-ইন Env কী ব্যাকআপ হিসেবে রাখুন।</p>
+                <p class="mt-0.5 text-[11px] kx-muted">সার্ভার Env কী ব্যাকআপ হিসেবে রাখুন।</p>
               </div>
             </label>
             <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
@@ -3059,7 +3209,7 @@ export function renderAdminView(state) {
               <input id="ai-cfg-reels" type="checkbox" ${reelsEnabledOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
               <div>
                 <p class="text-xs font-bold kx-text">Reels &amp; Tasbih Studio AI</p>
-                <p class="mt-0.5 text-[11px] kx-muted">স্ক্রিপ্ট, সিন প্ল্যান, ট্রান্সক্রিপশন ও AI ভয়েস (TTS)।</p>
+                <p class="mt-0.5 text-[11px] kx-muted">স্ক্রিপ্ট, দোয়া, সিন প্ল্যান ও AI ভয়েস (TTS)।</p>
               </div>
             </label>
           </div>

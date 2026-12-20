@@ -607,7 +607,46 @@
           <a href="#/services" data-nav-view="services" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Services</a>
           <a href="#/tools" data-nav-view="tools" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Tools</a>
           <a href="#/products" data-nav-view="products" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Products</a>
-          <a href="#/members" data-nav-view="members" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Members</a>
+          <div id="nav-team-wrap" class="group relative shrink-0">
+            <button
+              id="nav-team-trigger"
+              type="button"
+              data-nav-view="members"
+              aria-haspopup="true"
+              aria-expanded="false"
+              class="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]"
+            >
+              <span>Team</span>
+              <i data-lucide="chevron-down" class="h-3.5 w-3.5 opacity-75 transition-transform duration-150 group-hover:rotate-180"></i>
+            </button>
+            <div
+              id="nav-team-dropdown"
+              class="kx-card invisible absolute left-0 top-full mt-2 w-60 rounded-xl p-1.5 opacity-0 shadow-2xl transition-all duration-150 group-hover:visible group-hover:opacity-100"
+            >
+              <a
+                href="#/members"
+                data-nav-sub="members"
+                class="flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-slate-700 transition-colors hover:bg-sky-50 hover:text-sky-700 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]"
+              >
+                <i data-lucide="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-[#00D2FF]"></i>
+                <span>
+                  <strong class="block text-xs font-bold leading-tight">Official Members</strong>
+                  <span class="mt-0.5 block text-[11px] leading-snug text-slate-500 dark:text-slate-400">Core agency roster &amp; specialists</span>
+                </span>
+              </a>
+              <a
+                href="#/community"
+                data-nav-sub="community"
+                class="flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-slate-700 transition-colors hover:bg-orange-50 hover:text-orange-700 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#FF5500]"
+              >
+                <i data-lucide="users" class="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-[#FF5500]"></i>
+                <span>
+                  <strong class="block text-xs font-bold leading-tight">Community</strong>
+                  <span class="mt-0.5 block text-[11px] leading-snug text-slate-500 dark:text-slate-400">Creator &amp; member portfolios</span>
+                </span>
+              </a>
+            </div>
+          </div>
           <a href="#/certificates" data-nav-view="certificates" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Certificates</a>
           <a href="#/settings" id="nav-link-settings" data-nav-view="settings" class="hidden whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Settings</a>
         </nav>
@@ -692,7 +731,17 @@
           <a href="#/services" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Services</a>
           <a href="#/tools" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Tools</a>
           <a href="#/products" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Digital Products</a>
-          <a href="#/members" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Members</a>
+          <div class="rounded-lg border kx-border px-2 py-1.5">
+            <p class="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Team</p>
+            <a href="#/members" class="flex items-center gap-2 rounded-lg px-2 py-2 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">
+              <i data-lucide="shield-check" class="h-4 w-4 text-sky-600 dark:text-[#00D2FF]"></i>
+              <span>Official Members</span>
+            </a>
+            <a href="#/community" class="flex items-center gap-2 rounded-lg px-2 py-2 text-slate-800 hover:bg-orange-50 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#FF5500]">
+              <i data-lucide="users" class="h-4 w-4 text-orange-600 dark:text-[#FF5500]"></i>
+              <span>Community</span>
+            </a>
+          </div>
           <a href="#/certificates" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Certificates</a>
           <a href="#/settings" id="mobile-link-settings" class="hidden rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Settings &amp; Theme</a>
         </div>
@@ -736,7 +785,8 @@
             <a href="#/services" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Services</a>
             <a href="#/tools" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Tools</a>
             <a href="#/products" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Digital Products</a>
-            <a href="#/members" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Members</a>
+            <a href="#/members" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Official Members</a>
+            <a href="#/community" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Community</a>
             <a href="#/certificates" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Certificates</a>
             <a href="#/settings" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Settings</a>
           </div>
@@ -1065,6 +1115,6 @@
     </div>
 
     <!-- Modular Zero-Build Entry Script (Cache-busted so GitHub Pages & Vercel always sync cleanly) -->
-    <script type="module" src="./klorix-app.js?v=20261217b"></script>
+    <script type="module" src="./klorix-app.js?v=20261220b"></script>
   </body>
 </html>

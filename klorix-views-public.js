@@ -251,7 +251,7 @@ const HERO_SLOT_PRIORITY = [
 
 export function resolveHeroSquadSlots(members = []) {
   const eligible = (members || [])
-    .filter((m) => m.featured === true)
+    .filter((m) => m.featured === true && m.memberTier !== 'community')
     .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
 
   const slots = {
@@ -746,10 +746,10 @@ export function renderHomeView(state) {
       <div class="klorix-container relative z-10">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">KLORIX MEMBERS</p>
+            <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">KLORIX OFFICIAL TEAM</p>
             <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Verified Agency Roster</h2>
           </div>
-          <a href="#/members" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Open Members Page →</a>
+          <a href="#/members" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Official Members →</a>
         </div>
 
         ${(() => {
@@ -761,16 +761,16 @@ export function renderHomeView(state) {
               </div>
               ${
                 communityCount > 0
-                  ? `<div class="mt-6 flex items-center justify-between rounded-xl border kx-border px-5 py-3.5 text-xs kx-muted">
-                      <span>Plus <strong class="kx-text">${communityCount}</strong> verified creator${communityCount > 1 ? 's' : ''} inside the <strong class="text-orange-600 dark:text-[#FF5500]">KLORIX Network Community</strong>.</span>
-                      <a href="#/members" class="font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Explore Community →</a>
+                  ? `<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border kx-border px-5 py-3.5 text-xs kx-muted">
+                      <span>Plus <strong class="kx-text">${communityCount}</strong> creator${communityCount > 1 ? 's' : ''} with portfolios in <strong class="text-orange-600 dark:text-[#FF5500]">KLORIX Community</strong> (kept separate from the official agency roster).</span>
+                      <a href="#/community" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Explore Community →</a>
                     </div>`
                   : ''
               }`
             : `<div class="kx-card mt-8 rounded-2xl p-8 text-center">
-                <p class="font-display text-lg font-bold kx-text">Verified Members Appear Here Automatically</p>
+                <p class="font-display text-lg font-bold kx-text">Official Members Appear Here Automatically</p>
                 <p class="mx-auto mt-2 max-w-xl text-sm kx-muted">
-                  When users create an account and are promoted to Core Member or Network Community from the KLORIX Admin Panel, they appear here with their own dynamic portfolio page.
+                  Only accounts assigned as <strong>Official Member</strong> in the KLORIX Admin Panel appear in this Verified Agency Roster. Community portfolio accounts appear separately under Team → Community.
                 </p>
               </div>`;
         })()}
@@ -1298,7 +1298,7 @@ export function renderMemberCard(m, isAdmin = false) {
             ? 'bg-orange-600/15 text-orange-700 dark:bg-[#FF5500]/20 dark:text-[#FF5500]'
             : 'bg-sky-600/15 text-sky-700 dark:bg-[#00D2FF]/20 dark:text-[#00D2FF]'
         }">
-          ${isCommunity ? 'Network Community' : 'Core Team'}
+          ${isCommunity ? 'Community' : 'Official Member'}
         </span>
         ${
           isAdmin
@@ -2005,22 +2005,31 @@ export function renderProductDetailPage(state, item) {
   `;
 }
 
-// ==================== 5. DEDICATED MEMBERS & NETWORK COMMUNITY PAGE ====================
-export function renderMembersPage(state) {
+// ==================== 5. DEDICATED OFFICIAL MEMBERS & COMMUNITY PAGES ====================
+export function renderMembersPage(state, activeTier = 'core') {
   const { members, isAdmin } = state;
+  const isCommunityView = activeTier === 'community';
   const coreMembers = members.filter((m) => m.memberTier !== 'community');
   const communityMembers = members.filter((m) => m.memberTier === 'community');
 
   return `
     <section class="relative overflow-hidden pt-28 pb-24">
       ${renderSectionCircuit('members')}
-      <div class="klorix-container relative z-10 space-y-16">
+      <div class="klorix-container relative z-10 space-y-10">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
-            <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX ECOSYSTEM DIRECTORY</p>
-            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">Core Team &amp; Network Community</h1>
+            <p class="text-xs font-semibold tracking-[0.22em] ${isCommunityView ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">
+              ${isCommunityView ? 'KLORIX COMMUNITY' : 'KLORIX OFFICIAL TEAM'}
+            </p>
+            <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
+              ${isCommunityView ? 'Community Portfolios' : 'Official Members'}
+            </h1>
             <p class="mt-2 max-w-2xl text-sm kx-muted">
-              Explore our official KLORIX Core Team roster and our verified KLORIX Network Community creators. Click any profile card to open their custom shareable portfolio.
+              ${
+                isCommunityView
+                  ? 'Explore registered creators and users whose personal Portfolio Studio has been activated by KLORIX Admin. Community members stay separate from the official agency roster.'
+                  : 'Meet the official KLORIX TECH agency roster and specialists. Click any card to open their custom shareable portfolio.'
+              }
             </p>
           </div>
           ${
@@ -2030,53 +2039,67 @@ export function renderMembersPage(state) {
           }
         </div>
 
-        <!-- 01. OFFICIAL KLORIX CORE TEAM -->
-        <div>
-          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
-            <div>
-              <p class="text-xs font-semibold tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">01. OFFICIAL TEAM</p>
-              <h2 class="mt-1 font-display text-2xl font-bold kx-text">KLORIX Core Members (${coreMembers.length})</h2>
-            </div>
-            <span class="text-xs kx-subtle">Agency Specialists &amp; Project Desk</span>
-          </div>
-
-          ${
-            coreMembers.length > 0
-              ? `<div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  ${coreMembers.map((m) => renderMemberCard(m, state.isAdmin)).join('')}
-                </div>`
-              : `<div class="kx-card mt-6 rounded-2xl p-10 text-center">
-                  <h3 class="font-display text-lg font-bold kx-text">No Core Members Published Yet</h3>
-                  <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
-                    Registered accounts assigned as Official Core Member in the KLORIX Admin Panel appear here automatically.
-                  </p>
-                </div>`
-          }
+        <!-- Clean Switcher between Official Members & Community -->
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href="#/members"
+            class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors ${
+              !isCommunityView
+                ? 'border-sky-600 bg-sky-600 text-white shadow-sm dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+                : 'kx-card kx-text hover:border-sky-500/60'
+            }"
+          >
+            <i data-lucide="shield-check" class="h-4 w-4"></i>
+            <span>Official Members (${coreMembers.length})</span>
+          </a>
+          <a
+            href="#/community"
+            class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors ${
+              isCommunityView
+                ? 'border-orange-600 bg-orange-600 text-white shadow-sm dark:border-[#FF5500] dark:bg-[#FF5500] dark:text-white'
+                : 'kx-card kx-text hover:border-orange-500/60'
+            }"
+          >
+            <i data-lucide="users" class="h-4 w-4"></i>
+            <span>Community (${communityMembers.length})</span>
+          </a>
         </div>
 
-        <!-- 02. KLORIX NETWORK COMMUNITY -->
-        <div>
-          <div class="flex flex-wrap items-end justify-between gap-2 border-b kx-border pb-3">
-            <div>
-              <p class="text-xs font-semibold tracking-[0.18em] text-orange-600 dark:text-[#FF5500]">02. NETWORK COMMUNITY</p>
-              <h2 class="mt-1 font-display text-2xl font-bold kx-text">KLORIX Network Community (${communityMembers.length})</h2>
-            </div>
-            <span class="text-xs kx-subtle">Verified Creators &amp; Independent Portfolios</span>
+        ${
+          isCommunityView
+            ? `
+          <div>
+            ${
+              communityMembers.length > 0
+                ? `<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    ${communityMembers.map((m) => renderMemberCard(m, state.isAdmin)).join('')}
+                  </div>`
+                : `<div class="kx-card rounded-2xl p-10 text-center">
+                    <h2 class="font-display text-lg font-bold kx-text">No Community Portfolios Yet</h2>
+                    <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
+                      When Admin activates Portfolio Studio for a registered account as <strong>Community</strong>, their custom portfolio appears here — without entering the Home Verified Agency Roster.
+                    </p>
+                  </div>`
+            }
           </div>
-
-          ${
-            communityMembers.length > 0
-              ? `<div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  ${communityMembers.map((m) => renderMemberCard(m, state.isAdmin)).join('')}
-                </div>`
-              : `<div class="kx-card mt-6 rounded-2xl p-10 text-center">
-                  <h3 class="font-display text-lg font-bold kx-text">KLORIX Network Community Growing</h3>
-                  <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
-                    Community members approved from the Admin Panel appear here with their own customizable, shareable portfolio pages.
-                  </p>
-                </div>`
-          }
-        </div>
+        `
+            : `
+          <div>
+            ${
+              coreMembers.length > 0
+                ? `<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    ${coreMembers.map((m) => renderMemberCard(m, state.isAdmin)).join('')}
+                  </div>`
+                : `<div class="kx-card rounded-2xl p-10 text-center">
+                    <h2 class="font-display text-lg font-bold kx-text">No Official Members Published Yet</h2>
+                    <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
+                      Accounts promoted as <strong>Official Member</strong> from the KLORIX Admin Panel appear here and on the Home Verified Agency Roster automatically.
+                    </p>
+                  </div>`
+            }
+          </div>
+        `
+        }
       </div>
     </section>
   `;
@@ -2327,8 +2350,8 @@ export function renderMemberPortfolioView(state, member) {
       <div style="background:${isLight ? 'rgba(255,255,255,0.88)' : 'rgba(18,26,45,0.88)'}; border-bottom:1px solid ${border};" class="sticky top-[64px] z-30 backdrop-blur-xl sm:top-[74px]">
         <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div class="flex items-center gap-3.5">
-            <a href="#/members" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80">
-              <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> Back to Members
+            <a href="${member.memberTier === 'community' ? '#/community' : '#/members'}" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80">
+              <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> ${member.memberTier === 'community' ? 'Back to Community' : 'Back to Official Members'}
             </a>
             <span style="color:${dim};" class="hidden font-mono text-xs sm:inline">/portfolio/${esc(member.portfolioSlug)}</span>
           </div>

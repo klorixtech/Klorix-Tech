@@ -80,15 +80,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261217b';
+} from './klorix-views-public.js?v=20261220a';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261217b';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261217b';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261217b';
+} from './klorix-views-workspace.js?v=20261220b';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261220b';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261220b';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
@@ -96,7 +96,7 @@ import {
   unmountQrGatewayPage,
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261217b';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261217b';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261220b';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -159,7 +159,7 @@ function loadCachedHeroMembers() {
 function persistHeroMembersCache(members) {
   try {
     const heroOnly = (members || [])
-      .filter((m) => m && m.featured === true && Boolean(String(m.heroPhotoUrl || m.avatarUrl || '').trim()))
+      .filter((m) => m && m.featured === true && m.memberTier !== 'community' && Boolean(String(m.heroPhotoUrl || m.avatarUrl || '').trim()))
       .map((m) => ({
         uid: m.uid,
         portfolioSlug: m.portfolioSlug || '',
@@ -215,6 +215,7 @@ const state = {
   pendingCheckoutItems: [],
   dashTab: 'overview',
   adminTab: 'users',
+  adminUserFilter: 'all',
   adminEditCatalogId: null,
   adminCatalogSearch: '',
   adminCatalogFilter: 'all',
@@ -373,6 +374,7 @@ function parseRoute() {
     'products',
     'checkout',
     'members',
+    'community',
     'certificates',
     'dashboard',
     'studio',
@@ -463,7 +465,9 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
   } else if (state.view === 'products') {
     pageTitle = `Digital Store | ${baseTitle}`;
   } else if (state.view === 'members') {
-    pageTitle = `Team & Network Community | ${baseTitle}`;
+    pageTitle = `Official Members | ${baseTitle}`;
+  } else if (state.view === 'community') {
+    pageTitle = `Community | ${baseTitle}`;
   } else if (state.view === 'certificates') {
     pageTitle = `Verify Certificates | ${baseTitle}`;
   }
@@ -701,13 +705,26 @@ function updateNavbarUI() {
   // Highlight active nav link cleanly for both Light and Dark themes
   document.querySelectorAll('[data-nav-view]').forEach((a) => {
     const v = a.getAttribute('data-nav-view');
-    const active = v === state.view || (state.view === 'product' && v === 'products') || (state.view === 'tool' && v === 'tools');
+    const active =
+      v === state.view ||
+      (state.view === 'product' && v === 'products') ||
+      (state.view === 'tool' && v === 'tools') ||
+      ((state.view === 'community' || state.view === 'portfolio') && v === 'members');
     a.classList.toggle('text-sky-600', active);
     a.classList.toggle('dark:text-[#00D2FF]', active);
     a.classList.toggle('font-semibold', active);
     a.classList.toggle('text-slate-600', !active);
     a.classList.toggle('dark:text-slate-300', !active);
     a.classList.toggle('font-medium', !active);
+  });
+
+  // Highlight active Team submenu item
+  document.querySelectorAll('[data-nav-sub]').forEach((sub) => {
+    const subKey = sub.getAttribute('data-nav-sub');
+    const isSubActive = state.view === subKey;
+    sub.classList.toggle('bg-sky-50', isSubActive && subKey === 'members');
+    sub.classList.toggle('dark:bg-white/10', isSubActive);
+    sub.classList.toggle('bg-orange-50', isSubActive && subKey === 'community');
   });
 
   const fy = document.getElementById('footer-year');
@@ -761,7 +778,9 @@ function render() {
   } else if (state.view === 'checkout') {
     root.innerHTML = renderCheckoutPage(state);
   } else if (state.view === 'members') {
-    root.innerHTML = renderMembersPage(state);
+    root.innerHTML = renderMembersPage(state, 'core');
+  } else if (state.view === 'community') {
+    root.innerHTML = renderMembersPage(state, 'community');
   } else if (state.view === 'certificates') {
     root.innerHTML = renderCertificatesPage(state);
   } else if (state.view === 'dashboard') {
@@ -1253,6 +1272,30 @@ document.addEventListener('click', async (e) => {
   const dd = document.getElementById('nav-account-dropdown');
   if (dd && !target.closest('#nav-user-box')) {
     dd.classList.add('hidden');
+  }
+
+  // Team Dropdown click toggle (works alongside CSS hover for touch & click users)
+  const teamDd = document.getElementById('nav-team-dropdown');
+  const teamTrigger = document.getElementById('nav-team-trigger');
+  const closeTeamDd = () => {
+    if (!teamDd) return;
+    teamDd.classList.remove('visible', 'opacity-100');
+    teamDd.classList.add('invisible', 'opacity-0');
+    teamTrigger?.setAttribute('aria-expanded', 'false');
+  };
+  if (teamDd && (!target.closest('#nav-team-wrap') || target.closest('#nav-team-dropdown a'))) {
+    closeTeamDd();
+  }
+  if (target.closest('#nav-team-trigger') && teamDd) {
+    const isOpen = teamDd.classList.contains('opacity-100');
+    if (isOpen) {
+      closeTeamDd();
+    } else {
+      teamDd.classList.remove('invisible', 'opacity-0');
+      teamDd.classList.add('visible', 'opacity-100');
+      teamTrigger?.setAttribute('aria-expanded', 'true');
+    }
+    return;
   }
 
   if (target.closest('#nav-account-trigger')) {
@@ -1954,6 +1997,84 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const userFilterBtn = target.closest('[data-admin-user-filter]');
+  if (userFilterBtn && state.isAdmin) {
+    const nextFilter = userFilterBtn.getAttribute('data-admin-user-filter') || 'all';
+    state.adminUserFilter = ['all', 'core', 'community', 'client'].includes(nextFilter) ? nextFilter : 'all';
+    render();
+    return;
+  }
+
+  const quickTierBtn = target.closest('[data-admin-quick-tier]');
+  if (quickTierBtn && state.isAdmin) {
+    const uid = quickTierBtn.getAttribute('data-uid') || '';
+    const nextTier = quickTierBtn.getAttribute('data-admin-quick-tier') === 'core' ? 'core' : 'community';
+    const uName = quickTierBtn.getAttribute('data-name') || 'Member';
+    const uEmail = quickTierBtn.getAttribute('data-email') || '';
+    const uPhoto = quickTierBtn.getAttribute('data-photo') || '';
+    const existing = state.adminData?.members.find((m) => m.uid === uid) || null;
+    if (uid) {
+      quickTierBtn.disabled = true;
+      try {
+        await adminSaveMember(
+          uid,
+          {
+            displayName: existing?.displayName || uName,
+            publicEmail: existing?.publicEmail || uEmail,
+            memberTier: nextTier,
+            roleTitle:
+              existing?.roleTitle || (nextTier === 'community' ? 'Community Creator' : 'KLORIX Specialist'),
+            department:
+              existing?.department || (nextTier === 'community' ? 'KLORIX Community' : 'KLORIX Core Team'),
+            avatarUrl: existing?.avatarUrl || uPhoto,
+            sortOrder: existing?.sortOrder ?? 10,
+            status: 'approved',
+            canCustomize: existing ? existing.canCustomize !== false : true,
+            featured: nextTier === 'community' ? false : Boolean(existing?.featured === true),
+          },
+          existing,
+        );
+        await refreshAdmin();
+        showAdminToast(
+          nextTier === 'community'
+            ? `${uName} enabled in Community (Portfolio ON · excluded from Home Roster & Hero).`
+            : `${uName} promoted to Official Member (appears in Official Members & Home Roster).`,
+        );
+      } catch (err) {
+        quickTierBtn.disabled = false;
+        showAdminToast(err?.message || 'Could not update member tier.', true);
+      }
+    }
+    return;
+  }
+
+  const togglePfBtn = target.closest('[data-admin-toggle-portfolio]');
+  if (togglePfBtn && state.isAdmin) {
+    const uid = togglePfBtn.getAttribute('data-admin-toggle-portfolio') || '';
+    const existing = state.adminData?.members.find((m) => m.uid === uid) || null;
+    if (uid && existing) {
+      const nextCanCustomize = !(existing.canCustomize !== false);
+      togglePfBtn.disabled = true;
+      try {
+        await adminSaveMember(
+          uid,
+          {
+            ...existing,
+            canCustomize: nextCanCustomize,
+            featured: existing.memberTier === 'community' ? false : Boolean(existing.featured === true),
+          },
+          existing,
+        );
+        await refreshAdmin();
+        showAdminToast(`Portfolio Studio turned ${nextCanCustomize ? 'ON' : 'OFF'} for ${existing.displayName}.`);
+      } catch (err) {
+        togglePfBtn.disabled = false;
+        showAdminToast(err?.message || 'Could not toggle Portfolio Studio access.', true);
+      }
+    }
+    return;
+  }
+
   const remMemUid = target.closest('[data-admin-remove-member]')?.getAttribute('data-admin-remove-member');
   if (remMemUid) {
     try {
@@ -2253,6 +2374,42 @@ document.addEventListener('click', async (e) => {
         retryAiStatusBtn.disabled = false;
         retryAiStatusBtn.textContent = orig;
       }
+    }
+    return;
+  }
+
+  const modeBtn = target.closest('[data-ai-access-mode]');
+  if (modeBtn && state.isAdmin) {
+    const mode = modeBtn.getAttribute('data-ai-access-mode');
+    const nextAutoServe = mode !== 'byok';
+    const nextAllowUserKey = mode !== 'auto';
+    modeBtn.disabled = true;
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        aiAutoServeEnabled: nextAutoServe,
+        aiAllowUserKey: nextAllowUserKey,
+      });
+      const modeTitle =
+        mode === 'auto'
+          ? 'Auto AI Only চালু হয়েছে'
+          : mode === 'dual'
+            ? 'Dual Mode চালু হয়েছে'
+            : 'Personal API Only চালু হয়েছে';
+      const modeDesc =
+        mode === 'auto'
+          ? 'ইউজারদের জন্য আলাদা API বক্স হাইড করা হয়েছে — সবাই সরাসরি আপনার অ্যাক্টিভ API দিয়ে ব্যবহার করবে।'
+          : mode === 'dual'
+            ? 'সবার জন্য আপনার অটো AI চালু থাকবে এবং চাইলে “নিজের কী দিন” দিয়ে নিজস্ব API-ও ব্যবহার করতে পারবে।'
+            : 'আপনার অ্যাডমিন API বন্ধ করা হয়েছে — এখন ইউজারদের নিজেদের API Key দিতে হবে।';
+      state.adminAiFeedback = { type: 'ok', title: modeTitle, message: modeDesc };
+      await refreshAdmin();
+      showAdminToast(modeTitle);
+    } catch (err) {
+      const msg = formatUiError(err, 'Could not switch AI mode.');
+      setAdminAiFeedback({ type: 'err', title: 'Mode Update Failed', message: msg });
+      showAdminToast(msg, true);
+      modeBtn.disabled = false;
     }
     return;
   }
@@ -3163,14 +3320,14 @@ document.addEventListener('submit', async (e) => {
           sortOrder: Number(fd.get('sortOrder') || 10),
           status: 'approved',
           canCustomize,
-          // Preserve existing Hero visibility if already in Hero, otherwise keep OFF (Admin-only via Hero & Branding!)
-          featured: existing ? Boolean(existing.featured === true) : false,
+          // Community members are NEVER shown in Hero; Official Members preserve existing Hero flag
+          featured: memberTier === 'community' ? false : existing ? Boolean(existing.featured === true) : false,
         },
         existing,
       );
       await refreshAdmin();
       showAdminToast(
-        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network Community' : 'Official Core Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}${existing?.featured === true ? '' : ' · Not added to Hero'}).`,
+        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Community (Portfolio Only)' : 'Official Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}${memberTier === 'community' ? ' · Excluded from Home Roster & Hero' : existing?.featured === true ? '' : ' · Not added to Hero'}).`,
       );
     } catch (err) {
       showAdminToast(err?.message || 'Could not save member.', true);
@@ -3741,6 +3898,7 @@ document.addEventListener('submit', async (e) => {
       await adminSaveSiteConfig({
         ...state.siteConfig,
         aiAutoServeEnabled: Boolean(document.getElementById('ai-cfg-autoserve')?.checked),
+        aiAllowUserKey: Boolean(document.getElementById('ai-cfg-allowuserkey')?.checked),
         aiEnvPoolEnabled: Boolean(document.getElementById('ai-cfg-envpool')?.checked),
         aiCvEnabled: Boolean(document.getElementById('ai-cfg-cv')?.checked),
         aiReelsEnabled: Boolean(document.getElementById('ai-cfg-reels')?.checked),

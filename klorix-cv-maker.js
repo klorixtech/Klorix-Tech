@@ -2065,6 +2065,7 @@ export function mountCvMakerStudio(state) {
     models: [],
     model: '',
     managedReady: false,
+    allowUserKey: true,
     useManaged: false,
     busy: false,
     editingKey: false,
@@ -2170,14 +2171,16 @@ export function mountCvMakerStudio(state) {
     const discBtn = document.getElementById('kxcv-api-disconnect-btn');
     const runBtn = document.getElementById('kxcv-ai-run-btn');
     const hasOwnKey = Boolean(apiState.key && apiState.models.length);
-    const isManaged = Boolean(apiState.useManaged && apiState.managedReady && !hasOwnKey);
-    const connected = hasOwnKey || isManaged;
+    const forceAutoOnly = Boolean(apiState.managedReady && apiState.allowUserKey === false);
+    if (forceAutoOnly) apiState.editingKey = false;
+    const isManaged = Boolean(apiState.useManaged && apiState.managedReady && (forceAutoOnly || !hasOwnKey));
+    const connected = (hasOwnKey && !forceAutoOnly) || isManaged;
 
     if (pill) {
       if (isManaged && statusKind !== 'error') {
         pill.className = 'text-[11px] font-bold text-emerald-700 dark:text-emerald-300';
         pill.textContent = '✓ Auto AI সংযুক্ত';
-      } else if (hasOwnKey && statusKind !== 'error') {
+      } else if (hasOwnKey && !forceAutoOnly && statusKind !== 'error') {
         pill.className = 'text-[11px] font-bold text-emerald-700 dark:text-emerald-300';
         pill.textContent = 'API সংযুক্ত';
       } else if (statusKind === 'error') {
@@ -2189,16 +2192,21 @@ export function mountCvMakerStudio(state) {
       }
     }
     if (connLabel) {
-      connLabel.textContent = isManaged ? '✓ KLORIX অটো AI সংযুক্ত (কী লাগবে না)' : '✓ API সংযুক্ত আছে';
+      connLabel.textContent = isManaged
+        ? forceAutoOnly
+          ? '✓ KLORIX অটো AI সংযুক্ত (কী লাগবে না)'
+          : '✓ KLORIX অটো AI সংযুক্ত (ডুয়েল মোড)'
+        : '✓ API সংযুক্ত আছে';
     }
     if (changeBtn) {
+      changeBtn.classList.toggle('hidden', forceAutoOnly);
       changeBtn.textContent = isManaged ? 'নিজের কী দিন' : 'কী বদলান';
     }
     if (discBtn) {
-      discBtn.classList.toggle('hidden', isManaged);
+      discBtn.classList.toggle('hidden', isManaged || forceAutoOnly);
     }
     if (apiBar && connBar) {
-      const showCompact = connected && !apiState.editingKey;
+      const showCompact = connected && (forceAutoOnly || !apiState.editingKey);
       apiBar.classList.toggle('hidden', showCompact);
       connBar.classList.toggle('hidden', !showCompact);
       connBar.classList.toggle('flex', showCompact);
@@ -4352,35 +4360,38 @@ export function mountCvMakerStudio(state) {
     connectGeminiApi(true);
   }
 
-  (async () => {
+  const hydrateCvAiStatus = async (attempt = 0) => {
     try {
       const token = await getCurrentIdToken();
-      const resp = await fetch('/api/ai/status', {
+      const resp = await fetch('/api/ai/status?refresh=1', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const st = await resp.json().catch(() => ({}));
       const siteCfg = state.siteConfig || {};
-      const ready = Boolean(
-        st.ok &&
-        st.managedReady &&
-        st.autoServeEnabled !== false &&
-        st.cvEnabled !== false &&
-        siteCfg.aiAutoServeEnabled !== false &&
-        siteCfg.aiCvEnabled !== false,
-      );
+      const autoOn = st.autoServeEnabled !== false && siteCfg.aiAutoServeEnabled !== false;
+      const allowOwn = st.allowUserKey !== false && siteCfg.aiAllowUserKey !== false;
+      const cvOn = st.cvEnabled !== false && siteCfg.aiCvEnabled !== false;
+      const ready = Boolean(st.ok && st.managedReady && autoOn && cvOn);
       apiState.managedReady = ready;
-      if (ready && !apiState.key && !apiState.editingKey) {
+      apiState.allowUserKey = allowOwn;
+      if (ready && (!allowOwn || (!apiState.key && !apiState.editingKey))) {
         apiState.useManaged = true;
+        if (!allowOwn) apiState.editingKey = false;
         if (chatHistory.length === 1 && chatHistory[0].text === WELCOME_MSG) {
           chatHistory[0].text = MANAGED_WELCOME_MSG;
           renderChatLog();
         }
         syncApiUi('ok');
+      } else if (!ready && autoOn && !token && attempt < 2) {
+        setTimeout(() => {
+          void hydrateCvAiStatus(attempt + 1);
+        }, attempt === 0 ? 700 : 1600);
       }
     } catch {
       // Keep manual BYOK fallback smoothly
     }
-  })();
+  };
+  void hydrateCvAiStatus(0);
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {

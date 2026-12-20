@@ -1202,10 +1202,10 @@ const S = {
   audioBuf:null, audioFile:null, dur:0,
   env:null, plan:null, T:null, playing:false, playStart:0, playOffset:0, ac:null, src:null,
   scriptMeta:null, ready:false,
-  managedReady:false, showOwnKey:false
+  managedReady:false, allowUserKey:true, showOwnKey:false
 };
-const hasAiAccess = () => Boolean(S.key || S.managedReady);
-const usingManagedAi = () => Boolean(!S.key && S.managedReady);
+const hasAiAccess = () => Boolean(S.managedReady || (S.allowUserKey !== false && S.key));
+const usingManagedAi = () => Boolean(S.managedReady && (S.allowUserKey === false || !S.key));
 function getLangConfig(){
   if(S.lang === 'en'){
     return { code:'en', name:'English', nativeName:'English', isBn:false, isEn:true, isOther:false, vsWord:'vs', wps:2.45, endPunct:'.', defaultTitle:'Today’s Story', defaultLeft:'Option A', defaultRight:'Option B' };
@@ -1257,14 +1257,16 @@ function copyText(txt, btn){
   navigator.clipboard.writeText(txt).then(()=>{ const o=btn.textContent; btn.textContent='কপি হয়েছে'; setTimeout(()=>btn.textContent=o,1400); });
 }
 function syncManagedToolbar(){
-  const showManual = !usingManagedAi() || S.showOwnKey;
+  const forceAutoOnly = S.managedReady && S.allowUserKey === false;
+  if(forceAutoOnly){ S.showOwnKey = false; }
+  const showManual = !forceAutoOnly && (!usingManagedAi() || S.showOwnKey);
   ['apiKeyLabel', 'apiKey', 'btnConnect', 'rememberKeyWrap'].forEach(id => {
     const el = $(id);
     if(el) el.style.display = showManual ? '' : 'none';
   });
   const toggleBtn = $('btnOwnKeyToggle');
   if(toggleBtn){
-    if(S.managedReady){
+    if(S.managedReady && S.allowUserKey !== false){
       toggleBtn.style.display = 'inline-flex';
       if(S.key) toggleBtn.textContent = 'অটো AI চালু করুন';
       else if(S.showOwnKey) toggleBtn.textContent = 'অটো AI-তে ফিরুন';
@@ -1275,14 +1277,14 @@ function syncManagedToolbar(){
   }
   const pill = $('apiPill');
   if(pill){
-    if(S.key){
+    if(!forceAutoOnly && S.key){
       pill.textContent = 'API সংযুক্ত';
       pill.classList.add('ok');
       pill.removeAttribute('title');
     } else if(usingManagedAi()){
       pill.textContent = 'KLORIX অটো AI সংযুক্ত';
       pill.classList.add('ok');
-      pill.setAttribute('title', 'অ্যাডমিন প্যানেলের অটো AI সংযুক্ত রয়েছে (আলাদা কী লাগবে না)');
+      pill.setAttribute('title', forceAutoOnly ? 'অ্যাডমিন অটো AI সক্রিয় রয়েছে (আলাদা কী লাগবে না)' : 'ডুয়েল মোড: অ্যাডমিন অটো AI সংযুক্ত রয়েছে (চাইলে নিজের কীও দিতে পারবেন)');
     } else {
       pill.textContent = 'API সংযুক্ত নয়';
       pill.classList.remove('ok');
@@ -5525,6 +5527,8 @@ async function runFlowrixAutomationJob(d){
     if(d.type==='klorix-theme') syncTheme();
     if(d.type==='klorix-ai-config'){
       S.managedReady = Boolean(d.managedReady);
+      if(typeof d.allowUserKey === 'boolean') S.allowUserKey = d.allowUserKey;
+      if(S.managedReady && S.allowUserKey === false) S.showOwnKey = false;
       syncManagedToolbar();
       updateButtons();
     }

@@ -546,6 +546,7 @@ async function persistUserAiQuota(user: VerifiedFirebaseUser, nextCount: number,
 // ---------- SITE CONFIG, ADMIN CHECK, RUNTIME VAULT & USAGE TELEMETRY ----------
 interface SiteAiSettings {
   aiAutoServeEnabled: boolean;
+  aiAllowUserKey: boolean;
   aiEnvPoolEnabled: boolean;
   aiCvEnabled: boolean;
   aiReelsEnabled: boolean;
@@ -577,6 +578,7 @@ async function readSiteAiSettings(idToken?: string, forceRefresh = false): Promi
   }
   const fallback: SiteAiSettings = {
     aiAutoServeEnabled: true,
+    aiAllowUserKey: true,
     aiEnvPoolEnabled: true,
     aiCvEnabled: true,
     aiReelsEnabled: true,
@@ -591,6 +593,7 @@ async function readSiteAiSettings(idToken?: string, forceRefresh = false): Promi
     const f = doc?.fields || {};
     const parsed: SiteAiSettings = {
       aiAutoServeEnabled: parseFsBool(f.aiAutoServeEnabled, true),
+      aiAllowUserKey: parseFsBool(f.aiAllowUserKey, true),
       aiEnvPoolEnabled: parseFsBool(f.aiEnvPoolEnabled, true),
       aiCvEnabled: parseFsBool(f.aiCvEnabled, true),
       aiReelsEnabled: parseFsBool(f.aiReelsEnabled, true),
@@ -1281,6 +1284,7 @@ app.get('/api/cv/ai-status', async (req, res) => {
     ok: true,
     aiReady: pool.length > 0 && siteCfg.aiAutoServeEnabled && siteCfg.aiCvEnabled,
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
+    allowUserKey: siteCfg.aiAllowUserKey !== false,
     envPoolEnabled: siteCfg.aiEnvPoolEnabled !== false,
     cvEnabled: siteCfg.aiCvEnabled,
     keyCount: pool.length,
@@ -1300,13 +1304,16 @@ app.get('/api/ai/status', async (req, res) => {
   const status = await verifyReelsGeminiConnection(force, user?.idToken, siteCfg);
   const models = FREE_REELS_MODELS.filter((m) => status.availableIds.includes(m.id));
   const managedReady = Boolean(siteCfg.aiAutoServeEnabled && pool.length > 0);
+  const allowUserKey = siteCfg.aiAllowUserKey !== false;
 
   const payload: Record<string, unknown> = {
     ok: true,
     isAdmin: isAdm,
+    signedIn: Boolean(user),
     connected: pool.length > 0,
     managedReady,
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
+    allowUserKey,
     envPoolEnabled: envEnabled,
     cvEnabled: siteCfg.aiCvEnabled,
     reelsEnabled: siteCfg.aiReelsEnabled,
@@ -1317,7 +1324,9 @@ app.get('/api/ai/status', async (req, res) => {
     message: !siteCfg.aiAutoServeEnabled
       ? 'অ্যাডমিন পাবলিক অটো AI ডিঅ্যাক্টিভ রেখেছেন (ইউজারদের পার্সোনাল API Key ব্যবহার করতে হবে)'
       : managedReady
-        ? 'KLORIX Auto AI সংযুক্ত আছে'
+        ? allowUserKey
+          ? 'KLORIX Auto AI সংযুক্ত আছে (ডুয়েল মোড: চাইলে নিজের কীও দিতে পারবেন)'
+          : 'KLORIX Auto AI সংযুক্ত আছে'
         : status.message,
     models: models.length ? models : FREE_REELS_MODELS,
     audioModel: 'gemini-3.5-transcribe',
@@ -1325,6 +1334,31 @@ app.get('/api/ai/status', async (req, res) => {
   };
 
   if (isAdm) {
+    let vaultDecryptFailedCount = 0;
+    try {
+      if (user?.idToken) {
+        const vr = await fetch(`${FIRESTORE_DOC_BASE}/aiRuntimeVault/main`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${user.idToken}` },
+        });
+        if (vr.ok) {
+          const vdoc = (await vr.json()) as { fields?: Record<string, any> };
+          const vals = vdoc?.fields?.entries?.arrayValue?.values;
+          if (Array.isArray(vals)) {
+            for (const item of vals) {
+              const mf = item?.mapValue?.fields;
+              if (!mf || !parseFsBool(mf.isActive, true)) continue;
+              if (!unsealApiKey(parseFsString(mf.cipher, ''))) {
+                vaultDecryptFailedCount += 1;
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore diagnostic probe error
+    }
+    payload.vaultDecryptFailedCount = vaultDecryptFailedCount;
     payload.envKeys = envEntries.map((e) => ({
       keyId: e.keyId,
       label: e.label,
@@ -1347,6 +1381,7 @@ app.get('/api/reels/status', async (req, res) => {
     connected: status.connected,
     managedReady: Boolean(siteCfg.aiAutoServeEnabled && siteCfg.aiReelsEnabled && status.connected),
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
+    allowUserKey: siteCfg.aiAllowUserKey !== false,
     envPoolEnabled: siteCfg.aiEnvPoolEnabled !== false,
     reelsEnabled: siteCfg.aiReelsEnabled,
     keyCount: status.keyCount,

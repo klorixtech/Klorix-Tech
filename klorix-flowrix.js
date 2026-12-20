@@ -2186,7 +2186,8 @@ export function mountFlowrixStudio(state) {
       frame.contentWindow.postMessage(
         {
           type: 'klorix-ai-config',
-          managedReady: Boolean(rt.aiStatus.managedReady && !usingPersonalMode()),
+          managedReady: Boolean(rt.aiStatus.managedReady && (rt.aiStatus.allowUserKey === false || !usingPersonalMode())),
+          allowUserKey: rt.aiStatus.allowUserKey !== false,
         },
         window.location.origin,
       );
@@ -2237,6 +2238,7 @@ export function mountFlowrixStudio(state) {
         checked: true,
         managedReady: Boolean(aiRes.ok && aiRes.managedReady),
         autoServeEnabled: aiRes.autoServeEnabled !== false,
+        allowUserKey: aiRes.allowUserKey !== false,
         message: aiRes.message || (aiRes.managedReady ? 'KLORIX Auto AI সংযুক্ত আছে' : 'KLORIX Auto AI অনুপলব্ধ — Personal Key দিন'),
       };
 

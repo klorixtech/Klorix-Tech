@@ -7,8 +7,8 @@ import { getCurrentIdToken } from './klorix-firebase.js?v=20261217b';
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217c';
-const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217c';
+const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261220b';
+const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261220b';
 
 let activeCleanup = null;
 
@@ -158,6 +158,7 @@ export function mountReelsMakerStudio(state) {
     type: 'klorix-ai-config',
     managedReady: false,
     autoServeEnabled: state?.siteConfig?.aiAutoServeEnabled !== false,
+    allowUserKey: state?.siteConfig?.aiAllowUserKey !== false,
     reelsEnabled: state?.siteConfig?.aiReelsEnabled !== false,
   };
 
@@ -187,33 +188,38 @@ export function mountReelsMakerStudio(state) {
   window.addEventListener('message', onMessage);
   frame.addEventListener('load', pushConfigToFrame);
 
-  (async () => {
+  const hydrateAiConfig = async (attempt = 0) => {
+    if (cancelled) return;
     try {
       const token = await getCurrentIdToken();
-      const stResp = await fetch('/api/ai/status', {
+      const stResp = await fetch('/api/ai/status?refresh=1', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const st = await stResp.json().catch(() => ({}));
       const cfg = state?.siteConfig || {};
-      const ready = Boolean(
-        st.ok &&
-        st.managedReady &&
-        st.autoServeEnabled !== false &&
-        st.reelsEnabled !== false &&
-        cfg.aiAutoServeEnabled !== false &&
-        cfg.aiReelsEnabled !== false,
-      );
+      const autoOn = st.autoServeEnabled !== false && cfg.aiAutoServeEnabled !== false;
+      const allowOwn = st.allowUserKey !== false && cfg.aiAllowUserKey !== false;
+      const reelsOn = st.reelsEnabled !== false && cfg.aiReelsEnabled !== false;
+      const ready = Boolean(st.ok && st.managedReady && autoOn && reelsOn);
       aiConfigPayload = {
         type: 'klorix-ai-config',
         managedReady: ready,
-        autoServeEnabled: st.autoServeEnabled !== false && cfg.aiAutoServeEnabled !== false,
-        reelsEnabled: st.reelsEnabled !== false && cfg.aiReelsEnabled !== false,
+        autoServeEnabled: autoOn,
+        allowUserKey: allowOwn,
+        reelsEnabled: reelsOn,
       };
       pushConfigToFrame();
+      // Retry shortly once if Firebase Auth token wasn't restored yet on cold load
+      if (!ready && autoOn && !token && attempt < 2) {
+        setTimeout(() => {
+          void hydrateAiConfig(attempt + 1);
+        }, attempt === 0 ? 700 : 1600);
+      }
     } catch {
       // Keep manual BYOK fallback smoothly
     }
-  })();
+  };
+  void hydrateAiConfig(0);
 
   (async () => {
     let targetSrc = PRIMARY_TOOL_SRC;

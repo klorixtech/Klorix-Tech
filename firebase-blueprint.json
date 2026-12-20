@@ -329,6 +329,7 @@
         "whatsappLabel": { "type": "string", "maxLength": 30 },
         "whatsappEnabled": { "type": "boolean" },
         "aiAutoServeEnabled": { "type": "boolean" },
+        "aiAllowUserKey": { "type": "boolean" },
         "aiEnvPoolEnabled": { "type": "boolean" },
         "aiReelsEnabled": { "type": "boolean" },
         "aiCvEnabled": { "type": "boolean" },
