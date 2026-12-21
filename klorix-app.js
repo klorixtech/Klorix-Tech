@@ -68,7 +68,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261221c';
+} from './klorix-firebase.js?v=20261221d';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -86,15 +86,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261221c';
+} from './klorix-views-public.js?v=20261221d';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261221c';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261221c';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261221c';
+} from './klorix-views-workspace.js?v=20261221d';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261221d';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261221d';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
@@ -102,7 +102,7 @@ import {
   unmountQrGatewayPage,
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261217b';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261221c';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261221d';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,

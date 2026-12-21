@@ -743,7 +743,7 @@ export const DEFAULT_CATALOG = [
     deliverables: ['Blogger XML Theme', 'Dark & Light Mode', 'Mobile Responsive', 'Easy Layout Editor'],
     price: 0,
     billingUnit: 'Free Template',
-    actionUrl: './assets/aistudio/Portfolio_28dca4a2.xml',
+    actionUrl: 'https://drive.usercontent.google.com/download?id=1uoVDOhyzFXHxX4jzOCc37KO7rO_JVFC8&export=download&confirm=t',
     imageUrl: '',
     featured: true,
     isActive: true,
@@ -1915,7 +1915,7 @@ export async function deleteOwnAccount(user) {
   }
 }
 
-// Converts Google Drive share links into direct 1-click download URLs
+// Converts Google Drive share links into instant 1-click download URLs (bypasses warning page via confirm=t)
 export function normalizeDirectDownloadUrl(rawUrl) {
   const s = String(rawUrl || '').trim();
   if (!s) return '';
@@ -1923,7 +1923,7 @@ export function normalizeDirectDownloadUrl(rawUrl) {
     const mFile = s.match(/\/file\/d\/([A-Za-z0-9_-]{10,120})/);
     const mId = mFile ? mFile : s.match(/[?&]id=([A-Za-z0-9_-]{10,120})/);
     if (mId && mId[1]) {
-      return `https://drive.google.com/uc?export=download&id=${mId[1]}`;
+      return `https://drive.usercontent.google.com/download?id=${mId[1]}&export=download&confirm=t`;
     }
   }
   return s;
@@ -2030,9 +2030,12 @@ export async function fetchPublicBundle() {
           const def = defaultById.get(FREE_BLOGGER_PORTFOLIO_THEME_ID);
           const hasLegacyScreenshot = String(raw.imageUrl || '').includes('image_dbb45536.png');
           const rawAction = normalizeDirectDownloadUrl(raw.actionUrl || '');
-          const safeAction = /^(\.\/(?:public\/)?assets\/|https:\/\/)/.test(rawAction)
-            ? rawAction
-            : def?.actionUrl || './assets/aistudio/Portfolio_28dca4a2.xml';
+          const isLegacyLocal =
+            !rawAction || rawAction.includes('Portfolio_28dca4a2.xml');
+          const safeAction =
+            !isLegacyLocal && /^(\.\/(?:public\/)?assets\/|https:\/\/)/.test(rawAction)
+              ? rawAction
+              : def?.actionUrl || 'https://drive.usercontent.google.com/download?id=1uoVDOhyzFXHxX4jzOCc37KO7rO_JVFC8&export=download&confirm=t';
           return {
             ...raw,
             description: String(raw.description || '').includes('100% Free with any KLORIX account')
@@ -2042,7 +2045,7 @@ export async function fetchPublicBundle() {
             actionUrl: safeAction,
           };
         }
-        if (raw.itemType === 'digital-product' && String(raw.actionUrl || '').includes('drive.google.com')) {
+        if (raw.itemType === 'digital-product' && /drive\.google\.com|drive\.usercontent\.google\.com/i.test(String(raw.actionUrl || ''))) {
           return { ...raw, actionUrl: normalizeDirectDownloadUrl(raw.actionUrl) };
         }
         return raw;
@@ -2785,10 +2788,12 @@ export async function activateFreeDigitalOrder(user, order, catalogItem = null) 
     catalogItem ||
     DEFAULT_CATALOG.find((d) => d.id === order.serviceId) ||
     null;
-  const rawFileUrl = String(defaultItem?.actionUrl || './assets/aistudio/Portfolio_28dca4a2.xml').trim();
+  const rawFileUrl = String(
+    defaultItem?.actionUrl || 'https://drive.usercontent.google.com/download?id=1uoVDOhyzFXHxX4jzOCc37KO7rO_JVFC8&export=download&confirm=t',
+  ).trim();
   const safeFileUrl = /^(\.\/assets\/|https:\/\/)/.test(rawFileUrl)
-    ? rawFileUrl
-    : './assets/aistudio/Portfolio_28dca4a2.xml';
+    ? normalizeDirectDownloadUrl(rawFileUrl)
+    : 'https://drive.usercontent.google.com/download?id=1uoVDOhyzFXHxX4jzOCc37KO7rO_JVFC8&export=download&confirm=t';
   const isBloggerXml =
     safeFileUrl.toLowerCase().endsWith('.xml') ||
     String(defaultItem?.category || '').toLowerCase().includes('blogger');
