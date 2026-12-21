@@ -1,0 +1,2094 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' b:templateVersion='2.0.0' expr:dir='data:blog.languageDirection' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+    <meta charset='UTF-8'/>
+    <meta content='width=device-width, initial-scale=1.0, maximum-scale=5.0' name='viewport'/>
+    <title><data:view.title.escaped/></title>
+    <b:include data='blog' name='all-head-content'/>
+
+    <script type='text/javascript'>
+    //<![CDATA[
+    if (window.location.href.indexOf('?m=1') !== -1) {
+        window.history.replaceState({}, document.title, window.location.href.replace('?m=1', ''));
+    }
+    //]]>
+    </script>
+
+    <meta expr:content='data:view.description.escaped' name='description'/>
+    <meta content='Tahasin Ahammed, AI Engineer, Robotics Specialist, Machine Learning, Python, Tiger Tronix, Portfolio' name='keywords'/>
+    <meta content='index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1' name='robots'/>
+    <link expr:href='data:view.url.canonical' rel='canonical'/>
+
+    <link href='https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&amp;family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&amp;family=DM+Mono:wght@400;500&amp;display=swap' rel='stylesheet'/>
+    <link href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css' rel='stylesheet'/>
+
+    <b:skin><![CDATA[
+/* ===== Blogger Layout editor ===== */
+body#layout { background:#f4f4f4; padding:0; }
+body#layout .container { max-width:100%; padding:10px; }
+body#layout header, body#layout .hero, body#layout footer { position:static; background:#fff; padding:15px; min-height:0; }
+body#layout .hero-grid, body#layout .about-grid, body#layout .contact-grid, body#layout .nav-inner, body#layout .hero-img-wrap { display:block !important; padding:0 !important; }
+body#layout .hero-img-frame { width:auto !important; height:auto !important; }
+body#layout .hero-bg-fallback, body#layout .hero-line, body#layout .scroll-hint, body#layout .hero-img-bar, body#layout .hero-img-glow, body#layout .nav-right, body#layout .layout-label-hide { display:none !important; }
+body#layout .hidden-widgets, body#layout #theme-options { display:block !important; }
+body#layout .section { margin:12px 0; padding:12px; border:1px dashed #ccc; background:#fafafa; }
+body#layout .widget { margin-bottom:10px; }
+body#layout .reveal { opacity:1 !important; transform:none !important; }
+body#layout .layout-note { display:block !important; font:bold 13px sans-serif; color:#ff5500; margin:10px 0 0; }
+    ]]></b:skin>
+
+    <style>
+/*<![CDATA[*/
+/* ===== COLOR SYSTEM (same as HTML portfolio) ===== */
+body[data-theme="dark"] {
+    --bg:#080808; --surface:#111111; --surface2:#181818; --text:#f0ece4; --dim:#888;
+    --border:rgba(255,255,255,0.07); --primary:#ff5500; --card-bg:#101010;
+    --primary-glow:color-mix(in srgb, var(--primary) 12%, transparent);
+    --primary-soft:color-mix(in srgb, var(--primary) 30%, transparent);
+    --header-bg:rgba(8,8,8,0.88);
+}
+body[data-theme="light"] {
+    --bg:#f5f0eb; --surface:#ffffff; --surface2:#ede8e2; --text:#0f0f0f; --dim:#666;
+    --border:rgba(0,0,0,0.08); --primary:#ff5500; --card-bg:#ffffff;
+    --primary-glow:color-mix(in srgb, var(--primary) 8%, transparent);
+    --primary-soft:color-mix(in srgb, var(--primary) 30%, transparent);
+    --header-bg:rgba(245,240,235,0.92);
+}
+body { --font-head:'Syne', sans-serif; --font-body:'DM Sans', sans-serif; --font-mono:'DM Mono', monospace; }
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+    background:var(--bg); color:var(--text); font-family:var(--font-body);
+    overflow-x:hidden; transition:background 0.4s, color 0.4s; line-height:1.5;
+}
+body::after {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:9998;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+}
+a { color:inherit; }
+img { max-width:100%; }
+.widget { margin:0; }
+.container { max-width:100%; margin:0 auto; padding:0 clamp(16px, 4vw, 80px); }
+#theme-options, .hidden-widgets, .layout-note { display:none; }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--primary); }
+
+/* ===== HEADER ===== */
+header {
+    position:fixed; top:0; left:0; width:100%; z-index:900; padding:18px 0;
+    background:var(--header-bg); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+    border-bottom:1px solid var(--border); transition:background 0.4s, padding 0.3s;
+}
+header.scrolled { padding:12px 0; }
+.nav-inner { display:flex; justify-content:space-between; align-items:center; gap:20px; }
+.logo-wrap { display:flex; align-items:center; gap:10px; text-decoration:none; flex-shrink:0; }
+.logo-wrap img { height:36px; width:auto; object-fit:contain; display:block; }
+.logo-fallback { font-family:var(--font-head); font-weight:800; font-size:22px; letter-spacing:-1px; color:var(--text); }
+.logo-fallback span { color:var(--primary); }
+
+.nav-links { display:flex; gap:32px; list-style:none; }
+.nav-links li { position:relative; }
+.nav-links a {
+    font-size:12px; font-weight:500; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--dim); text-decoration:none; position:relative; transition:color 0.3s; display:block;
+}
+.nav-links > li > a::after {
+    content:''; position:absolute; bottom:-4px; left:0; width:0; height:1px;
+    background:var(--primary); transition:width 0.3s;
+}
+.nav-links a:hover, .nav-links a.active { color:var(--primary); }
+.nav-links > li > a:hover::after, .nav-links > li > a.active::after { width:100%; }
+.nav-links li.has-dropdown > a { padding-right:14px; }
+.nav-links li.has-dropdown > a::before {
+    content:'\f0d7'; font-family:'Font Awesome 6 Free'; font-weight:900; position:absolute;
+    right:0; top:50%; transform:translateY(-50%); font-size:10px;
+}
+.nav-links .dropdown {
+    position:absolute; top:calc(100% + 14px); left:0; min-width:200px; list-style:none;
+    background:var(--surface); border:1px solid var(--border); padding:6px 0;
+    opacity:0; visibility:hidden; transform:translateY(8px); transition:0.3s; z-index:950;
+}
+.nav-links li.has-dropdown:hover .dropdown { opacity:1; visibility:visible; transform:translateY(0); }
+.nav-links .dropdown a { padding:9px 16px; text-transform:none; letter-spacing:0.5px; font-size:13px; }
+.nav-links .dropdown a:hover { background:var(--surface2); }
+
+.nav-right { display:flex; align-items:center; gap:14px; }
+.theme-toggle {
+    width:42px; height:22px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:100px; cursor:pointer; position:relative; transition:0.3s; flex-shrink:0;
+}
+.theme-toggle::after {
+    content:''; position:absolute; top:3px; left:3px; width:14px; height:14px;
+    background:var(--primary); border-radius:50%; transition:transform 0.3s;
+}
+body[data-theme="light"] .theme-toggle::after { transform:translateX(20px); }
+.btn-hire {
+    background:var(--primary); color:#fff; padding:9px 22px; font-family:var(--font-head);
+    font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; text-decoration:none;
+    clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    transition:opacity 0.3s, transform 0.3s; white-space:nowrap;
+}
+.btn-hire:hover { opacity:0.85; transform:translateY(-1px); }
+
+.hamburger { display:none; flex-direction:column; gap:5px; cursor:pointer; padding:4px; flex-shrink:0; background:none; border:none; }
+.hamburger span { width:22px; height:2px; background:var(--text); border-radius:2px; transition:all 0.3s; display:block; }
+.hamburger.open span:nth-child(1) { transform:translateY(7px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity:0; }
+.hamburger.open span:nth-child(3) { transform:translateY(-7px) rotate(-45deg); }
+
+.mobile-menu {
+    display:none; position:fixed; inset:0; background:var(--bg); z-index:800;
+    flex-direction:column; justify-content:center; align-items:center; padding:90px 20px 30px; overflow-y:auto;
+}
+.mobile-menu.open { display:flex; }
+.mobile-menu .nav-links { display:flex !important; flex-direction:column; align-items:center; gap:28px; }
+.mobile-menu .nav-links a {
+    font-family:var(--font-head); font-size:28px; font-weight:700; color:var(--dim);
+    text-transform:none; letter-spacing:0;
+}
+.mobile-menu .nav-links a:hover, .mobile-menu .nav-links a.active { color:var(--primary); }
+.mobile-menu .nav-links > li > a::after { display:none; }
+.mobile-menu .nav-links li { text-align:center; }
+.mobile-menu .dropdown { display:none; position:static; opacity:1; visibility:visible; transform:none; border:none; background:none; padding:12px 0 0; }
+.mobile-menu li.active .dropdown { display:flex; flex-direction:column; gap:12px; }
+.mobile-menu .dropdown a { font-size:18px; }
+
+/* ===== HERO ===== */
+.hero { min-height:100vh; display:flex; align-items:center; padding-top:90px; position:relative; overflow:hidden; }
+.hero-bg-img {
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center;
+    opacity:0.08; filter:grayscale(100%); z-index:0; display:block; max-width:none;
+}
+.hero-bg-fallback {
+    position:absolute; inset:0; z-index:0; display:none;
+    background:radial-gradient(ellipse at 80% 50%, var(--primary-glow) 0%, transparent 60%),
+               radial-gradient(ellipse at 20% 80%, var(--primary-glow) 0%, transparent 50%);
+}
+.hero-line {
+    position:absolute; top:0; right:28%; width:1px; height:100%; z-index:1; opacity:0.1;
+    background:linear-gradient(to bottom, transparent 0%, var(--primary) 50%, transparent 100%);
+}
+.hero .container { position:relative; z-index:2; width:100%; }
+.hero-grid {
+    display:grid; grid-template-columns:1fr 420px; gap:40px; align-items:center;
+    min-height:calc(100vh - 90px); padding-bottom:60px;
+}
+.hero-left { display:flex; flex-direction:column; justify-content:center; padding-top:40px; }
+.hero-eyebrow {
+    display:inline-flex; align-items:center; gap:10px; font-size:11px; font-weight:600;
+    letter-spacing:3px; text-transform:uppercase; color:var(--primary); margin-bottom:24px;
+}
+.avail-dot { width:7px; height:7px; border-radius:50%; background:#22c55e; animation:pulse-dot 2s infinite; margin-right:2px; flex-shrink:0; }
+@keyframes pulse-dot { 0%,100%{ box-shadow:0 0 0 0 rgba(34,197,94,0.5); } 50%{ box-shadow:0 0 0 6px rgba(34,197,94,0); } }
+.hero-name {
+    font-family:var(--font-head); font-size:clamp(54px, 8vw, 96px); font-weight:800;
+    line-height:0.88; letter-spacing:-3px; margin-bottom:28px; word-break:break-word;
+}
+.hero-name .line2 { color:var(--primary); }
+.typed-wrap {
+    font-size:18px; font-weight:300; color:var(--dim); margin-bottom:28px; min-height:26px;
+    display:flex; align-items:center; gap:4px; flex-wrap:wrap;
+}
+.typed-cursor { display:inline-block; width:2px; height:20px; background:var(--primary); animation:blink 1s infinite; flex-shrink:0; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.hero-desc {
+    font-size:15px; color:var(--dim); line-height:1.75; max-width:500px;
+    border-left:2px solid var(--primary); padding-left:18px; margin-bottom:36px;
+}
+.hero-strip { display:flex; flex-wrap:wrap; gap:20px; margin-bottom:38px; }
+.hero-strip-item { display:flex; flex-direction:column; gap:3px; }
+.hero-strip-item .lbl { font-size:9px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--dim); font-family:var(--font-mono); }
+.hero-strip-item .val { font-family:var(--font-head); font-size:13px; font-weight:600; color:var(--text); }
+.hero-actions { display:flex; gap:14px; flex-wrap:wrap; }
+.btn-primary-hero {
+    background:var(--primary); color:#fff; padding:15px 36px; font-family:var(--font-head);
+    font-weight:700; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; text-decoration:none;
+    clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    transition:transform 0.3s, opacity 0.3s; display:inline-flex; align-items:center; gap:8px; border:none; cursor:pointer;
+}
+.btn-primary-hero:hover { transform:translateY(-3px); opacity:0.9; }
+.btn-secondary-hero {
+    padding:14px 32px; border:1px solid var(--border); color:var(--text); font-family:var(--font-head);
+    font-weight:600; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; text-decoration:none;
+    background:transparent; transition:border-color 0.3s, color 0.3s; display:inline-flex; align-items:center; gap:8px; cursor:pointer;
+}
+.btn-secondary-hero:hover { border-color:var(--primary); color:var(--primary); }
+
+.hero-img-wrap { position:relative; display:flex; justify-content:flex-end; align-items:flex-end; }
+.hero-img-frame { position:relative; width:400px; height:520px; }
+.hero-img-bar::before {
+    content:''; position:absolute; inset:-1px; border-radius:130px 130px 10px 10px;
+    background:radial-gradient(ellipse at top, var(--primary-glow), transparent 70%); filter:blur(12px); z-index:-1;
+}
+.hero-person-img {
+    position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:450px; height:600px; max-width:none;
+    object-fit:cover; object-position:top center; z-index:2; animation:imgFloat 6s ease-in-out infinite;
+    -webkit-mask-image:linear-gradient(to bottom, black 65%, transparent 100%);
+    mask-image:linear-gradient(to bottom, black 65%, transparent 100%);
+}
+@keyframes imgFloat { 0%,100%{ transform:translateX(-50%) translateY(0); } 50%{ transform:translateX(-50%) translateY(-14px); } }
+.hero-img-glow {
+    position:absolute; bottom:10px; left:50%; transform:translateX(-50%); width:180px; height:30px;
+    background:radial-gradient(ellipse, var(--primary-soft), transparent 70%); filter:blur(16px); z-index:0;
+}
+.hero-badge {
+    position:absolute; background:var(--surface); border:1px solid var(--border); padding:10px 16px;
+    font-family:var(--font-head); font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; z-index:10;
+}
+.hero-badge .big { font-size:22px; color:var(--primary); display:block; line-height:1.1; }
+.hb-1 { top:60px; left:-20px; animation:hbFloat 4s ease-in-out infinite; }
+.hb-2 { bottom:120px; right:-24px; animation:hbFloat 4s ease-in-out infinite 2s; }
+@keyframes hbFloat { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-10px); } }
+
+.scroll-hint { position:absolute; bottom:28px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; z-index:5; }
+.scroll-hint span { font-family:var(--font-mono); font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--dim); }
+.scroll-line { width:1px; height:40px; background:linear-gradient(to bottom, var(--primary), transparent); animation:scrollDown 1.8s ease-in-out infinite; }
+@keyframes scrollDown { 0%{ transform:scaleY(0); transform-origin:top; opacity:1; } 100%{ transform:scaleY(1); transform-origin:top; opacity:0; } }
+
+/* ===== STATS ===== */
+.stats-bar { background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+.stats-inner { display:flex; overflow-x:auto; overflow-y:hidden; }
+.stat-item { flex:1; text-align:center; padding:26px 16px; border-right:1px solid var(--border); transition:background 0.3s; min-width:140px; }
+.stat-item:last-child { border-right:none; }
+.stat-item:hover { background:var(--primary-glow); }
+.stat-num { font-family:var(--font-head); font-size:2rem; font-weight:800; color:var(--primary); display:block; line-height:1; margin-bottom:5px; }
+.stat-lbl { font-size:10px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--dim); }
+
+/* ===== MARQUEE ===== */
+.marquee-wrap { background:var(--primary); overflow:hidden; white-space:nowrap; padding:14px 0; }
+.marquee-track { display:inline-block; animation:marquee 22s linear infinite; }
+.marquee-item { display:inline-block; font-family:var(--font-head); font-size:11px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:#fff; margin:0 28px; }
+.marquee-item::before { content:'\2605  '; }
+@keyframes marquee { from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+/* ===== SECTION COMMON ===== */
+.sec { padding:110px 0; }
+.sec-alt { background:var(--surface); }
+section[id] { scroll-margin-top:70px; }
+.section-eyebrow {
+    font-size:11px; font-weight:600; letter-spacing:3px; text-transform:uppercase; color:var(--primary);
+    display:flex; align-items:center; gap:10px; margin-bottom:14px;
+}
+.section-title {
+    font-family:var(--font-head); font-size:clamp(30px, 4.5vw, 52px); font-weight:800;
+    letter-spacing:-1.5px; line-height:1; margin-bottom:50px; word-break:break-word;
+}
+.section-title .accent { color:var(--primary); }
+
+/* ===== ABOUT ===== */
+.about-grid { display:grid; grid-template-columns:420px 1fr; gap:80px; align-items:start; }
+.about-img-wrap { position:relative; }
+.about-img-holder { position:relative; z-index:1; }
+.about-img-inner { position:relative; overflow:hidden; }
+.about-img-inner img {
+    width:100%; aspect-ratio:4/5; object-fit:cover; object-position:top; display:block;
+    filter:grayscale(30%); transition:filter 0.5s, transform 0.5s;
+}
+.about-img-inner:hover img { filter:grayscale(0); transform:scale(1.02); }
+.about-img-inner::after { content:''; position:absolute; inset:0; background:linear-gradient(to bottom, transparent 60%, rgba(8,8,8,0.4) 100%); pointer-events:none; }
+.about-img-badge {
+    position:absolute; bottom:-16px; right:-16px; background:var(--primary); color:#fff; font-family:var(--font-head);
+    font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:12px 18px; z-index:5; white-space:nowrap;
+}
+.about-img-border { position:absolute; top:12px; left:12px; right:-12px; bottom:-12px; border:1px solid var(--primary-soft); z-index:-1; pointer-events:none; }
+.about-text { font-size:15px; color:var(--dim); line-height:1.85; margin-bottom:18px; }
+.about-text strong { color:var(--text); font-weight:500; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:28px; }
+.info-item { padding:14px 16px; background:var(--bg); border:1px solid var(--border); transition:border-color 0.3s; }
+body[data-theme="light"] .info-item { background:var(--surface2); }
+.info-item:hover { border-color:var(--primary-soft); }
+.info-item label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); display:block; margin-bottom:5px; font-weight:600; }
+.info-item p { font-family:var(--font-head); font-size:13px; font-weight:700; color:var(--text); word-break:break-word; }
+.lang-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:28px; }
+.lang-pill { padding:6px 14px; border:1px solid var(--border); font-size:12px; color:var(--dim); white-space:nowrap; }
+.lang-pill.native { border-color:var(--primary); color:var(--primary); }
+.about-socials { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+.soc-icon {
+    width:38px; height:38px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center;
+    font-size:15px; color:var(--dim); text-decoration:none; transition:all 0.25s; flex-shrink:0;
+}
+.soc-icon:hover { background:var(--primary); border-color:var(--primary); color:#fff; transform:translateY(-2px); }
+
+/* ===== SKILLS ===== */
+.skills-tabs { display:flex; gap:4px; margin-bottom:40px; flex-wrap:wrap; }
+.skill-tab {
+    padding:10px 22px; font-family:var(--font-head); font-size:11px; font-weight:700; letter-spacing:1.5px;
+    text-transform:uppercase; background:none; border:1px solid var(--border); color:var(--dim); cursor:pointer; transition:0.3s; white-space:nowrap;
+}
+.skill-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.skill-tab:hover:not(.active) { border-color:var(--primary); color:var(--primary); }
+.skill-bars { display:grid; gap:22px; }
+.skill-bar-item label { display:flex; justify-content:space-between; font-size:13px; font-weight:500; margin-bottom:8px; color:var(--text); flex-wrap:wrap; }
+.skill-bar-item label span { color:var(--primary); font-family:var(--font-head); font-weight:700; }
+.bar-track { height:2px; background:var(--border); overflow:hidden; }
+.bar-fill { height:100%; width:0; background:var(--primary); transform-origin:left; transform:scaleX(0); transition:transform 1.4s cubic-bezier(0.16,1,0.3,1); }
+.bar-fill.animate { transform:scaleX(1); }
+.skills-icon-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+.skill-icon-card { background:var(--card-bg); border:1px solid var(--border); padding:26px 18px; text-align:center; transition:border-color 0.3s, transform 0.3s; }
+.skill-icon-card:hover { border-color:var(--primary); transform:translateY(-4px); }
+.skill-icon-card i { font-size:28px; color:var(--primary); display:block; margin-bottom:12px; }
+.skill-icon-card h5 { font-family:var(--font-head); font-size:13px; font-weight:700; margin-bottom:4px; color:var(--text); }
+.skill-icon-card p { font-size:11px; color:var(--dim); }
+
+/* ===== SERVICES ===== */
+.services-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:2px; }
+.service-card { background:var(--card-bg); padding:42px 32px; position:relative; overflow:hidden; transition:background 0.3s; }
+.service-card::after { content:''; position:absolute; bottom:0; left:0; width:0; height:2px; background:var(--primary); transition:width 0.4s; }
+.service-card:hover::after { width:100%; }
+.service-card:hover { background:var(--surface2); }
+.srv-num { font-family:var(--font-head); font-size:11px; font-weight:700; color:var(--primary); letter-spacing:2px; margin-bottom:18px; }
+.service-card i { font-size:26px; color:var(--primary); margin-bottom:18px; display:block; }
+.service-card h3 { font-family:var(--font-head); font-size:19px; font-weight:700; margin-bottom:12px; color:var(--text); }
+.service-card p { font-size:13px; color:var(--dim); line-height:1.75; }
+
+/* ===== PROJECTS ===== */
+.filter-bar { display:flex; gap:6px; margin-bottom:36px; flex-wrap:wrap; }
+.filter-btn {
+    padding:8px 18px; font-family:var(--font-head); font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+    border:1px solid var(--border); background:none; color:var(--dim); cursor:pointer; transition:0.3s; white-space:nowrap;
+}
+.filter-btn:hover { border-color:var(--primary); color:var(--primary); }
+.filter-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.projects-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:2px; }
+.project-card { background:var(--card-bg); padding:32px 28px; position:relative; overflow:hidden; transition:background 0.3s; }
+.project-card::before { content:''; position:absolute; top:0; left:0; width:100%; height:2px; background:var(--primary); transform:scaleX(0); transform-origin:left; transition:transform 0.4s; }
+.project-card:hover::before { transform:scaleX(1); }
+.project-card:hover { background:var(--surface2); }
+.project-card.is-hidden { display:none; }
+.proj-tag { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--primary); margin-bottom:14px; display:block; }
+.project-card h4 { font-family:var(--font-head); font-size:17px; font-weight:700; margin-bottom:10px; color:var(--text); }
+.project-card p { font-size:13px; color:var(--dim); line-height:1.6; margin-bottom:18px; }
+.proj-link {
+    font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--primary);
+    text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:gap 0.3s;
+}
+.proj-link:hover { gap:14px; }
+
+/* ===== CERTIFICATIONS ===== */
+.cert-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+.cert-card { background:var(--card-bg); border:1px solid var(--border); padding:28px 24px; display:flex; gap:16px; align-items:flex-start; transition:border-color 0.3s, transform 0.3s; }
+.cert-card:hover { border-color:var(--primary); transform:translateY(-4px); }
+.cert-icon { width:44px; height:44px; background:var(--primary-glow); border:1px solid var(--primary); display:flex; align-items:center; justify-content:center; color:var(--primary); font-size:18px; flex-shrink:0; }
+.cert-body { flex:1; }
+.cert-body h4 { font-family:var(--font-head); font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text); }
+.cert-body p { font-size:12px; color:var(--dim); }
+.cert-year { font-family:var(--font-head); font-size:11px; font-weight:700; color:var(--primary); white-space:nowrap; flex-shrink:0; }
+
+/* ===== TIMELINE ===== */
+.timeline { position:relative; padding-left:38px; }
+.timeline::before { content:''; position:absolute; left:0; top:0; width:1px; height:100%; background:var(--border); }
+.tl-item { position:relative; margin-bottom:52px; opacity:0; transform:translateX(-16px); transition:opacity 0.6s, transform 0.6s; }
+.tl-item:last-child { margin-bottom:0; }
+.tl-item.visible { opacity:1; transform:translateX(0); }
+.tl-dot { position:absolute; left:-43px; top:5px; width:12px; height:12px; background:var(--primary); border:2px solid var(--bg); border-radius:50%; }
+.tl-year { font-family:var(--font-head); font-size:11px; font-weight:700; letter-spacing:2px; color:var(--primary); text-transform:uppercase; margin-bottom:8px; }
+.tl-item h3 { font-family:var(--font-head); font-size:20px; font-weight:700; margin-bottom:5px; color:var(--text); }
+.tl-item .org { font-size:13px; color:var(--dim); margin-bottom:10px; }
+.tl-item p { font-size:14px; color:var(--dim); line-height:1.75; max-width:600px; }
+
+/* ===== PRESENCE ===== */
+.presence-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:2px; }
+.presence-card {
+    background:var(--card-bg); border:1px solid transparent; padding:24px 20px; text-align:center; text-decoration:none;
+    color:inherit; transition:all 0.3s; display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+.presence-card:hover { background:var(--surface2); border-color:var(--primary); transform:translateY(-4px); }
+.p-icon { width:48px; height:48px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--primary-glow); color:var(--primary); transition:all 0.3s; flex-shrink:0; }
+.presence-card:hover .p-icon { background:var(--primary); color:#fff; }
+.p-name { font-family:var(--font-head); font-size:13px; font-weight:700; color:var(--text); }
+.p-handle { font-size:10px; color:var(--dim); font-family:var(--font-mono); word-break:break-all; }
+.p-handle:empty { display:none; }
+
+/* ===== CONTACT ===== */
+.contact-grid { display:grid; grid-template-columns:1fr 1fr; gap:80px; }
+.contact-info h3 { font-family:var(--font-head); font-size:26px; font-weight:800; line-height:1.2; margin-bottom:16px; color:var(--text); }
+.contact-info > p { font-size:14px; color:var(--dim); line-height:1.75; margin-bottom:32px; }
+.contact-detail { display:flex; align-items:flex-start; gap:14px; margin-bottom:16px; text-decoration:none; color:inherit; transition:opacity 0.2s; }
+a.contact-detail:hover { opacity:0.75; }
+.c-icon { width:40px; height:40px; min-width:40px; background:var(--primary-glow); border:1px solid var(--primary-soft); display:flex; align-items:center; justify-content:center; color:var(--primary); flex-shrink:0; font-size:15px; }
+.c-detail label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); display:block; margin-bottom:3px; font-weight:600; }
+.c-detail p { font-family:var(--font-head); font-size:13px; font-weight:600; color:var(--text); word-break:break-word; }
+.social-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:28px; }
+.s-btn { width:40px; height:40px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--dim); text-decoration:none; font-size:14px; transition:0.3s; flex-shrink:0; }
+.s-btn:hover { background:var(--primary); border-color:var(--primary); color:#fff; transform:translateY(-2px); }
+.contact-form { display:flex; flex-direction:column; gap:12px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-field {
+    background:var(--surface2); border:1px solid var(--border); padding:14px 18px; font-family:var(--font-body);
+    font-size:14px; color:var(--text); width:100%; outline:none; transition:border-color 0.3s; border-radius:0;
+}
+.form-field:focus { border-color:var(--primary); }
+.form-field::placeholder { color:var(--dim); }
+textarea.form-field { resize:none; height:120px; }
+.form-submit {
+    background:var(--primary); color:#fff; padding:15px 32px; font-family:var(--font-head); font-weight:700; font-size:12px;
+    letter-spacing:1.5px; text-transform:uppercase; border:none; cursor:pointer;
+    clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    transition:opacity 0.3s, transform 0.3s; align-self:flex-start; display:flex; align-items:center; gap:8px;
+}
+.form-submit:hover { opacity:0.85; transform:translateY(-2px); }
+
+/* ===== HOMEPAGE BLOG ===== */
+.home-blog-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:2px; }
+.home-blog-card { background:var(--card-bg); display:flex; flex-direction:column; position:relative; overflow:hidden; transition:background 0.3s; }
+.home-blog-card::before { content:''; position:absolute; top:0; left:0; width:100%; height:2px; background:var(--primary); transform:scaleX(0); transform-origin:left; transition:transform 0.4s; z-index:2; }
+.home-blog-card:hover::before { transform:scaleX(1); }
+.home-blog-card:hover { background:var(--surface2); }
+.home-blog-card.hidden-post { display:none; }
+.home-blog-img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; filter:grayscale(20%); transition:filter 0.4s; }
+.home-blog-card:hover .home-blog-img { filter:grayscale(0); }
+.home-blog-content { padding:26px 24px; display:flex; flex-direction:column; flex-grow:1; }
+.home-blog-date { font-family:var(--font-mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--primary); margin-bottom:10px; }
+.home-blog-title { font-family:var(--font-head); font-size:17px; font-weight:700; margin-bottom:10px; color:var(--text); line-height:1.3; text-decoration:none; }
+.home-blog-title:hover { color:var(--primary); }
+.home-blog-content p { color:var(--dim); font-size:13px; line-height:1.6; margin-bottom:18px; }
+.blog-more-wrap { display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-top:40px; }
+
+/* ===== INNER PAGES (Post / Archive / Search) ===== */
+.blog-wrapper { display:flex; gap:40px; align-items:flex-start; padding-top:130px; padding-bottom:90px; min-height:70vh; }
+.blog-main { flex:1; min-width:0; }
+.blog-sidebar { width:320px; flex-shrink:0; position:sticky; top:100px; }
+.blog-head .section-title { margin-bottom:36px; }
+.blog-post { background:var(--card-bg); border:1px solid var(--border); padding:40px; margin-bottom:16px; position:relative; overflow:hidden; }
+.blog-post::before { content:''; position:absolute; top:0; left:0; width:100%; height:2px; background:var(--primary); }
+.post-title { font-family:var(--font-head); font-size:clamp(24px, 3vw, 40px); font-weight:800; letter-spacing:-1px; line-height:1.15; margin-bottom:14px; color:var(--text); }
+.post-title a { text-decoration:none; }
+.post-title a:hover { color:var(--primary); }
+.post-meta {
+    display:flex; flex-wrap:wrap; gap:16px; font-family:var(--font-mono); font-size:11px; letter-spacing:1px;
+    text-transform:uppercase; color:var(--dim); margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid var(--border);
+}
+.post-meta i { color:var(--primary); margin-right:5px; }
+.post-thumb-link img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; margin-bottom:20px; }
+.post-body { font-size:16px; color:var(--text); line-height:1.85; word-wrap:break-word; }
+.post-body p { margin-bottom:18px; }
+.post-body h2, .post-body h3, .post-body h4 { font-family:var(--font-head); margin:32px 0 14px; line-height:1.25; }
+.post-body h2 { font-size:26px; } .post-body h3 { font-size:21px; } .post-body h4 { font-size:18px; }
+.post-body a { color:var(--primary); }
+.post-body img { height:auto; margin:18px auto; display:block; }
+.post-body ul, .post-body ol { margin:0 0 18px 22px; }
+.post-body li { margin-bottom:6px; }
+.post-body blockquote { border-left:2px solid var(--primary); background:var(--surface2); padding:16px 20px; margin:20px 0; color:var(--dim); font-style:italic; }
+.post-body pre, .post-body code { font-family:var(--font-mono); background:var(--surface2); font-size:13px; }
+.post-body pre { padding:16px; overflow-x:auto; border:1px solid var(--border); margin-bottom:18px; }
+.post-body code { padding:2px 6px; }
+.post-body pre code { padding:0; background:none; }
+.post-body table { width:100%; border-collapse:collapse; margin-bottom:18px; }
+.post-body td, .post-body th { border:1px solid var(--border); padding:10px; }
+.post-snippet { color:var(--dim); font-size:15px; line-height:1.75; margin-bottom:22px; }
+.post-labels { display:flex; flex-wrap:wrap; gap:8px; margin-top:26px; padding-top:20px; border-top:1px solid var(--border); }
+.post-labels a { padding:6px 14px; border:1px solid var(--border); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--dim); text-decoration:none; transition:0.3s; }
+.post-labels a:hover { border-color:var(--primary); color:var(--primary); }
+.blog-pager { display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:20px 0; }
+.empty-note { color:var(--dim); font-size:15px; margin-bottom:24px; }
+.sidebar-widget { background:var(--card-bg); border:1px solid var(--border); padding:26px 24px; margin-bottom:16px; }
+.sidebar-widget h2 { font-family:var(--font-head); font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--primary); margin-bottom:16px; }
+.sidebar-widget ul { list-style:none; }
+.sidebar-widget li { padding:10px 0; border-bottom:1px solid var(--border); }
+.sidebar-widget li:last-child { border-bottom:none; padding-bottom:0; }
+.sidebar-widget li a { font-size:14px; color:var(--dim); text-decoration:none; transition:color 0.2s; display:flex; gap:8px; }
+.sidebar-widget li a::before { content:''; width:4px; height:4px; border-radius:50%; background:var(--primary); margin-top:9px; flex-shrink:0; }
+.sidebar-widget li a:hover { color:var(--primary); }
+
+/* ===== ADS ===== */
+.ad-space { margin:0 auto; text-align:center; overflow:hidden; display:flex; justify-content:center; }
+.ad-space:empty { display:none !important; }
+
+/* ===== FOOTER ===== */
+footer { padding:50px 0; border-top:1px solid var(--border); background:var(--surface); }
+.footer-inner { display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:50px; margin-bottom:50px; }
+.footer-logo-wrap { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.footer-logo-wrap img { height:32px; width:auto; }
+.footer-logo-text { font-family:var(--font-head); font-weight:800; font-size:20px; color:var(--text); }
+.footer-logo-text span { color:var(--primary); }
+.footer-desc { font-size:13px; color:var(--dim); line-height:1.8; margin-bottom:20px; }
+.footer-social { display:flex; flex-wrap:wrap; gap:6px; }
+.footer-soc { width:32px; height:32px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--dim); text-decoration:none; font-size:13px; transition:0.25s; flex-shrink:0; }
+.footer-soc:hover { background:var(--primary); border-color:var(--primary); color:#fff; }
+.footer-col-title { font-family:var(--font-head); font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--primary); margin-bottom:18px; }
+.footer-links { list-style:none; display:flex; flex-direction:column; gap:10px; }
+.footer-links a { font-size:13px; color:var(--dim); text-decoration:none; transition:color 0.2s; display:flex; align-items:center; gap:6px; word-break:break-word; }
+.footer-links a::before { content:''; width:4px; height:4px; border-radius:50%; background:var(--primary); opacity:0.5; flex-shrink:0; transition:opacity 0.2s; }
+.footer-links a:hover { color:var(--primary); }
+.footer-links a:hover::before { opacity:1; }
+.footer-bottom { border-top:1px solid var(--border); padding-top:28px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.footer-copy { font-size:12px; color:var(--dim); font-family:var(--font-mono); }
+.footer-copy a { color:var(--primary); text-decoration:none; }
+.footer-tagline { font-family:var(--font-head); font-style:italic; font-size:12px; color:var(--dim); }
+.footer-tagline span { color:var(--primary); font-style:normal; }
+.back-top { font-size:12px; color:var(--primary); text-decoration:none; font-family:var(--font-head); font-weight:700; }
+
+/* ===== REVEAL ===== */
+.reveal { opacity:0; transform:translateY(28px); transition:opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity:1; transform:translateY(0); }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:1024px) {
+    .hero-grid { grid-template-columns:1fr 360px; }
+    .about-grid { grid-template-columns:1fr 1fr; gap:50px; }
+    .services-grid, .projects-grid, .cert-grid, .home-blog-grid { grid-template-columns:repeat(2, 1fr); }
+    .presence-grid { grid-template-columns:repeat(3, 1fr); }
+    .footer-inner { grid-template-columns:1fr 1fr; gap:36px; }
+    .blog-wrapper { flex-direction:column; }
+    .blog-sidebar { width:100%; position:static; }
+}
+@media (max-width:768px) {
+    header { padding:14px 0; }
+    .nav-links { display:none; }
+    .btn-hire { display:none; }
+    .hamburger { display:flex; }
+    .hero { padding-top:70px; }
+    .hero-grid { grid-template-columns:1fr; min-height:auto; padding-bottom:50px; gap:30px; }
+    .hero-left { padding-top:20px; align-items:flex-start; }
+    .hero-name { font-size:clamp(42px, 7vw, 60px); }
+    .hero-desc { margin:0 0 28px 0; text-align:left; max-width:100%; }
+    .hero-img-wrap { justify-content:center; }
+    .hero-img-frame { width:280px; height:360px; }
+    .hero-person-img { width:260px; height:340px; }
+    .hb-1 { left:-10px; top:20px; }
+    .hb-2 { right:-10px; }
+    .about-grid { grid-template-columns:1fr; gap:40px; }
+    .about-img-badge { right:0; bottom:0; }
+    .services-grid, .projects-grid, .cert-grid, .home-blog-grid { grid-template-columns:1fr; }
+    .presence-grid { grid-template-columns:repeat(2, 1fr); }
+    .contact-grid { grid-template-columns:1fr; gap:40px; }
+    .footer-inner { grid-template-columns:1fr; gap:30px; }
+    .footer-bottom { flex-direction:column; text-align:center; }
+    .skills-icon-grid { grid-template-columns:repeat(2, 1fr) !important; }
+    .sec { padding:70px 0; }
+    .form-row { grid-template-columns:1fr; }
+    .stat-item { padding:20px 10px; font-size:13px; }
+    .stat-num { font-size:1.6rem; }
+    .contact-info h3 { font-size:22px; }
+    .blog-wrapper { padding-top:100px; padding-bottom:60px; }
+    .blog-post { padding:26px 20px; }
+}
+@media (max-width:600px) {
+    .hero-name { font-size:clamp(36px, 6vw, 48px); letter-spacing:-1.5px; }
+    .hero-img-frame { width:240px; height:310px; }
+    .hero-person-img { width:220px; height:290px; }
+    .hero-badge { display:none; }
+    .section-title { font-size:clamp(24px, 4vw, 36px); }
+    .skills-icon-grid { grid-template-columns:1fr !important; }
+    .skills-tabs { gap:8px; }
+    .skill-tab { padding:8px 16px; font-size:10px; }
+    .info-grid { grid-template-columns:1fr; }
+    .cert-card { flex-direction:column; text-align:center; align-items:center; }
+    .cert-year { margin-top:8px; }
+}
+@media (max-width:480px) {
+    .hero-name { font-size:clamp(32px, 5vw, 42px); }
+    .typed-wrap { font-size:14px; }
+    .hero-desc { font-size:14px; padding-left:14px; border-left-width:1.5px; }
+    .hero-strip { gap:16px; }
+    .hero-actions { gap:10px; }
+    .btn-primary-hero, .btn-secondary-hero { padding:12px 24px; font-size:11px; }
+    .marquee-item { margin:0 16px; font-size:10px; }
+    .section-eyebrow { font-size:10px; }
+    .stat-lbl { font-size:9px; }
+    .about-text { font-size:14px; }
+    .info-item { padding:12px 14px; }
+    .info-item p { font-size:12px; }
+    .service-card { padding:28px 20px; }
+    .service-card h3 { font-size:16px; }
+    .service-card p { font-size:12px; }
+    .project-card { padding:24px 18px; }
+    .project-card h4 { font-size:15px; }
+    .project-card p { font-size:12px; }
+    .tl-item h3 { font-size:18px; }
+    .timeline { padding-left:28px; }
+    .tl-dot { left:-33px; }
+    .form-field { padding:12px 14px; font-size:13px; }
+    textarea.form-field { height:100px; }
+    .footer-col-title { font-size:10px; }
+    .footer-links a { font-size:12px; }
+}
+@media (min-width:1025px) {
+    .hero-grid {
+        --fw:clamp(340px, min(28vw, calc((100vh - 200px) / 1.5)), 620px);
+        grid-template-columns:1fr calc(var(--fw) + 20px);
+        gap:clamp(40px, 4vw, 100px);
+    }
+    .hero-img-wrap { padding-top:calc(var(--fw) * 0.2); }
+    .hero-name { font-size:clamp(54px, 5.2vw, 130px); }
+    .hero-img-frame { width:var(--fw); height:calc(var(--fw) * 1.3); }
+    .hero-person-img { width:calc(var(--fw) * 1.125); height:calc(var(--fw) * 1.5); }
+}
+@media (min-width:1400px) {
+    .hero-desc { max-width:640px; font-size:17px; }
+    .typed-wrap { font-size:22px; }
+    .hero-strip-item .val { font-size:15px; }
+    .about-grid { grid-template-columns:clamp(420px, 30vw, 640px) 1fr; gap:clamp(80px, 6vw, 140px); }
+    .about-text { font-size:16px; }
+    .tl-item p { max-width:900px; }
+    .section-title { font-size:clamp(30px, 3.2vw, 64px); }
+    .service-card { padding:52px 40px; }
+    .project-card { padding:38px 34px; }
+    .blog-sidebar { width:clamp(320px, 22vw, 420px); }
+}
+@media (min-width:1920px) {
+    .hero-desc { max-width:760px; font-size:19px; }
+    .about-text { font-size:18px; }
+    .stat-num { font-size:2.6rem; }
+    .services-grid, .projects-grid, .cert-grid, .home-blog-grid { gap:6px; }
+}
+/*]]>*/
+    </style>
+</head>
+
+<body data-theme='dark' expr:class='data:view.isHomepage ? &quot;is-home&quot; : &quot;is-inner&quot;'>
+<script type='text/javascript'>
+//<![CDATA[
+try { var _t = localStorage.getItem('ta-theme'); if (_t === 'light' || _t === 'dark') document.body.setAttribute('data-theme', _t); } catch (e) {}
+//]]>
+</script>
+
+<!-- ===== THEME OPTIONS (Layout &#8594; edit) ===== -->
+<b:section id='theme-options' maxwidgets='3' name='Theme Options' showaddelement='no'>
+  <b:widget id='Text98' locked='true' title='Theme Color (e.g. #ff5500)' type='Text' version='2' visible='true'>
+    <b:widget-settings>
+      <b:widget-setting name='content'>#ff5500</b:widget-setting>
+    </b:widget-settings>
+    <b:includable id='main'>
+      <b:if cond='data:content != &quot;&quot;'>
+      <style>
+        body[data-theme] { --primary: <data:content/> !important; }
+      </style>
+      </b:if>
+    </b:includable>
+  </b:widget>
+  <b:widget id='Text97' locked='true' title='Global Font (e.g. Poppins) — leave Syne for default' type='Text' version='2' visible='true'>
+    <b:widget-settings>
+      <b:widget-setting name='content'>Syne</b:widget-setting>
+    </b:widget-settings>
+    <b:includable id='main'>
+      <b:if cond='data:content != &quot;&quot; and data:content != &quot;Syne&quot;'>
+      <style>
+        @import url(&#39;https://fonts.googleapis.com/css2?family=<data:content/>:wght@300;400;500;600;700;800&amp;display=swap&#39;);
+        body[data-theme] { --font-head: &#39;<data:content/>&#39;, sans-serif !important; --font-body: &#39;<data:content/>&#39;, sans-serif !important; }
+      </style>
+      </b:if>
+    </b:includable>
+  </b:widget>
+  <b:widget id='Text96' locked='true' title='Hero Title Size on Desktop (e.g. 110px) — leave empty for auto' type='Text' version='2' visible='true'>
+    <b:widget-settings>
+      <b:widget-setting name='content'/>
+    </b:widget-settings>
+    <b:includable id='main'>
+      <b:if cond='data:content != &quot;&quot;'>
+      <style>
+        @media (min-width:1025px) { .hero-name { font-size: <data:content/> !important; } }
+      </style>
+      </b:if>
+    </b:includable>
+  </b:widget>
+</b:section>
+
+<!-- ===== HIDDEN SCRIPTS / ADS ===== -->
+<div class='hidden-widgets'>
+    <b:section id='hidden-ads-scripts' name='Hidden Scripts (Popunder / Social Bar)' showaddelement='yes'>
+      <b:widget id='HTML90' locked='false' title='Ad Script (Popunder / Social Bar)' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<!-- Paste ad script here. Edit only in HTML mode. -->]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+      <b:widget id='Attribution1' locked='false' title='' type='Attribution' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='copyright'/>
+        </b:widget-settings>
+        <b:includable id='main'>
+          <div class='widget-content'><a expr:href='data:bloggerUrl' rel='nofollow'>Blogger</a></div>
+        </b:includable>
+      </b:widget>
+    </b:section>
+</div>
+
+<!-- ===== MOBILE MENU (filled by JS) ===== -->
+<nav class='mobile-menu' id='mobileMenu'/>
+
+<!-- ===== HEADER ===== -->
+<header id='header'>
+    <div class='container nav-inner'>
+        <b:section id='header-logo-section' maxwidgets='1' name='Logo' showaddelement='no'>
+          <b:widget id='Header1' locked='false' title='Tahasin Ahammed (Header)' type='Header' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='displayUrl'>https://tahasin2005.github.io/TahasinAhammed/logo.png</b:widget-setting>
+              <b:widget-setting name='displayHeight'>800</b:widget-setting>
+              <b:widget-setting name='sectionWidth'>150</b:widget-setting>
+              <b:widget-setting name='useImage'>true</b:widget-setting>
+              <b:widget-setting name='shrinkToFit'>false</b:widget-setting>
+              <b:widget-setting name='imagePlacement'>REPLACE</b:widget-setting>
+              <b:widget-setting name='displayWidth'>800</b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'>
+                <a class='logo-wrap' expr:href='data:blog.homepageUrl'>
+                    <b:if cond='data:sourceUrl'>
+                        <img class='logo-img' expr:alt='data:title' expr:src='data:sourceUrl'/>
+                        <div class='logo-fallback' style='display:none;'>T.<span>A</span></div>
+                    <b:else/>
+                        <div class='logo-fallback'>T.<span>A</span></div>
+                    </b:if>
+                </a>
+            </b:includable>
+            <b:includable id='behindImageStyle'>
+    <b:if cond='data:sourceUrl'>
+      <b:include cond='data:this.image' data='{                    image: data:this.image,                    selector: &quot;.header-widget&quot;                  }' name='responsiveImageStyle'/>
+      <b:with value='data:shrinkToFit ? &quot;100%&quot; : &quot;cover&quot;' var='backgroundSize'>
+      <style type='text/css'>
+        .header-widget {
+          background-position: <data:blog.locale.languageAlignment/>;
+          background-repeat: no-repeat;
+          background-size: <data:backgroundSize/>;
+        }
+      </style>
+      </b:with>
+    </b:if>
+  </b:includable>
+            <b:includable id='description'>
+    <p>
+      <data:this.description/>
+    </p>
+  </b:includable>
+            <b:includable id='image'>
+    <a class='header-image-wrapper' expr:href='data:blog.homepageUrl'>
+      <b:with value='data:shrinkToFit ? &quot;header-widget-img-shrink-to-fit&quot;: &quot;&quot;' var='imageClass'>
+      <b:include data='{                                                 image: data:image,                                                 imageClass: data:imageClass,                                                 altText: data:blog.title.escaped,                                                 originalWidth: data:width,                                                 originalHeight: data:height                                               }' name='responsiveImage'/>
+      </b:with>
+    </a>
+  </b:includable>
+            <b:includable id='shrinkToFitStyle'>
+    <style type='text/css'>
+      .header-widget-img-shrink-to-fit {
+        max-width: 100%;
+        height: auto;
+        object-fit: scale-down;
+      }
+    </style>
+  </b:includable>
+            <b:includable id='title'>
+    <h1>
+      <b:tag cond='data:view.url != data:blog.homepageUrl' expr:href='data:blog.homepageUrl' name='a'>
+        <data:title/>
+      </b:tag>
+    </h1>
+  </b:includable>
+          </b:widget>
+        </b:section>
+
+        <b:section id='main-menu-section' maxwidgets='1' name='Main Menu' showaddelement='no'>
+          <b:widget id='LinkList99' locked='false' title='Main Menu (start a name with _ for submenu)' type='LinkList' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='link-7'>/#contact</b:widget-setting>
+              <b:widget-setting name='link-5'>/#presence</b:widget-setting>
+              <b:widget-setting name='link-6'>/search</b:widget-setting>
+              <b:widget-setting name='link-3'>/#projects</b:widget-setting>
+              <b:widget-setting name='link-4'>/#experience</b:widget-setting>
+              <b:widget-setting name='text-1'>About</b:widget-setting>
+              <b:widget-setting name='text-0'>Home</b:widget-setting>
+              <b:widget-setting name='text-3'>Work</b:widget-setting>
+              <b:widget-setting name='text-2'>Skills</b:widget-setting>
+              <b:widget-setting name='text-5'>Socials</b:widget-setting>
+              <b:widget-setting name='text-4'>Experience</b:widget-setting>
+              <b:widget-setting name='text-7'>Contact</b:widget-setting>
+              <b:widget-setting name='text-6'>Blog</b:widget-setting>
+              <b:widget-setting name='sorting'>NONE</b:widget-setting>
+              <b:widget-setting name='link-1'>/#about</b:widget-setting>
+              <b:widget-setting name='link-2'>/#skills</b:widget-setting>
+              <b:widget-setting name='link-0'>/#home</b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'>
+                <ul class='nav-links' id='desktop-nav'>
+                    <b:loop values='data:links' var='link'>
+                        <li><a expr:href='data:link.target'><data:link.name/></a></li>
+                    </b:loop>
+                </ul>
+            </b:includable>
+            <b:includable id='content'>
+ <div class='widget-content'>
+   <ul>
+     <b:loop values='data:links' var='link'>
+       <li><a expr:href='data:link.target'><data:link.name/></a></li>
+     </b:loop>
+   </ul>
+ </div>
+</b:includable>
+          </b:widget>
+        </b:section>
+
+        <div class='nav-right'>
+            <button aria-label='Toggle theme' class='theme-toggle' id='themeToggle' type='button'/>
+            <a class='btn-hire' expr:href='data:blog.homepageUrl + &quot;#contact&quot;'>Hire Me</a>
+            <button aria-label='Menu' class='hamburger' id='hamburger' type='button'>
+                <span/><span/><span/>
+            </button>
+        </div>
+    </div>
+</header>
+
+<b:if cond='data:view.isHomepage'>
+
+    <!-- ===== HERO ===== -->
+    <section class='hero' id='home'>
+        <b:section id='hero-bg-section' maxwidgets='1' name='Hero Background Image' showaddelement='no'>
+          <b:widget id='Image3' locked='false' title='Hero Background Image' type='Image' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='displayUrl'>https://tahasin2005.github.io/TahasinAhammed/bg.png</b:widget-setting>
+              <b:widget-setting name='displayHeight'>1080</b:widget-setting>
+              <b:widget-setting name='sectionWidth'>150</b:widget-setting>
+              <b:widget-setting name='shrinkToFit'>false</b:widget-setting>
+              <b:widget-setting name='displayWidth'>1920</b:widget-setting>
+              <b:widget-setting name='link'/>
+              <b:widget-setting name='caption'/>
+            </b:widget-settings>
+            <b:includable id='main'>
+                <b:if cond='data:sourceUrl'>
+                    <img alt='' class='hero-bg-img' expr:src='data:sourceUrl'/>
+                </b:if>
+            </b:includable>
+            <b:includable id='content'>
+  <div class='widget-content'>
+    <b:tag cond='data:link' expr:href='data:link' name='a'>
+      <img expr:alt='data:title' expr:height='data:height' expr:id='data:widget.instanceId + &quot;_img&quot;' expr:src='data:sourceUrl' expr:width='data:width'>
+        <b:attr cond='data:sourceSet' expr:value='data:sourceSet' name='srcset'/>
+        <b:attr cond='data:sourceSet' name='sizes' value='auto, 100vw'/>
+        <b:attr cond='data:sourceSet' name='loading' value='lazy'/>
+        <b:attr cond='data:shrinkToFit' name='class' value='image-widget-shrink-to-fit'/>
+      </img>
+    </b:tag>
+    <br/>
+    <b:if cond='data:caption'>
+      <span class='caption'><data:caption/></span>
+    </b:if>
+  </div>
+</b:includable>
+            <b:includable id='shrinkToFitStyle'>
+  <style type='text/css'>
+    .image-widget-shrink-to-fit {
+      max-width: 100%;
+      height: auto;
+      object-fit: scale-down;
+    }
+  </style>
+</b:includable>
+          </b:widget>
+        </b:section>
+        <div class='hero-bg-fallback' id='heroBgFallback'/>
+        <div class='hero-line'/>
+
+        <div class='container'>
+            <div class='hero-grid'>
+                <div class='hero-left'>
+                    <b:section id='hero-text-section' maxwidgets='1' name='Hero Text' showaddelement='no'>
+                      <b:widget id='HTML1' locked='false' title='Hero Text (typed words in data-phrases)' type='HTML' version='2' visible='true'>
+                        <b:widget-settings>
+                          <b:widget-setting name='content'><![CDATA[<div class="hero-eyebrow">
+    <div class="avail-dot"></div>
+    Available for Projects
+</div>
+
+<h1 class="hero-name">
+    Tahasin<br />
+    <span class="line2">Ahammed</span>
+</h1>
+
+<div class="typed-wrap">
+    <span id="typed-text" data-phrases="AI Engineer, ML Developer, Robotics Specialist, Founder of Tiger Tronix, Deep Learning Enthusiast, Python Expert, Graphic Designer, Digital Marketer"></span>
+    <span class="typed-cursor"></span>
+</div>
+
+<p class="hero-desc">
+    AI Engineer &amp; Robotics Specialist. Founder of <strong>Tiger Tronix</strong>. Building intelligent systems at the intersection of ML, deep learning, and hardware automation.
+</p>
+
+<div class="hero-strip">
+    <div class="hero-strip-item"><span class="lbl">Location</span><span class="val">Comilla, BD</span></div>
+    <div class="hero-strip-item"><span class="lbl">Born</span><span class="val">03 Dec 2005</span></div>
+    <div class="hero-strip-item"><span class="lbl">Blood</span><span class="val">B+</span></div>
+    <div class="hero-strip-item"><span class="lbl">Status</span><span class="val" style="color:#22c55e;">Open to Work &#10003;</span></div>
+</div>
+
+<div class="hero-actions">
+    <a href="#projects" class="btn-primary-hero"><i class="fas fa-eye"></i> View My Work</a>
+    <a href="#contact" class="btn-secondary-hero"><i class="fas fa-paper-plane"></i> Contact Me</a>
+</div>]]></b:widget-setting>
+                        </b:widget-settings>
+                        <b:includable id='main'><data:content/></b:includable>
+                      </b:widget>
+                    </b:section>
+                </div>
+
+                <div class='hero-img-wrap'>
+                    <div class='hero-img-frame'>
+                        <div class='hero-img-bar'/>
+                        <div class='hero-img-glow'/>
+                        <b:section id='hero-image-section' maxwidgets='2' name='Hero Photo and Badges' showaddelement='no'>
+                          <b:widget id='Image1' locked='false' title='Hero Profile Picture' type='Image' version='2' visible='true'>
+                            <b:widget-settings>
+                              <b:widget-setting name='displayUrl'>https://tahasin2005.github.io/TahasinAhammed/Tahasin.png</b:widget-setting>
+                              <b:widget-setting name='displayHeight'>1600</b:widget-setting>
+                              <b:widget-setting name='sectionWidth'>150</b:widget-setting>
+                              <b:widget-setting name='shrinkToFit'>false</b:widget-setting>
+                              <b:widget-setting name='displayWidth'>1088</b:widget-setting>
+                              <b:widget-setting name='link'/>
+                              <b:widget-setting name='caption'/>
+                            </b:widget-settings>
+                            <b:includable id='main'>
+                                <b:if cond='data:sourceUrl'>
+                                    <img alt='Tahasin Ahammed' class='hero-person-img' expr:src='data:sourceUrl'/>
+                                <b:else/>
+                                    <img alt='Tahasin Ahammed' class='hero-person-img' src='https://tahasin2005.github.io/TahasinAhammed/Tahasin.png'/>
+                                </b:if>
+                            </b:includable>
+                            <b:includable id='content'>
+  <div class='widget-content'>
+    <b:tag cond='data:link' expr:href='data:link' name='a'>
+      <img expr:alt='data:title' expr:height='data:height' expr:id='data:widget.instanceId + &quot;_img&quot;' expr:src='data:sourceUrl' expr:width='data:width'>
+        <b:attr cond='data:sourceSet' expr:value='data:sourceSet' name='srcset'/>
+        <b:attr cond='data:sourceSet' name='sizes' value='auto, 100vw'/>
+        <b:attr cond='data:sourceSet' name='loading' value='lazy'/>
+        <b:attr cond='data:shrinkToFit' name='class' value='image-widget-shrink-to-fit'/>
+      </img>
+    </b:tag>
+    <br/>
+    <b:if cond='data:caption'>
+      <span class='caption'><data:caption/></span>
+    </b:if>
+  </div>
+</b:includable>
+                            <b:includable id='shrinkToFitStyle'>
+  <style type='text/css'>
+    .image-widget-shrink-to-fit {
+      max-width: 100%;
+      height: auto;
+      object-fit: scale-down;
+    }
+  </style>
+</b:includable>
+                          </b:widget>
+                          <b:widget id='HTML10' locked='false' title='Hero Floating Badges' type='HTML' version='2' visible='true'>
+                            <b:widget-settings>
+                              <b:widget-setting name='content'><![CDATA[<div class="hero-badge hb-1"><span class="big">15+</span>Projects Done</div>
+<div class="hero-badge hb-2"><span class="big">95%</span>Python Expert</div>]]></b:widget-setting>
+                            </b:widget-settings>
+                            <b:includable id='main'><data:content/></b:includable>
+                          </b:widget>
+                        </b:section>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class='scroll-hint'>
+            <span>Scroll</span>
+            <div class='scroll-line'/>
+        </div>
+    </section>
+
+    <!-- ===== STATS + MARQUEE ===== -->
+    <b:section id='stats-marquee-section' maxwidgets='2' name='Stats Bar and Marquee' showaddelement='no'>
+      <b:widget id='HTML11' locked='false' title='Stats Bar (number in data-target)' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<div class="stats-bar">
+    <div class="container">
+        <div class="stats-inner">
+            <div class="stat-item"><span class="stat-num" data-target="8">0</span><span class="stat-lbl">ML Models</span></div>
+            <div class="stat-item"><span class="stat-num" data-target="7">0</span><span class="stat-lbl">Robotics Projects</span></div>
+            <div class="stat-item"><span class="stat-num" data-target="2">0</span><span class="stat-lbl">Brands Founded</span></div>
+            <div class="stat-item"><span class="stat-num" data-target="15">0</span><span class="stat-lbl">Total Projects</span></div>
+            <div class="stat-item"><span class="stat-num" data-target="1">0</span><span class="stat-lbl">Science Fair 1st</span></div>
+        </div>
+    </div>
+</div>]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+      <b:widget id='HTML12' locked='false' title='Marquee (write each item once)' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<div class="marquee-wrap">
+    <div class="marquee-track">
+        <span class="marquee-item">Python Development</span>
+        <span class="marquee-item">Machine Learning</span>
+        <span class="marquee-item">Deep Learning</span>
+        <span class="marquee-item">Robotics &amp; IoT</span>
+        <span class="marquee-item">AI Web Apps</span>
+        <span class="marquee-item">Arduino</span>
+        <span class="marquee-item">Graphic Design</span>
+        <span class="marquee-item">Digital Marketing</span>
+        <span class="marquee-item">NLP</span>
+        <span class="marquee-item">Data Science</span>
+        <span class="marquee-item">Tiger Tronix</span>
+    </div>
+</div>]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- ===== ABOUT ===== -->
+    <section class='sec' id='about'>
+        <div class='container'>
+            <div class='about-grid reveal'>
+                <div class='about-img-wrap'>
+                    <div class='about-img-holder'>
+                        <b:section id='about-image-section' maxwidgets='1' name='About Image (caption = badge text)' showaddelement='no'>
+                          <b:widget id='Image2' locked='false' title='About Image' type='Image' version='2' visible='true'>
+                            <b:widget-settings>
+                              <b:widget-setting name='displayUrl'>https://tahasin2005.github.io/TahasinAhammed/Tahasin2.png</b:widget-setting>
+                              <b:widget-setting name='displayHeight'>750</b:widget-setting>
+                              <b:widget-setting name='sectionWidth'>150</b:widget-setting>
+                              <b:widget-setting name='shrinkToFit'>false</b:widget-setting>
+                              <b:widget-setting name='displayWidth'>750</b:widget-setting>
+                              <b:widget-setting name='link'/>
+                              <b:widget-setting name='caption'>Available for hire</b:widget-setting>
+                            </b:widget-settings>
+                            <b:includable id='main'>
+                                <div class='about-img-inner'>
+                                    <b:if cond='data:sourceUrl'>
+                                        <img alt='Tahasin Ahammed' expr:src='data:sourceUrl'/>
+                                    <b:else/>
+                                        <img alt='Tahasin Ahammed' src='https://tahasin2005.github.io/TahasinAhammed/Tahasin2.png'/>
+                                    </b:if>
+                                </div>
+                                <b:if cond='data:caption'>
+                                    <div class='about-img-badge'><data:caption/></div>
+                                </b:if>
+                            </b:includable>
+                            <b:includable id='content'>
+  <div class='widget-content'>
+    <b:tag cond='data:link' expr:href='data:link' name='a'>
+      <img expr:alt='data:title' expr:height='data:height' expr:id='data:widget.instanceId + &quot;_img&quot;' expr:src='data:sourceUrl' expr:width='data:width'>
+        <b:attr cond='data:sourceSet' expr:value='data:sourceSet' name='srcset'/>
+        <b:attr cond='data:sourceSet' name='sizes' value='auto, 100vw'/>
+        <b:attr cond='data:sourceSet' name='loading' value='lazy'/>
+        <b:attr cond='data:shrinkToFit' name='class' value='image-widget-shrink-to-fit'/>
+      </img>
+    </b:tag>
+    <br/>
+    <b:if cond='data:caption'>
+      <span class='caption'><data:caption/></span>
+    </b:if>
+  </div>
+</b:includable>
+                            <b:includable id='shrinkToFitStyle'>
+  <style type='text/css'>
+    .image-widget-shrink-to-fit {
+      max-width: 100%;
+      height: auto;
+      object-fit: scale-down;
+    }
+  </style>
+</b:includable>
+                          </b:widget>
+                        </b:section>
+                        <div class='about-img-border'/>
+                    </div>
+                </div>
+
+                <div class='about-content'>
+                    <b:section id='about-text-section' maxwidgets='1' name='About Text' showaddelement='no'>
+                      <b:widget id='HTML2' locked='false' title='About Text, Info, Languages, Socials' type='HTML' version='2' visible='true'>
+                        <b:widget-settings>
+                          <b:widget-setting name='content'><![CDATA[<div class="section-eyebrow">About Me</div>
+<h2 class="section-title">Passion for <span class="accent">AI</span> &amp; Innovation</h2>
+
+<p class="about-text">I am a passionate <strong>Python programmer</strong> and <strong>Machine Learning enthusiast</strong> with hands-on experience in building AI models, deep learning systems, and real-world robotics projects.</p>
+<p class="about-text">Currently pursuing my <strong>Diploma in Computer Science &amp; Technology</strong> at Abul Kalam Polytechnic Institute, Comilla (2022–2026). My goal is to become a professional <strong>AI Engineer &amp; Data Scientist</strong>.</p>
+<p class="about-text">As the founder of <strong>Tiger Tronix</strong> and <strong>Tree Pen</strong>, I combine technical depth with entrepreneurial energy — merging AI innovation with digital branding and eco-conscious business.</p>
+
+<div class="info-grid">
+    <div class="info-item"><label>Location</label><p>Comilla, Bangladesh</p></div>
+    <div class="info-item"><label>Born</label><p>03 December 2005</p></div>
+    <div class="info-item"><label>Email</label><p>tahasinahammed58@gmail.com</p></div>
+    <div class="info-item"><label>Phone</label><p>+880 1838 403958</p></div>
+    <div class="info-item"><label>Blood Group</label><p>B+</p></div>
+    <div class="info-item"><label>Availability</label><p style="color:var(--primary);">Open to Work &#10003;</p></div>
+</div>
+
+<div style="margin-bottom:20px;">
+    <div class="section-eyebrow" style="margin-bottom:12px;">Languages</div>
+    <div class="lang-pills">
+        <span class="lang-pill native">Bengali (Native)</span>
+        <span class="lang-pill">English (Proficient)</span>
+        <span class="lang-pill">Hindi</span>
+        <span class="lang-pill">Urdu</span>
+    </div>
+</div>
+
+<div class="section-eyebrow" style="margin-bottom:12px;">Connect</div>
+<div class="about-socials">
+    <a href="https://github.com/Tahasin2005" target="_blank" rel="noopener" class="soc-icon" title="GitHub"><i class="fab fa-github"></i></a>
+    <a href="https://linkedin.com/in/tahasin-ahammed" target="_blank" rel="noopener" class="soc-icon" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+    <a href="https://youtube.com/@tahasinahammed" target="_blank" rel="noopener" class="soc-icon" title="YouTube"><i class="fab fa-youtube"></i></a>
+    <a href="https://facebook.com/tahasinahammed8" target="_blank" rel="noopener" class="soc-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+    <a href="https://instagram.com/tahasin_ahammed58" target="_blank" rel="noopener" class="soc-icon" title="Instagram"><i class="fab fa-instagram"></i></a>
+    <a href="https://tiktok.com/@tahasin_ahammed58" target="_blank" rel="noopener" class="soc-icon" title="TikTok"><i class="fab fa-tiktok"></i></a>
+    <a href="https://www.fiverr.com/tahasin3122005" target="_blank" rel="noopener" class="soc-icon" title="Fiverr"><i class="fas fa-dollar-sign"></i></a>
+    <a href="https://www.upwork.com/freelancers/~0195914844be6d7d1f" target="_blank" rel="noopener" class="soc-icon" title="Upwork"><i class="fas fa-briefcase"></i></a>
+    <a href="https://tahasinahammed.blogspot.com" target="_blank" rel="noopener" class="soc-icon" title="Blog"><i class="fab fa-blogger-b"></i></a>
+    <a href="https://www.behance.net/tahasinahammed" target="_blank" rel="noopener" class="soc-icon" title="Behance"><i class="fab fa-behance"></i></a>
+</div>]]></b:widget-setting>
+                        </b:widget-settings>
+                        <b:includable id='main'><data:content/></b:includable>
+                      </b:widget>
+                    </b:section>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== MIDDLE AD ===== -->
+    <b:section class='container ad-space' id='ads-middle-banner' maxwidgets='1' name='Middle Banner Ad' showaddelement='yes'/>
+
+    <!-- ===== SKILLS / SERVICES / PROJECTS / CERTIFICATIONS / TIMELINE ===== -->
+    <b:section id='portfolio-features' name='Portfolio Sections' showaddelement='yes'>
+      <b:widget id='HTML3' locked='false' title='Skills (4 tabs)' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<section class="sec sec-alt" id="skills">
+    <div class="container">
+        <div class="reveal">
+            <div class="section-eyebrow">Technical Expertise</div>
+            <h2 class="section-title">My <span class="accent">Stack</span></h2>
+        </div>
+
+        <div class="skills-tabs reveal">
+            <button class="skill-tab active" data-tab="core">Core Skills</button>
+            <button class="skill-tab" data-tab="tools">Tools &amp; Tech</button>
+            <button class="skill-tab" data-tab="creative">Creative</button>
+            <button class="skill-tab" data-tab="soft">Soft Skills</button>
+        </div>
+
+        <div class="skill-bars skill-panel reveal" id="tab-core">
+            <div class="skill-bar-item"><label>Python Programming <span>95%</span></label><div class="bar-track"><div class="bar-fill" data-w="95"></div></div></div>
+            <div class="skill-bar-item"><label>Machine Learning <span>90%</span></label><div class="bar-track"><div class="bar-fill" data-w="90"></div></div></div>
+            <div class="skill-bar-item"><label>Deep Learning — ANN &amp; CNN <span>80%</span></label><div class="bar-track"><div class="bar-fill" data-w="80"></div></div></div>
+            <div class="skill-bar-item"><label>Robotics &amp; IoT (Arduino) <span>85%</span></label><div class="bar-track"><div class="bar-fill" data-w="85"></div></div></div>
+            <div class="skill-bar-item"><label>Data Preprocessing &amp; Analysis <span>88%</span></label><div class="bar-track"><div class="bar-fill" data-w="88"></div></div></div>
+            <div class="skill-bar-item"><label>Natural Language Processing <span>75%</span></label><div class="bar-track"><div class="bar-fill" data-w="75"></div></div></div>
+        </div>
+
+        <div class="skill-bars skill-panel reveal" id="tab-tools" style="display:none;">
+            <div class="skill-bar-item"><label>TensorFlow / Keras <span>82%</span></label><div class="bar-track"><div class="bar-fill" data-w="82"></div></div></div>
+            <div class="skill-bar-item"><label>Scikit-Learn <span>88%</span></label><div class="bar-track"><div class="bar-fill" data-w="88"></div></div></div>
+            <div class="skill-bar-item"><label>HTML / CSS / JavaScript <span>78%</span></label><div class="bar-track"><div class="bar-fill" data-w="78"></div></div></div>
+            <div class="skill-bar-item"><label>PHP &amp; SQL <span>70%</span></label><div class="bar-track"><div class="bar-fill" data-w="70"></div></div></div>
+            <div class="skill-bar-item"><label>N8N Automation <span>72%</span></label><div class="bar-track"><div class="bar-fill" data-w="72"></div></div></div>
+            <div class="skill-bar-item"><label>Digital Marketing &amp; SEO <span>80%</span></label><div class="bar-track"><div class="bar-fill" data-w="80"></div></div></div>
+        </div>
+
+        <div class="skills-icon-grid skill-panel reveal" id="tab-creative" style="display:none;">
+            <div class="skill-icon-card"><i class="fas fa-pen-nib"></i><h5>Graphic Design</h5><p>Logos, Banners, Branding</p></div>
+            <div class="skill-icon-card"><i class="fas fa-bullhorn"></i><h5>Digital Marketing</h5><p>SEO, Ads, Social Media</p></div>
+            <div class="skill-icon-card"><i class="fas fa-robot"></i><h5>Robotics</h5><p>Arduino, Sensors, IoT</p></div>
+            <div class="skill-icon-card"><i class="fas fa-video"></i><h5>Video Editing</h5><p>Reels, Tutorials, Promos</p></div>
+            <div class="skill-icon-card"><i class="fas fa-paint-brush"></i><h5>UI/UX Design</h5><p>Web &amp; App Layouts</p></div>
+            <div class="skill-icon-card"><i class="fas fa-camera"></i><h5>Photography</h5><p>Product &amp; Event Shots</p></div>
+            <div class="skill-icon-card"><i class="fas fa-leaf"></i><h5>Eco Branding</h5><p>Tree Pen — Paper Pens</p></div>
+            <div class="skill-icon-card"><i class="fas fa-chart-pie"></i><h5>Content Strategy</h5><p>Planning &amp; Brand Voice</p></div>
+        </div>
+
+        <div class="skill-bars skill-panel reveal" id="tab-soft" style="display:none;">
+            <div class="skill-bar-item"><label>Problem Solving <span>95%</span></label><div class="bar-track"><div class="bar-fill" data-w="95"></div></div></div>
+            <div class="skill-bar-item"><label>Team Leadership <span>85%</span></label><div class="bar-track"><div class="bar-fill" data-w="85"></div></div></div>
+            <div class="skill-bar-item"><label>Entrepreneurship <span>88%</span></label><div class="bar-track"><div class="bar-fill" data-w="88"></div></div></div>
+            <div class="skill-bar-item"><label>Communication <span>82%</span></label><div class="bar-track"><div class="bar-fill" data-w="82"></div></div></div>
+        </div>
+    </div>
+</section>]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+      <b:widget id='HTML5' locked='false' title='Services' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<section class="sec" id="services">
+    <div class="container">
+        <div class="reveal">
+            <div class="section-eyebrow">What I Do</div>
+            <h2 class="section-title">My <span class="accent">Services</span></h2>
+        </div>
+        <div class="services-grid reveal">
+            <div class="service-card"><div class="srv-num">01</div><i class="fas fa-brain"></i><h3>AI &amp; ML Development</h3><p>Building predictive models, classification systems, and intelligent automation tools using Python, TensorFlow, and Scikit-Learn.</p></div>
+            <div class="service-card"><div class="srv-num">02</div><i class="fas fa-robot"></i><h3>Robotics &amp; IoT</h3><p>Custom Arduino and sensor-based hardware automation — from smart barriers to biometric security systems.</p></div>
+            <div class="service-card"><div class="srv-num">03</div><i class="fas fa-network-wired"></i><h3>AI Web Applications</h3><p>Developing intelligent web apps powered by ML backends with clean, functional frontends using HTML/CSS/JS.</p></div>
+            <div class="service-card"><div class="srv-num">04</div><i class="fas fa-bullhorn"></i><h3>Digital Branding</h3><p>Comprehensive marketing and brand strategy through Tiger Tronix — SEO, content creation, and digital growth.</p></div>
+            <div class="service-card"><div class="srv-num">05</div><i class="fas fa-chart-line"></i><h3>Data Analysis</h3><p>Extracting insights from raw data using Python — preprocessing, visualization, and statistical analysis workflows.</p></div>
+            <div class="service-card"><div class="srv-num">06</div><i class="fas fa-cogs"></i><h3>Workflow Automation</h3><p>Streamlining business processes using N8N automation and custom Python scripting solutions.</p></div>
+        </div>
+    </div>
+</section>]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+      <b:widget id='HTML4' locked='false' title='Projects (data-cat = filter name)' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<section class="sec sec-alt" id="projects">
+    <div class="container">
+        <div class="reveal">
+            <div class="section-eyebrow">Portfolio</div>
+            <h2 class="section-title">Selected <span class="accent">Works</span></h2>
+        </div>
+
+        <div class="filter-bar reveal">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="ml">Machine Learning</button>
+            <button class="filter-btn" data-filter="dl">Deep Learning</button>
+            <button class="filter-btn" data-filter="robotics">Robotics</button>
+            <button class="filter-btn" data-filter="nlp">NLP</button>
+            <button class="filter-btn" data-filter="iot">IoT</button>
+        </div>
+
+        <div class="projects-grid reveal">
+            <div class="project-card" data-cat="ml">
+                <span class="proj-tag">Machine Learning</span>
+                <h4>Student Enrollment Predictor</h4>
+                <p>ML regression model predicting student growth based on historical institutional data with high accuracy.</p>
+                <a href="https://github.com/Tahasin2005/ML-Model-1" target="_blank" rel="noopener" class="proj-link">View on GitHub <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="dl">
+                <span class="proj-tag">Deep Learning</span>
+                <h4>CNN Image Classifier</h4>
+                <p>Convolutional Neural Network for automated image recognition and multi-class dataset classification.</p>
+                <a href="https://github.com/Tahasin2005/ML-Model-4" target="_blank" rel="noopener" class="proj-link">View on GitHub <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="robotics">
+                <span class="proj-tag">Python / AI</span>
+                <h4>Python Voice Assistant</h4>
+                <p>AI-powered voice-activated assistant built with Python NLP libraries for smart device control.</p>
+                <a href="#" class="proj-link">View Details <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="robotics">
+                <span class="proj-tag">Robotics / Arduino</span>
+                <h4>Smart Traffic Barrier</h4>
+                <p>Sensor-based automated traffic control system using Arduino and ultrasonic sensor modules.</p>
+                <a href="#" class="proj-link">View Details <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="robotics">
+                <span class="proj-tag">Biometrics</span>
+                <h4>Fingerprint Security System</h4>
+                <p>Biometric access control system using Arduino and optical fingerprint sensor modules.</p>
+                <a href="#" class="proj-link">View Details <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="iot">
+                <span class="proj-tag">IoT</span>
+                <h4>Auto Plant Watering System</h4>
+                <p>Sensor-based automatic plant watering using soil moisture detection and relay control.</p>
+                <a href="#" class="proj-link">View Details <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="nlp">
+                <span class="proj-tag">NLP</span>
+                <h4>Spam Message Classifier</h4>
+                <p>Text classification model using NLP techniques to distinguish spam from legitimate messages.</p>
+                <a href="#" class="proj-link">View Details <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="ml">
+                <span class="proj-tag">Machine Learning</span>
+                <h4>Student Performance Predictor</h4>
+                <p>Predicting academic outcomes using feature analysis and ML regression techniques on real data.</p>
+                <a href="https://github.com/Tahasin2005/ML-Model-5" target="_blank" rel="noopener" class="proj-link">View on GitHub <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="project-card" data-cat="dl">
+                <span class="proj-tag">Deep Learning</span>
+                <h4>ANN Classification Model</h4>
+                <p>Artificial Neural Network for multi-class category prediction on structured industry datasets.</p>
+                <a href="https://github.com/Tahasin2005/ML-Model-3" target="_blank" rel="noopener" class="proj-link">View on GitHub <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</section>]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+      <b:widget id='HTML7' locked='false' title='Certifications and Awards' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<section class="sec" id="certifications">
+    <div class="container">
+        <div class="reveal">
+            <div class="section-eyebrow">Achievements</div>
+            <h2 class="section-title">Certifications &amp; <span class="accent">Awards</span></h2>
+        </div>
+        <div class="cert-grid reveal">
+            <div class="cert-card"><div class="cert-icon"><i class="fas fa-certificate"></i></div><div class="cert-body"><h4>Machine Learning Internship</h4><p>IT Bangladesh Institute</p></div><div class="cert-year">2023</div></div>
+            <div class="cert-card"><div class="cert-icon"><i class="fas fa-trophy"></i></div><div class="cert-body"><h4>1st Place — Science Fair</h4><p>Polytechnic Science Fair</p></div><div class="cert-year">2024</div></div>
+            <div class="cert-card"><div class="cert-icon"><i class="fab fa-python"></i></div><div class="cert-body"><h4>Python for Data Science</h4><p>Online Certification</p></div><div class="cert-year">2023</div></div>
+            <div class="cert-card"><div class="cert-icon"><i class="fas fa-brain"></i></div><div class="cert-body"><h4>Deep Learning Foundations</h4><p>Self-Directed &amp; Coursework</p></div><div class="cert-year">2024</div></div>
+            <div class="cert-card"><div class="cert-icon"><i class="fas fa-robot"></i></div><div class="cert-body"><h4>Arduino &amp; Robotics Award</h4><p>Abul Kalam Polytechnic Institute</p></div><div class="cert-year">2024</div></div>
+            <div class="cert-card"><div class="cert-icon"><i class="fas fa-star"></i></div><div class="cert-body"><h4>Founder — Tiger Tronix</h4><p>Entrepreneurship Recognition</p></div><div class="cert-year">2023</div></div>
+        </div>
+    </div>
+</section>]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+      <b:widget id='HTML8' locked='false' title='Career Timeline' type='HTML' version='2' visible='true'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[<section class="sec sec-alt" id="experience">
+    <div class="container">
+        <div class="reveal">
+            <div class="section-eyebrow">Journey</div>
+            <h2 class="section-title">Career <span class="accent">Timeline</span></h2>
+        </div>
+        <div class="timeline">
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <div class="tl-year">2022 – 2026</div>
+                <h3>Diploma in Computer Science &amp; Technology</h3>
+                <p class="org">Abul Kalam Polytechnic Institute, Comilla</p>
+                <p>Studying core computer science subjects including programming, networking, database systems, and applied AI. Final semester ongoing.</p>
+            </div>
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <div class="tl-year">2026</div>
+                <h3>Machine Learning Intern</h3>
+                <p class="org">IT Bangladesh Institute</p>
+                <p>Built and trained ML pipelines for real-world prediction tasks. Focused on data preprocessing, model selection, and performance optimization.</p>
+            </div>
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <div class="tl-year">2023 – Present</div>
+                <h3>Founder &amp; CEO — Tiger Tronix</h3>
+                <p class="org">Technology Brand, Bangladesh</p>
+                <p>Leading a technology brand specializing in AI solutions, digital marketing, web development, and product design. Also founded Tree Pen — an eco-conscious stationery brand.</p>
+            </div>
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <div class="tl-year">2024 – Present</div>
+                <h3>Freelance AI &amp; Robotics Developer</h3>
+                <p class="org">Upwork · Fiverr · Freelancer</p>
+                <p>Delivering custom AI models, Python scripts, and Arduino-based hardware solutions to clients worldwide through major freelancing platforms.</p>
+            </div>
+        </div>
+    </div>
+</section>]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- ===== ONLINE PRESENCE ===== -->
+    <section class='sec' id='presence'>
+        <div class='container'>
+            <div class='reveal'>
+                <div class='section-eyebrow'>Online Presence</div>
+                <h2 class='section-title'>Find Me <span class='accent'>Online</span></h2>
+            </div>
+            <b:section id='social-links-section' maxwidgets='1' name='Online Presence Links' showaddelement='no'>
+              <b:widget id='LinkList1' locked='false' title='Social Links (Name | handle) — icon is automatic' type='LinkList' version='2' visible='true'>
+                <b:widget-settings>
+                  <b:widget-setting name='text-10'>TikTok | @tahasin_ahammed58</b:widget-setting>
+                  <b:widget-setting name='sorting'>NONE</b:widget-setting>
+                  <b:widget-setting name='link-1'>https://linkedin.com/in/tahasin-ahammed</b:widget-setting>
+                  <b:widget-setting name='link-2'>https://youtube.com/@tahasinahammed</b:widget-setting>
+                  <b:widget-setting name='link-0'>https://github.com/Tahasin2005</b:widget-setting>
+                  <b:widget-setting name='link-11'>https://www.pinterest.com/tahasinahammed58</b:widget-setting>
+                  <b:widget-setting name='link-10'>https://tiktok.com/@tahasin_ahammed58</b:widget-setting>
+                  <b:widget-setting name='text-9'>Shutterstock | TahasinAhammed</b:widget-setting>
+                  <b:widget-setting name='link-9'>https://www.shutterstock.com/g/TahasinAhammed</b:widget-setting>
+                  <b:widget-setting name='text-8'>Freelancer | tahasin3122005</b:widget-setting>
+                  <b:widget-setting name='link-7'>https://www.upwork.com/freelancers/~0195914844be6d7d1f</b:widget-setting>
+                  <b:widget-setting name='link-8'>https://www.freelancer.com/u/tahasin3122005</b:widget-setting>
+                  <b:widget-setting name='link-5'>https://www.behance.net/tahasinahammed</b:widget-setting>
+                  <b:widget-setting name='link-6'>https://www.fiverr.com/tahasin3122005</b:widget-setting>
+                  <b:widget-setting name='link-3'>https://facebook.com/tahasinahammed8</b:widget-setting>
+                  <b:widget-setting name='link-4'>https://instagram.com/tahasin_ahammed58</b:widget-setting>
+                  <b:widget-setting name='text-1'>LinkedIn | tahasin-ahammed</b:widget-setting>
+                  <b:widget-setting name='text-0'>GitHub | Tahasin2005</b:widget-setting>
+                  <b:widget-setting name='text-3'>Facebook | tahasinahammed8</b:widget-setting>
+                  <b:widget-setting name='text-2'>YouTube | @tahasinahammed</b:widget-setting>
+                  <b:widget-setting name='text-5'>Behance | tahasinahammed</b:widget-setting>
+                  <b:widget-setting name='text-4'>Instagram | @tahasin_ahammed58</b:widget-setting>
+                  <b:widget-setting name='text-7'>Upwork | Tahasin Ahammed</b:widget-setting>
+                  <b:widget-setting name='text-6'>Fiverr | tahasin3122005</b:widget-setting>
+                  <b:widget-setting name='text-11'>Pinterest | tahasinahammed58</b:widget-setting>
+                </b:widget-settings>
+                <b:includable id='main'>
+                    <div class='presence-grid reveal'>
+                        <b:loop values='data:links' var='link'>
+                            <a class='presence-card' expr:href='data:link.target' rel='noopener' target='_blank'>
+                                <div class='p-icon'><i class='fas fa-link'/></div>
+                                <div class='p-name'><data:link.name/></div>
+                                <div class='p-handle'/>
+                            </a>
+                        </b:loop>
+                    </div>
+                </b:includable>
+                <b:includable id='content'>
+ <div class='widget-content'>
+   <ul>
+     <b:loop values='data:links' var='link'>
+       <li><a expr:href='data:link.target'><data:link.name/></a></li>
+     </b:loop>
+   </ul>
+ </div>
+</b:includable>
+              </b:widget>
+            </b:section>
+        </div>
+    </section>
+
+    <!-- ===== CONTACT ===== -->
+    <section class='sec sec-alt' id='contact'>
+        <div class='container'>
+            <div class='reveal'>
+                <div class='section-eyebrow'>Get in Touch</div>
+                <h2 class='section-title'>Let&#39;s <span class='accent'>Connect</span></h2>
+            </div>
+            <div class='contact-grid reveal'>
+                <b:section class='contact-info' id='contact-info-section' maxwidgets='1' name='Contact Info' showaddelement='no'>
+                  <b:widget id='HTML6' locked='false' title='Contact Details' type='HTML' version='2' visible='true'>
+                    <b:widget-settings>
+                      <b:widget-setting name='content'><![CDATA[<h3>Have a project in mind? Let's build it together.</h3>
+<p>Whether you need an AI model, a robotics solution, or a complete digital product — I'm here to help. Reach out and let's talk.</p>
+
+<a href="mailto:tahasinahammed58@gmail.com" class="contact-detail">
+    <div class="c-icon"><i class="fas fa-envelope"></i></div>
+    <div class="c-detail"><label>Email</label><p>tahasinahammed58@gmail.com</p></div>
+</a>
+<a href="tel:+8801838403958" class="contact-detail">
+    <div class="c-icon"><i class="fas fa-phone"></i></div>
+    <div class="c-detail"><label>Phone</label><p>+880 1838 403958</p></div>
+</a>
+<a href="https://tahasinahammed.blogspot.com" target="_blank" rel="noopener" class="contact-detail">
+    <div class="c-icon"><i class="fab fa-blogger-b"></i></div>
+    <div class="c-detail"><label>Blog</label><p>tahasinahammed.blogspot.com</p></div>
+</a>
+<div class="contact-detail">
+    <div class="c-icon"><i class="fas fa-map-marker-alt"></i></div>
+    <div class="c-detail"><label>Location</label><p>Comilla, Bangladesh</p></div>
+</div>
+
+<div class="social-row">
+    <a href="https://github.com/Tahasin2005" target="_blank" rel="noopener" class="s-btn"><i class="fab fa-github"></i></a>
+    <a href="https://linkedin.com/in/tahasin-ahammed" target="_blank" rel="noopener" class="s-btn"><i class="fab fa-linkedin-in"></i></a>
+    <a href="https://youtube.com/@tahasinahammed" target="_blank" rel="noopener" class="s-btn"><i class="fab fa-youtube"></i></a>
+    <a href="https://facebook.com/tahasinahammed8" target="_blank" rel="noopener" class="s-btn"><i class="fab fa-facebook-f"></i></a>
+    <a href="https://instagram.com/tahasin_ahammed58" target="_blank" rel="noopener" class="s-btn"><i class="fab fa-instagram"></i></a>
+    <a href="https://tiktok.com/@tahasin_ahammed58" target="_blank" rel="noopener" class="s-btn"><i class="fab fa-tiktok"></i></a>
+    <a href="https://www.fiverr.com/tahasin3122005" target="_blank" rel="noopener" class="s-btn"><i class="fas fa-dollar-sign"></i></a>
+    <a href="https://www.upwork.com/freelancers/~0195914844be6d7d1f" target="_blank" rel="noopener" class="s-btn"><i class="fas fa-briefcase"></i></a>
+</div>]]></b:widget-setting>
+                    </b:widget-settings>
+                    <b:includable id='main'><data:content/></b:includable>
+                  </b:widget>
+                </b:section>
+
+                <b:section id='contact-form-settings' maxwidgets='1' name='Contact Form' showaddelement='no'>
+                  <b:widget id='Text99' locked='false' title='Contact Form Email (FormSubmit)' type='Text' version='2' visible='true'>
+                    <b:widget-settings>
+                      <b:widget-setting name='content'>tahasinahammed58@gmail.com</b:widget-setting>
+                    </b:widget-settings>
+                    <b:includable id='main'>
+                        <form class='contact-form' expr:action='&quot;https://formsubmit.co/&quot; + (data:content != &quot;&quot; ? data:content : &quot;your-email@example.com&quot;)' id='contactForm' method='POST'>
+                            <input name='_subject' type='hidden' value='New Message from Portfolio Website!'/>
+                            <input name='_captcha' type='hidden' value='false'/>
+                            <input name='_template' type='hidden' value='table'/>
+                            <input expr:value='data:blog.homepageUrl + &quot;#contact&quot;' name='_next' type='hidden'/>
+                            <div class='form-row'>
+                                <input class='form-field' name='name' placeholder='Full Name' required='required' type='text'/>
+                                <input class='form-field' name='email' placeholder='Email Address' required='required' type='email'/>
+                            </div>
+                            <input class='form-field' name='subject' placeholder='Subject' type='text'/>
+                            <textarea class='form-field' name='message' placeholder='Your Message...' required='required'/>
+                            <button class='form-submit' id='submitBtn' type='submit'>Send Message <i class='fas fa-paper-plane'/></button>
+                        </form>
+                    </b:includable>
+                  </b:widget>
+                </b:section>
+            </div>
+        </div>
+    </section>
+
+</b:if>
+
+<!-- ===== BLOG (homepage section + all inner pages) ===== -->
+<div expr:class='data:view.isHomepage ? &quot;home-blog-wrap&quot; : &quot;container blog-wrapper&quot;'>
+    <main class='blog-main'>
+        <b:section class='ad-space' id='ads-native-article' maxwidgets='1' name='Native Ad (above posts)' showaddelement='yes'/>
+        <b:section id='main-blog' maxwidgets='1' name='Blog Posts' showaddelement='no'>
+          <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='showDateHeader'>false</b:widget-setting>
+              <b:widget-setting name='commentLabel'>Comments</b:widget-setting>
+              <b:widget-setting name='showShareButtons'>false</b:widget-setting>
+              <b:widget-setting name='authorLabel'>Posted by:</b:widget-setting>
+              <b:widget-setting name='showCommentLink'>true</b:widget-setting>
+              <b:widget-setting name='showAuthor'>false</b:widget-setting>
+              <b:widget-setting name='style.unittype'>TextAndImage</b:widget-setting>
+              <b:widget-setting name='timestampLabel'/>
+              <b:widget-setting name='reactionsLabel'/>
+              <b:widget-setting name='showAuthorProfile'>false</b:widget-setting>
+              <b:widget-setting name='style.layout'>1x1</b:widget-setting>
+              <b:widget-setting name='showLabels'>true</b:widget-setting>
+              <b:widget-setting name='showLocation'>false</b:widget-setting>
+              <b:widget-setting name='postLabelsLabel'/>
+              <b:widget-setting name='showTimestamp'>true</b:widget-setting>
+              <b:widget-setting name='postsPerAd'>1</b:widget-setting>
+              <b:widget-setting name='showBacklinks'>false</b:widget-setting>
+              <b:widget-setting name='showInlineAds'>false</b:widget-setting>
+              <b:widget-setting name='showReactions'>false</b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'>
+              <b:if cond='data:view.isHomepage'>
+                <b:if cond='not data:posts.empty'>
+                <section class='sec' id='recent-posts'>
+                    <div class='container'>
+                        <div class='reveal'>
+                            <div class='section-eyebrow'>Articles</div>
+                            <h2 class='section-title'>Latest <span class='accent'>Insights</span></h2>
+                        </div>
+                        <div class='home-blog-grid reveal'>
+                            <b:loop index='i' values='data:posts' var='post'>
+                                <b:if cond='data:i &lt; 15'>
+                                    <article expr:class='data:i &lt; 3 ? &quot;home-blog-card&quot; : &quot;home-blog-card hidden-post&quot;'>
+                                        <b:if cond='data:post.featuredImage'>
+                                            <a expr:href='data:post.url'><img class='home-blog-img' expr:alt='data:post.title' expr:src='data:post.featuredImage' loading='lazy'/></a>
+                                        </b:if>
+                                        <div class='home-blog-content'>
+                                            <div class='home-blog-date'><data:post.date/></div>
+                                            <a class='home-blog-title' expr:href='data:post.url'><data:post.title/></a>
+                                            <p><data:post.snippets.short/></p>
+                                            <a class='proj-link' expr:href='data:post.url' style='margin-top:auto;'>Read Article <i class='fas fa-arrow-right'/></a>
+                                        </div>
+                                    </article>
+                                </b:if>
+                            </b:loop>
+                        </div>
+                        <div class='blog-more-wrap'>
+                            <button class='btn-secondary-hero' id='loadMoreBtn' type='button'><i class='fas fa-plus'/> Load More Posts</button>
+                            <a class='btn-primary-hero' href='/search'><i class='fas fa-book-open'/> View All Posts</a>
+                        </div>
+                    </div>
+                </section>
+                </b:if>
+              <b:else/>
+                <b:if cond='data:view.isMultipleItems'>
+                    <div class='blog-head'>
+                        <div class='section-eyebrow'>Blog</div>
+                        <h1 class='section-title'>
+                            <b:if cond='data:view.isLabelSearch'>
+                                Label: <span class='accent'><data:view.search.label/></span>
+                            <b:elseif cond='data:view.isSearch and data:view.search.query'/>
+                                Search: <span class='accent'><data:view.search.query.escaped/></span>
+                            <b:else/>
+                                Latest <span class='accent'>Articles</span>
+                            </b:if>
+                        </h1>
+                    </div>
+                </b:if>
+
+                <b:if cond='data:posts.empty'>
+                    <div class='blog-post'>
+                        <h1 class='post-title'>Nothing found</h1>
+                        <p class='empty-note'>The page or post you are looking for is not available.</p>
+                        <a class='btn-primary-hero' expr:href='data:blog.homepageUrl'><i class='fas fa-arrow-left'/> Back to Home</a>
+                    </div>
+                </b:if>
+
+                <div class='blog-posts hfeed'>
+                    <b:loop values='data:posts' var='post'>
+                        <article class='blog-post hentry'>
+                            <b:if cond='data:view.isMultipleItems'>
+                                <h2 class='post-title entry-title'><a expr:href='data:post.url'><data:post.title/></a></h2>
+                            <b:else/>
+                                <h1 class='post-title entry-title'><data:post.title/></h1>
+                            </b:if>
+                            <div class='post-meta'>
+                                <b:if cond='not data:view.isPage'>
+                                    <span><i class='far fa-calendar-alt'/><data:post.date/></span>
+                                </b:if>
+                                <span><i class='far fa-user'/><data:post.author.name/></span>
+                            </div>
+                            <b:if cond='data:view.isMultipleItems'>
+                                <b:if cond='data:post.featuredImage'>
+                                    <a class='post-thumb-link' expr:href='data:post.url'><img expr:alt='data:post.title' expr:src='data:post.featuredImage' loading='lazy'/></a>
+                                </b:if>
+                                <p class='post-snippet'><data:post.snippets.short/></p>
+                                <a class='btn-primary-hero' expr:href='data:post.url'>Read More <i class='fas fa-arrow-right'/></a>
+                            <b:else/>
+                                <div class='post-body entry-content'><data:post.body/></div>
+                                <b:if cond='data:post.labels'>
+                                    <div class='post-labels'>
+                                        <b:loop values='data:post.labels' var='label'>
+                                            <a expr:href='data:label.url' rel='tag'><data:label.name/></a>
+                                        </b:loop>
+                                    </div>
+                                </b:if>
+                            </b:if>
+                        </article>
+                    </b:loop>
+                </div>
+
+                <div class='blog-pager'>
+                    <b:if cond='data:newerPageUrl'><a class='btn-secondary-hero' expr:href='data:newerPageUrl'><i class='fas fa-arrow-left'/> Newer</a><b:else/><span/></b:if>
+                    <b:if cond='data:olderPageUrl'><a class='btn-secondary-hero' expr:href='data:olderPageUrl'>Older <i class='fas fa-arrow-right'/></a></b:if>
+                </div>
+              </b:if>
+            </b:includable>
+            <b:includable id='aboutPostAuthor'/>
+            <b:includable id='addComments'/>
+            <b:includable id='blogThisShare'/>
+            <b:includable id='bylineByName' var='byline'/>
+            <b:includable id='bylineRegion' var='regionItems'/>
+            <b:includable id='commentAuthorAvatar'/>
+            <b:includable id='commentDeleteIcon' var='comment'/>
+            <b:includable id='commentForm' var='post'/>
+            <b:includable id='commentFormIframeSrc' var='post'/>
+            <b:includable id='commentItem' var='comment'/>
+            <b:includable id='commentList' var='comments'/>
+            <b:includable id='commentPicker' var='post'/>
+            <b:includable id='comments' var='post'/>
+            <b:includable id='commentsLink'/>
+            <b:includable id='commentsLinkIframe'/>
+            <b:includable id='commentsTitle'/>
+            <b:includable id='defaultAdUnit'/>
+            <b:includable id='emailPostIcon'/>
+            <b:includable id='facebookShare'/>
+            <b:includable id='feedLinks'/>
+            <b:includable id='feedLinksBody' var='links'/>
+            <b:includable id='footerBylines'/>
+            <b:includable id='googlePlusShare'/>
+            <b:includable id='headerByline'/>
+            <b:includable id='homePageLink'/>
+            <b:includable id='iframeComments' var='post'/>
+            <b:includable id='inlineAd' var='post'/>
+            <b:includable id='linkShare'/>
+            <b:includable id='nextPageLink'/>
+            <b:includable id='otherSharingButton'/>
+            <b:includable id='platformShare'/>
+            <b:includable id='post' var='post'/>
+            <b:includable id='postAuthor'/>
+            <b:includable id='postBody' var='post'/>
+            <b:includable id='postBodySnippet' var='post'/>
+            <b:includable id='postCommentsAndAd' var='post'/>
+            <b:includable id='postCommentsLink'/>
+            <b:includable id='postFooter' var='post'/>
+            <b:includable id='postFooterAuthorProfile' var='post'/>
+            <b:includable id='postHeader' var='post'/>
+            <b:includable id='postJumpLink' var='post'/>
+            <b:includable id='postLabels'/>
+            <b:includable id='postLocation'/>
+            <b:includable id='postMeta' var='post'/>
+            <b:includable id='postPagination'/>
+            <b:includable id='postReactions'/>
+            <b:includable id='postShareButtons'/>
+            <b:includable id='postTimestamp'/>
+            <b:includable id='postTitle' var='post'/>
+            <b:includable id='previousPageLink'/>
+            <b:includable id='sharingButton'/>
+            <b:includable id='sharingButtonContent'/>
+            <b:includable id='sharingButtons'/>
+            <b:includable id='sharingButtonsMenu'/>
+            <b:includable id='sharingPlatformIcon'/>
+            <b:includable id='snippetedPostByline'/>
+            <b:includable id='snippetedPostContent'/>
+            <b:includable id='snippetedPostThumbnail'/>
+            <b:includable id='snippetedPostTitle'/>
+            <b:includable id='snippetedPosts'/>
+            <b:includable id='threadedCommentForm' var='post'/>
+            <b:includable id='threadedCommentJs' var='post'/>
+            <b:includable id='threadedComments' var='post'/>
+            <b:includable id='tooltipCss'/>
+          </b:widget>
+        </b:section>
+    </main>
+
+    <b:if cond='not data:view.isHomepage'>
+        <aside class='blog-sidebar'>
+            <b:section id='sidebar-widgets' name='Blog Sidebar' showaddelement='yes'>
+              <b:widget id='PopularPosts1' locked='false' title='Popular Posts' type='PopularPosts' version='2' visible='true'>
+                <b:widget-settings>
+                  <b:widget-setting name='numItemsToShow'>5</b:widget-setting>
+                  <b:widget-setting name='showThumbnails'>false</b:widget-setting>
+                  <b:widget-setting name='showSnippets'>false</b:widget-setting>
+                  <b:widget-setting name='timeRange'>LAST_YEAR</b:widget-setting>
+                </b:widget-settings>
+                <b:includable id='main'>
+                    <div class='sidebar-widget'>
+                        <h2><data:title/></h2>
+                        <ul>
+                            <b:loop values='data:posts' var='post'>
+                                <li><a expr:href='data:post.url'><data:post.title/></a></li>
+                            </b:loop>
+                        </ul>
+                    </div>
+                </b:includable>
+              </b:widget>
+              <b:widget id='Label1' locked='false' title='Categories' type='Label' version='2' visible='true'>
+                <b:widget-settings>
+                  <b:widget-setting name='sorting'>ALPHA</b:widget-setting>
+                  <b:widget-setting name='display'>LIST</b:widget-setting>
+                  <b:widget-setting name='selectedLabelsList'/>
+                  <b:widget-setting name='showType'>ALL</b:widget-setting>
+                  <b:widget-setting name='showFreqNumbers'>true</b:widget-setting>
+                </b:widget-settings>
+                <b:includable id='main'>
+                  <b:if cond='not data:labels.empty'>
+                    <div class='sidebar-widget'>
+                        <h2><data:title/></h2>
+                        <ul>
+                            <b:loop values='data:labels' var='label'>
+                                <li><a expr:href='data:label.url'><data:label.name/> (<data:label.count/>)</a></li>
+                            </b:loop>
+                        </ul>
+                    </div>
+                  </b:if>
+                </b:includable>
+                <b:includable id='cloud'>
+  <b:loop values='data:labels' var='label'>
+    <span class='label-size'>
+      <b:class expr:name='&quot;label-size-&quot; + data:label.cssSize'/>
+      <a class='label-name' expr:href='data:label.url'>
+        <data:label.name/>
+        <b:if cond='data:this.showFreqNumbers'>
+          <span class='label-count'><data:label.count/></span>
+        </b:if>
+      </a>
+    </span>
+  </b:loop>
+</b:includable>
+                <b:includable id='content'>
+  <div class='widget-content'>
+    <b:class expr:name='data:this.display + &quot;-label-widget-content&quot;'/>
+    <b:include cond='data:this.display == &quot;list&quot;' name='list'/>
+    <b:include cond='data:this.display == &quot;cloud&quot;' name='cloud'/>
+  </div>
+</b:includable>
+                <b:includable id='list'>
+  <ul>
+    <b:loop values='data:labels' var='label'>
+      <li>
+        <a class='label-name' expr:href='data:label.url'>
+          <data:label.name/>
+          <b:if cond='data:this.showFreqNumbers'>
+            <span class='label-count'><data:label.count/></span>
+          </b:if>
+        </a>
+      </li>
+    </b:loop>
+  </ul>
+</b:includable>
+              </b:widget>
+            </b:section>
+        </aside>
+    </b:if>
+</div>
+
+<!-- ===== EXTRA WIDGETS ===== -->
+<b:section class='container' id='extra-widgets' maxwidgets='5' name='Extra Widgets' showaddelement='yes'/>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+    <div class='container'>
+        <b:section id='footer-section' maxwidgets='1' name='Footer' showaddelement='no'>
+          <b:widget id='HTML9' locked='false' title='Footer Content' type='HTML' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='content'><![CDATA[<div class="footer-inner">
+    <div class="footer-brand">
+        <div class="footer-logo-wrap">
+            <img src="https://tahasin2005.github.io/TahasinAhammed/logo.png" alt="Logo" onerror="this.style.display=&#39;none&#39;;" />
+            <div class="footer-logo-text">Tahasin <span>Ahammed</span></div>
+        </div>
+        <p class="footer-desc">AI Developer · ML Engineer · Robotics Enthusiast · Founder of Tiger Tronix. Building the future with artificial intelligence, robotics, and innovation.</p>
+        <div class="footer-social">
+            <a href="https://github.com/Tahasin2005" target="_blank" rel="noopener" class="footer-soc"><i class="fab fa-github"></i></a>
+            <a href="https://linkedin.com/in/tahasin-ahammed" target="_blank" rel="noopener" class="footer-soc"><i class="fab fa-linkedin-in"></i></a>
+            <a href="https://youtube.com/@tahasinahammed" target="_blank" rel="noopener" class="footer-soc"><i class="fab fa-youtube"></i></a>
+            <a href="https://facebook.com/tahasinahammed8" target="_blank" rel="noopener" class="footer-soc"><i class="fab fa-facebook-f"></i></a>
+            <a href="https://instagram.com/tahasin_ahammed58" target="_blank" rel="noopener" class="footer-soc"><i class="fab fa-instagram"></i></a>
+            <a href="https://tiktok.com/@tahasin_ahammed58" target="_blank" rel="noopener" class="footer-soc"><i class="fab fa-tiktok"></i></a>
+            <a href="https://www.fiverr.com/tahasin3122005" target="_blank" rel="noopener" class="footer-soc"><i class="fas fa-dollar-sign"></i></a>
+            <a href="https://www.upwork.com/freelancers/~0195914844be6d7d1f" target="_blank" rel="noopener" class="footer-soc"><i class="fas fa-briefcase"></i></a>
+        </div>
+    </div>
+
+    <div>
+        <div class="footer-col-title">Navigation</div>
+        <ul class="footer-links">
+            <li><a href="/#about">About Me</a></li>
+            <li><a href="/#skills">Technical Skills</a></li>
+            <li><a href="/#projects">Projects</a></li>
+            <li><a href="/#experience">Experience</a></li>
+            <li><a href="/#certifications">Achievements</a></li>
+            <li><a href="/#contact">Contact</a></li>
+        </ul>
+    </div>
+
+    <div>
+        <div class="footer-col-title">Platforms</div>
+        <ul class="footer-links">
+            <li><a href="https://www.fiverr.com/tahasin3122005" target="_blank" rel="noopener">Fiverr</a></li>
+            <li><a href="https://www.upwork.com/freelancers/~0195914844be6d7d1f" target="_blank" rel="noopener">Upwork</a></li>
+            <li><a href="https://www.freelancer.com/u/tahasin3122005" target="_blank" rel="noopener">Freelancer</a></li>
+            <li><a href="https://www.behance.net/tahasinahammed" target="_blank" rel="noopener">Behance</a></li>
+            <li><a href="https://www.shutterstock.com/g/TahasinAhammed" target="_blank" rel="noopener">Shutterstock</a></li>
+            <li><a href="/search">Blog</a></li>
+        </ul>
+    </div>
+
+    <div>
+        <div class="footer-col-title">My Brands</div>
+        <ul class="footer-links">
+            <li><a href="#">Tiger Tronix</a></li>
+            <li><a href="#">Tree Pen</a></li>
+        </ul>
+        <div class="footer-col-title" style="margin-top:24px;">Contact</div>
+        <ul class="footer-links">
+            <li><a href="mailto:tahasinahammed58@gmail.com">tahasinahammed58@gmail.com</a></li>
+            <li><a href="tel:+8801838403958">+880 1838 403958</a></li>
+            <li><a href="#">Comilla, Bangladesh</a></li>
+        </ul>
+    </div>
+</div>
+
+<div class="footer-bottom">
+    <div class="footer-copy">&copy; <span class="js-year">2026</span> <a href="/">Tahasin Ahammed</a>. All Rights Reserved &nbsp;·&nbsp; Founder of <a href="#">Tiger Tronix</a></div>
+    <div class="footer-tagline">"Building the future with <span>Artificial Intelligence</span>, Robotics &amp; Innovation."</div>
+    <a href="#" class="back-top">Back to Top &#8593;</a>
+</div>]]></b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'><data:content/></b:includable>
+          </b:widget>
+        </b:section>
+    </div>
+</footer>
+
+<script type='text/javascript'>
+//<![CDATA[
+(function () {
+    var body = document.body;
+    var isHome = body.classList.contains('is-home');
+    function $all(s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); }
+
+    /* ---- Theme toggle (saved) ---- */
+    var toggleBtn = document.getElementById('themeToggle');
+    if (toggleBtn) toggleBtn.addEventListener('click', function () {
+        var next = body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        body.setAttribute('data-theme', next);
+        try { localStorage.setItem('ta-theme', next); } catch (e) {}
+    });
+
+    /* ---- Header scroll ---- */
+    var header = document.getElementById('header');
+    window.addEventListener('scroll', function () { header.classList.toggle('scrolled', window.scrollY > 50); }, { passive: true });
+
+    /* ---- Logo fallback ---- */
+    var logoImg = document.querySelector('.logo-img');
+    if (logoImg) {
+        var showLogoFallback = function () {
+            logoImg.style.display = 'none';
+            var fb = logoImg.parentNode.querySelector('.logo-fallback');
+            if (fb) fb.style.display = 'block';
+        };
+        logoImg.addEventListener('error', showLogoFallback);
+        if (logoImg.complete && logoImg.naturalWidth === 0) showLogoFallback();
+    }
+
+    /* ---- Menu: submenus (_name) + mobile clone ---- */
+    var mobileMenu = document.getElementById('mobileMenu');
+    var hamburger = document.getElementById('hamburger');
+    function closeMenu() { mobileMenu.classList.remove('open'); hamburger.classList.remove('open'); }
+    if (hamburger) hamburger.addEventListener('click', function () {
+        mobileMenu.classList.toggle('open'); hamburger.classList.toggle('open');
+    });
+    var desktopNav = document.getElementById('desktop-nav');
+    if (desktopNav) {
+        var parent = null;
+        $all(':scope > li', desktopNav).forEach(function (li) {
+            var a = li.querySelector('a'); if (!a) return;
+            var txt = a.textContent.trim();
+            if (txt.charAt(0) === '_') {
+                a.textContent = txt.substring(1).trim();
+                if (parent) {
+                    var ul = parent.querySelector('.dropdown');
+                    if (!ul) { ul = document.createElement('ul'); ul.className = 'dropdown'; parent.appendChild(ul); parent.classList.add('has-dropdown'); }
+                    ul.appendChild(li);
+                }
+            } else { parent = li; }
+        });
+        var clone = desktopNav.cloneNode(true);
+        clone.id = 'mobile-nav';
+        mobileMenu.appendChild(clone);
+        $all('a', clone).forEach(function (a) {
+            var li = a.parentElement;
+            if (li.classList.contains('has-dropdown') && li.parentElement === clone) {
+                a.addEventListener('click', function (e) { e.preventDefault(); li.classList.toggle('active'); });
+            } else {
+                a.addEventListener('click', closeMenu);
+            }
+        });
+    }
+
+    /* ---- Hero background fallback ---- */
+    var bgFallback = document.getElementById('heroBgFallback');
+    if (bgFallback) {
+        var bgImg = document.querySelector('.hero-bg-img');
+        var showBg = function () { if (bgImg) bgImg.style.display = 'none'; bgFallback.style.display = 'block'; };
+        if (!bgImg) showBg();
+        else { bgImg.addEventListener('error', showBg); if (bgImg.complete && bgImg.naturalWidth === 0) showBg(); }
+    }
+
+    /* ---- Typed text ---- */
+    var typedEl = document.getElementById('typed-text');
+    if (typedEl) {
+        var phrases = (typedEl.getAttribute('data-phrases') || 'AI Engineer').split(',')
+            .map(function (s) { return s.trim(); }).filter(Boolean);
+        var ph = 0, ch = 0, deleting = false;
+        (function type() {
+            var cur = phrases[ph];
+            typedEl.textContent = deleting ? cur.substring(0, ch--) : cur.substring(0, ch++);
+            if (!deleting && ch > cur.length) { deleting = true; setTimeout(type, 1400); return; }
+            if (deleting && ch < 0) { deleting = false; ph = (ph + 1) % phrases.length; }
+            setTimeout(type, deleting ? 48 : 88);
+        })();
+    }
+
+    /* ---- Marquee: duplicate items for a seamless loop ---- */
+    $all('.marquee-track').forEach(function (track) { track.innerHTML += track.innerHTML; });
+
+    /* ---- Skill bars ---- */
+    function animateBars(root) {
+        $all('.bar-fill', root).forEach(function (b) {
+            b.classList.remove('animate');
+            b.style.width = (b.getAttribute('data-w') || 0) + '%';
+            void b.offsetWidth;
+            b.classList.add('animate');
+        });
+    }
+
+    /* ---- Scroll reveal ---- */
+    if ('IntersectionObserver' in window) {
+        var revealObs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) {
+                    e.target.classList.add('visible');
+                    if (e.target.querySelector('.bar-fill') || e.target.classList.contains('skill-bars')) animateBars(e.target);
+                    revealObs.unobserve(e.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+        $all('.reveal').forEach(function (el) { revealObs.observe(el); });
+
+        var tlSection = document.getElementById('experience');
+        if (tlSection) {
+            var tlObs = new IntersectionObserver(function (entries) {
+                entries.forEach(function (e) {
+                    if (e.isIntersecting) {
+                        $all('.tl-item').forEach(function (item, i) { setTimeout(function () { item.classList.add('visible'); }, i * 160); });
+                        tlObs.disconnect();
+                    }
+                });
+            }, { threshold: 0.1 });
+            tlObs.observe(tlSection);
+        }
+
+        var statsBar = document.querySelector('.stats-bar');
+        if (statsBar) {
+            var countObs = new IntersectionObserver(function (entries) {
+                entries.forEach(function (e) {
+                    if (!e.isIntersecting) return;
+                    $all('.stat-num[data-target]', e.target).forEach(function (el) {
+                        var target = parseInt(el.getAttribute('data-target'), 10) || 0, cur = 0, step = target / 40;
+                        var timer = setInterval(function () {
+                            cur += step;
+                            if (cur >= target) { el.textContent = target + '+'; clearInterval(timer); }
+                            else { el.textContent = Math.floor(cur) + '+'; }
+                        }, 30);
+                    });
+                    countObs.disconnect();
+                });
+            }, { threshold: 0.5 });
+            countObs.observe(statsBar);
+        }
+    } else {
+        $all('.reveal, .tl-item').forEach(function (el) { el.classList.add('visible'); });
+        animateBars(document);
+    }
+
+    /* ---- Skill tabs ---- */
+    $all('.skill-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            $all('.skill-tab').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            $all('.skill-panel').forEach(function (panel) {
+                if (panel.id === 'tab-' + btn.getAttribute('data-tab')) {
+                    panel.style.display = 'grid';
+                    panel.classList.add('visible');
+                    animateBars(panel);
+                } else { panel.style.display = 'none'; }
+            });
+        });
+    });
+
+    /* ---- Project filter ---- */
+    $all('.filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            $all('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            var f = btn.getAttribute('data-filter');
+            $all('.project-card').forEach(function (card) {
+                card.classList.toggle('is-hidden', !(f === 'all' || card.getAttribute('data-cat') === f));
+            });
+        });
+    });
+
+    /* ---- Online presence: icon + handle from "Name | handle" ---- */
+    var iconMap = [
+        ['github', 'fab fa-github'], ['linkedin', 'fab fa-linkedin-in'], ['youtube', 'fab fa-youtube'], ['youtu.be', 'fab fa-youtube'],
+        ['facebook', 'fab fa-facebook-f'], ['fb.com', 'fab fa-facebook-f'], ['instagram', 'fab fa-instagram'], ['behance', 'fab fa-behance'],
+        ['fiverr', 'fas fa-dollar-sign'], ['upwork', 'fas fa-briefcase'], ['freelancer', 'fas fa-laptop-code'], ['shutterstock', 'fas fa-camera'],
+        ['tiktok', 'fab fa-tiktok'], ['pinterest', 'fab fa-pinterest-p'], ['twitter', 'fab fa-x-twitter'], ['x.com', 'fab fa-x-twitter'],
+        ['blogspot', 'fab fa-blogger-b'], ['blogger', 'fab fa-blogger-b'], ['dribbble', 'fab fa-dribbble'], ['whatsapp', 'fab fa-whatsapp'],
+        ['wa.me', 'fab fa-whatsapp'], ['telegram', 'fab fa-telegram'], ['t.me', 'fab fa-telegram'], ['medium', 'fab fa-medium'],
+        ['kaggle', 'fab fa-kaggle'], ['mailto:', 'fas fa-envelope']
+    ];
+    $all('.presence-card').forEach(function (card) {
+        var href = (card.getAttribute('href') || '').toLowerCase();
+        var icon = card.querySelector('.p-icon i');
+        for (var i = 0; i < iconMap.length; i++) { if (href.indexOf(iconMap[i][0]) !== -1) { icon.className = iconMap[i][1]; break; } }
+        var nameEl = card.querySelector('.p-name'), handleEl = card.querySelector('.p-handle');
+        var parts = nameEl.textContent.split('|');
+        nameEl.textContent = parts[0].trim();
+        handleEl.textContent = parts.length > 1 ? parts.slice(1).join('|').trim() : '';
+    });
+
+    /* ---- Active nav on homepage ---- */
+    if (isHome) {
+        var sections = $all('section[id]');
+        var navLinks = $all('.nav-links a');
+        var setActive = function () {
+            var cur = '';
+            sections.forEach(function (s) { if (window.scrollY >= s.getBoundingClientRect().top + window.scrollY - 130) cur = s.id; });
+            navLinks.forEach(function (a) { a.classList.toggle('active', !!cur && a.hash === '#' + cur); });
+        };
+        window.addEventListener('scroll', setActive, { passive: true });
+        setActive();
+    }
+
+    /* ---- Contact form ---- */
+    var form = document.getElementById('contactForm');
+    if (form) form.addEventListener('submit', function () {
+        var btn = document.getElementById('submitBtn');
+        if (btn) { btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...'; btn.disabled = true; }
+    });
+
+    /* ---- Load more posts (homepage) ---- */
+    var loadBtn = document.getElementById('loadMoreBtn');
+    if (loadBtn) {
+        if (!document.querySelector('.home-blog-card.hidden-post')) loadBtn.style.display = 'none';
+        loadBtn.addEventListener('click', function () {
+            $all('.home-blog-card.hidden-post').slice(0, 3).forEach(function (p) { p.classList.remove('hidden-post'); });
+            if (!document.querySelector('.home-blog-card.hidden-post')) loadBtn.style.display = 'none';
+        });
+    }
+
+    /* ---- Footer year + back to top ---- */
+    $all('.js-year').forEach(function (el) { el.textContent = new Date().getFullYear(); });
+    $all('.back-top').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }); });
+})();
+//]]>
+</script>
+</body>
+</html>

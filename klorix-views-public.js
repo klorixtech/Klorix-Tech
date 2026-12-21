@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261220e';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261220e';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261221b';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261221b';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261217b';
-import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261220e';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261221b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
 
 export function esc(val) {
@@ -1034,16 +1034,32 @@ export function renderOfferingCard(item, state = null) {
       ? `data-open-inhouse-tool="${esc(item.id)}"`
       : '';
 
+  const isFreeDigital = item.itemType === 'digital-product' && Number(item.price || 0) === 0;
+  const directFreeDl = getDirectFreeDownloadInfo(item);
+  if (directFreeDl) {
+    actionHtml = `
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="#/product/${encodeURIComponent(item.id)}" class="text-xs font-semibold kx-muted hover:text-emerald-600 dark:hover:text-emerald-400">Preview</a>
+        <a href="${esc(directFreeDl.url)}" download="${esc(directFreeDl.filename)}" class="chamfer-btn inline-flex items-center gap-1.5 bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-500">
+          <span>Get Free</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    `;
+  }
+  const hasPreview = Boolean(item.imageUrl && item.imageUrl.trim());
+  const isBloggerTpl = String(item.category || '').toLowerCase().includes('blogger');
+  const cardBrand = !hasPreview && isFreeDigital ? getProductBrandVisual(item) : null;
   return `
     <article class="hud-frame flex h-full flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
       <div>
         ${
-          item.imageUrl && item.imageUrl.trim()
-            ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border">
-                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105" />
+          hasPreview
+            ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border ${isBloggerTpl ? 'bg-[#080808]' : ''}">
+                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isBloggerTpl ? 'object-cover object-top' : 'object-cover'} transition-transform duration-300 group-hover/img:scale-105" />
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/35 to-transparent"></div>
                 ${
-                  isFreeInHouse
+                  isFreeInHouse || isFreeDigital
                     ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">FREE</span>`
                     : isWorkspaceTool && isUnlocked
                       ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">UNLOCKED</span>`
@@ -1052,14 +1068,24 @@ export function renderOfferingCard(item, state = null) {
                         : ''
                 }
               </a>`
-            : renderAutoTechVisual(item, isExternalTool, cardTargetHref, cardTargetAttrs)
+            : cardBrand
+              ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative flex h-44 w-full flex-col items-center justify-center overflow-hidden border-b kx-border bg-gradient-to-br ${cardBrand.bg} p-4 text-center text-white">
+                  <span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">FREE</span>
+                  <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/95 shadow-lg transition-transform duration-300 group-hover/img:scale-105">
+                    ${cardBrand.icon}
+                  </div>
+                  <p class="mt-2.5 font-display text-sm font-extrabold tracking-tight text-white drop-shadow-sm">${esc(cardBrand.label)}</p>
+                  <span class="mt-1 rounded-full bg-black/25 px-3 py-0.5 text-[11px] font-semibold text-white/95 backdrop-blur-sm">${esc(cardBrand.sublabel || 'Free Download')}</span>
+                  <span class="absolute bottom-2 right-3 font-mono text-[9px] font-semibold tracking-wider text-white/60">KLORIX</span>
+                </a>`
+              : renderAutoTechVisual(item, isExternalTool, cardTargetHref, cardTargetAttrs)
         }
         <div class="p-6">
           <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-semibold ${isFreeInHouse ? 'text-emerald-600 dark:text-emerald-400' : isExternalTool || item.itemType === 'digital-product' ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
+            <span class="font-semibold ${isFreeInHouse || isFreeDigital ? 'text-emerald-600 dark:text-emerald-400' : isExternalTool || item.itemType === 'digital-product' ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
             ${
-              isFreeInHouse
-                ? `<span class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">FREE</span>`
+              isFreeInHouse || isFreeDigital
+                ? `<span class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">FREE · ৳0</span>`
                 : isWorkspaceTool && isUnlocked
                   ? `<span class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">UNLOCKED</span>`
                   : `<span class="font-mono font-bold tabular-nums kx-text">${priceText}${item.billingUnit && !isExternalTool ? ` / ${esc(item.billingUnit)}` : ''}</span>`
@@ -1071,7 +1097,7 @@ export function renderOfferingCard(item, state = null) {
         </div>
       </div>
       <div class="flex items-center justify-between border-t kx-border px-6 py-4">
-        <span class="text-xs kx-subtle">${isExternalTool ? 'Opens External Site ↗' : isFreeInHouse ? 'Free · Account Required' : isWorkspaceTool && isUnlocked ? 'Ready in Workspace' : 'Wallet / bKash / Nagad'}</span>
+        <span class="text-xs kx-subtle">${directFreeDl ? 'Instant 1-Click XML Download' : isExternalTool ? 'Opens External Site ↗' : isFreeInHouse ? 'Free · Account Required' : isWorkspaceTool && isUnlocked ? 'Ready in Workspace' : 'Wallet / bKash / Nagad'}</span>
         ${actionHtml}
       </div>
     </article>
@@ -1186,6 +1212,15 @@ function getProductBrandVisual(item) {
       icon: `<svg viewBox="0 0 36 36" class="h-7 w-7"><path d="M18 5l11 13-11 13L7 18z" fill="#059669"/><path d="M18 11l6 7-6 7-6-7z" fill="#A7F3D0"/></svg>`,
     };
   }
+  const catLower = String(item.category || '').toLowerCase();
+  if (t.includes('blogger') || catLower.includes('blogger')) {
+    return {
+      bg: 'from-[#FF6A2B] via-[#E64A19] to-[#7C2D12]',
+      label: 'Blogger Template',
+      sublabel: 'Portfolio Theme',
+      icon: `<svg viewBox="0 0 36 36" class="h-8 w-8" aria-label="Blogger logo"><rect x="2" y="2" width="32" height="32" rx="8" fill="#FF5722"/><path d="M14.2 9.5h4.9c2.9 0 5.2 2.2 5.4 5 .1.9.7 1.5 1.5 1.6 1 .1 1.8 1 1.8 2v2.8c0 3.7-3 6.6-6.7 6.6h-6.9c-3.3 0-6-2.7-6-6v-6c0-3.3 2.7-6 6-6Zm0 5.2c-.6 0-1.1.5-1.1 1.1s.5 1.1 1.1 1.1h4.1c.6 0 1.1-.5 1.1-1.1s-.5-1.1-1.1-1.1h-4.1Zm0 5.6c-.6 0-1.1.5-1.1 1.1s.5 1.1 1.1 1.1h6.3c.6 0 1.1-.5 1.1-1.1s-.5-1.1-1.1-1.1h-6.3Z" fill="#FFFFFF"/></svg>`,
+    };
+  }
   if (t.includes('react') || t.includes('wordpress') || t.includes('landing') || t.includes('website') || t.includes('portfolio')) {
     return {
       bg: 'from-[#0284C7] via-[#0D9488] to-[#0F172A]',
@@ -1228,31 +1263,57 @@ function getProductBrandVisual(item) {
   };
 }
 
-// Compact Storefront Card for 4–5 per row Digital Products Grid (Clickable Detail + Add to Cart + Order Now)
+// Safe direct 1-click download metadata for free digital XML templates (no checkout wall)
+function getDirectFreeDownloadInfo(item) {
+  if (!item || item.itemType !== 'digital-product' || Number(item.price || 0) !== 0) return null;
+  const rawUrl = String(item.actionUrl || '').trim();
+  const isBloggerTpl =
+    String(item.category || '').toLowerCase().includes('blogger') ||
+    String(item.title || '').toLowerCase().includes('blogger') ||
+    String(item.id || '') === 'prod_blogger_portfolio_theme_free';
+  const safeUrl = /^(\.\/assets\/|https:\/\/)/.test(rawUrl)
+    ? rawUrl
+    : isBloggerTpl
+      ? './assets/aistudio/Portfolio_28dca4a2.xml'
+      : '';
+  if (!safeUrl) return null;
+  if (!isBloggerTpl && !/\.xml(\?|$)/i.test(safeUrl)) return null;
+  const filename = isBloggerTpl
+    ? 'Dark-Tech-Portfolio-Blogger-Theme.xml'
+    : (safeUrl.split('/').pop() || 'template.xml').split('?')[0];
+  return { url: safeUrl, filename };
+}
+
+// Compact Storefront Card for 4–5 per row Digital Products Grid (Clickable Detail + Add to Cart + Order Now / Direct Free Download)
 export function renderProductCompactCard(item) {
   const brand = getProductBrandVisual(item);
   const deliveryLabel = String(item.billingUnit || '').toLowerCase().includes('courier') ? 'Courier Delivery' : 'Instant Delivery';
+  const isFreeProduct = Number(item.price || 0) === 0;
+  const directDl = getDirectFreeDownloadInfo(item);
+  const badgePill = brand.sublabel || deliveryLabel;
 
   return `
-    <article class="kx-card group flex flex-col justify-between overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-1 hover:border-sky-500/50">
+    <article class="kx-card group flex flex-col justify-between overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-1 ${isFreeProduct ? 'border-emerald-500/45 hover:border-emerald-500' : 'hover:border-sky-500/50'}">
       <div>
         <a href="#/product/${encodeURIComponent(item.id)}" class="relative block h-36 w-full overflow-hidden border-b kx-border">
           ${
             item.imageUrl
-              ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />`
+              ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                 ${isFreeProduct ? `<span class="absolute top-2.5 left-2.5 rounded-md bg-emerald-600 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">FREE</span>` : ''}`
               : `<div class="relative flex h-full w-full flex-col items-center justify-center bg-gradient-to-br ${brand.bg} p-4 text-center text-white">
+                  ${isFreeProduct ? `<span class="absolute top-2.5 left-2.5 rounded-md bg-emerald-600 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">FREE</span>` : ''}
                   <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/95 shadow-md transition-transform duration-300 group-hover:scale-105">
                     ${brand.icon}
                   </div>
                   <p class="mt-2 font-display text-xs font-bold tracking-tight text-white drop-shadow-sm">${esc(brand.label)}</p>
-                  <span class="mt-1 rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-sm">${esc(deliveryLabel)}</span>
+                  <span class="mt-1 rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-medium text-white/95 backdrop-blur-sm">${esc(badgePill)}</span>
                   <span class="absolute bottom-2 right-2.5 font-mono text-[9px] font-semibold tracking-wider text-white/55">KLORIX</span>
                 </div>`
           }
         </a>
         <div class="p-4">
           <div class="flex items-center justify-between gap-1 text-[11px]">
-            <span class="truncate font-semibold text-sky-600 dark:text-[#00D2FF]">${esc(item.category)}</span>
+            <span class="truncate font-semibold ${isFreeProduct ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
             <span class="shrink-0 kx-subtle">${esc(item.billingUnit || 'Standard')}</span>
           </div>
           <a href="#/product/${encodeURIComponent(item.id)}" class="mt-1.5 block line-clamp-2 font-display text-sm font-bold leading-snug kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">
@@ -1264,16 +1325,29 @@ export function renderProductCompactCard(item) {
 
       <div class="border-t kx-border p-4 pt-3">
         <div class="flex items-baseline justify-between">
-          <span class="font-mono text-base font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">৳${Number(item.price || 0).toLocaleString()}</span>
-          <a href="#/product/${encodeURIComponent(item.id)}" class="text-[11px] font-semibold kx-subtle hover:text-sky-600 dark:hover:text-[#00D2FF]">Details →</a>
+          ${
+            isFreeProduct
+              ? `<span class="font-mono text-base font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">FREE <span class="text-xs font-semibold opacity-80">৳0</span></span>`
+              : `<span class="font-mono text-base font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">৳${Number(item.price || 0).toLocaleString()}</span>`
+          }
+          <a href="#/product/${encodeURIComponent(item.id)}" class="text-[11px] font-semibold kx-subtle hover:text-sky-600 dark:hover:text-[#00D2FF]">Preview →</a>
         </div>
         <div class="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" data-add-cart="${esc(item.id)}" class="rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
-            + Cart
-          </button>
-          <button type="button" data-order-item="${esc(item.id)}" class="rounded-lg bg-sky-600 px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-            Order Now
-          </button>
+          ${
+            directDl
+              ? `<a href="#/product/${encodeURIComponent(item.id)}" class="inline-flex items-center justify-center rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400">
+                  Details
+                </a>
+                <a href="${esc(directDl.url)}" download="${esc(directDl.filename)}" class="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-emerald-500">
+                  Get Free <span aria-hidden="true">↓</span>
+                </a>`
+              : `<button type="button" data-add-cart="${esc(item.id)}" class="rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
+                  + Cart
+                </button>
+                <button type="button" data-order-item="${esc(item.id)}" class="rounded-lg ${isFreeProduct ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-sky-600 text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]'} px-2.5 py-2 text-[11px] font-bold transition-colors">
+                  ${isFreeProduct ? 'Get Free' : 'Order Now'}
+                </button>`
+          }
         </div>
       </div>
     </article>
@@ -1904,6 +1978,8 @@ export function renderProductDetailPage(state, item) {
     item.itemType === 'tool' &&
     (String(item.category || '').toLowerCase().includes('external') ||
       (item.actionUrl && item.actionUrl.startsWith('http') && Number(item.price || 0) === 0));
+  const isFreeProduct = !isExternalTool && Number(item.price || 0) === 0;
+  const directDl = getDirectFreeDownloadInfo(item);
   const brand = getProductBrandVisual(item);
 
   return `
@@ -1915,32 +1991,36 @@ export function renderProductDetailPage(state, item) {
 
         <div class="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <!-- Visual Stage -->
-          <div class="lg:col-span-5">
-            <div class="hud-frame flex min-h-[300px] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[380px]">
+          <div class="lg:col-span-6">
+            <div class="hud-frame overflow-hidden rounded-2xl">
               ${
                 item.imageUrl
-                  ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
+                  ? `<div class="relative flex min-h-[260px] items-center justify-center sm:min-h-[380px]">
+                      <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />
+                      ${isFreeProduct ? `<span class="absolute top-4 left-4 rounded-md bg-emerald-600 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider text-white shadow-sm">FREE</span>` : ''}
+                    </div>`
                   : `<div class="relative flex h-full min-h-[300px] w-full flex-col items-center justify-center bg-gradient-to-br ${brand.bg} p-10 text-center text-white sm:min-h-[380px]">
+                      ${isFreeProduct ? `<span class="absolute top-4 left-4 rounded-md bg-emerald-600 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider text-white shadow-sm">FREE</span>` : ''}
                       <div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/95 shadow-xl">
                         ${brand.icon}
                       </div>
-                      <p class="mt-5 font-mono text-xs font-bold uppercase tracking-[0.22em] text-white/80">${esc(item.category)}</p>
+                      <p class="mt-5 font-mono text-xs font-bold uppercase tracking-[0.22em] text-white/85">${esc(brand.label || item.category)}</p>
                       <p class="mt-2 font-display text-2xl font-extrabold text-white">${esc(item.title)}</p>
-                      <span class="mt-3 rounded-full bg-black/25 px-3.5 py-1 text-xs font-semibold text-white/90">${esc(item.billingUnit || 'Instant Delivery')}</span>
+                      <span class="mt-3 rounded-full bg-black/25 px-4 py-1 text-xs font-semibold text-white/95 backdrop-blur-sm">${esc(brand.sublabel || item.billingUnit || 'Instant Delivery')}</span>
                     </div>`
               }
             </div>
           </div>
 
           <!-- Product / Service Specs & Checkout Actions -->
-          <div class="lg:col-span-7">
+          <div class="lg:col-span-6">
             <div class="kx-card rounded-2xl p-6 sm:p-8">
-              <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">${esc(item.itemType.toUpperCase())} · ${esc(item.category)}</p>
+              <p class="text-xs font-semibold tracking-[0.2em] ${isFreeProduct ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.itemType.toUpperCase())} · ${esc(item.category)}${isFreeProduct ? ' · FREE' : ''}</p>
               <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">${esc(item.title)}</h1>
 
               <div class="mt-5 flex flex-wrap items-baseline gap-3 border-y kx-border py-4">
-                <span class="font-mono text-3xl font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">
-                  ${Number(item.price || 0) > 0 ? `৳${Number(item.price).toLocaleString()}` : isExternalTool ? 'External Portal' : 'Free'}
+                <span class="font-mono text-3xl font-extrabold tabular-nums ${isFreeProduct ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-[#FF5500]'}">
+                  ${Number(item.price || 0) > 0 ? `৳${Number(item.price).toLocaleString()}` : isExternalTool ? 'External Portal' : 'FREE (৳0)'}
                 </span>
                 ${item.billingUnit ? `<span class="text-sm font-medium kx-muted">/ ${esc(item.billingUnit)}</span>` : ''}
               </div>
@@ -1974,17 +2054,35 @@ export function renderProductDetailPage(state, item) {
                         <span>Open External Platform</span>
                         <i data-lucide="external-link" class="h-4 w-4"></i>
                       </a>`
-                    : `<button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-sky-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
-                        Order Now (bKash / Nagad / Wallet)
-                      </button>
-                      <button type="button" data-add-cart="${esc(item.id)}" class="kx-card-alt rounded-xl px-6 py-3.5 text-sm font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
-                        + Add to Cart
-                      </button>`
+                    : directDl
+                      ? `<a href="${esc(directDl.url)}" download="${esc(directDl.filename)}" class="chamfer-btn inline-flex items-center gap-2 bg-emerald-600 px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-emerald-500">
+                          <span>Download Free (.XML)</span>
+                          <span aria-hidden="true">↓</span>
+                        </a>`
+                      : isFreeProduct
+                        ? `<button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-emerald-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-emerald-500">
+                            Get Free Template (৳0) →
+                          </button>
+                          <button type="button" data-add-cart="${esc(item.id)}" class="kx-card-alt rounded-xl px-6 py-3.5 text-sm font-semibold kx-text transition-colors hover:border-emerald-500 hover:text-emerald-600">
+                            + Add to Cart
+                          </button>`
+                        : `<button type="button" data-order-item="${esc(item.id)}" class="chamfer-btn bg-sky-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
+                            Order Now (bKash / Nagad / Wallet)
+                          </button>
+                          <button type="button" data-add-cart="${esc(item.id)}" class="kx-card-alt rounded-xl px-6 py-3.5 text-sm font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
+                            + Add to Cart
+                          </button>`
                 }
               </div>
 
               <p class="mt-5 text-xs kx-subtle">
-                Pay securely with your KLORIX Wallet balance or direct bKash (${esc(state.siteConfig?.bkashNumber || '+880 1838 403958')}) / Nagad (${esc(state.siteConfig?.nagadNumber || '+880 1838 403958')}) with Transaction ID. Track live status inside Dashboard → My Orders.
+                ${
+                  directDl
+                    ? '100% Free — click Get Free / Download Free to get the .xml template file instantly (no checkout or wait needed). Upload via Blogger Dashboard → Theme → Restore.'
+                    : isFreeProduct
+                      ? '100% Free with any KLORIX account — no money charged and no TrxID needed! After placing your order, it stays Pending for ~1–2 minutes and then activates automatically inside Dashboard → My Orders with the downloadable .xml template file.'
+                      : `Pay securely with your KLORIX Wallet balance or direct bKash (${esc(state.siteConfig?.bkashNumber || '+880 1838 403958')}) / Nagad (${esc(state.siteConfig?.nagadNumber || '+880 1838 403958')}) with Transaction ID. Track live status inside Dashboard → My Orders.`
+                }
               </p>
             </div>
           </div>
@@ -3375,7 +3473,13 @@ export function renderCheckoutPage(state) {
               </div>
             </div>
 
-            <!-- Live Payment Numbers Card -->
+            ${
+              total === 0
+                ? `<div class="hud-frame rounded-2xl border-emerald-500/40 p-6 text-xs">
+                    <p class="font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Free Order (৳0) · Account Required</p>
+                    <p class="mt-2 leading-relaxed kx-muted">No bKash, Nagad, or Wallet balance is needed. After confirming, your order appears in <strong>Dashboard → My Orders</strong> as Pending for about 1–2 minutes and then activates automatically with your downloadable file.</p>
+                  </div>`
+                : `<!-- Live Payment Numbers Card -->
             <div class="hud-frame rounded-2xl p-6 text-xs">
               <p class="font-bold uppercase tracking-wider text-orange-600 dark:text-[#FF5500]">Official KLORIX Payment Numbers</p>
               <p class="mt-1 leading-relaxed kx-muted">${esc(payNote)}</p>
@@ -3402,13 +3506,22 @@ export function renderCheckoutPage(state) {
                   <button type="button" data-copy-text="${esc(rocket)}" class="kx-card rounded-lg px-3 py-1.5 text-[11px] font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy</button>
                 </div>
               </div>
-            </div>
+            </div>`
+            }
           </div>
 
           <!-- Right: Payment Method & Order Submission Form -->
           <div class="lg:col-span-7">
             <form id="page-checkout-form" class="kx-card rounded-2xl p-6 sm:p-8">
-              <h2 class="font-display text-xl font-bold kx-text">Select Payment Method</h2>
+              ${
+                total === 0
+                  ? `<h2 class="font-display text-xl font-bold kx-text">Confirm Your Free Order (৳0)</h2>
+                     <p class="mt-1 text-xs kx-muted">No payment required — just confirm to add this free Blogger template to your Dashboard Orders.</p>
+                     <div class="mt-5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-xs text-emerald-800 dark:text-emerald-200">
+                       <p class="font-bold">Total Payable: FREE (৳0)</p>
+                       <p class="mt-1 leading-relaxed opacity-90">Your order will show as <strong>Pending</strong> for about <strong>1–2 minutes</strong> in Dashboard → My Orders, then become <strong>Active</strong> automatically with your <strong>.xml template download link</strong>.</p>
+                     </div>`
+                  : `<h2 class="font-display text-xl font-bold kx-text">Select Payment Method</h2>
               <p class="mt-1 text-xs kx-muted">Pay directly via bKash / Nagad / Rocket TrxID, or pay instantly from your KLORIX Wallet balance.</p>
 
               <div class="kx-card-alt mt-5 grid grid-cols-2 gap-2 rounded-xl p-1.5">
@@ -3449,6 +3562,7 @@ export function renderCheckoutPage(state) {
                         ${sufficient ? `৳${total.toLocaleString()} will be deducted from your KLORIX Wallet immediately upon confirmation.` : 'Switch to bKash / Nagad / Rocket above OR add money to your wallet in Dashboard.'}
                       </p>
                     </div>`
+              }`
               }
 
               <div class="mt-5">
@@ -3461,13 +3575,17 @@ export function renderCheckoutPage(state) {
               <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-5">
                 <span class="text-xs kx-subtle">Track live status &amp; downloads inside Dashboard → My Orders.</span>
                 ${
-                  !isDirect && !sufficient
-                    ? `<button type="button" id="btn-pco-recharge" class="chamfer-btn bg-orange-600 px-7 py-3 text-sm font-bold text-white hover:bg-orange-500">
-                        Add Money to Wallet →
+                  total === 0
+                    ? `<button type="submit" id="btn-pco-submit" class="chamfer-btn bg-emerald-600 px-8 py-3 text-sm font-bold text-white hover:bg-emerald-500">
+                        Claim Free Order (৳0) →
                       </button>`
-                    : `<button type="submit" id="btn-pco-submit" class="chamfer-btn bg-sky-600 px-8 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-                        ${isDirect ? 'Confirm & Submit Order' : 'Confirm & Pay from Wallet'}
-                      </button>`
+                    : !isDirect && !sufficient
+                      ? `<button type="button" id="btn-pco-recharge" class="chamfer-btn bg-orange-600 px-7 py-3 text-sm font-bold text-white hover:bg-orange-500">
+                          Add Money to Wallet →
+                        </button>`
+                      : `<button type="submit" id="btn-pco-submit" class="chamfer-btn bg-sky-600 px-8 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                          ${isDirect ? 'Confirm & Submit Order' : 'Confirm & Pay from Wallet'}
+                        </button>`
                 }
               </div>
             </form>

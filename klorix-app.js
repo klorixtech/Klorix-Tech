@@ -7,6 +7,8 @@ import {
   DEFAULT_HERO_SLIDES,
   DEFAULT_SITE_CONFIG,
   DEFAULT_TOOLS_BANNER,
+  FREE_ORDER_ACTIVATION_MS,
+  activateFreeDigitalOrder,
   adminAddManagedAiKey,
   adminApproveDeposit,
   adminAskWebsiteAi,
@@ -49,6 +51,8 @@ import {
   fetchOrInitWallet,
   fetchPublicBundle,
   fetchUserDashboardData,
+  getOrderCreatedMs,
+  isFreeAutoActivatableOrder,
   makeValidDocId,
   memberClaimOrder,
   placeOrderCheckout,
@@ -64,7 +68,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261220e';
+} from './klorix-firebase.js?v=20261221b';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -82,15 +86,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261220e';
+} from './klorix-views-public.js?v=20261221b';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261220e';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261220e';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261220e';
+} from './klorix-views-workspace.js?v=20261221b';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261221b';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261221b';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
@@ -98,7 +102,7 @@ import {
   unmountQrGatewayPage,
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261217b';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261220e';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261221b';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -1065,6 +1069,97 @@ async function loadUserContext(user) {
     await loadAdminAiRuntimeStatus(false);
   }
   render();
+  ensureFreeOrderWatcher();
+}
+
+let freeOrderTimer = null;
+let freeOrderActivating = new Set();
+let openOrderDetailId = null;
+
+async function syncPendingFreeOrders() {
+  if (!state.user || !Array.isArray(state.orders)) return;
+  const now = Date.now();
+  const pendingFree = state.orders.filter(isFreeAutoActivatableOrder);
+
+  // Tick any visible countdown pills cleanly in place without full re-render
+  pendingFree.forEach((o) => {
+    const createdMs = getOrderCreatedMs(o);
+    const remSec = createdMs ? Math.max(0, Math.ceil((createdMs + FREE_ORDER_ACTIVATION_MS - now) / 1000)) : 90;
+    const mm = Math.floor(remSec / 60);
+    const ss = String(remSec % 60).padStart(2, '0');
+    const pill = document.querySelector(`[data-free-order-countdown="${CSS.escape(o.id)}"]`);
+    if (pill) {
+      pill.textContent = remSec > 0 ? `Activating in ${mm}:${ss}` : 'Activating...';
+    }
+    if (openOrderDetailId === o.id) {
+      const emptyNotice = document.getElementById('od-empty-delivery');
+      if (emptyNotice) {
+        const textP = emptyNotice.querySelector('p.mt-1');
+        if (textP) {
+          textP.textContent =
+            remSec > 0
+              ? `Your free Blogger template order is pending automatic activation — ready to download in ~${mm}:${ss}.`
+              : 'Activating your free Blogger template now...';
+        }
+      }
+    }
+  });
+
+  if (!pendingFree.length) {
+    if (freeOrderTimer) {
+      window.clearInterval(freeOrderTimer);
+      freeOrderTimer = null;
+    }
+    return;
+  }
+
+  let anyActivated = false;
+  for (const order of pendingFree) {
+    const createdMs = getOrderCreatedMs(order);
+    if (!createdMs || now - createdMs < FREE_ORDER_ACTIVATION_MS) continue;
+    if (freeOrderActivating.has(order.id)) continue;
+    freeOrderActivating.add(order.id);
+    try {
+      const catItem = state.catalog.find((c) => c.id === order.serviceId) || null;
+      const updated = await activateFreeDigitalOrder(state.user, order, catItem);
+      if (updated) {
+        state.orders = state.orders.map((o) => (o.id === order.id ? updated : o));
+        anyActivated = true;
+      }
+    } catch (err) {
+      console.warn('Free order activation retry pending:', err?.message || err);
+    } finally {
+      freeOrderActivating.delete(order.id);
+    }
+  }
+
+  if (anyActivated) {
+    render();
+    if (openOrderDetailId) {
+      const modal = document.getElementById('modal-order-detail');
+      if (modal && !modal.classList.contains('hidden')) {
+        openOrderDetailModal(openOrderDetailId);
+      }
+    }
+    showDashToast('আপনার ফ্রি অর্ডার অ্যাক্টিভ হয়েছে! এখন Blogger Theme (.xml) ডাউনলোড করতে পারবেন।');
+  }
+}
+
+function ensureFreeOrderWatcher() {
+  const hasPendingFree = Array.isArray(state.orders) && state.orders.some(isFreeAutoActivatableOrder);
+  if (!hasPendingFree) {
+    if (freeOrderTimer) {
+      window.clearInterval(freeOrderTimer);
+      freeOrderTimer = null;
+    }
+    return;
+  }
+  void syncPendingFreeOrders();
+  if (!freeOrderTimer) {
+    freeOrderTimer = window.setInterval(() => {
+      void syncPendingFreeOrders();
+    }, 1000);
+  }
 }
 
 async function loadAdminAiRuntimeStatus(renderIfChanged = false) {
@@ -1218,11 +1313,13 @@ function openOrderDetailModal(orderId) {
   const pool = [...(state.orders || []), ...(state.adminData?.orders || []), ...(state.teamOrders || [])];
   const o = pool.find((x) => x.id === orderId);
   if (!o) return;
+  openOrderDetailId = orderId;
+  const isFreeOrder = Number(o.amountPaid || 0) === 0 && String(o.paymentMethod || '') === 'Free Order (৳0)';
 
   const badge = document.getElementById('od-status-badge');
   if (badge) {
     const st = String(o.status || 'pending').toLowerCase();
-    const label = st === 'delivered' ? 'COMPLETED' : st === 'processing' ? 'IN PROGRESS' : st === 'cancelled' ? 'CANCELLED' : 'PENDING';
+    const label = st === 'delivered' ? (isFreeOrder ? 'ACTIVE' : 'COMPLETED') : st === 'processing' ? 'IN PROGRESS' : st === 'cancelled' ? 'CANCELLED' : 'PENDING';
     badge.textContent = label;
     badge.className =
       st === 'delivered'
@@ -1236,7 +1333,7 @@ function openOrderDetailModal(orderId) {
 
   document.getElementById('od-title').textContent = o.serviceTitle || 'KLORIX Order';
   document.getElementById('od-meta').textContent = `${String(o.itemType || 'order').toUpperCase()} · Order #${o.id.slice(0, 14)}${o.assignedMemberName ? ` · Specialist: ${o.assignedMemberName}` : ''}`;
-  document.getElementById('od-amount').textContent = `৳${Number(o.amountPaid || 0).toLocaleString()}`;
+  document.getElementById('od-amount').textContent = isFreeOrder ? 'FREE (৳0)' : `৳${Number(o.amountPaid || 0).toLocaleString()}`;
   document.getElementById('od-payment').textContent = o.paymentMethod || 'KLORIX Wallet';
   document.getElementById('od-trx').textContent = o.transactionId || o.id.slice(0, 14);
   document.getElementById('od-requirements').textContent = o.requirements || 'Standard delivery';
@@ -1277,18 +1374,37 @@ function openOrderDetailModal(orderId) {
     fileWrap.classList.toggle('hidden', !fileUrl);
     fileNameEl.textContent = fileName;
     fileDl.href = fileUrl || '#';
-    if (fileUrl.startsWith('data:')) {
+    const isDirectDownload = fileUrl.startsWith('data:') || fileUrl.startsWith('./assets/') || /\.xml($|\?)/i.test(fileUrl);
+    if (isDirectDownload) {
       fileDl.setAttribute('download', fileName);
       fileDl.removeAttribute('target');
+      fileDl.textContent = 'Download Theme (.xml) ↓';
     } else {
       fileDl.removeAttribute('download');
       fileDl.setAttribute('target', '_blank');
+      fileDl.textContent = 'Download / Open File ↗';
     }
   }
 
   const emptyNotice = document.getElementById('od-empty-delivery');
   if (emptyNotice) {
-    emptyNotice.classList.toggle('hidden', Boolean(creds || note || img || fileUrl));
+    const isEmpty = !Boolean(creds || note || img || fileUrl);
+    emptyNotice.classList.toggle('hidden', !isEmpty);
+    if (isEmpty && isFreeOrder && o.status === 'pending') {
+      const createdMs = getOrderCreatedMs(o);
+      const remSec = createdMs ? Math.max(0, Math.ceil((createdMs + FREE_ORDER_ACTIVATION_MS - Date.now()) / 1000)) : 90;
+      const mm = Math.floor(remSec / 60);
+      const ss = String(remSec % 60).padStart(2, '0');
+      const titleP = emptyNotice.querySelector('p.font-semibold');
+      const textP = emptyNotice.querySelector('p.mt-1');
+      if (titleP) titleP.textContent = 'Activating Free Order...';
+      if (textP) {
+        textP.textContent =
+          remSec > 0
+            ? `Your free Blogger template order is pending automatic activation — ready to download in ~${mm}:${ss}.`
+            : 'Activating your free Blogger template now...';
+      }
+    }
   }
 
   openModal('modal-order-detail');
@@ -3123,10 +3239,12 @@ document.addEventListener('submit', async (e) => {
       const transactionId = document.getElementById('pco-trx')?.value?.trim() || '';
       const requirements = senderNum ? `Sender: ${senderNum}${rawReq ? ` · ${rawReq}` : ''}` : rawReq;
 
+      const total = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
+      const isFree = total === 0;
       await placeOrderCheckout(state.user, state.wallet, items, {
-        paymentMode: state.checkoutMode,
-        paymentMethod,
-        transactionId,
+        paymentMode: isFree ? 'wallet' : state.checkoutMode,
+        paymentMethod: isFree ? 'Free Order (৳0)' : paymentMethod,
+        transactionId: isFree ? '' : transactionId,
         requirements,
       });
 
@@ -3139,10 +3257,13 @@ document.addEventListener('submit', async (e) => {
       await loadUserContext(state.user);
       state.dashTab = 'orders';
       navigate('#/dashboard');
+      ensureFreeOrderWatcher();
       showDashToast(
-        state.checkoutMode === 'direct'
-          ? 'Order submitted with TrxID! Admin will verify your payment and deliver right here in My Orders.'
-          : 'Order confirmed & paid from KLORIX Wallet! Track your delivery in My Orders.',
+        isFree
+          ? 'ফ্রি অর্ডার সফল! ~১–২ মিনিট Pending থেকে অটো অ্যাক্টিভ হয়ে ডাউনলোড লিংক চলে আসবে।'
+          : state.checkoutMode === 'direct'
+            ? 'Order submitted with TrxID! Admin will verify your payment and deliver right here in My Orders.'
+            : 'Order confirmed & paid from KLORIX Wallet! Track your delivery in My Orders.',
       );
     } catch (err) {
       if (fb) {
@@ -3169,10 +3290,12 @@ document.addEventListener('submit', async (e) => {
       const paymentMethod = document.getElementById('co-pay-method')?.value || 'bKash Personal';
       const transactionId = document.getElementById('co-trx-id')?.value?.trim() || '';
 
+      const total = items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
+      const isFree = total === 0;
       await placeOrderCheckout(state.user, state.wallet, items, {
-        paymentMode: state.checkoutMode,
-        paymentMethod,
-        transactionId,
+        paymentMode: isFree ? 'wallet' : state.checkoutMode,
+        paymentMethod: isFree ? 'Free Order (৳0)' : paymentMethod,
+        transactionId: isFree ? '' : transactionId,
         requirements,
       });
 
@@ -3187,10 +3310,13 @@ document.addEventListener('submit', async (e) => {
       closeModal('modal-checkout');
       state.dashTab = 'orders';
       navigate('#/dashboard');
+      ensureFreeOrderWatcher();
       showDashToast(
-        state.checkoutMode === 'direct'
-          ? 'Order placed with TrxID! Admin has been notified to verify your payment.'
-          : 'Order confirmed and paid from KLORIX Wallet!',
+        isFree
+          ? 'ফ্রি অর্ডার সফল! ~১–২ মিনিট Pending থেকে অটো অ্যাক্টিভ হয়ে ডাউনলোড লিংক চলে আসবে।'
+          : state.checkoutMode === 'direct'
+            ? 'Order placed with TrxID! Admin has been notified to verify your payment.'
+            : 'Order confirmed and paid from KLORIX Wallet!',
       );
     } catch (err) {
       fb.className = 'mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-200';

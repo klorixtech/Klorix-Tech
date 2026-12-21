@@ -5,7 +5,7 @@ import {
   fetchAutomationWorkflow,
   getCurrentIdToken,
   saveAutomationWorkflow,
-} from './klorix-firebase.js?v=20261220e';
+} from './klorix-firebase.js?v=20261221b';
 
 const REELS_ENGINE_PRIMARY = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217b&flowrix=1';
 const REELS_ENGINE_FALLBACK = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217b&flowrix=1';

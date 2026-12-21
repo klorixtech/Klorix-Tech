@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261220e';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261220e';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261221b';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261221b';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -695,6 +695,8 @@ export function renderDashboardView(state) {
             ? `<div class="mt-4 space-y-3">
                 ${orders
                   .map((o) => {
+                    const isFreeOrder = Number(o.amountPaid || 0) === 0 && String(o.paymentMethod || '') === 'Free Order (৳0)';
+                    const isFreePending = isFreeOrder && o.status === 'pending';
                     const hasDelivery = Boolean(
                       (o.deliveryCredentials && o.deliveryCredentials.trim()) ||
                         (o.deliveryNote && o.deliveryNote.trim()) ||
@@ -702,6 +704,14 @@ export function renderDashboardView(state) {
                         (o.deliveryFileUrl && o.deliveryFileUrl.trim()) ||
                         o.status === 'delivered',
                     );
+                    const createdMs = o.createdAt?.toMillis
+                      ? o.createdAt.toMillis()
+                      : typeof o.createdAt?.seconds === 'number'
+                        ? o.createdAt.seconds * 1000
+                        : 0;
+                    const remSec = createdMs ? Math.max(0, Math.ceil((createdMs + 90000 - Date.now()) / 1000)) : 90;
+                    const mm = Math.floor(remSec / 60);
+                    const ss = String(remSec % 60).padStart(2, '0');
                     return `
                   <div
                     role="button"
@@ -713,11 +723,13 @@ export function renderDashboardView(state) {
                       <div class="flex flex-wrap items-center gap-2 text-xs font-medium kx-subtle">
                         <span>${esc(o.itemType.toUpperCase())} · #${esc(o.id.slice(0, 12))}</span>
                         ${o.paymentMethod ? `<span>· ${esc(o.paymentMethod)}</span>` : ''}
-                        ${o.transactionId && o.paymentMethod !== 'KLORIX Wallet' ? `<span>(Trx: <span class="font-mono">${esc(o.transactionId)}</span>)</span>` : ''}
+                        ${o.transactionId && o.paymentMethod !== 'KLORIX Wallet' && !isFreeOrder ? `<span>(Trx: <span class="font-mono">${esc(o.transactionId)}</span>)</span>` : ''}
                         ${
                           hasDelivery
-                            ? `<span class="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Delivery Ready</span>`
-                            : ''
+                            ? `<span class="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">${isFreeOrder ? 'Active · Ready' : 'Delivery Ready'}</span>`
+                            : isFreePending
+                              ? `<span data-free-order-countdown="${esc(o.id)}" data-created-ms="${createdMs}" class="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">${remSec > 0 ? `Activating in ${mm}:${ss}` : 'Activating...'}</span>`
+                              : ''
                         }
                       </div>
                       <h3 class="mt-1 font-display text-base font-bold kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">${esc(o.serviceTitle)}</h3>
@@ -730,15 +742,15 @@ export function renderDashboardView(state) {
                     </div>
                     <div class="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
                       <div class="text-left sm:text-right">
-                        <p class="font-mono text-base font-bold tabular-nums kx-text">৳${Number(o.amountPaid || 0).toLocaleString()}</p>
-                        <p class="mt-0.5 font-mono text-xs font-bold uppercase ${statusTone(o.status)}">${esc(formatOrderStatusLabel(o.status))}</p>
+                        <p class="font-mono text-base font-bold tabular-nums ${isFreeOrder ? 'text-emerald-600 dark:text-emerald-400' : 'kx-text'}">${isFreeOrder ? 'FREE (৳0)' : `৳${Number(o.amountPaid || 0).toLocaleString()}`}</p>
+                        <p class="mt-0.5 font-mono text-xs font-bold uppercase ${statusTone(o.status)}">${esc(isFreeOrder && o.status === 'delivered' ? 'Active' : formatOrderStatusLabel(o.status))}</p>
                       </div>
                       <span class="rounded-lg px-3 py-1.5 text-[11px] font-bold ${
                         hasDelivery
                           ? 'bg-emerald-600 text-white group-hover:bg-emerald-500'
                           : 'kx-card text-sky-600 dark:text-[#00D2FF]'
                       }">
-                        ${hasDelivery ? 'Open Delivery & Files →' : 'View Details →'}
+                        ${hasDelivery ? (o.deliveryFileUrl ? 'Download Template →' : 'Open Delivery & Files →') : 'View Details →'}
                       </span>
                     </div>
                   </div>

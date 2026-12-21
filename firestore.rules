@@ -675,13 +675,29 @@ service cloud.firestore {
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'status', 'assignedMemberUid', 'assignedMemberName',
-          'deliveryCredentials', 'deliveryNote', 'deliveryImageUrl',
-          'deliveryFileUrl', 'deliveryFileName',
-          'updatedAt'
-        ]) && (
-          isAdmin() || isApprovedMember()
+        (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedMemberUid', 'assignedMemberName',
+              'deliveryCredentials', 'deliveryNote', 'deliveryImageUrl',
+              'deliveryFileUrl', 'deliveryFileName',
+              'updatedAt'
+            ]) && (
+              isAdmin() || isApprovedMember()
+            )
+          ) ||
+          (
+            existing().uid == request.auth.uid &&
+            existing().status == 'pending' &&
+            existing().amountPaid == 0 &&
+            existing().paymentMethod == 'Free Order (৳0)' &&
+            incoming().status == 'delivered' &&
+            request.time >= existing().createdAt + duration.value(60, 's') &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'deliveryNote', 'deliveryFileUrl', 'deliveryFileName', 'updatedAt'
+            ]) &&
+            (!('deliveryFileUrl' in incoming()) || incoming().deliveryFileUrl.matches('^(\\./assets/|https://).*'))
+          )
         );
       allow delete: if isSignedIn() && isValidId(orderId) && isAdmin();
     }

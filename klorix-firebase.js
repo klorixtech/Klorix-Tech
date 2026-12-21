@@ -731,7 +731,23 @@ export const DEFAULT_CATALOG = [
     isActive: true,
   },
 
-  // === DIGITAL PRODUCTS STORE (Complete 64-Item KLORIX Digital Catalog) ===
+  // === DIGITAL PRODUCTS STORE (Complete KLORIX Digital Catalog + Free Templates) ===
+  {
+    id: 'prod_blogger_portfolio_theme_free',
+    order: 29,
+    itemType: 'digital-product',
+    title: 'Dark Tech Portfolio — Blogger Template',
+    category: 'Blogger Template',
+    description:
+      'Modern Dark & Light mode Blogger XML portfolio theme for developers, AI engineers, designers & freelancers. Includes hero portrait showcase, typing headline, animated skill bars, filterable projects, career timeline, online presence links, blog & contact form — 100% Free with instant 1-click download.',
+    deliverables: ['Blogger XML Theme', 'Dark & Light Mode', 'Mobile Responsive', 'Easy Layout Editor'],
+    price: 0,
+    billingUnit: 'Free Template',
+    actionUrl: './assets/aistudio/Portfolio_28dca4a2.xml',
+    imageUrl: '',
+    featured: true,
+    isActive: true,
+  },
   {
     id: 'prod_muse_ai_1m',
     order: 30,
@@ -1995,17 +2011,36 @@ export async function fetchPublicBundle() {
             };
           }
         }
+        // Auto-clean legacy raw portrait screenshot from free Blogger Portfolio Theme so branded Blogger Template card graphic displays cleanly
+        if (raw.id === FREE_BLOGGER_PORTFOLIO_THEME_ID) {
+          const def = defaultById.get(FREE_BLOGGER_PORTFOLIO_THEME_ID);
+          const hasLegacyScreenshot = String(raw.imageUrl || '').includes('image_dbb45536.png');
+          const safeAction = /^(\.\/assets\/|https:\/\/)/.test(String(raw.actionUrl || '').trim())
+            ? String(raw.actionUrl).trim()
+            : def?.actionUrl || './assets/aistudio/Portfolio_28dca4a2.xml';
+          return {
+            ...raw,
+            description: String(raw.description || '').includes('100% Free with any KLORIX account')
+              ? def?.description || raw.description
+              : raw.description,
+            imageUrl: hasLegacyScreenshot ? '' : raw.imageUrl,
+            actionUrl: safeAction,
+          };
+        }
         return raw;
       }).filter((item) => item.id !== 'tool_inhouse_seo_kit' && !/seo\s*&\s*ad\s*roas\s*toolkit/i.test(String(item.title || '')));
       const existingIds = new Set(fsItems.map((i) => i.id));
       const existingTitles = new Set(fsItems.map((i) => String(i.title || '').toLowerCase().trim()));
       const fsProductCount = fsItems.filter((i) => i.itemType === 'digital-product').length;
       if (fsProductCount >= 20) {
-        // Keep all synced Firestore products, and also surface newly added built-in tools automatically
-        const missingBuiltInTools = DEFAULT_CATALOG.filter(
-          (d) => d.itemType === 'tool' && !existingIds.has(d.id) && !existingTitles.has(String(d.title || '').toLowerCase().trim()),
+        // Keep all synced Firestore products, and also surface newly added built-in tools & free featured templates automatically
+        const missingBuiltInItems = DEFAULT_CATALOG.filter(
+          (d) =>
+            (d.itemType === 'tool' || d.id === FREE_BLOGGER_PORTFOLIO_THEME_ID) &&
+            !existingIds.has(d.id) &&
+            !existingTitles.has(String(d.title || '').toLowerCase().trim()),
         );
-        result.catalog = [...fsItems, ...missingBuiltInTools].sort((a, b) => (a.order || 0) - (b.order || 0));
+        result.catalog = [...fsItems, ...missingBuiltInItems].sort((a, b) => (a.order || 0) - (b.order || 0));
       } else {
         // Smart merge: keep every custom Firestore item + show all built-in store products & tools immediately
         const missingDefaults = DEFAULT_CATALOG.filter(
@@ -2151,6 +2186,7 @@ export async function placeOrderCheckout(user, wallet, itemsInput, options = {})
   const batch = writeBatch(db);
   const createdIds = [];
 
+  const isFreeOrder = totalAmount === 0;
   for (const item of items) {
     const qty = Math.max(1, Number(item.qty || 1));
     const itemPrice = Math.max(0, Math.round(Number(item.price || 0) * qty));
@@ -2166,9 +2202,14 @@ export async function placeOrderCheckout(user, wallet, itemsInput, options = {})
       serviceTitle: clamp(titleWithQty, 120),
       itemType: ['service', 'tool', 'digital-product'].includes(item.itemType) ? item.itemType : 'service',
       amountPaid: itemPrice,
-      requirements: clamp(requirements || `Duration / Plan: ${item.billingUnit || 'Standard'}`, 1000),
-      paymentMethod: paymentMode === 'direct' ? directMethod : 'KLORIX Wallet',
-      transactionId: paymentMode === 'direct' ? directTrx : orderId,
+      requirements: clamp(
+        requirements || (isFreeOrder ? `Free Order (${item.category || 'Template'})` : `Duration / Plan: ${item.billingUnit || 'Standard'}`),
+        1000,
+      ),
+      paymentMethod: isFreeOrder ? 'Free Order (৳0)' : (paymentMode === 'direct' ? directMethod : 'KLORIX Wallet'),
+      transactionId: isFreeOrder
+        ? `FREE-${orderId.slice(-8).toUpperCase()}`
+        : (paymentMode === 'direct' ? directTrx : orderId),
       status: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -2695,6 +2736,74 @@ export async function adminSaveOrderDelivery(orderId, data) {
     updatedAt: serverTimestamp(),
   };
   await updateDoc(doc(db, 'serviceOrders', orderId), payload);
+}
+
+// ---------- FREE ৳0 DIGITAL PRODUCT AUTO-ACTIVATION (90s Pending → Active + XML Download) ----------
+export const FREE_BLOGGER_PORTFOLIO_THEME_ID = 'prod_blogger_portfolio_theme_free';
+export const FREE_ORDER_ACTIVATION_MS = 90 * 1000; // 1.5 minutes (inside 1–2 min pending window)
+
+export function getOrderCreatedMs(order) {
+  const ts = order?.createdAt;
+  if (!ts) return 0;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  const parsed = Date.parse(String(ts));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function isFreeAutoActivatableOrder(order) {
+  return Boolean(
+    order &&
+      order.status === 'pending' &&
+      Number(order.amountPaid || 0) === 0 &&
+      String(order.paymentMethod || '') === 'Free Order (৳0)',
+  );
+}
+
+export async function activateFreeDigitalOrder(user, order, catalogItem = null) {
+  if (!db || !user || !order?.id) return null;
+  if (order.uid && order.uid !== user.uid) return null;
+  const defaultItem =
+    catalogItem ||
+    DEFAULT_CATALOG.find((d) => d.id === order.serviceId) ||
+    null;
+  const rawFileUrl = String(defaultItem?.actionUrl || './assets/aistudio/Portfolio_28dca4a2.xml').trim();
+  const safeFileUrl = /^(\.\/assets\/|https:\/\/)/.test(rawFileUrl)
+    ? rawFileUrl
+    : './assets/aistudio/Portfolio_28dca4a2.xml';
+  const isBloggerXml =
+    safeFileUrl.toLowerCase().endsWith('.xml') ||
+    String(defaultItem?.category || '').toLowerCase().includes('blogger');
+  const deliveryFileName = isBloggerXml
+    ? 'Dark-Tech-Portfolio-Blogger-Theme.xml'
+    : clamp(`${slugify(order.serviceTitle || 'klorix-free-item', 'klorix-free-item')}.zip`, 120);
+  const deliveryNote = isBloggerXml
+    ? [
+        'Your Free Blogger Portfolio Theme is now active and ready to download!',
+        '',
+        'How to install on Blogger:',
+        '1. Click "Download / Open File" below to download Dark-Tech-Portfolio-Blogger-Theme.xml.',
+        '2. Open Blogger Dashboard → Theme → click the dropdown arrow (▼) next to Customize.',
+        '3. Select "Restore" → Upload the downloaded .xml file.',
+        '4. Go to Layout to customize your Name, Photo, Colors, Skills, Projects, Social Links & Contact Email easily.',
+      ].join('\n')
+    : 'Your Free KLORIX Order is now active and ready to download! Click the attached file button below to access your template.';
+
+  const payload = {
+    status: 'delivered',
+    deliveryFileUrl: safeFileUrl,
+    deliveryFileName,
+    deliveryNote: clamp(deliveryNote, 1500),
+    updatedAt: serverTimestamp(),
+  };
+  await updateDoc(doc(db, 'serviceOrders', order.id), payload);
+  return {
+    ...order,
+    status: 'delivered',
+    deliveryFileUrl: safeFileUrl,
+    deliveryFileName,
+    deliveryNote: payload.deliveryNote,
+  };
 }
 
 export function readDeliveryFile(file) {
