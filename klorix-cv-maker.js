@@ -3,7 +3,7 @@
 // Interactive Photo Crop & Face-Position Adjuster, Strict 1-Page A4 Auto-Fit, Target-Job Gemini AI Chat (BYOK),
 // Crisp Zoom Controls, and 1-Page PNG & A4 PDF Export.
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261217b';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261220e';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const CV_API_KEY_LS = 'klorix.cvmaker.gemini_key';
@@ -4363,32 +4363,37 @@ export function mountCvMakerStudio(state) {
   const hydrateCvAiStatus = async (attempt = 0) => {
     try {
       const token = await getCurrentIdToken();
+      if (!token) {
+        if (attempt < 2) {
+          setTimeout(() => {
+            void hydrateCvAiStatus(attempt + 1);
+          }, attempt === 0 ? 700 : 1600);
+        }
+        return;
+      }
       const resp = await fetch('/api/ai/status?refresh=1', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: { Authorization: `Bearer ${token}` },
       });
       const st = await resp.json().catch(() => ({}));
-      const siteCfg = state.siteConfig || {};
-      const autoOn = st.autoServeEnabled !== false && siteCfg.aiAutoServeEnabled !== false;
-      const allowOwn = st.allowUserKey !== false && siteCfg.aiAllowUserKey !== false;
-      const cvOn = st.cvEnabled !== false && siteCfg.aiCvEnabled !== false;
-      const ready = Boolean(st.ok && st.managedReady && autoOn && cvOn);
+      // Admin-Only AI: regular users MUST enter their own personal API key
+      const ready = Boolean(st.ok && st.isAdmin === true && st.managedReady === true);
       apiState.managedReady = ready;
-      apiState.allowUserKey = allowOwn;
-      if (ready && (!allowOwn || (!apiState.key && !apiState.editingKey))) {
+      apiState.allowUserKey = true;
+      if (ready && !apiState.key && !apiState.editingKey) {
         apiState.useManaged = true;
-        if (!allowOwn) apiState.editingKey = false;
         if (chatHistory.length === 1 && chatHistory[0].text === WELCOME_MSG) {
           chatHistory[0].text = MANAGED_WELCOME_MSG;
           renderChatLog();
         }
         syncApiUi('ok');
-      } else if (!ready && autoOn && !token && attempt < 2) {
-        setTimeout(() => {
-          void hydrateCvAiStatus(attempt + 1);
-        }, attempt === 0 ? 700 : 1600);
+      } else {
+        apiState.useManaged = false;
+        syncApiUi(apiState.key ? 'ok' : 'idle');
       }
     } catch {
-      // Keep manual BYOK fallback smoothly
+      apiState.managedReady = false;
+      apiState.useManaged = false;
+      apiState.allowUserKey = true;
     }
   };
   void hydrateCvAiStatus(0);

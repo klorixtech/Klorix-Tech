@@ -794,7 +794,7 @@ async function ensureEntryModelsDiscovered(entry: PoolKeyEntry): Promise<PoolKey
   return entry;
 }
 
-type AiToolName = 'cv-maker' | 'reels-script' | 'reels-plan' | 'reels-transcribe' | 'reels-tts' | 'flowrix-seo';
+type AiToolName = 'cv-maker' | 'reels-script' | 'reels-plan' | 'reels-transcribe' | 'reels-tts' | 'flowrix-seo' | 'admin-chat';
 
 async function recordAiUsageEvent(
   user: VerifiedFirebaseUser,
@@ -1365,18 +1365,358 @@ app.post('/api/admin/ai-cache/invalidate', jsonSmall, async (req, res) => {
   res.json({ ok: true });
 });
 
-// ---------- STATUS ROUTES ----------
+// ---------- ADMIN-ONLY LIVE WEBSITE AI SCANNER & CHAT ASSISTANT ----------
+function parseFsDocMap(doc: any): Record<string, any> {
+  const out: Record<string, any> = {};
+  const fields = doc?.fields || {};
+  for (const [k, v] of Object.entries<any>(fields)) {
+    if ('stringValue' in v) out[k] = String(v.stringValue || '');
+    else if ('integerValue' in v) out[k] = Number(v.integerValue) || 0;
+    else if ('doubleValue' in v) out[k] = Number(v.doubleValue) || 0;
+    else if ('booleanValue' in v) out[k] = Boolean(v.booleanValue);
+    else if ('timestampValue' in v) out[k] = String(v.timestampValue || '');
+    else if ('nullValue' in v) out[k] = null;
+    else out[k] = undefined;
+  }
+  const name = String(doc?.name || '');
+  out._id = name.split('/').pop() || '';
+  return out;
+}
+
+async function fetchFsCollectionList(collectionName: string, idToken: string, pageSize = 200): Promise<Record<string, any>[]> {
+  try {
+    const resp = await fetch(`${FIRESTORE_DOC_BASE}/${collectionName}?pageSize=${pageSize}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    if (!resp.ok) return [];
+    const data = (await resp.json()) as { documents?: any[] };
+    return Array.isArray(data.documents) ? data.documents.map(parseFsDocMap) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function scanWebsiteForAdminAi(idToken: string) {
+  const [
+    users,
+    admins,
+    members,
+    services,
+    orders,
+    wallets,
+    transactions,
+    certificates,
+    inquiries,
+    posts,
+    slides,
+    qrCodes,
+    aiKeys,
+    aiEvents,
+  ] = await Promise.all([
+    fetchFsCollectionList('userAccounts', idToken, 300),
+    fetchFsCollectionList('admins', idToken, 50),
+    fetchFsCollectionList('publicMembers', idToken, 200),
+    fetchFsCollectionList('services', idToken, 200),
+    fetchFsCollectionList('serviceOrders', idToken, 200),
+    fetchFsCollectionList('wallets', idToken, 200),
+    fetchFsCollectionList('walletTransactions', idToken, 200),
+    fetchFsCollectionList('certificates', idToken, 200),
+    fetchFsCollectionList('inquiries', idToken, 200),
+    fetchFsCollectionList('posts', idToken, 100),
+    fetchFsCollectionList('heroSlides', idToken, 50),
+    fetchFsCollectionList('qrCodes', idToken, 100),
+    fetchFsCollectionList('adminAiKeys', idToken, 50),
+    fetchFsCollectionList('aiUsageEvents', idToken, 100),
+  ]);
+
+  const officialMembers = members.filter((m) => m.memberTier !== 'community' && m.status === 'approved');
+  const communityMembers = members.filter((m) => m.memberTier === 'community');
+  const pendingMembers = members.filter((m) => m.status === 'pending');
+
+  const svcItems = services.filter((s) => s.itemType === 'service');
+  const toolItems = services.filter((s) => s.itemType === 'tool');
+  const productItems = services.filter((s) => s.itemType === 'digital-product');
+  const activeServices = services.filter((s) => s.isActive !== false);
+
+  const countBy = (arr: Record<string, any>[], field: string) => {
+    const map: Record<string, number> = {};
+    for (const item of arr) {
+      const key = String(item[field] || 'unknown');
+      map[key] = (map[key] || 0) + 1;
+    }
+    return map;
+  };
+
+  const orderRevenue = orders
+    .filter((o) => o.status !== 'cancelled')
+    .reduce((sum, o) => sum + (Number(o.amountPaid) || 0), 0);
+  const totalWalletBalance = wallets.reduce((sum, w) => sum + (Number(w.balance) || 0), 0);
+  const pendingDeposits = transactions.filter((t) => t.type === 'deposit' && t.status === 'pending');
+  const pendingDepositSum = pendingDeposits.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const newInquiries = inquiries.filter((i) => i.status === 'new');
+
+  const recentOrders = [...orders]
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 10)
+    .map((o) => ({
+      title: String(o.serviceTitle || ''),
+      type: String(o.itemType || ''),
+      amount: Number(o.amountPaid) || 0,
+      status: String(o.status || ''),
+      customer: String(o.userName || o.userEmail || ''),
+      paymentMethod: String(o.paymentMethod || ''),
+      date: String(o.createdAt || '').slice(0, 10),
+    }));
+
+  const recentUsers = [...users]
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 15)
+    .map((u) => ({
+      name: String(u.displayName || ''),
+      email: String(u.email || ''),
+      location: String(u.location || ''),
+      joined: String(u.createdAt || '').slice(0, 10),
+    }));
+
+  const recentInquiries = [...inquiries]
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 8)
+    .map((i) => ({
+      name: String(i.name || ''),
+      email: String(i.email || ''),
+      serviceType: String(i.serviceType || ''),
+      status: String(i.status || ''),
+      message: String(i.message || '').slice(0, 120),
+    }));
+
+  const summary = {
+    scannedAt: new Date().toISOString(),
+    accounts: {
+      totalRegisteredUsers: users.length,
+      totalAdmins: admins.length,
+      adminEmails: admins.map((a) => String(a.email || '')).filter(Boolean),
+      recentUsers,
+    },
+    teamAndCommunity: {
+      totalPublicProfiles: members.length,
+      officialApprovedMembers: officialMembers.length,
+      communityProfiles: communityMembers.length,
+      pendingApprovals: pendingMembers.length,
+      officialNames: officialMembers.map((m) => `${m.displayName} (${m.roleTitle})`),
+      communityNames: communityMembers.map((m) => `${m.displayName} (${m.roleTitle})`),
+    },
+    catalog: {
+      totalItems: services.length,
+      activeItems: activeServices.length,
+      servicesCount: svcItems.length,
+      toolsCount: toolItems.length,
+      digitalProductsCount: productItems.length,
+      serviceTitles: svcItems.slice(0, 25).map((s) => `${s.title} (৳${Number(s.price) || 0})`),
+      toolTitles: toolItems.slice(0, 25).map((s) => `${s.title} (৳${Number(s.price) || 0})`),
+      productTitles: productItems.slice(0, 25).map((s) => `${s.title} (৳${Number(s.price) || 0})`),
+    },
+    orders: {
+      totalOrders: orders.length,
+      statusBreakdown: countBy(orders, 'status'),
+      nonCancelledRevenueBDT: orderRevenue,
+      recentOrders,
+    },
+    walletsAndRecharges: {
+      totalWallets: wallets.length,
+      totalCombinedBalanceBDT: totalWalletBalance,
+      totalTransactions: transactions.length,
+      pendingDepositRequestsCount: pendingDeposits.length,
+      pendingDepositTotalBDT: pendingDepositSum,
+    },
+    inquiriesAndInbox: {
+      totalInquiries: inquiries.length,
+      newUnreadCount: newInquiries.length,
+      statusBreakdown: countBy(inquiries, 'status'),
+      recentInquiries,
+    },
+    content: {
+      certificatesCount: certificates.length,
+      activeCertificates: certificates.filter((c) => c.isActive !== false).length,
+      postsCount: posts.length,
+      publishedPosts: posts.filter((p) => p.published !== false).length,
+      heroSlidesCount: slides.length,
+      activeHeroSlides: slides.filter((s) => s.isActive !== false).length,
+      dynamicQrCodesCount: qrCodes.length,
+    },
+    adminAi: {
+      savedCustomKeysCount: aiKeys.length,
+      activeCustomKeysCount: aiKeys.filter((k) => k.isActive !== false).length,
+      recentAiEventsCount: aiEvents.length,
+    },
+  };
+
+  return summary;
+}
+
+app.post('/api/ai/admin-chat', jsonSmall, async (req, res) => {
+  const user = await verifyFirebaseIdToken(req.headers.authorization);
+  if (!(await isVerifiedAdminUser(user))) {
+    res.status(403).json({
+      code: 'ADMIN_ONLY_AI',
+      error: 'এই AI ওয়েবসাইট স্ক্যানার চ্যাটবক্স শুধুমাত্র KLORIX Admin ব্যবহার করতে পারবেন।',
+    });
+    return;
+  }
+  if (!user) {
+    res.status(401).json({ error: 'লগইন সেশন পাওয়া যায়নি।' });
+    return;
+  }
+
+  const message = cleanStr(req.body?.message, 2000);
+  if (!message) {
+    res.status(400).json({ error: 'একটি প্রশ্ন লিখুন (যেমন: "মোট কতগুলো অর্ডার ও ইউজার আছে?")।' });
+    return;
+  }
+
+  const siteCfg = await readSiteAiSettings(user.idToken);
+  const pool = await resolveActiveKeyPool(user.idToken, siteCfg);
+  if (!pool.length) {
+    res.status(503).json({
+      code: 'NO_ACTIVE_KEYS',
+      error: 'কোনো সক্রিয় Google AI Studio API Key পাওয়া যায়নি। নিচে একটি সক্রিয় API Key যোগ করুন।',
+    });
+    return;
+  }
+
+  const scannedData = await scanWebsiteForAdminAi(user.idToken);
+  const historyRaw = Array.isArray(req.body?.history) ? req.body.history : [];
+  const historyLines = historyRaw
+    .slice(-8)
+    .map((h: any) => {
+      const role = h?.role === 'model' ? 'Assistant' : 'Admin';
+      const text = cleanStr(h?.text, 800);
+      return text ? `${role}: ${text}` : '';
+    })
+    .filter(Boolean)
+    .join('\n');
+
+  const systemInstruction = [
+    'You are the KLORIX TECH Admin Website Intelligence Assistant.',
+    'You serve ONLY the verified KLORIX Admin inside the private Admin Panel.',
+    'Answer strictly using the live website JSON snapshot provided below. Never invent numbers, names, emails, or orders that are not in the snapshot.',
+    'If asked in Bengali, reply clearly and concisely in natural Bengali (with English proper nouns/numbers kept crisp). If asked in English, reply in English.',
+    'Use clean plain-text formatting (short paragraphs, bullet points with "•"). Do NOT output HTML tags or markdown tables.',
+    'Never reveal, guess, or mention any API key values, secrets, tokens, or encryption details.',
+    'When reporting counts, highlight actionable pending items (pending orders, pending recharge deposits, unread inquiries, pending member approvals) clearly.',
+  ].join('\n');
+
+  const promptInput = [
+    '=== LIVE KLORIX WEBSITE SNAPSHOT (SCANNED NOW) ===',
+    JSON.stringify(scannedData, null, 2),
+    historyLines ? `\n=== RECENT CONVERSATION ===\n${historyLines}` : '',
+    `\n=== ADMIN QUESTION ===\n${message}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const candidateModels = ['gemini-4-hydrogen', 'gemini-helium', 'gemini-3.5-flash-lite'];
+  let reply = '';
+  let usedModel = '';
+  let usedKeyLabel = '';
+  let usedKeyId = '';
+  let lastErr: any = null;
+
+  for (const entry of pool) {
+    const ai = new GoogleGenAI({
+      apiKey: entry.rawKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+    for (const model of candidateModels) {
+      try {
+        const interaction = await ai.interactions.create({
+          model,
+          input: promptInput,
+          system_instruction: systemInstruction,
+          store: false,
+        });
+        const text = String(interaction?.output_text || '').trim();
+        if (text) {
+          reply = text;
+          usedModel = model;
+          usedKeyLabel = entry.label;
+          usedKeyId = entry.keyId;
+          break;
+        }
+      } catch (err: any) {
+        lastErr = err;
+      }
+    }
+    if (reply) break;
+  }
+
+  if (!reply) {
+    const mapped = formatGeminiRouteError(lastErr);
+    res.status(mapped.status).json({ error: mapped.error });
+    return;
+  }
+
+  void recordAiUsageEvent(user, {
+    keyId: usedKeyId || 'admin_pool',
+    keyLabel: usedKeyLabel || 'Admin API',
+    tool: 'admin-chat',
+    model: usedModel,
+    credits: 1,
+    tokensUsed: Math.round((promptInput.length + reply.length) / 4),
+    status: 'ok',
+  });
+
+  res.json({
+    ok: true,
+    reply,
+    model: usedModel,
+    keyLabel: usedKeyLabel,
+    scannedAt: scannedData.scannedAt,
+    stats: {
+      users: scannedData.accounts.totalRegisteredUsers,
+      officialMembers: scannedData.teamAndCommunity.officialApprovedMembers,
+      community: scannedData.teamAndCommunity.communityProfiles,
+      services: scannedData.catalog.servicesCount,
+      tools: scannedData.catalog.toolsCount,
+      products: scannedData.catalog.digitalProductsCount,
+      orders: scannedData.orders.totalOrders,
+      pendingOrders: scannedData.orders.statusBreakdown.pending || 0,
+      pendingDeposits: scannedData.walletsAndRecharges.pendingDepositRequestsCount,
+      unreadInquiries: scannedData.inquiriesAndInbox.newUnreadCount,
+      certificates: scannedData.content.certificatesCount,
+    },
+  });
+});
+
+// ---------- STATUS ROUTES (Strictly Admin-Only for Managed Pool Info!) ----------
 app.get('/api/cv/ai-status', async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
+  const isAdm = await isVerifiedAdminUser(user);
+  if (!isAdm) {
+    res.json({
+      ok: true,
+      isAdmin: false,
+      aiReady: false,
+      autoServeEnabled: false,
+      allowUserKey: true,
+      envPoolEnabled: false,
+      cvEnabled: false,
+      keyCount: 0,
+      maxFreeUses: MAX_FREE_AI_USES,
+      models: FREE_REELS_MODELS,
+    });
+    return;
+  }
   const siteCfg = await readSiteAiSettings(user?.idToken);
   const pool = await resolveActiveKeyPool(user?.idToken, siteCfg);
   res.json({
     ok: true,
-    aiReady: pool.length > 0 && siteCfg.aiAutoServeEnabled && siteCfg.aiCvEnabled,
-    autoServeEnabled: siteCfg.aiAutoServeEnabled,
-    allowUserKey: siteCfg.aiAllowUserKey !== false,
+    isAdmin: true,
+    aiReady: pool.length > 0,
+    autoServeEnabled: true,
+    allowUserKey: true,
     envPoolEnabled: siteCfg.aiEnvPoolEnabled !== false,
-    cvEnabled: siteCfg.aiCvEnabled,
+    cvEnabled: true,
     keyCount: pool.length,
     maxFreeUses: MAX_FREE_AI_USES,
     models: FREE_REELS_MODELS,
@@ -1386,98 +1726,138 @@ app.get('/api/cv/ai-status', async (req, res) => {
 app.get('/api/ai/status', async (req, res) => {
   const force = req.query.refresh === '1';
   const user = await verifyFirebaseIdToken(req.headers.authorization);
-  const isAdm = req.query.admin === '1' ? await isVerifiedAdminUser(user) : false;
+  const isAdm = await isVerifiedAdminUser(user);
+
+  // Regular users NEVER see or access the Admin API pool — manual BYOK only!
+  if (!isAdm) {
+    res.json({
+      ok: true,
+      isAdmin: false,
+      signedIn: Boolean(user),
+      connected: false,
+      managedReady: false,
+      autoServeEnabled: false,
+      allowUserKey: true,
+      userRequestLimit: 0,
+      userLimitWindow: 'daily',
+      userQuota: null,
+      envPoolEnabled: false,
+      cvEnabled: false,
+      reelsEnabled: false,
+      keyCount: 0,
+      activeKeyCount: 0,
+      envKeyCount: 0,
+      envTotalCount: 0,
+      message: 'টুলটি ব্যবহার করতে অনুগ্রহ করে আপনার নিজের Google AI Studio API Key যুক্ত করুন।',
+      models: FREE_REELS_MODELS,
+      audioModel: 'gemini-3.5-transcribe',
+      maxFreeCvUses: MAX_FREE_AI_USES,
+    });
+    return;
+  }
+
   const siteCfg = await readSiteAiSettings(user?.idToken, force);
   const pool = await resolveActiveKeyPool(user?.idToken, siteCfg);
   const envEntries = getEnvPoolEntries();
   const envEnabled = siteCfg.aiEnvPoolEnabled !== false;
   const status = await verifyReelsGeminiConnection(force, user?.idToken, siteCfg);
   const models = FREE_REELS_MODELS.filter((m) => status.availableIds.includes(m.id));
-  const managedReady = Boolean(siteCfg.aiAutoServeEnabled && pool.length > 0);
-  const allowUserKey = siteCfg.aiAllowUserKey !== false;
+  const managedReady = pool.length > 0;
 
-  const userQuota = user ? await checkUserAiQuota(user, siteCfg) : null;
-  const payload: Record<string, unknown> = {
-    ok: true,
-    isAdmin: isAdm,
-    signedIn: Boolean(user),
-    connected: pool.length > 0,
-    managedReady,
-    autoServeEnabled: siteCfg.aiAutoServeEnabled,
-    allowUserKey,
-    userRequestLimit: siteCfg.aiUserRequestLimit,
-    userLimitWindow: siteCfg.aiUserLimitWindow,
-    userQuota,
-    envPoolEnabled: envEnabled,
-    cvEnabled: siteCfg.aiCvEnabled,
-    reelsEnabled: siteCfg.aiReelsEnabled,
-    keyCount: pool.length,
-    activeKeyCount: pool.length,
-    envKeyCount: envEnabled ? envEntries.length : 0,
-    envTotalCount: envEntries.length,
-    message: !siteCfg.aiAutoServeEnabled
-      ? 'অ্যাডমিন পাবলিক অটো AI ডিঅ্যাক্টিভ রেখেছেন (ইউজারদের পার্সোনাল API Key ব্যবহার করতে হবে)'
-      : managedReady
-        ? allowUserKey
-          ? 'KLORIX Auto AI সংযুক্ত আছে (ডুয়েল মোড: চাইলে নিজের কীও দিতে পারবেন)'
-          : 'KLORIX Auto AI সংযুক্ত আছে'
-        : status.message,
-    models: models.length ? models : FREE_REELS_MODELS,
-    audioModel: 'gemini-3.5-transcribe',
-    maxFreeCvUses: MAX_FREE_AI_USES,
-  };
-
-  if (isAdm) {
-    let vaultDecryptFailedCount = 0;
-    try {
-      if (user?.idToken) {
-        const vr = await fetch(`${FIRESTORE_DOC_BASE}/aiRuntimeVault/main`, {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${user.idToken}` },
-        });
-        if (vr.ok) {
-          const vdoc = (await vr.json()) as { fields?: Record<string, any> };
-          const vals = vdoc?.fields?.entries?.arrayValue?.values;
-          if (Array.isArray(vals)) {
-            for (const item of vals) {
-              const mf = item?.mapValue?.fields;
-              if (!mf || !parseFsBool(mf.isActive, true)) continue;
-              if (!unsealApiKey(parseFsString(mf.cipher, ''))) {
-                vaultDecryptFailedCount += 1;
-              }
+  let vaultDecryptFailedCount = 0;
+  try {
+    if (user?.idToken) {
+      const vr = await fetch(`${FIRESTORE_DOC_BASE}/aiRuntimeVault/main`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${user.idToken}` },
+      });
+      if (vr.ok) {
+        const vdoc = (await vr.json()) as { fields?: Record<string, any> };
+        const vals = vdoc?.fields?.entries?.arrayValue?.values;
+        if (Array.isArray(vals)) {
+          for (const item of vals) {
+            const mf = item?.mapValue?.fields;
+            if (!mf || !parseFsBool(mf.isActive, true)) continue;
+            if (!unsealApiKey(parseFsString(mf.cipher, ''))) {
+              vaultDecryptFailedCount += 1;
             }
           }
         }
       }
-    } catch {
-      // Ignore diagnostic probe error
     }
-    payload.vaultDecryptFailedCount = vaultDecryptFailedCount;
-    payload.envKeys = envEntries.map((e) => ({
+  } catch {
+    // Ignore diagnostic probe error
+  }
+
+  res.json({
+    ok: true,
+    isAdmin: true,
+    signedIn: true,
+    connected: pool.length > 0,
+    managedReady,
+    autoServeEnabled: true,
+    allowUserKey: true,
+    userRequestLimit: 0,
+    userLimitWindow: 'daily',
+    userQuota: null,
+    envPoolEnabled: envEnabled,
+    cvEnabled: true,
+    reelsEnabled: true,
+    keyCount: pool.length,
+    activeKeyCount: pool.length,
+    envKeyCount: envEnabled ? envEntries.length : 0,
+    envTotalCount: envEntries.length,
+    vaultDecryptFailedCount,
+    envKeys: envEntries.map((e) => ({
       keyId: e.keyId,
       label: e.label,
       maskedKey: maskApiKey(e.rawKey),
       isDefault: e.isDefault,
       isActive: envEnabled,
-    }));
-  }
-  res.json(payload);
+    })),
+    message: managedReady
+      ? 'Admin-Only AI সংযুক্ত আছে (ওয়েবসাইট স্ক্যানার ও অ্যাডমিন টাস্কের জন্য সচল)'
+      : status.message,
+    models: models.length ? models : FREE_REELS_MODELS,
+    audioModel: 'gemini-3.5-transcribe',
+    maxFreeCvUses: MAX_FREE_AI_USES,
+  });
 });
 
 app.get('/api/reels/status', async (req, res) => {
   const force = req.query.refresh === '1';
   const user = await verifyFirebaseIdToken(req.headers.authorization);
+  const isAdm = await isVerifiedAdminUser(user);
+  if (!isAdm) {
+    res.json({
+      ok: true,
+      isAdmin: false,
+      connected: false,
+      managedReady: false,
+      autoServeEnabled: false,
+      allowUserKey: true,
+      envPoolEnabled: false,
+      reelsEnabled: false,
+      keyCount: 0,
+      activeKeyCount: 0,
+      message: 'নিজের Google AI Studio API Key যুক্ত করে Reels Studio ব্যবহার করুন।',
+      models: FREE_REELS_MODELS,
+      audioModel: 'gemini-3.5-transcribe',
+    });
+    return;
+  }
   const siteCfg = await readSiteAiSettings(user?.idToken, force);
   const status = await verifyReelsGeminiConnection(force, user?.idToken, siteCfg);
   const models = FREE_REELS_MODELS.filter((m) => status.availableIds.includes(m.id));
   res.json({
     ok: true,
+    isAdmin: true,
     connected: status.connected,
-    managedReady: Boolean(siteCfg.aiAutoServeEnabled && siteCfg.aiReelsEnabled && status.connected),
-    autoServeEnabled: siteCfg.aiAutoServeEnabled,
-    allowUserKey: siteCfg.aiAllowUserKey !== false,
+    managedReady: Boolean(status.connected),
+    autoServeEnabled: true,
+    allowUserKey: true,
     envPoolEnabled: siteCfg.aiEnvPoolEnabled !== false,
-    reelsEnabled: siteCfg.aiReelsEnabled,
+    reelsEnabled: true,
     keyCount: status.keyCount,
     activeKeyCount: status.activeKeyCount,
     message: status.message,
@@ -1486,11 +1866,14 @@ app.get('/api/reels/status', async (req, res) => {
   });
 });
 
-// ---------- UNIFIED MANAGED AI PROXY ROUTES (CV MAKER, REELS STUDIO, TTS) ----------
+// ---------- ADMIN-ONLY MANAGED AI PROXY ROUTES ----------
 app.post('/api/ai/proxy', jsonLarge, async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
-  if (!user) {
-    res.status(401).json({ error: 'KLORIX Auto AI ব্যবহার করতে অনুগ্রহ করে আপনার অ্যাকাউন্ট দিয়ে লগইন করুন।' });
+  if (!user || !(await isVerifiedAdminUser(user))) {
+    res.status(403).json({
+      code: 'ADMIN_ONLY_AI',
+      error: 'অ্যাডমিন API শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত। টুলটি ব্যবহার করতে অনুগ্রহ করে আপনার নিজের Google AI Studio API Key যুক্ত করুন।',
+    });
     return;
   }
   if (!checkReelsRateLimit(user.uid)) {
@@ -1509,13 +1892,6 @@ app.post('/api/ai/proxy', jsonLarge, async (req, res) => {
       : 'reels-script';
 
   const siteCfg = await readSiteAiSettings(user.idToken);
-  if (!siteCfg.aiAutoServeEnabled) {
-    res.status(403).json({
-      code: 'AUTO_SERVE_OFF',
-      error: 'অ্যাডমিন অটো AI সার্ভিস বন্ধ রেখেছেন। অনুগ্রহ করে আপনার নিজের API Key কানেক্ট করুন।',
-    });
-    return;
-  }
   if (tool === 'cv-maker' && !siteCfg.aiCvEnabled) {
     res.status(403).json({
       code: 'TOOL_DISABLED',
@@ -1735,8 +2111,11 @@ app.post('/api/ai/proxy', jsonLarge, async (req, res) => {
 
 app.post('/api/ai/tts', jsonSmall, async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
-  if (!user) {
-    res.status(401).json({ error: 'AI ভয়েস ওভার তৈরি করতে অনুগ্রহ করে লগইন করুন।' });
+  if (!user || !(await isVerifiedAdminUser(user))) {
+    res.status(403).json({
+      code: 'ADMIN_ONLY_AI',
+      error: 'অ্যাডমিন API শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত। আপনার নিজের Google AI Studio API Key যুক্ত করুন।',
+    });
     return;
   }
   if (!checkReelsRateLimit(user.uid)) {
@@ -1745,13 +2124,6 @@ app.post('/api/ai/tts', jsonSmall, async (req, res) => {
   }
 
   const siteCfg = await readSiteAiSettings(user.idToken);
-  if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiReelsEnabled) {
-    res.status(403).json({
-      code: 'AUTO_SERVE_OFF',
-      error: 'অ্যাডমিন অটো AI ভয়েস সার্ভিস বন্ধ রেখেছেন। আপনার নিজের API Key ব্যবহার করুন।',
-    });
-    return;
-  }
   const ttsQuota = await checkUserAiQuota(user, siteCfg);
   if (!ttsQuota.allowed) {
     res.status(429).json({
@@ -1922,8 +2294,11 @@ app.post('/api/ai/tts', jsonSmall, async (req, res) => {
 // ---------- CV MAKER AI PARSER ----------
 app.post('/api/cv/ai-parse', jsonSmall, async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
-  if (!user) {
-    res.status(401).json({ error: 'এআই অটো-ফিল ব্যবহার করতে আপনার জিমেইল অ্যাকাউন্ট দিয়ে লগইন করুন।' });
+  if (!user || !(await isVerifiedAdminUser(user))) {
+    res.status(403).json({
+      code: 'ADMIN_ONLY_AI',
+      error: 'অ্যাডমিন API শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত। নিজস্ব API Key দিয়ে বা ম্যানুয়ালি সিভি তৈরি করুন।',
+    });
     return;
   }
 
@@ -1939,13 +2314,6 @@ app.post('/api/cv/ai-parse', jsonSmall, async (req, res) => {
   }
 
   const siteCfg = await readSiteAiSettings(user.idToken);
-  if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiCvEnabled) {
-    res.status(403).json({
-      code: 'AUTO_SERVE_OFF',
-      error: 'অ্যাডমিন অটো AI সার্ভিস বন্ধ রেখেছেন। আপনি নিজস্ব API Key দিয়ে বা ম্যানুয়ালি সিভি তৈরি করতে পারবেন।',
-    });
-    return;
-  }
 
   const cvQuota = await checkUserAiQuota(user, siteCfg);
   if (!cvQuota.allowed) {
@@ -2093,8 +2461,11 @@ app.post('/api/cv/ai-parse', jsonSmall, async (req, res) => {
 // ---------- REELS MAKER STUDIO AI ROUTES ----------
 app.post('/api/reels/script', jsonSmall, async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
-  if (!user) {
-    res.status(401).json({ error: 'Reels Maker AI ব্যবহার করতে আপনার জিমেইল অ্যাকাউন্ট দিয়ে লগইন করুন।' });
+  if (!user || !(await isVerifiedAdminUser(user))) {
+    res.status(403).json({
+      code: 'ADMIN_ONLY_AI',
+      error: 'অ্যাডমিন API শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত। নিজস্ব API Key দিয়ে স্ক্রিপ্ট জেনারেট করুন।',
+    });
     return;
   }
   if (!checkReelsRateLimit(user.uid)) {
@@ -2107,13 +2478,6 @@ app.post('/api/reels/script', jsonSmall, async (req, res) => {
   }
 
   const siteCfg = await readSiteAiSettings(user.idToken);
-  if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiReelsEnabled) {
-    res.status(403).json({
-      code: 'AUTO_SERVE_OFF',
-      error: 'অ্যাডমিন অটো AI সার্ভিস বন্ধ রেখেছেন। আপনি নিজস্ব API Key দিয়ে স্ক্রিপ্ট জেনারেট করতে পারবেন।',
-    });
-    return;
-  }
 
   const scriptQuota = await checkUserAiQuota(user, siteCfg);
   if (!scriptQuota.allowed) {
@@ -2248,8 +2612,8 @@ Return JSON only:
 
 app.post('/api/reels/transcribe', jsonLarge, async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
-  if (!user) {
-    res.status(401).json({ error: 'অডিও ট্রান্সক্রিপশন ব্যবহার করতে লগইন করুন।' });
+  if (!user || !(await isVerifiedAdminUser(user))) {
+    res.status(403).json({ code: 'ADMIN_ONLY_AI', error: 'অ্যাডমিন API শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত। আপনার নিজের API Key ব্যবহার করুন।' });
     return;
   }
   if (!checkReelsRateLimit(user.uid)) {
@@ -2262,10 +2626,6 @@ app.post('/api/reels/transcribe', jsonLarge, async (req, res) => {
   }
 
   const siteCfg = await readSiteAiSettings(user.idToken);
-  if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiReelsEnabled) {
-    res.status(403).json({ code: 'AUTO_SERVE_OFF', error: 'অ্যাডমিন অটো AI সার্ভিস বন্ধ রেখেছেন। আপনার নিজের API Key ব্যবহার করুন।' });
-    return;
-  }
 
   const trQuota = await checkUserAiQuota(user, siteCfg);
   if (!trQuota.allowed) {
@@ -2371,8 +2731,8 @@ app.post('/api/reels/transcribe', jsonLarge, async (req, res) => {
 
 app.post('/api/reels/plan', jsonSmall, async (req, res) => {
   const user = await verifyFirebaseIdToken(req.headers.authorization);
-  if (!user) {
-    res.status(401).json({ error: 'ভিডিও দৃশ্য পরিকল্পনা করতে লগইন করুন।' });
+  if (!user || !(await isVerifiedAdminUser(user))) {
+    res.status(403).json({ code: 'ADMIN_ONLY_AI', error: 'অ্যাডমিন API শুধুমাত্র অ্যাডমিনের জন্য সংরক্ষিত। নিজস্ব API Key ব্যবহার করুন।' });
     return;
   }
   if (!checkReelsRateLimit(user.uid)) {
@@ -2385,10 +2745,6 @@ app.post('/api/reels/plan', jsonSmall, async (req, res) => {
   }
 
   const siteCfg = await readSiteAiSettings(user.idToken);
-  if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiReelsEnabled) {
-    res.status(403).json({ code: 'AUTO_SERVE_OFF', error: 'অ্যাডমিন অটো AI সার্ভিস বন্ধ রেখেছেন। নিজস্ব API Key ব্যবহার করুন।' });
-    return;
-  }
 
   const planQuota = await checkUserAiQuota(user, siteCfg);
   if (!planQuota.allowed) {
@@ -3295,25 +3651,15 @@ app.post('/api/flowrix/seo', jsonSmall, async (req, res) => {
         ttsModels: [],
       },
     ];
-  } else if (user) {
+  } else if (user && (await isVerifiedAdminUser(user))) {
     const siteCfg = await readSiteAiSettings(user.idToken);
-    if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiReelsEnabled) {
-      res.status(403).json({
-        code: 'AUTO_SERVE_OFF',
-        error: 'অ্যাডমিন অটো AI বন্ধ রেখেছেন। Connections ট্যাবে আপনার পার্সোনাল Gemini API Key দিন।',
-      });
-      return;
-    }
-    const seoQuota = await checkUserAiQuota(user, siteCfg);
-    if (!seoQuota.allowed) {
-      res.status(429).json({
-        code: 'USER_QUOTA_EXCEEDED',
-        quota: seoQuota,
-        error: buildQuotaExceededMessage(seoQuota),
-      });
-      return;
-    }
     pool = await resolveActiveKeyPool(user.idToken, siteCfg);
+  } else {
+    res.status(403).json({
+      code: 'ADMIN_ONLY_AI',
+      error: 'SEO জেনারেট করতে Connections ট্যাবে আপনার নিজস্ব Google AI Studio API Key যুক্ত করুন।',
+    });
+    return;
   }
 
   if (!pool.length) {

@@ -216,6 +216,8 @@
         "portfolioProjects": { "type": "array" },
         "portfolioTimeline": { "type": "array" },
         "portfolioCerts": { "type": "array" },
+        "portfolioAvailability": { "type": "string", "maxLength": 60 },
+        "portfolioBrands": { "type": "string", "maxLength": 160 },
         "isAdminMember": { "type": "boolean" },
         "memberTier": { "type": "string", "enum": ["core", "community"] },
         "status": { "type": "string", "enum": ["pending", "approved", "suspended"] },

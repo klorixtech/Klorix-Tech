@@ -2,7 +2,7 @@
 // Embeds the user-provided Reels Maker Studio tool cleanly inside the KLORIX Tools workspace
 // with automatic path resolution for both Vite/Vercel (/assets/...) and GitHub Pages (/public/assets/...).
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261217b';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261220e';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -192,31 +192,45 @@ export function mountReelsMakerStudio(state) {
     if (cancelled) return;
     try {
       const token = await getCurrentIdToken();
+      if (!token) {
+        aiConfigPayload = {
+          type: 'klorix-ai-config',
+          managedReady: false,
+          autoServeEnabled: false,
+          allowUserKey: true,
+          reelsEnabled: false,
+        };
+        pushConfigToFrame();
+        if (attempt < 2) {
+          setTimeout(() => {
+            void hydrateAiConfig(attempt + 1);
+          }, attempt === 0 ? 700 : 1600);
+        }
+        return;
+      }
       const stResp = await fetch('/api/ai/status?refresh=1', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: { Authorization: `Bearer ${token}` },
       });
       const st = await stResp.json().catch(() => ({}));
-      const cfg = state?.siteConfig || {};
-      const autoOn = st.autoServeEnabled !== false && cfg.aiAutoServeEnabled !== false;
-      const allowOwn = st.allowUserKey !== false && cfg.aiAllowUserKey !== false;
-      const reelsOn = st.reelsEnabled !== false && cfg.aiReelsEnabled !== false;
-      const ready = Boolean(st.ok && st.managedReady && autoOn && reelsOn);
+      // Admin-Only AI: regular users only see manual personal API Key input
+      const ready = Boolean(st.ok && st.isAdmin === true && st.managedReady === true);
       aiConfigPayload = {
         type: 'klorix-ai-config',
         managedReady: ready,
-        autoServeEnabled: autoOn,
-        allowUserKey: allowOwn,
-        reelsEnabled: reelsOn,
+        autoServeEnabled: ready,
+        allowUserKey: true,
+        reelsEnabled: ready,
       };
       pushConfigToFrame();
-      // Retry shortly once if Firebase Auth token wasn't restored yet on cold load
-      if (!ready && autoOn && !token && attempt < 2) {
-        setTimeout(() => {
-          void hydrateAiConfig(attempt + 1);
-        }, attempt === 0 ? 700 : 1600);
-      }
     } catch {
-      // Keep manual BYOK fallback smoothly
+      aiConfigPayload = {
+        type: 'klorix-ai-config',
+        managedReady: false,
+        autoServeEnabled: false,
+        allowUserKey: true,
+        reelsEnabled: false,
+      };
+      pushConfigToFrame();
     }
   };
   void hydrateAiConfig(0);

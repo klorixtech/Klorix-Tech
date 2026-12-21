@@ -2276,6 +2276,8 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     portfolioProjects: Array.isArray(input.portfolioProjects) ? input.portfolioProjects.slice(0, 12) : (existing?.portfolioProjects || []),
     portfolioTimeline: Array.isArray(input.portfolioTimeline) ? input.portfolioTimeline.slice(0, 8) : (existing?.portfolioTimeline || []),
     portfolioCerts: Array.isArray(input.portfolioCerts) ? input.portfolioCerts.slice(0, 8) : (existing?.portfolioCerts || []),
+    portfolioAvailability: clamp(input.portfolioAvailability ?? existing?.portfolioAvailability ?? '', 60),
+    portfolioBrands: clamp(input.portfolioBrands ?? existing?.portfolioBrands ?? '', 160),
     portfolioPrimaryColor: clamp(input.portfolioPrimaryColor ?? existing?.portfolioPrimaryColor ?? '', 20),
     portfolioSecondaryColor: clamp(input.portfolioSecondaryColor ?? existing?.portfolioSecondaryColor ?? '', 20),
     portfolioThemeMode: ['auto', 'dark', 'light'].includes(input.portfolioThemeMode)
@@ -3015,6 +3017,17 @@ async function fetchJsonWithAdminAuth(url, options = {}) {
 
 export async function adminFetchAiRuntimeStatus() {
   return fetchJsonWithAdminAuth('/api/ai/status?admin=1&refresh=1', { method: 'GET' });
+}
+
+export async function adminAskWebsiteAi(message, history = []) {
+  return fetchJsonWithAdminAuth('/api/ai/admin-chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message: String(message || '').trim(),
+      history: Array.isArray(history) ? history.slice(-8) : [],
+    }),
+  });
 }
 
 export async function adminTestRawAiKey(apiKey) {

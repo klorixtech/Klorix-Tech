@@ -262,7 +262,7 @@ service cloud.firestore {
         'githubUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl', 'behanceUrl',
         'fiverrUrl', 'upworkUrl', 'youtubeUrl', 'tiktokUrl', 'freelancerUrl', 'shutterstockUrl', 'pinterestUrl',
         'portfolioStats', 'portfolioServices', 'portfolioSkillGroups', 'portfolioProjects',
-        'portfolioTimeline', 'portfolioCerts', 'isAdminMember', 'memberTier', 'status',
+        'portfolioTimeline', 'portfolioCerts', 'portfolioAvailability', 'portfolioBrands', 'isAdminMember', 'memberTier', 'status',
         'canCustomize', 'featured', 'sortOrder', 'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
         'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
         'createdAt', 'updatedAt'
@@ -302,6 +302,8 @@ service cloud.firestore {
       isValidBoundedList(data.portfolioProjects, 12) &&
       isValidBoundedList(data.portfolioTimeline, 8) &&
       isValidBoundedList(data.portfolioCerts, 8) &&
+      (!('portfolioAvailability' in data) || (data.portfolioAvailability is string && data.portfolioAvailability.size() <= 60)) &&
+      (!('portfolioBrands' in data) || (data.portfolioBrands is string && data.portfolioBrands.size() <= 160)) &&
       data.isAdminMember is bool &&
       (!('memberTier' in data) || data.memberTier in ['core', 'community']) &&
       data.status in ['pending', 'approved', 'suspended'] &&
@@ -522,7 +524,7 @@ service cloud.firestore {
       data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
       data.keyId is string && data.keyId.size() >= 1 && data.keyId.size() <= 128 &&
       data.keyLabel is string && data.keyLabel.size() >= 1 && data.keyLabel.size() <= 80 &&
-      data.tool in ['cv-maker', 'reels-script', 'reels-plan', 'reels-transcribe', 'reels-tts', 'flowrix-seo'] &&
+      data.tool in ['cv-maker', 'reels-script', 'reels-plan', 'reels-transcribe', 'reels-tts', 'flowrix-seo', 'admin-chat'] &&
       data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
       data.credits is number && data.credits >= 0 && data.credits <= 100 &&
       data.tokensUsed is number && data.tokensUsed >= 0 && data.tokensUsed <= 2000000 &&
@@ -786,6 +788,7 @@ service cloud.firestore {
             'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
             'youtubeUrl', 'tiktokUrl', 'freelancerUrl', 'shutterstockUrl', 'pinterestUrl',
             'portfolioStats', 'portfolioServices', 'portfolioSkillGroups', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
+            'portfolioAvailability', 'portfolioBrands',
             'isAdminMember', 'memberTier', 'status', 'canCustomize', 'featured', 'sortOrder',
             'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
             'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
@@ -804,6 +807,7 @@ service cloud.firestore {
               'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
               'youtubeUrl', 'tiktokUrl', 'freelancerUrl', 'shutterstockUrl', 'pinterestUrl',
               'portfolioStats', 'portfolioServices', 'portfolioSkillGroups', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
+              'portfolioAvailability', 'portfolioBrands',
               'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
               'updatedAt'
             ])

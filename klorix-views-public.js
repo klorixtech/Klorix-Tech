@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261217b';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261217b';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261220e';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261220e';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261217b';
-import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261217b';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261220e';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
 
 export function esc(val) {
@@ -2561,6 +2561,16 @@ export function renderMemberPortfolioView(state, member) {
     preset?.publicEmail || member.publicEmail || '',
   );
   const effectivePhone = pickStr(member.publicPhone, preset?.publicPhone || '');
+  const effectiveAvailability = pickStr(member.portfolioAvailability, preset?.availability || '');
+  const rawBrandsStr = pickStr(
+    member.portfolioBrands,
+    preset?.brands ? preset.brands.join(', ') : '',
+  );
+  const effectiveBrands = rawBrandsStr
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const waDigits = String(effectivePhone || '').replace(/[^\d]/g, '');
 
   const stats =
     pickArr(
@@ -2689,11 +2699,9 @@ export function renderMemberPortfolioView(state, member) {
                 <a href="#pf-projects" style="background:linear-gradient(135deg, ${primary}, ${secondary});" class="chamfer-btn px-6 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-lg transition-opacity hover:opacity-90">
                   View My Works
                 </a>
-                ${
-                  effectiveEmail
-                    ? `<a href="mailto:${esc(effectiveEmail)}" style="border:1px solid ${border}; color:${text}; background:${surface};" class="rounded-lg px-6 py-3 text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-85">Contact Me</a>`
-                    : ''
-                }
+                <a href="#pf-contact" style="border:1px solid ${border}; color:${text}; background:${surface};" class="rounded-lg px-6 py-3 text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-85">
+                  Contact Me
+                </a>
               </div>
             </div>
 
@@ -2767,8 +2775,8 @@ export function renderMemberPortfolioView(state, member) {
             <div class="flex flex-wrap items-center gap-2.5">
               <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">About &amp; Profile</p>
               ${
-                preset?.availability
-                  ? `<span class="inline-flex items-center rounded-md px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider" style="background:${hexToRgba('#10b981', isLight ? 0.12 : 0.2)}; color:${isLight ? '#047857' : '#6ee7b7'}; border:1px solid ${hexToRgba('#10b981', 0.35)};">${esc(preset.availability)}</span>`
+                effectiveAvailability
+                  ? `<span class="inline-flex items-center rounded-md px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider" style="background:${hexToRgba('#10b981', isLight ? 0.12 : 0.2)}; color:${isLight ? '#047857' : '#6ee7b7'}; border:1px solid ${hexToRgba('#10b981', 0.35)};">${esc(effectiveAvailability)}</span>`
                   : ''
               }
             </div>
@@ -2780,10 +2788,10 @@ export function renderMemberPortfolioView(state, member) {
               ${langs.map((l) => `<span style="background:${softPrimaryBg}; border:1px solid ${border}; color:${text};" class="rounded-lg px-3.5 py-1.5 text-xs font-medium">${esc(l)}</span>`).join('')}
             </div>
             ${
-              preset?.brands?.length
+              effectiveBrands.length
                 ? `<div class="mt-5 flex flex-wrap items-center gap-2">
                     <span class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:${dim};">Founded Brands:</span>
-                    ${preset.brands.map((b) => `<span style="background:${softSecondaryBg}; border:1px solid ${hexToRgba(secondary, 0.3)}; color:${secondary};" class="rounded-lg px-3 py-1 text-xs font-bold">${esc(b)}</span>`).join('')}
+                    ${effectiveBrands.map((b) => `<span style="background:${softSecondaryBg}; border:1px solid ${hexToRgba(secondary, 0.3)}; color:${secondary};" class="rounded-lg px-3 py-1 text-xs font-bold">${esc(b)}</span>`).join('')}
                   </div>`
                 : ''
             }
@@ -3075,6 +3083,113 @@ export function renderMemberPortfolioView(state, member) {
       `
           : ''
       }
+      <!-- CONTACT ME SECTION (Available on Every Member Portfolio Above Footer) -->
+      <section id="pf-contact" style="background:${surface}; border-top:1px solid ${border};" class="relative overflow-hidden py-16 lg:py-20">
+        ${showCircuit ? renderPortfolioCircuit(primary, secondary, surface) : ''}
+        <div class="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-8">
+          <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <!-- Left: Direct Contact Info -->
+            <div class="lg:col-span-5">
+              <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">Get In Touch</p>
+              <h2 class="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Let&apos;s Work Together</h2>
+              <p class="mt-3 text-sm leading-relaxed" style="color:${dim};">
+                Have a project, collaboration, or question for <strong style="color:${text};">${esc(member.displayName)}</strong>? Reach out directly via email, WhatsApp, or the message form.
+              </p>
+
+              <div class="mt-7 space-y-3">
+                ${
+                  effectiveEmail
+                    ? `<a href="mailto:${esc(effectiveEmail)}" style="background:${surface2}; border:1px solid ${border};" class="flex items-center justify-between gap-3 rounded-xl p-4 transition-transform hover:-translate-y-0.5">
+                        <div class="min-w-0">
+                          <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Email</span>
+                          <span class="mt-0.5 block truncate font-display text-sm font-bold" style="color:${text};">${esc(effectiveEmail)}</span>
+                        </div>
+                        <span class="shrink-0 font-mono text-xs font-bold" style="color:${primary};">Send ↗</span>
+                      </a>`
+                    : ''
+                }
+                ${
+                  effectivePhone
+                    ? `<div style="background:${surface2}; border:1px solid ${border};" class="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
+                        <div class="min-w-0">
+                          <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Phone / WhatsApp</span>
+                          <a href="tel:${esc(effectivePhone.replace(/[^\d+]/g, ''))}" class="mt-0.5 block font-display text-sm font-bold hover:underline" style="color:${text};">${esc(effectivePhone)}</a>
+                        </div>
+                        ${
+                          waDigits
+                            ? `<a href="https://wa.me/${esc(waDigits)}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold text-white" style="background:#10b981;">WhatsApp ↗</a>`
+                            : ''
+                        }
+                      </div>`
+                    : ''
+                }
+                <div style="background:${surface2}; border:1px solid ${border};" class="flex items-center justify-between gap-3 rounded-xl p-4">
+                  <div>
+                    <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Location</span>
+                    <span class="mt-0.5 block font-display text-sm font-bold" style="color:${text};">${esc(effectiveLocation)}</span>
+                  </div>
+                  ${
+                    effectiveAvailability
+                      ? `<span class="rounded-md px-2.5 py-1 font-mono text-[10px] font-bold" style="background:${hexToRgba('#10b981', isLight ? 0.14 : 0.2)}; color:${isLight ? '#047857' : '#6ee7b7'};">${esc(effectiveAvailability)}</span>`
+                      : ''
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Live Message Form -->
+            <div class="lg:col-span-7">
+              <form
+                id="portfolio-contact-form"
+                data-member-name="${esc(member.displayName)}"
+                data-member-email="${esc(effectiveEmail || 'klorixtech@gmail.com')}"
+                data-member-phone="${esc(waDigits)}"
+                style="background:${surface2}; border:1px solid ${border};"
+                class="rounded-2xl p-6 sm:p-8"
+              >
+                <h3 class="font-display text-lg font-bold" style="color:${text};">Send a Direct Message</h3>
+                <p class="mt-1 text-xs" style="color:${dim};">
+                  ${user ? 'Your message goes to KLORIX Desk Inbox and you can also open WhatsApp or Email instantly.' : 'Send directly via Email or WhatsApp — or sign in to message via KLORIX Desk Inbox.'}
+                </p>
+
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label class="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider" style="color:${dim};">Your Name</label>
+                    <input id="pfc-name" type="text" required maxlength="100" value="${esc(user?.displayName || '')}" placeholder="Your full name" style="background:${surface}; border:1px solid ${border}; color:${text};" class="w-full rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+                  </div>
+                  <div>
+                    <label class="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider" style="color:${dim};">Your Email</label>
+                    <input id="pfc-email" type="email" required maxlength="160" value="${esc(user?.email || '')}" placeholder="you@example.com" style="background:${surface}; border:1px solid ${border}; color:${text};" class="w-full rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider" style="color:${dim};">Subject / Service Needed</label>
+                    <input id="pfc-subject" type="text" maxlength="120" placeholder="e.g. AI Project, Website, Design, Collaboration" style="background:${surface}; border:1px solid ${border}; color:${text};" class="w-full rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="mb-1 block font-mono text-[10px] font-bold uppercase tracking-wider" style="color:${dim};">Message</label>
+                    <textarea id="pfc-message" rows="4" required maxlength="1200" placeholder="Write your project details, timeline, or question..." style="background:${surface}; border:1px solid ${border}; color:${text};" class="w-full rounded-lg px-3.5 py-2.5 text-sm outline-none"></textarea>
+                  </div>
+                </div>
+
+                <div id="pfc-feedback" class="mt-4 hidden rounded-xl border px-4 py-3 text-xs font-semibold"></div>
+
+                <div class="mt-5 flex flex-wrap gap-3">
+                  <button type="submit" style="background:linear-gradient(135deg, ${primary}, ${secondary});" class="chamfer-btn px-6 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-md transition-opacity hover:opacity-90">
+                    Send Message
+                  </button>
+                  ${
+                    waDigits
+                      ? `<button type="button" id="btn-pfc-whatsapp" data-wa-digits="${esc(waDigits)}" data-member-name="${esc(member.displayName)}" class="rounded-lg px-5 py-3 text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90" style="background:#10b981;">
+                          Send via WhatsApp
+                        </button>`
+                      : ''
+                  }
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   `;
 }

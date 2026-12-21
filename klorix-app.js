@@ -9,6 +9,7 @@ import {
   DEFAULT_TOOLS_BANNER,
   adminAddManagedAiKey,
   adminApproveDeposit,
+  adminAskWebsiteAi,
   adminBatchUpdateMembers,
   adminClearAiUsageEvents,
   adminDeleteCatalogItem,
@@ -63,7 +64,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261220d';
+} from './klorix-firebase.js?v=20261220e';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -81,15 +82,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261220d';
+} from './klorix-views-public.js?v=20261220e';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261220d';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261220b';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261220b';
+} from './klorix-views-workspace.js?v=20261220e';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261220e';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261220e';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
@@ -97,7 +98,7 @@ import {
   unmountQrGatewayPage,
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261217b';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261220b';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261220e';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -285,8 +286,54 @@ const state = {
   adminAiFeedback: null,
   adminAiProbeResults: [],
   adminAiLogFilter: 'all',
+  adminAiChatMessages: [],
+  adminAiChatBusy: false,
   didInitialAuthRedirect: false,
 };
+
+async function runAdminAiChat(rawMessage) {
+  const text = String(rawMessage || '').trim();
+  if (!text || !state.isAdmin || state.adminAiChatBusy) return;
+  const history = state.adminAiChatMessages.slice(-8).map((m) => ({
+    role: m.role === 'model' ? 'model' : 'user',
+    text: String(m.text || ''),
+  }));
+  state.adminAiChatMessages.push({
+    role: 'user',
+    text,
+    ts: Date.now(),
+  });
+  state.adminAiChatBusy = true;
+  render();
+  const scrollLog = () => {
+    const log = document.getElementById('admin-ai-chat-log');
+    if (log) log.scrollTop = log.scrollHeight;
+  };
+  scrollLog();
+
+  try {
+    const res = await adminAskWebsiteAi(text, history);
+    state.adminAiChatMessages.push({
+      role: 'model',
+      text: res.reply || 'No response received.',
+      meta: [res.model, res.keyLabel].filter(Boolean).join(' · '),
+      ts: Date.now(),
+    });
+  } catch (err) {
+    state.adminAiChatMessages.push({
+      role: 'model',
+      isError: true,
+      text: formatUiError(err, 'Website AI scanner could not respond.'),
+      ts: Date.now(),
+    });
+  } finally {
+    state.adminAiChatBusy = false;
+    render();
+    scrollLog();
+    const input = document.getElementById('admin-ai-chat-input');
+    if (input) input.focus();
+  }
+}
 
 let heroAutoTimer = null;
 
@@ -2445,68 +2492,42 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  const modeBtn = target.closest('[data-ai-access-mode]');
-  if (modeBtn && state.isAdmin) {
-    const mode = modeBtn.getAttribute('data-ai-access-mode');
-    const nextAutoServe = mode !== 'byok';
-    const nextAllowUserKey = mode !== 'auto';
-    modeBtn.disabled = true;
-    try {
-      await adminSaveSiteConfig({
-        ...state.siteConfig,
-        aiAutoServeEnabled: nextAutoServe,
-        aiAllowUserKey: nextAllowUserKey,
-      });
-      const modeTitle =
-        mode === 'auto'
-          ? 'Auto AI Only চালু হয়েছে'
-          : mode === 'dual'
-            ? 'Dual Mode চালু হয়েছে'
-            : 'Personal API Only চালু হয়েছে';
-      const modeDesc =
-        mode === 'auto'
-          ? 'ইউজারদের জন্য আলাদা API বক্স হাইড করা হয়েছে — সবাই সরাসরি আপনার অ্যাক্টিভ API দিয়ে ব্যবহার করবে।'
-          : mode === 'dual'
-            ? 'সবার জন্য আপনার অটো AI চালু থাকবে এবং চাইলে “নিজের কী দিন” দিয়ে নিজস্ব API-ও ব্যবহার করতে পারবে।'
-            : 'আপনার অ্যাডমিন API বন্ধ করা হয়েছে — এখন ইউজারদের নিজেদের API Key দিতে হবে।';
-      state.adminAiFeedback = { type: 'ok', title: modeTitle, message: modeDesc };
-      await refreshAdmin();
-      showAdminToast(modeTitle);
-    } catch (err) {
-      const msg = formatUiError(err, 'Could not switch AI mode.');
-      setAdminAiFeedback({ type: 'err', title: 'Mode Update Failed', message: msg });
-      showAdminToast(msg, true);
-      modeBtn.disabled = false;
-    }
+  const aiChatClearBtn = target.closest('#btn-ai-chat-clear');
+  if (aiChatClearBtn && state.isAdmin) {
+    state.adminAiChatMessages = [];
+    render();
+    showAdminToast('AI chat history cleared.');
     return;
   }
 
-  const limitPresetBtn = target.closest('[data-ai-limit-preset]');
-  if (limitPresetBtn && state.isAdmin) {
-    const nextLimit = Math.max(0, Math.min(1000, Math.floor(Number(limitPresetBtn.getAttribute('data-ai-limit-preset')) || 0)));
-    const nextWindow = document.getElementById('ai-cfg-limitwindow')?.value === 'total' ? 'total' : 'daily';
-    const inputEl = document.getElementById('ai-cfg-userlimit');
-    if (inputEl) inputEl.value = String(nextLimit);
-    limitPresetBtn.disabled = true;
-    try {
-      await adminSaveSiteConfig({
-        ...state.siteConfig,
-        aiUserRequestLimit: nextLimit,
-        aiUserLimitWindow: nextWindow,
-      });
-      const label = nextLimit > 0 ? `${nextLimit} requests / ${nextWindow === 'total' ? 'Total' : 'Day'}` : 'Unlimited';
-      state.adminAiFeedback = {
-        type: 'ok',
-        title: `Per-User AI Limit Updated: ${label}`,
-        message: 'সাধারণ ইউজারদের জন্য নতুন AI লিমিট সাথে সাথে কার্যকর হয়েছে (অ্যাডমিন সবসময় আনলিমিটেড)।',
-      };
-      await refreshAdmin();
-      showAdminToast(`AI Limit set to ${label}`);
-    } catch (err) {
-      const msg = formatUiError(err, 'Could not update AI request limit.');
-      setAdminAiFeedback({ type: 'err', title: 'Limit Update Failed', message: msg });
-      showAdminToast(msg, true);
-      limitPresetBtn.disabled = false;
+  const aiQuickAskBtn = target.closest('[data-ai-quick-ask]');
+  if (aiQuickAskBtn && state.isAdmin) {
+    const prompt = aiQuickAskBtn.getAttribute('data-ai-quick-ask') || '';
+    if (prompt) runAdminAiChat(prompt);
+    return;
+  }
+
+  const pfcWaBtn = target.closest('#btn-pfc-whatsapp');
+  if (pfcWaBtn) {
+    const waDigits = String(pfcWaBtn.getAttribute('data-wa-digits') || '').replace(/[^\d]/g, '');
+    const memberName = pfcWaBtn.getAttribute('data-member-name') || 'KLORIX Member';
+    const senderName = document.getElementById('pfc-name')?.value?.trim() || '';
+    const senderEmail = document.getElementById('pfc-email')?.value?.trim() || '';
+    const subject = document.getElementById('pfc-subject')?.value?.trim() || 'Portfolio Inquiry';
+    const message = document.getElementById('pfc-message')?.value?.trim() || '';
+    const fb = document.getElementById('pfc-feedback');
+    if (!waDigits) return;
+    const lines = [
+      `Hello ${memberName},`,
+      `Subject: ${subject}`,
+      senderName ? `From: ${senderName}${senderEmail ? ` (${senderEmail})` : ''}` : '',
+      message ? `\n${message}` : '',
+    ].filter(Boolean);
+    const waHref = `https://wa.me/${waDigits}?text=${encodeURIComponent(lines.join('\n'))}`;
+    if (fb) {
+      fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+      fb.innerHTML = `WhatsApp link ready: <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80">Open WhatsApp chat with ${esc(memberName)} ↗</a>`;
+      fb.classList.remove('hidden');
     }
     return;
   }
@@ -2524,8 +2545,16 @@ document.addEventListener('click', async (e) => {
     setVal('st-loc', p.location);
     setVal('st-birth', p.birthDate);
     setVal('st-blood', p.bloodGroup);
+    setVal('st-availability', p.portfolioAvailability || 'Open to Work ✓');
+    setVal('st-brands', p.portfolioBrands || '');
     setVal('st-langs', p.languages.join(', '));
     setVal('st-skills', p.skills.join(', '));
+    setVal(
+      'st-skill-groups',
+      (p.portfolioSkillGroups || [])
+        .flatMap((g) => (g.items || []).map((it) => `${g.group} | ${it.name}${it.level != null ? ` | ${it.level}` : ''}`))
+        .join('\n'),
+    );
     setVal('st-stats', p.portfolioStats.map((s) => `${s.value} | ${s.label}`).join('\n'));
     setVal('st-services', p.portfolioServices.map((s) => `${s.title} | ${s.description}`).join('\n'));
     setVal('st-projects', p.portfolioProjects.map((pr) => `${pr.category} | ${pr.title} | ${pr.description} | ${pr.link || ''}`).join('\n'));
@@ -2552,43 +2581,6 @@ document.addEventListener('click', async (e) => {
       fb.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     loadTahasinBtn.dataset.loadedPreset = '1';
-    return;
-  }
-
-  const toggleAutoServeBtn = target.closest('#btn-ai-toggle-autoserve');
-  if (toggleAutoServeBtn && state.isAdmin) {
-    const nextOn = toggleAutoServeBtn.getAttribute('data-next-autoserve') === '1';
-    const orig = toggleAutoServeBtn.textContent;
-    toggleAutoServeBtn.disabled = true;
-    toggleAutoServeBtn.textContent = 'Updating...';
-    try {
-      await adminSaveSiteConfig({
-        ...state.siteConfig,
-        aiAutoServeEnabled: nextOn,
-      });
-      state.adminAiFeedback = {
-        type: 'ok',
-        title: nextOn ? 'Public Auto AI: ACTIVE' : 'Public Auto AI: DEACTIVATED',
-        message: nextOn
-          ? 'সব ইউজার এখন আপনার অ্যাক্টিভ API Key দিয়ে ফ্রি AI (CV Maker ও Reels Maker) ব্যবহার করতে পারবে।'
-          : 'পাবলিক অটো AI বন্ধ করা হয়েছে — এখন সবাইকে নিজের পার্সোনাল API Key দিয়ে AI ব্যবহার করতে হবে।',
-      };
-      await refreshAdmin();
-      showAdminToast(
-        nextOn
-          ? 'Public AI অ্যাক্টিভ হয়েছে! এখন সবাই এটি ব্যবহার করতে পারবে।'
-          : 'Public AI ডিঅ্যাক্টিভ করা হয়েছে — ইউজারদের নিজের পার্সোনাল API দিতে হবে।',
-      );
-    } catch (err) {
-      const msg = formatUiError(err, 'Could not toggle Public Auto AI.');
-      setAdminAiFeedback({ type: 'err', title: 'Update Failed', message: msg });
-      showAdminToast(msg, true);
-    } finally {
-      if (toggleAutoServeBtn.isConnected) {
-        toggleAutoServeBtn.disabled = false;
-        toggleAutoServeBtn.textContent = orig;
-      }
-    }
     return;
   }
 
@@ -2701,11 +2693,8 @@ document.addEventListener('click', async (e) => {
     aiDefaultBtn.disabled = true;
     try {
       await adminToggleManagedAiKey(keyId, { isDefault: true }, state.adminData?.aiKeys || []);
-      if (state.siteConfig?.aiAutoServeEnabled === false) {
-        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: true });
-      }
       await refreshAdmin();
-      showAdminToast('Primary Default API Key অ্যাক্টিভ ও আপডেট হয়েছে!');
+      showAdminToast('Primary Default Admin API Key আপডেট হয়েছে!');
     } catch (err) {
       const msg = formatUiError(err, 'Could not update default key.');
       setAdminAiFeedback({ type: 'err', title: 'Update Failed', message: msg });
@@ -2722,23 +2711,12 @@ document.addEventListener('click', async (e) => {
     aiToggleBtn.disabled = true;
     try {
       await adminToggleManagedAiKey(keyId, { isActive: nextActive }, allKeys);
-      const remainingActiveCustom = allKeys.filter((k) => {
-        const kid = k.keyId || k.id;
-        return kid === keyId ? nextActive : k.isActive !== false;
-      }).length;
-      if (nextActive && state.siteConfig?.aiAutoServeEnabled === false) {
-        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: true });
-      } else if (!nextActive && remainingActiveCustom === 0 && state.siteConfig?.aiAutoServeEnabled !== false) {
-        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: false });
-      }
       const feedbackMsg = nextActive
-        ? 'API Key অ্যাক্টিভ করা হয়েছে — এখন সব ইউজার এটি ব্যবহার করতে পারবে।'
-        : remainingActiveCustom === 0
-          ? 'API Key ডিঅ্যাক্টিভ করা হয়েছে। কোনো অ্যাক্টিভ কাস্টম কী না থাকায় এখন সবাইকে নিজের পার্সোনাল API Key দিয়ে ব্যবহার করতে হবে।'
-          : 'API Key ডিঅ্যাক্টিভ করা হয়েছে (অন্য অ্যাক্টিভ কাস্টম কী চালু আছে)।';
+        ? 'Admin-Only API Key অ্যাক্টিভ করা হয়েছে (শুধু অ্যাডমিন ব্যবহার করতে পারবে)।'
+        : 'Admin-Only API Key ডিঅ্যাক্টিভ করা হয়েছে।';
       state.adminAiFeedback = {
         type: 'ok',
-        title: nextActive ? 'API Key Activated' : 'API Key Deactivated',
+        title: nextActive ? 'Admin API Key Activated' : 'Admin API Key Deactivated',
         message: feedbackMsg,
       };
       await refreshAdmin();
@@ -3319,6 +3297,34 @@ document.addEventListener('submit', async (e) => {
         .filter(Boolean)
         .map((l) => mapper(l.split('|').map((p) => p.trim())));
 
+    const parseSkillGroups = (id) => {
+      const lines = String(document.getElementById(id)?.value || '')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const groupMap = new Map();
+      for (const line of lines) {
+        const parts = line.split('|').map((p) => p.trim());
+        const groupName = (parts[0] || 'Core Skills').slice(0, 48);
+        const itemName = (parts[1] || '').slice(0, 60);
+        if (!itemName) continue;
+        const levelRaw = parts[2];
+        const parsedLevel = levelRaw !== undefined && levelRaw !== '' ? Number(levelRaw) : null;
+        const level = Number.isFinite(parsedLevel) ? Math.max(0, Math.min(100, Math.round(parsedLevel))) : null;
+        if (!groupMap.has(groupName)) groupMap.set(groupName, []);
+        groupMap.get(groupName).push(level !== null ? { name: itemName, level } : { name: itemName });
+      }
+      return Array.from(groupMap.entries())
+        .slice(0, 6)
+        .map(([group, items]) => ({
+          group,
+          type: items.some((i) => typeof i.level === 'number') ? 'bars' : 'chips',
+          items: items.slice(0, 14),
+        }));
+    };
+
+    const parsedSkillGroups = parseSkillGroups('st-skill-groups');
+
     const input = {
       displayName: document.getElementById('st-name')?.value,
       portfolioSlug: document.getElementById('st-slug')?.value,
@@ -3331,8 +3337,11 @@ document.addEventListener('submit', async (e) => {
       location: document.getElementById('st-loc')?.value,
       birthDate: document.getElementById('st-birth')?.value,
       bloodGroup: document.getElementById('st-blood')?.value,
+      portfolioAvailability: String(document.getElementById('st-availability')?.value || '').trim().slice(0, 60),
+      portfolioBrands: String(document.getElementById('st-brands')?.value || '').trim().slice(0, 160),
       languages: String(document.getElementById('st-langs')?.value || '').split(',').map((s) => s.trim()).filter(Boolean),
       skills: String(document.getElementById('st-skills')?.value || '').split(',').map((s) => s.trim()).filter(Boolean),
+      portfolioSkillGroups: parsedSkillGroups,
       portfolioStats: parseLines('st-stats', ([value, label]) => ({ value: value || '1+', label: label || 'Metric' })),
       portfolioServices: parseLines('st-services', ([title, description]) => ({
         title: title || 'Service',
@@ -3374,9 +3383,6 @@ document.addEventListener('submit', async (e) => {
       behanceUrl: document.getElementById('st-behance')?.value,
       shutterstockUrl: document.getElementById('st-shutterstock')?.value,
       pinterestUrl: document.getElementById('st-pinterest')?.value,
-      ...(document.getElementById('btn-studio-load-tahasin')?.dataset?.loadedPreset === '1'
-        ? { portfolioSkillGroups: TAHASIN_PORTFOLIO_PRESET.portfolioSkillGroups }
-        : {}),
     };
 
     try {
@@ -4038,7 +4044,78 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 13D. Admin: AI Auto-Serve Controls
+  // 13C-2. Public Portfolio Contact Form (Direct KLORIX Desk Inbox for signed-in users + safe Email/WhatsApp links for everyone)
+  if (form.id === 'portfolio-contact-form') {
+    e.preventDefault();
+    const fb = document.getElementById('pfc-feedback');
+    const memberName = form.getAttribute('data-member-name') || 'KLORIX Member';
+    const memberEmail = form.getAttribute('data-member-email') || 'klorixtech@gmail.com';
+    const waDigits = String(form.getAttribute('data-member-phone') || '').replace(/[^\d]/g, '');
+    const senderName = document.getElementById('pfc-name')?.value?.trim() || '';
+    const senderEmail = document.getElementById('pfc-email')?.value?.trim() || '';
+    const subject = document.getElementById('pfc-subject')?.value?.trim() || '';
+    const message = document.getElementById('pfc-message')?.value?.trim() || '';
+    const mailSubject = `Portfolio Inquiry for ${memberName}${subject ? ` — ${subject}` : ''}`;
+    const mailBody = `Hello ${memberName},\n\nFrom: ${senderName} (${senderEmail})\n\n${message}`;
+    const mailHref = `mailto:${encodeURIComponent(memberEmail)}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`;
+    const waHref = waDigits ? `https://wa.me/${waDigits}?text=${encodeURIComponent(mailBody)}` : '';
+
+    if (state.user) {
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const origText = submitBtn?.textContent || '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+      }
+      try {
+        await submitContactInquiry(state.user, {
+          name: senderName,
+          email: senderEmail,
+          serviceType: `Portfolio: ${memberName}${subject ? ` — ${subject}` : ''}`.slice(0, 120),
+          message,
+        });
+        if (fb) {
+          fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+          fb.innerHTML = `Message sent to KLORIX Desk Inbox for <strong>${esc(memberName)}</strong>! ${waHref ? `<a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="ml-2 underline">WhatsApp ↗</a>` : ''} <a href="${esc(mailHref)}" class="ml-2 underline">Email ↗</a>`;
+          fb.classList.remove('hidden');
+        }
+        form.reset();
+        const nameEl = document.getElementById('pfc-name');
+        const emailEl = document.getElementById('pfc-email');
+        if (nameEl) nameEl.value = state.user.displayName || '';
+        if (emailEl) emailEl.value = state.user.email || '';
+      } catch (err) {
+        if (fb) {
+          fb.className = 'mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-200';
+          fb.innerHTML = `${esc(formatUiError(err, 'Could not submit via inbox.'))} <a href="${esc(mailHref)}" class="ml-2 underline">Send via Email ↗</a>${waHref ? ` <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="ml-2 underline">WhatsApp ↗</a>` : ''}`;
+          fb.classList.remove('hidden');
+        }
+      } finally {
+        if (submitBtn && submitBtn.isConnected) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
+      }
+    } else if (fb) {
+      fb.className = 'mt-4 rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-xs font-semibold text-sky-800 dark:text-sky-200';
+      fb.innerHTML = `Your message is ready! Send directly: <a href="${esc(mailHref)}" class="ml-2 underline">Open Email App ↗</a>${waHref ? ` <span class="mx-1">·</span> <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="underline">Send via WhatsApp ↗</a>` : ''}`;
+      fb.classList.remove('hidden');
+    }
+    return;
+  }
+
+  // 13C-3. Admin-Only Website Scanner AI Chatbox
+  if (form.id === 'admin-ai-chat-form') {
+    e.preventDefault();
+    const input = document.getElementById('admin-ai-chat-input');
+    const text = input?.value?.trim() || '';
+    if (!text) return;
+    if (input) input.value = '';
+    await runAdminAiChat(text);
+    return;
+  }
+
+  // 13D. Admin: Admin-Only AI Runtime Controls (Never enables public Auto-AI sharing)
   if (form.id === 'admin-ai-config-form') {
     e.preventDefault();
     const submitBtn = form.querySelector('button[type="submit"]');
@@ -4048,28 +4125,22 @@ document.addEventListener('submit', async (e) => {
       submitBtn.textContent = 'Saving...';
     }
     try {
-      const rawLimit = Math.floor(Number(document.getElementById('ai-cfg-userlimit')?.value) || 0);
-      const safeLimit = Math.max(0, Math.min(1000, rawLimit));
-      const safeWindow = document.getElementById('ai-cfg-limitwindow')?.value === 'total' ? 'total' : 'daily';
+      const nextEnvPool = Boolean(document.getElementById('ai-cfg-envpool')?.checked);
       await adminSaveSiteConfig({
         ...state.siteConfig,
-        aiAutoServeEnabled: Boolean(document.getElementById('ai-cfg-autoserve')?.checked),
-        aiAllowUserKey: Boolean(document.getElementById('ai-cfg-allowuserkey')?.checked),
-        aiUserRequestLimit: safeLimit,
-        aiUserLimitWindow: safeWindow,
-        aiEnvPoolEnabled: Boolean(document.getElementById('ai-cfg-envpool')?.checked),
-        aiCvEnabled: Boolean(document.getElementById('ai-cfg-cv')?.checked),
-        aiReelsEnabled: Boolean(document.getElementById('ai-cfg-reels')?.checked),
+        aiAutoServeEnabled: false,
+        aiAllowUserKey: true,
+        aiEnvPoolEnabled: nextEnvPool,
       });
       await refreshAdmin();
       showAdminToast(
-        safeLimit > 0
-          ? `AI controls saved! Per-user limit: ${safeLimit} / ${safeWindow === 'total' ? 'Total' : 'Day'}.`
-          : 'AI controls saved! Per-user limit: Unlimited.',
+        nextEnvPool
+          ? 'Admin-Only AI saved! Server Env fallback enabled.'
+          : 'Admin-Only AI saved! Server Env fallback disabled.',
       );
     } catch (err) {
       const msg = formatUiError(err, 'Could not save AI controls.');
-      setAdminAiFeedback({ type: 'err', title: 'Auto-Serve Settings Save Failed', message: msg });
+      setAdminAiFeedback({ type: 'err', title: 'AI Settings Save Failed', message: msg });
       showAdminToast(msg, true);
     } finally {
       if (submitBtn) {
@@ -4080,7 +4151,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
 
-  // 13E. Admin: Add & Probe New Google AI Studio Key
+  // 13E. Admin: Add & Probe New Google AI Studio Key (Admin-Only Vault)
   if (form.id === 'admin-ai-add-key-form') {
     e.preventDefault();
     const submitBtn = form.querySelector('button[type="submit"]');
@@ -4121,20 +4192,17 @@ document.addEventListener('submit', async (e) => {
         { label, apiKey, note, isDefault, isActive: true },
         state.adminData?.aiKeys || [],
       );
-      if (state.siteConfig?.aiAutoServeEnabled === false) {
-        await adminSaveSiteConfig({ ...state.siteConfig, aiAutoServeEnabled: true });
-      }
       const sampleText = (res.models || []).slice(0, 4).join(', ');
       const sampleTts = (res.ttsModels || []).slice(0, 2).join(', ');
-      const okMsg = `"${res.label}" (${res.maskedKey || '••••'}) সফলভাবে সেভ ও অ্যাক্টিভ হয়েছে! এখন সবাই এটি ব্যবহার করতে পারবে। সচল Text মডেল: ${res.models?.length || 0} টি${sampleText ? ` (${sampleText})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${sampleTts ? ` (${sampleTts})` : ''}.`;
+      const okMsg = `"${res.label}" (${res.maskedKey || '••••'}) সফলভাবে সেভ ও অ্যাক্টিভ হয়েছে! এটি শুধুমাত্র অ্যাডমিন প্যানেলের AI Scanner ও অ্যাডমিন টুলসে ব্যবহৃত হবে। সচল Text মডেল: ${res.models?.length || 0} টি${sampleText ? ` (${sampleText})` : ''} · Voice/TTS মডেল: ${res.ttsModels?.length || 0} টি${sampleTts ? ` (${sampleTts})` : ''}.`;
       state.adminAiFeedback = {
         type: 'ok',
-        title: 'API Key Verified & Activated!',
+        title: 'Admin API Key Verified & Activated!',
         message: okMsg,
       };
       await refreshAdmin();
       showAdminToast(
-        `API Key "${res.label}" অ্যাক্টিভ হয়েছে! (${res.models?.length || 0} text + ${res.ttsModels?.length || 0} voice models)`,
+        `Admin API Key "${res.label}" অ্যাক্টিভ হয়েছে! (${res.models?.length || 0} text + ${res.ttsModels?.length || 0} voice models)`,
       );
     } catch (err) {
       const msg = formatUiError(err, 'API Key যাচাই বা সেভ করা যায়নি।');

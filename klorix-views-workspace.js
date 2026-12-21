@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261220d';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261220d';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261220e';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261220e';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1155,18 +1155,74 @@ export function renderStudioView(state) {
   const liveShareUrl = `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(m.portfolioSlug)}`;
   const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.sites.bd'}/#/portfolio/${m.portfolioSlug}`;
 
-  const statsText = (m.portfolioStats || []).map((s) => `${s.value} | ${s.label}`).join('\n');
-  const servicesText = (m.portfolioServices || []).map((s) => `${s.title} | ${s.description}`).join('\n');
-  const projectsText = (m.portfolioProjects || [])
+  const rawIsTahasin = isTahasinProfile(m) || String(targetUserAccount?.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
+  const preset = rawIsTahasin ? TAHASIN_PORTFOLIO_PRESET : null;
+  const pickStr = (saved, fallback) => (saved && String(saved).trim() ? String(saved).trim() : fallback || '');
+  const pickArr = (saved, fallback) => (Array.isArray(saved) && saved.length ? saved : fallback || []);
+
+  // Pre-fill empty below-hero fields for Tahasin so Portfolio Studio mirrors the live portfolio 1:1
+  const effBio = pickStr(m.bio, preset?.bio || '');
+  const effEmail = pickStr(
+    m.publicEmail && m.publicEmail.toLowerCase() !== PRIMARY_ADMIN_EMAIL ? m.publicEmail : '',
+    preset?.publicEmail || m.publicEmail || '',
+  );
+  const effPhone = pickStr(m.publicPhone, preset?.publicPhone || '');
+  const effLoc = pickStr(m.location && m.location !== 'Bangladesh' ? m.location : '', preset?.location || m.location || 'Bangladesh');
+  const effBirth = pickStr(m.birthDate, preset?.birthDate || '');
+  const effBlood = pickStr(m.bloodGroup, preset?.bloodGroup || '');
+  const effAvailability = pickStr(m.portfolioAvailability, preset?.availability || '');
+  const effBrands = pickStr(m.portfolioBrands, preset?.brands ? preset.brands.join(', ') : '');
+  const effLangs = pickArr(
+    Array.isArray(m.languages) && !(m.languages.length === 2 && m.languages[0] === 'Bengali (Native)' && m.languages[1] === 'English' && preset)
+      ? m.languages
+      : [],
+    preset?.languages || m.languages || ['Bengali (Native)', 'English'],
+  );
+  const effSkills = pickArr(m.skills, preset?.skills || []);
+  const effSkillGroups = pickArr(m.portfolioSkillGroups, preset?.portfolioSkillGroups || []);
+  const effStats = pickArr(m.portfolioStats, preset?.portfolioStats || []);
+  const effServices = pickArr(m.portfolioServices, preset?.portfolioServices || []);
+  const effProjects = pickArr(m.portfolioProjects, preset?.portfolioProjects || []);
+  const effTimeline = pickArr(m.portfolioTimeline, preset?.portfolioTimeline || []);
+  const effCerts = pickArr(m.portfolioCerts, preset?.portfolioCerts || []);
+
+  const effGithub = pickStr(m.githubUrl, preset?.githubUrl || '');
+  const effLinkedin = pickStr(m.linkedinUrl, preset?.linkedinUrl || '');
+  const effYoutube = pickStr(m.youtubeUrl, preset?.youtubeUrl || '');
+  const effFacebook = pickStr(m.facebookUrl, preset?.facebookUrl || '');
+  const effInstagram = pickStr(m.instagramUrl, preset?.instagramUrl || '');
+  const effTiktok = pickStr(m.tiktokUrl, preset?.tiktokUrl || '');
+  const effFiverr = pickStr(m.fiverrUrl, preset?.fiverrUrl || '');
+  const effUpwork = pickStr(m.upworkUrl, preset?.upworkUrl || '');
+  const effFreelancer = pickStr(m.freelancerUrl, preset?.freelancerUrl || '');
+  const effWebsite = pickStr(m.portfolioUrl, preset?.portfolioUrl || '');
+  const effBehance = pickStr(m.behanceUrl, preset?.behanceUrl || '');
+  const effShutterstock = pickStr(m.shutterstockUrl, preset?.shutterstockUrl || '');
+  const effPinterest = pickStr(m.pinterestUrl, preset?.pinterestUrl || '');
+
+  const statsText = effStats.map((s) => `${s.value} | ${s.label}`).join('\n');
+  const servicesText = effServices.map((s) => `${s.title} | ${s.description}`).join('\n');
+  const skillGroupsText = effSkillGroups
+    .flatMap((g) =>
+      (Array.isArray(g.items) ? g.items : []).map((it) =>
+        it.level ? `${g.group} | ${it.name} | ${it.level}` : `${g.group} | ${it.name}`,
+      ),
+    )
+    .join('\n');
+  const projectsText = effProjects
     .map((p) =>
       p.imageUrl
         ? `${p.category || 'Project'} | ${p.title} | ${p.description} | ${p.link || ''} | ${p.imageUrl}`
         : `${p.category || 'Project'} | ${p.title} | ${p.description} | ${p.link || ''}`,
     )
     .join('\n');
-  const timelineText = (m.portfolioTimeline || []).map((t) => `${t.year} | ${t.title} | ${t.org} | ${t.description || ''}`).join('\n');
-  const certsText = (m.portfolioCerts || []).map((c) => `${c.year} | ${c.title} | ${c.issuer}`).join('\n');
-  const showTahasinLoader = isAdmin && (isTahasinProfile(m) || String(targetUserAccount?.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL);
+  const timelineText = effTimeline.map((t) => `${t.year} | ${t.title} | ${t.org} | ${t.description || ''}`).join('\n');
+  const certsText = effCerts.map((c) => `${c.year} | ${c.title} | ${c.issuer}`).join('\n');
+  const showTahasinLoader = isAdmin && rawIsTahasin;
+  const effLinksCount = [
+    effGithub, effLinkedin, effYoutube, effFacebook, effInstagram, effTiktok,
+    effFiverr, effUpwork, effFreelancer, effWebsite, effBehance, effShutterstock, effPinterest,
+  ].filter(Boolean).length;
   const primaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioPrimaryColor || '')) ? m.portfolioPrimaryColor : '#7c3aed';
   const secondaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioSecondaryColor || '')) ? m.portfolioSecondaryColor : '#0ea5e9';
 
@@ -1305,18 +1361,24 @@ export function renderStudioView(state) {
               </div>
               <div class="md:col-span-3">
                 <label class="block text-xs font-medium kx-muted">About Bio &amp; Work Summary</label>
-                <textarea id="st-bio" rows="3" maxlength="800" placeholder="Write a clear introduction about your experience, services, and creative specialty..." class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm">${esc(m.bio || '')}</textarea>
+                <textarea id="st-bio" rows="3" maxlength="800" placeholder="Write a clear introduction about your experience, services, and creative specialty..." class="kx-input mt-1 w-full rounded-lg px-3.5 py-2.5 text-sm">${esc(effBio)}</textarea>
               </div>
             </div>
 
             <div class="kx-card grid grid-cols-1 gap-4 rounded-2xl p-6 md:grid-cols-3">
-              <div><label class="block text-xs font-medium kx-muted">Public Email</label><input id="st-email" type="email" value="${esc(m.publicEmail || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-medium kx-muted">Phone / WhatsApp</label><input id="st-phone" type="text" value="${esc(m.publicPhone || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-medium kx-muted">Location</label><input id="st-loc" type="text" value="${esc(m.location || '')}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-medium kx-muted">Birth Date (Optional)</label><input id="st-birth" type="text" value="${esc(m.birthDate || '')}" placeholder="03 Dec 2005" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-medium kx-muted">Blood Group (Optional)</label><input id="st-blood" type="text" value="${esc(m.bloodGroup || '')}" placeholder="B+" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-              <div><label class="block text-xs font-medium kx-muted">Languages (comma separated)</label><input id="st-langs" type="text" value="${esc((m.languages || []).join(', '))}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
-              <div class="md:col-span-3"><label class="block text-xs font-medium kx-muted">Core Skills (comma separated — powers Skills Marquee &amp; Progress Bars)</label><input id="st-skills" type="text" value="${esc((m.skills || []).join(', '))}" placeholder="Digital Marketing, Graphic Design, Video Editing, React, Python" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Public Email</label><input id="st-email" type="email" value="${esc(effEmail)}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Phone / WhatsApp</label><input id="st-phone" type="text" value="${esc(effPhone)}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Location</label><input id="st-loc" type="text" value="${esc(effLoc)}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Birth Date (Optional)</label><input id="st-birth" type="text" value="${esc(effBirth)}" placeholder="03 Dec 2005" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Blood Group (Optional)</label><input id="st-blood" type="text" value="${esc(effBlood)}" placeholder="B+" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Languages (comma separated)</label><input id="st-langs" type="text" value="${esc(effLangs.join(', '))}" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div><label class="block text-xs font-medium kx-muted">Availability Badge (Optional)</label><input id="st-availability" type="text" maxlength="60" value="${esc(effAvailability)}" placeholder="Open to Work ✓" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div class="md:col-span-2"><label class="block text-xs font-medium kx-muted">Founded Brands / Organizations (comma separated, optional)</label><input id="st-brands" type="text" maxlength="160" value="${esc(effBrands)}" placeholder="Tiger Tronix, Tree Pen" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div class="md:col-span-3"><label class="block text-xs font-medium kx-muted">Core Skills (comma separated — powers Skills Marquee &amp; Progress Bars)</label><input id="st-skills" type="text" value="${esc(effSkills.join(', '))}" placeholder="Digital Marketing, Graphic Design, Video Editing, React, Python" class="kx-input mt-1 w-full rounded-lg px-3 py-2 text-sm" /></div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-medium kx-muted">Categorized Skills &amp; Exact Percentages (Optional — one per line: <span class="font-mono">Group | Skill Name | %</span> — leave % blank for chip)</label>
+                <textarea id="st-skill-groups" rows="5" placeholder="Core Skills | Python Programming | 95&#10;Creative | Graphic Design" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(skillGroupsText)}</textarea>
+              </div>
             </div>
 
             <!-- DYNAMIC PORTFOLIO COLORS, THEME & CIRCUIT CUSTOMIZER -->
@@ -1447,19 +1509,19 @@ export function renderStudioView(state) {
               <div class="sm:col-span-2 lg:col-span-4">
                 <h3 class="font-display text-sm font-bold kx-text">Social, Freelance &amp; Online Presence Links</h3>
               </div>
-              <input id="st-github" type="url" value="${esc(m.githubUrl || '')}" placeholder="GitHub URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-linkedin" type="url" value="${esc(m.linkedinUrl || '')}" placeholder="LinkedIn URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-youtube" type="url" value="${esc(m.youtubeUrl || '')}" placeholder="YouTube URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-facebook" type="url" value="${esc(m.facebookUrl || '')}" placeholder="Facebook URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-instagram" type="url" value="${esc(m.instagramUrl || '')}" placeholder="Instagram URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-tiktok" type="url" value="${esc(m.tiktokUrl || '')}" placeholder="TikTok URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-fiverr" type="url" value="${esc(m.fiverrUrl || '')}" placeholder="Fiverr URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-upwork" type="url" value="${esc(m.upworkUrl || '')}" placeholder="Upwork URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-freelancer" type="url" value="${esc(m.freelancerUrl || '')}" placeholder="Freelancer URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-website" type="url" value="${esc(m.portfolioUrl || '')}" placeholder="Website / Blog URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-behance" type="url" value="${esc(m.behanceUrl || '')}" placeholder="Behance URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-shutterstock" type="url" value="${esc(m.shutterstockUrl || '')}" placeholder="Shutterstock URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-pinterest" type="url" value="${esc(m.pinterestUrl || '')}" placeholder="Pinterest URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-github" type="url" value="${esc(effGithub)}" placeholder="GitHub URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-linkedin" type="url" value="${esc(effLinkedin)}" placeholder="LinkedIn URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-youtube" type="url" value="${esc(effYoutube)}" placeholder="YouTube URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-facebook" type="url" value="${esc(effFacebook)}" placeholder="Facebook URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-instagram" type="url" value="${esc(effInstagram)}" placeholder="Instagram URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-tiktok" type="url" value="${esc(effTiktok)}" placeholder="TikTok URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-fiverr" type="url" value="${esc(effFiverr)}" placeholder="Fiverr URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-upwork" type="url" value="${esc(effUpwork)}" placeholder="Upwork URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-freelancer" type="url" value="${esc(effFreelancer)}" placeholder="Freelancer URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-website" type="url" value="${esc(effWebsite)}" placeholder="Website / Blog URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-behance" type="url" value="${esc(effBehance)}" placeholder="Behance URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-shutterstock" type="url" value="${esc(effShutterstock)}" placeholder="Shutterstock URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-pinterest" type="url" value="${esc(effPinterest)}" placeholder="Pinterest URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
             </div>
 
             <div id="studio-feedback" class="hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
@@ -1508,12 +1570,20 @@ export function renderStudioView(state) {
 
               <div class="grid grid-cols-2 gap-2.5 text-center text-xs">
                 <div class="kx-card-alt rounded-xl p-3">
-                  <span class="block font-mono text-lg font-extrabold text-sky-600 dark:text-[#00D2FF]">${(m.skills || []).length}</span>
+                  <span class="block font-mono text-lg font-extrabold text-sky-600 dark:text-[#00D2FF]">${effSkills.length}</span>
                   <span class="kx-subtle">Skills</span>
                 </div>
                 <div class="kx-card-alt rounded-xl p-3">
-                  <span class="block font-mono text-lg font-extrabold text-orange-600 dark:text-[#FF5500]">${(m.portfolioProjects || []).length}</span>
+                  <span class="block font-mono text-lg font-extrabold text-orange-600 dark:text-[#FF5500]">${effProjects.length}</span>
                   <span class="kx-subtle">Projects</span>
+                </div>
+                <div class="kx-card-alt rounded-xl p-3">
+                  <span class="block font-mono text-lg font-extrabold text-emerald-600 dark:text-emerald-400">${effServices.length}</span>
+                  <span class="kx-subtle">Services</span>
+                </div>
+                <div class="kx-card-alt rounded-xl p-3">
+                  <span class="block font-mono text-lg font-extrabold text-violet-600 dark:text-violet-400">${effLinksCount}</span>
+                  <span class="kx-subtle">Links</span>
                 </div>
               </div>
             </div>
@@ -3113,193 +3183,128 @@ export function renderAdminView(state) {
             : ''
         }
 
-        <!-- 1. MASTER 3-MODE AI ACCESS CONTROL -->
-        <form id="admin-ai-config-form" class="kx-card rounded-2xl border-sky-500/35 p-6">
+        <!-- 1. ADMIN-ONLY AI STATUS + LIVE WEBSITE SCANNER CHATBOX -->
+        <div class="kx-card rounded-2xl border-sky-500/35 p-6">
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="font-display text-lg font-bold kx-text">AI System &amp; 3-Mode Access Control</h2>
-                <span class="rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                  activeAiMode === 'auto'
-                    ? totalActivePoolCount > 0
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                    : activeAiMode === 'dual'
-                      ? totalActivePoolCount > 0
-                        ? 'bg-sky-500/15 text-sky-700 dark:text-[#00D2FF]'
-                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                }">${
-                  activeAiMode === 'auto'
-                    ? totalActivePoolCount > 0
-                      ? 'AUTO ONLY (ইউজার API হাইড)'
-                      : 'Auto Only · Key Needed'
-                    : activeAiMode === 'dual'
-                      ? totalActivePoolCount > 0
-                        ? 'DUAL MODE (অটো + নিজের কী)'
-                        : 'Dual · Key Needed'
-                      : 'BYOK ONLY (নিজের API লাগবে)'
-                }</span>
+                <h2 class="font-display text-lg font-bold kx-text">Admin-Only AI Website Scanner &amp; Chat</h2>
+                <span class="rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${totalActivePoolCount > 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">
+                  ${totalActivePoolCount > 0 ? 'ADMIN-ONLY · CONNECTED' : 'ADMIN-ONLY · KEY NEEDED'}
+                </span>
               </div>
-              <p class="mt-1 text-xs kx-muted">এক ক্লিকে বেছে নিন ইউজাররা কোনভাবে AI ব্যবহার করবে: শুধু আপনার API দিয়ে (ইউজারের কী বক্স সম্পূর্ণ হাইড), <strong>ডুয়েল মোডে</strong> (আপনার অটো API চালু + চাইলে নিজের কী দিতে পারবে), নাকি শুধু নিজেদের API দিয়ে।</p>
+              <p class="mt-1 text-xs kx-muted">
+                এই AI সিস্টেম <strong>শুধুমাত্র অ্যাডমিন প্যানেলের জন্য</strong>। সাধারণ ইউজাররা এটি দেখতে বা ব্যবহার করতে পারবে না — তারা নিজেদের Google AI Studio API Key দিয়ে টুলস ব্যবহার করবে। নিচের চ্যাটবক্সে প্রশ্ন করে পুরো ওয়েবসাইটের লাইভ রিপোর্ট (ইউজার, অর্ডার, সার্ভিস, মেম্বার, ওয়ালেট, ইনবক্স) জেনে নিন।
+              </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btn-ai-probe-all" class="rounded-lg border kx-border bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300">
+              <button type="button" id="btn-ai-probe-all" class="rounded-lg border kx-border bg-sky-500/10 px-3.5 py-2 text-xs font-bold text-sky-700 hover:bg-sky-500/20 dark:text-sky-300">
                 Test All Keys
+              </button>
+              <button type="button" id="btn-ai-chat-clear" class="kx-card-alt rounded-lg px-3.5 py-2 text-xs font-semibold kx-text hover:border-rose-500">
+                Clear Chat
               </button>
             </div>
           </div>
 
-          <!-- 1-CLICK 3-MODE SELECTOR -->
-          <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <!-- LIVE SCANNED SITE SNAPSHOT STRIP -->
+          <div class="mt-4 flex flex-wrap gap-2 text-[11px] font-bold">
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 kx-text">Users: ${(data.users || []).length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-sky-600 dark:text-[#00D2FF]">Official: ${(data.members || []).filter((mem) => mem.memberTier !== 'community').length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-orange-600 dark:text-[#FF5500]">Community: ${(data.members || []).filter((mem) => mem.memberTier === 'community').length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 kx-text">Catalog: ${(data.services || []).length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-emerald-600 dark:text-emerald-400">Orders: ${(data.orders || []).length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-amber-600 dark:text-amber-300">Pending Tx: ${(data.transactions || []).filter((t) => t.type === 'deposit' && t.status === 'pending').length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 kx-text">Inquiries: ${(data.inquiries || []).length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 kx-text">Certs: ${(data.certificates || []).length}</span>
+          </div>
+
+          <!-- 1-CLICK QUICK ASK PROMPTS -->
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            ${[
+              'পুরো ওয়েবসাইটের সংক্ষিপ্ত রিপোর্ট দাও',
+              'মোট কতগুলো অর্ডার ও পেন্ডিং অর্ডার আছে?',
+              'কয়জন অ্যাকাউন্ট খুলেছে এবং মেম্বার/কমিউনিটি কয়জন?',
+              'কয়টি সার্ভিস, টুলস ও ডিজিটাল প্রোডাক্ট আছে?',
+              'ওয়ালেট রিচার্জ ও ইনবক্সের পেন্ডিং অবস্থা কী?',
+              'সার্টিফিকেট, পোস্ট ও হিরো স্লাইডের অবস্থা দেখাও',
+            ]
+              .map(
+                (q) =>
+                  `<button type="button" data-ai-quick-ask="${esc(q)}" class="rounded-lg border kx-border kx-card-alt px-2.5 py-1.5 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">${esc(q)}</button>`,
+              )
+              .join('')}
+          </div>
+
+          <!-- CHAT TRANSCRIPT -->
+          <div id="admin-ai-chat-log" class="mt-4 max-h-[380px] min-h-[200px] space-y-3 overflow-y-auto rounded-xl border kx-border kx-card-alt p-4">
+            ${
+              Array.isArray(state.adminAiChatMessages) && state.adminAiChatMessages.length
+                ? state.adminAiChatMessages
+                    .map((msg) => {
+                      const isUser = msg.role === 'user';
+                      return `
+                        <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                          <div class="max-w-[88%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:text-sm ${
+                            isUser
+                              ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]'
+                              : msg.isError
+                                ? 'border border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+                                : 'kx-card kx-text'
+                          }">
+                            <p class="whitespace-pre-line">${esc(msg.text)}</p>
+                            ${
+                              !isUser && msg.meta
+                                ? `<p class="mt-1.5 font-mono text-[10px] opacity-65">${esc(msg.meta)}</p>`
+                                : ''
+                            }
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')
+                : `<div class="flex h-[168px] flex-col items-center justify-center text-center">
+                    <p class="font-display text-sm font-bold kx-text">KLORIX Website AI Scanner প্রস্তুত</p>
+                    <p class="mt-1 max-w-md text-xs kx-muted">ওয়েবসাইটের যেকোনো তথ্য বাংলায় বা ইংরেজিতে জিজ্ঞেস করুন — যেমন: “মোট কয়টা অর্ডার পড়েছে?”, “কয়জন ইউজার আছে?”, “কোন কোন সার্ভিস লাইভ?”।</p>
+                  </div>`
+            }
+            ${
+              state.adminAiChatBusy
+                ? `<div class="flex justify-start">
+                    <div class="kx-card rounded-2xl px-4 py-3 text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">ওয়েবসাইট স্ক্যান করে উত্তর তৈরি হচ্ছে...</div>
+                  </div>`
+                : ''
+            }
+          </div>
+
+          <!-- CHAT INPUT FORM -->
+          <form id="admin-ai-chat-form" class="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input
+              id="admin-ai-chat-input"
+              type="text"
+              maxlength="2000"
+              placeholder="ওয়েবসাইট সম্পর্কে যেকোনো প্রশ্ন লিখুন..."
+              ${state.adminAiChatBusy ? 'disabled' : ''}
+              class="kx-input flex-1 rounded-xl px-4 py-3 text-xs sm:text-sm"
+            />
             <button
-              type="button"
-              data-ai-access-mode="auto"
-              class="rounded-xl border p-4 text-left transition-all ${
-                activeAiMode === 'auto'
-                  ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/40'
-                  : 'kx-border hover:border-emerald-500/50'
-              }"
+              type="submit"
+              ${state.adminAiChatBusy ? 'disabled' : ''}
+              class="chamfer-btn shrink-0 bg-orange-600 px-6 py-3 text-xs font-bold text-white hover:bg-orange-500 disabled:opacity-60"
             >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold kx-text">1. Auto AI Only</span>
-                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${activeAiMode === 'auto' ? 'bg-emerald-600 text-white' : 'bg-slate-500/15 kx-subtle'}">${activeAiMode === 'auto' ? 'ACTIVE' : 'Select'}</span>
-              </div>
-              <p class="mt-1 text-[11px] leading-relaxed kx-muted">ইউজারদের <strong>কোনো API বক্স দেখাবে না</strong>। সবাই সরাসরি আপনার অ্যাক্টিভ API দিয়ে CV ও Reels বানাতে পারবে।</p>
+              ${state.adminAiChatBusy ? 'Scanning...' : 'জিজ্ঞেস করুন'}
             </button>
+          </form>
 
-            <button
-              type="button"
-              data-ai-access-mode="dual"
-              class="rounded-xl border p-4 text-left transition-all ${
-                activeAiMode === 'dual'
-                  ? 'border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/40'
-                  : 'kx-border hover:border-sky-500/50'
-              }"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold kx-text">2. Dual Mode (Auto + Own Key)</span>
-                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${activeAiMode === 'dual' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' : 'bg-slate-500/15 kx-subtle'}">${activeAiMode === 'dual' ? 'ACTIVE' : 'Select'}</span>
-              </div>
-              <p class="mt-1 text-[11px] leading-relaxed kx-muted">ডিফল্টভাবে আপনার <strong>অটো AI চালু থাকবে</strong>, আর ইউজার চাইলে <strong>“নিজের কী দিন”</strong> বাটনে ক্লিক করে নিজের API-ও ব্যবহার করতে পারবে।</p>
-            </button>
-
-            <button
-              type="button"
-              data-ai-access-mode="byok"
-              class="rounded-xl border p-4 text-left transition-all ${
-                activeAiMode === 'byok'
-                  ? 'border-rose-500 bg-rose-500/10 ring-1 ring-rose-500/40'
-                  : 'kx-border hover:border-rose-500/50'
-              }"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold kx-text">3. Personal API Only</span>
-                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${activeAiMode === 'byok' ? 'bg-rose-600 text-white' : 'bg-slate-500/15 kx-subtle'}">${activeAiMode === 'byok' ? 'ACTIVE' : 'Select'}</span>
-              </div>
-              <p class="mt-1 text-[11px] leading-relaxed kx-muted">আপনার অ্যাডমিন API <strong>বন্ধ থাকবে</strong>। ইউজারদেরকে নিজেদের Google AI Studio API Key দিয়ে কাজ করতে হবে।</p>
-            </button>
-          </div>
-
-          <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
-              <input id="ai-cfg-autoserve" type="checkbox" ${autoServeOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
-              <div>
-                <p class="text-xs font-bold kx-text">Admin Auto AI</p>
-                <p class="mt-0.5 text-[11px] kx-muted">আপনার API পুল সবাই ব্যবহার করতে পারবে।</p>
-              </div>
+          <!-- Compact Built-in Env Backup Toggle -->
+          <form id="admin-ai-config-form" class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-3">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-xs kx-muted">
+              <input id="ai-cfg-envpool" type="checkbox" ${envPoolEnabled ? 'checked' : ''} class="h-3.5 w-3.5 rounded accent-sky-500" />
+              <span>Use Built-in Server Env API Key as Backup (অ্যাডমিন চ্যাট ও টাস্কের জন্য)</span>
             </label>
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
-              <input id="ai-cfg-allowuserkey" type="checkbox" ${allowUserKeyOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
-              <div>
-                <p class="text-xs font-bold kx-text">Allow User Own Key</p>
-                <p class="mt-0.5 text-[11px] kx-muted">অফ রাখলে ইউজারদের API বক্স সম্পূর্ণ হাইড থাকবে।</p>
-              </div>
-            </label>
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
-              <input id="ai-cfg-envpool" type="checkbox" ${envPoolEnabled ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
-              <div>
-                <p class="text-xs font-bold kx-text">Built-in Env Backup</p>
-                <p class="mt-0.5 text-[11px] kx-muted">সার্ভার Env কী ব্যাকআপ হিসেবে রাখুন।</p>
-              </div>
-            </label>
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
-              <input id="ai-cfg-cv" type="checkbox" ${cvEnabledOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
-              <div>
-                <p class="text-xs font-bold kx-text">CV Maker Auto AI</p>
-                <p class="mt-0.5 text-[11px] kx-muted">AI অটো সাজান ও স্মার্ট পার্সার চালু রাখুন।</p>
-              </div>
-            </label>
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl border kx-border p-3.5 transition-colors hover:border-sky-500/50">
-              <input id="ai-cfg-reels" type="checkbox" ${reelsEnabledOn ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded accent-sky-500" />
-              <div>
-                <p class="text-xs font-bold kx-text">Reels &amp; Tasbih Studio AI</p>
-                <p class="mt-0.5 text-[11px] kx-muted">স্ক্রিপ্ট, দোয়া, সিন প্ল্যান ও AI ভয়েস (TTS)।</p>
-              </div>
-            </label>
-          </div>
-
-          <!-- PER-USER AI REQUEST LIMIT CONTROL -->
-          <div class="mt-4 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p class="text-xs font-bold kx-text">Per-User AI Request Limit (প্রতি ইউজারের লিমিট)</p>
-                <p class="mt-0.5 text-[11px] kx-muted">
-                  আপনার সার্ভার API দিয়ে প্রত্যেক সাধারণ ইউজার কয়বার AI ব্যবহার করতে পারবে তা সেট করুন (<code>0</code> = Unlimited)। অ্যাডমিন (টেস্টিংয়ের জন্য) সবসময় আনলিমিটেড।
-                </p>
-              </div>
-              <span class="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${userRequestLimit > 0 ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}">
-                ${userRequestLimit > 0 ? `${userRequestLimit} / ${userLimitWindow === 'total' ? 'Total' : 'Day'}` : 'Unlimited'}
-              </span>
-            </div>
-
-            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
-              <div class="sm:col-span-3">
-                <label for="ai-cfg-userlimit" class="mb-1 block text-[11px] font-semibold kx-subtle">Max Requests (0–1000)</label>
-                <input id="ai-cfg-userlimit" type="number" min="0" max="1000" step="1" value="${userRequestLimit}" class="kx-input w-full rounded-lg px-3 py-2 font-mono text-xs font-bold" />
-              </div>
-              <div class="sm:col-span-4">
-                <label for="ai-cfg-limitwindow" class="mb-1 block text-[11px] font-semibold kx-subtle">Reset Window</label>
-                <select id="ai-cfg-limitwindow" class="kx-input w-full rounded-lg px-3 py-2 text-xs font-semibold">
-                  <option value="daily" ${userLimitWindow === 'daily' ? 'selected' : ''}>Daily (প্রতি দিন — বাংলাদেশ সময়)</option>
-                  <option value="total" ${userLimitWindow === 'total' ? 'selected' : ''}>Total (লাইফটাইম মোট লিমিট)</option>
-                </select>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 sm:col-span-5">
-                ${[
-                  [0, 'Unlimited'],
-                  [3, '3'],
-                  [5, '5'],
-                  [10, '10'],
-                  [25, '25'],
-                  [50, '50'],
-                ]
-                  .map(
-                    ([val, label]) => `
-                  <button
-                    type="button"
-                    data-ai-limit-preset="${val}"
-                    class="rounded-lg border px-2.5 py-2 text-[11px] font-bold transition-colors ${
-                      userRequestLimit === val
-                        ? 'border-sky-500 bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]'
-                        : 'kx-border kx-card-alt kx-text hover:border-sky-500/60'
-                    }"
-                  >${esc(label)}</button>
-                `,
-                  )
-                  .join('')}
-              </div>
-            </div>
-            <p class="mt-2.5 text-[11px] kx-subtle">
-              নিরাপত্তার জন্য আসল Gemini API Key কখনোই ব্রাউজার বা ক্লায়েন্ট-রিডেবল ডাটাবেসে দেখানো হয় না — এটি সবসময় সার্ভারে এনক্রিপ্টেড থাকে, তবে <strong>Auto Only</strong> বা <strong>Dual Mode</strong>-এ আপনার নির্ধারিত লিমিট পর্যন্ত ক্লায়েন্টরা সরাসরি ব্যবহার করতে পারবে।
-            </p>
-          </div>
-
-          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">
-            <p class="text-[11px] kx-muted">Priority Order: Admin Default Key → Other Active Admin Keys (Round-Robin) → Built-in Env Failover</p>
-            <button type="submit" class="rounded-lg bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">Save AI Controls</button>
-          </div>
-        </form>
+            <button type="submit" class="kx-card-alt rounded-lg px-3.5 py-1.5 text-[11px] font-bold kx-text hover:border-sky-500">Save Backup Setting</button>
+          </form>
+        </div>
 
         <!-- 2. LIVE USAGE SUMMARY CARDS -->
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">

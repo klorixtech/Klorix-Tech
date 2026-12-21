@@ -5,7 +5,7 @@ import {
   fetchAutomationWorkflow,
   getCurrentIdToken,
   saveAutomationWorkflow,
-} from './klorix-firebase.js?v=20261217b';
+} from './klorix-firebase.js?v=20261220e';
 
 const REELS_ENGINE_PRIMARY = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217b&flowrix=1';
 const REELS_ENGINE_FALLBACK = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217b&flowrix=1';
@@ -85,7 +85,7 @@ function createInitialRuntime() {
     config: defaultConfig(),
     personalApiKey: loadPersonalKey(),
     personalKeyStatus: { checked: false, ok: false, models: [], ttsModels: [], error: '' },
-    aiStatus: { checked: false, managedReady: false, autoServeEnabled: true, message: 'Checking KLORIX AI...' },
+    aiStatus: { checked: false, isAdmin: false, managedReady: false, autoServeEnabled: false, allowUserKey: true, message: 'নিজের Google AI Studio API Key যুক্ত করুন।' },
     connections: {
       loading: true,
       googleConfigured: false,
@@ -1774,23 +1774,27 @@ function renderConnectionsTab() {
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 class="font-display text-base font-bold kx-text">1. AI Engine (Script, Voiceover TTS &amp; SEO)</h3>
-              <p class="mt-0.5 text-xs kx-muted">KLORIX-এর ফ্রি সার্ভার AI অথবা আপনার নিজস্ব Google AI Studio API Key ব্যবহার করুন।</p>
+              <p class="mt-0.5 text-xs kx-muted">${rt.aiStatus.isAdmin ? 'Admin-Only সার্ভার AI অথবা আপনার নিজস্ব Google AI Studio API Key ব্যবহার করুন।' : 'আপনার নিজস্ব Google AI Studio API Key যুক্ত করে AI ফিচার ব্যবহার করুন।'}</p>
             </div>
-            <span class="font-mono text-xs font-bold ${usingPersonalMode() ? 'text-sky-600 dark:text-[#00D2FF]' : rt.aiStatus.managedReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'}">
-              ${usingPersonalMode() ? 'PERSONAL KEY ACTIVE' : rt.aiStatus.managedReady ? 'KLORIX AUTO AI READY' : 'SETUP NEEDED'}
+            <span class="font-mono text-xs font-bold ${usingPersonalMode() ? 'text-sky-600 dark:text-[#00D2FF]' : rt.aiStatus.isAdmin && rt.aiStatus.managedReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'}">
+              ${usingPersonalMode() ? 'PERSONAL KEY ACTIVE' : rt.aiStatus.isAdmin && rt.aiStatus.managedReady ? 'ADMIN AI READY' : 'PERSONAL KEY NEEDED'}
             </span>
           </div>
 
-          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 ${cfg.aiMode === 'managed' ? 'border-sky-500 bg-sky-500/5' : 'kx-border'}">
-              <input type="radio" name="kxf_ai_mode" value="managed" ${cfg.aiMode === 'managed' ? 'checked' : ''} class="mt-0.5 accent-sky-600" />
-              <div class="text-xs">
-                <p class="font-bold kx-text">KLORIX Admin Auto AI (Default)</p>
-                <p class="mt-0.5 kx-muted">${esc(rt.aiStatus.message)}</p>
-              </div>
-            </label>
-            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 ${cfg.aiMode === 'personal' ? 'border-sky-500 bg-sky-500/5' : 'kx-border'}">
-              <input type="radio" name="kxf_ai_mode" value="personal" ${cfg.aiMode === 'personal' ? 'checked' : ''} class="mt-0.5 accent-sky-600" />
+          <div class="mt-4 grid grid-cols-1 gap-3 ${rt.aiStatus.isAdmin ? 'sm:grid-cols-2' : ''}">
+            ${
+              rt.aiStatus.isAdmin
+                ? `<label class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 ${cfg.aiMode === 'managed' ? 'border-sky-500 bg-sky-500/5' : 'kx-border'}">
+                    <input type="radio" name="kxf_ai_mode" value="managed" ${cfg.aiMode === 'managed' ? 'checked' : ''} class="mt-0.5 accent-sky-600" />
+                    <div class="text-xs">
+                      <p class="font-bold kx-text">Admin-Only AI (Server Pool)</p>
+                      <p class="mt-0.5 kx-muted">${esc(rt.aiStatus.message)}</p>
+                    </div>
+                  </label>`
+                : ''
+            }
+            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 ${!rt.aiStatus.isAdmin || cfg.aiMode === 'personal' ? 'border-sky-500 bg-sky-500/5' : 'kx-border'}">
+              <input type="radio" name="kxf_ai_mode" value="personal" ${!rt.aiStatus.isAdmin || cfg.aiMode === 'personal' ? 'checked' : ''} class="mt-0.5 accent-sky-600" />
               <div class="text-xs">
                 <p class="font-bold kx-text">Personal Google AI Studio API Key</p>
                 <p class="mt-0.5 kx-muted">যেকোনো ফরম্যাটের (AQ... / AIza...) নিজস্ব Gemini Key ব্যবহার করুন।</p>
@@ -2234,13 +2238,18 @@ export function mountFlowrixStudio(state) {
       ]);
       if (cancelled) return;
 
+      const isAdminAi = Boolean(aiRes.ok && aiRes.isAdmin === true && aiRes.managedReady === true);
       rt.aiStatus = {
         checked: true,
-        managedReady: Boolean(aiRes.ok && aiRes.managedReady),
-        autoServeEnabled: aiRes.autoServeEnabled !== false,
-        allowUserKey: aiRes.allowUserKey !== false,
-        message: aiRes.message || (aiRes.managedReady ? 'KLORIX Auto AI সংযুক্ত আছে' : 'KLORIX Auto AI অনুপলব্ধ — Personal Key দিন'),
+        isAdmin: Boolean(aiRes.isAdmin === true),
+        managedReady: isAdminAi,
+        autoServeEnabled: isAdminAi,
+        allowUserKey: true,
+        message: isAdminAi ? 'Admin-Only AI সংযুক্ত আছে' : 'নিজের Google AI Studio API Key যুক্ত করুন।',
       };
+      if (!rt.aiStatus.isAdmin) {
+        rt.config.aiMode = 'personal';
+      }
 
       if (wfDoc) {
         try {
