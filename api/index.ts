@@ -547,6 +547,8 @@ async function persistUserAiQuota(user: VerifiedFirebaseUser, nextCount: number,
 interface SiteAiSettings {
   aiAutoServeEnabled: boolean;
   aiAllowUserKey: boolean;
+  aiUserRequestLimit: number;
+  aiUserLimitWindow: 'daily' | 'total';
   aiEnvPoolEnabled: boolean;
   aiCvEnabled: boolean;
   aiReelsEnabled: boolean;
@@ -558,6 +560,13 @@ let cachedSiteAiSettings: { fetchedAt: number; data: SiteAiSettings } | null = n
 function parseFsBool(field: any, fallback: boolean): boolean {
   if (field && typeof field.booleanValue === 'boolean') return field.booleanValue;
   return fallback;
+}
+
+function parseFsNumber(field: any, fallback = 0): number {
+  if (!field) return fallback;
+  const raw = field.integerValue ?? field.doubleValue;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
 }
 
 function parseFsString(field: any, fallback = ''): string {
@@ -579,6 +588,8 @@ async function readSiteAiSettings(idToken?: string, forceRefresh = false): Promi
   const fallback: SiteAiSettings = {
     aiAutoServeEnabled: true,
     aiAllowUserKey: true,
+    aiUserRequestLimit: 0,
+    aiUserLimitWindow: 'daily',
     aiEnvPoolEnabled: true,
     aiCvEnabled: true,
     aiReelsEnabled: true,
@@ -591,9 +602,12 @@ async function readSiteAiSettings(idToken?: string, forceRefresh = false): Promi
     if (!resp.ok) return fallback;
     const doc = (await resp.json()) as { fields?: Record<string, any> };
     const f = doc?.fields || {};
+    const rawLimit = Math.round(parseFsNumber(f.aiUserRequestLimit, 0));
     const parsed: SiteAiSettings = {
       aiAutoServeEnabled: parseFsBool(f.aiAutoServeEnabled, true),
       aiAllowUserKey: parseFsBool(f.aiAllowUserKey, true),
+      aiUserRequestLimit: Math.max(0, Math.min(1000, rawLimit)),
+      aiUserLimitWindow: parseFsString(f.aiUserLimitWindow, 'daily') === 'total' ? 'total' : 'daily',
       aiEnvPoolEnabled: parseFsBool(f.aiEnvPoolEnabled, true),
       aiCvEnabled: parseFsBool(f.aiCvEnabled, true),
       aiReelsEnabled: parseFsBool(f.aiReelsEnabled, true),
@@ -604,6 +618,82 @@ async function readSiteAiSettings(idToken?: string, forceRefresh = false): Promi
   } catch {
     return fallback;
   }
+}
+
+interface UserAiQuotaStatus {
+  allowed: boolean;
+  unlimited: boolean;
+  isAdminBypass: boolean;
+  limit: number;
+  window: 'daily' | 'total';
+  used: number;
+  remaining: number | null;
+}
+
+async function checkUserAiQuota(
+  user: VerifiedFirebaseUser,
+  siteCfg: SiteAiSettings,
+): Promise<UserAiQuotaStatus> {
+  const limit = Math.max(0, Math.min(1000, Math.round(Number(siteCfg.aiUserRequestLimit) || 0)));
+  const windowMode: 'daily' | 'total' = siteCfg.aiUserLimitWindow === 'total' ? 'total' : 'daily';
+  if (limit <= 0) {
+    return { allowed: true, unlimited: true, isAdminBypass: false, limit: 0, window: windowMode, used: 0, remaining: null };
+  }
+  const isAdm = await isVerifiedAdminUser(user);
+  if (isAdm) {
+    return { allowed: true, unlimited: true, isAdminBypass: true, limit, window: windowMode, used: 0, remaining: null };
+  }
+  try {
+    const resp = await fetch(`${FIRESTORE_DOC_BASE}:runQuery`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${user.idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'aiUsageEvents' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'uid' },
+              op: 'EQUAL',
+              value: { stringValue: user.uid },
+            },
+          },
+          limit: 1000,
+        },
+      }),
+    });
+    if (!resp.ok) {
+      return { allowed: true, unlimited: false, isAdminBypass: false, limit, window: windowMode, used: 0, remaining: limit };
+    }
+    const rows = (await resp.json()) as Array<{ document?: { fields?: Record<string, any> } }>;
+    // Bangladesh local day start (UTC+6) for intuitive "daily" resets
+    const bdtOffsetMs = 6 * 60 * 60 * 1000;
+    const nowBdt = new Date(Date.now() + bdtOffsetMs);
+    const startOfDayMs = Date.UTC(nowBdt.getUTCFullYear(), nowBdt.getUTCMonth(), nowBdt.getUTCDate()) - bdtOffsetMs;
+    let used = 0;
+    for (const row of rows) {
+      const f = row?.document?.fields;
+      if (!f) continue;
+      if (parseFsString(f.status, 'ok') !== 'ok') continue;
+      if (windowMode === 'daily') {
+        const tsStr = f.createdAt?.timestampValue;
+        const tsMs = tsStr ? Date.parse(tsStr) : 0;
+        if (!tsMs || tsMs < startOfDayMs) continue;
+      }
+      used += 1;
+    }
+    const remaining = Math.max(0, limit - used);
+    return { allowed: used < limit, unlimited: false, isAdminBypass: false, limit, window: windowMode, used, remaining };
+  } catch {
+    return { allowed: true, unlimited: false, isAdminBypass: false, limit, window: windowMode, used: 0, remaining: limit };
+  }
+}
+
+function buildQuotaExceededMessage(q: UserAiQuotaStatus): string {
+  const period = q.window === 'daily' ? 'আজকের' : 'মোট';
+  return `আপনার ${period} ফ্রি AI রিকোয়েস্ট সীমা (${q.used}/${q.limit}) শেষ হয়ে গেছে। ডুয়েল মোড চালু থাকলে নিজের API Key দিয়ে ব্যবহার চালিয়ে যেতে পারেন অথবা অ্যাডমিনের সাথে যোগাযোগ করুন।`;
 }
 
 async function isVerifiedAdminUser(user: VerifiedFirebaseUser | null): Promise<boolean> {
@@ -1306,6 +1396,7 @@ app.get('/api/ai/status', async (req, res) => {
   const managedReady = Boolean(siteCfg.aiAutoServeEnabled && pool.length > 0);
   const allowUserKey = siteCfg.aiAllowUserKey !== false;
 
+  const userQuota = user ? await checkUserAiQuota(user, siteCfg) : null;
   const payload: Record<string, unknown> = {
     ok: true,
     isAdmin: isAdm,
@@ -1314,6 +1405,9 @@ app.get('/api/ai/status', async (req, res) => {
     managedReady,
     autoServeEnabled: siteCfg.aiAutoServeEnabled,
     allowUserKey,
+    userRequestLimit: siteCfg.aiUserRequestLimit,
+    userLimitWindow: siteCfg.aiUserLimitWindow,
+    userQuota,
     envPoolEnabled: envEnabled,
     cvEnabled: siteCfg.aiCvEnabled,
     reelsEnabled: siteCfg.aiReelsEnabled,
@@ -1433,6 +1527,16 @@ app.post('/api/ai/proxy', jsonLarge, async (req, res) => {
     res.status(403).json({
       code: 'TOOL_DISABLED',
       error: 'Reels Maker অটো AI বর্তমানে সাময়িকভাবে বন্ধ আছে। নিজের API Key ব্যবহার করতে পারেন।',
+    });
+    return;
+  }
+
+  const quota = await checkUserAiQuota(user, siteCfg);
+  if (!quota.allowed) {
+    res.status(429).json({
+      code: 'USER_QUOTA_EXCEEDED',
+      quota,
+      error: buildQuotaExceededMessage(quota),
     });
     return;
   }
@@ -1648,6 +1752,15 @@ app.post('/api/ai/tts', jsonSmall, async (req, res) => {
     });
     return;
   }
+  const ttsQuota = await checkUserAiQuota(user, siteCfg);
+  if (!ttsQuota.allowed) {
+    res.status(429).json({
+      code: 'USER_QUOTA_EXCEEDED',
+      quota: ttsQuota,
+      error: buildQuotaExceededMessage(ttsQuota),
+    });
+    return;
+  }
 
   const pool = await resolveActiveKeyPool(user.idToken);
   if (!pool.length) {
@@ -1834,6 +1947,16 @@ app.post('/api/cv/ai-parse', jsonSmall, async (req, res) => {
     return;
   }
 
+  const cvQuota = await checkUserAiQuota(user, siteCfg);
+  if (!cvQuota.allowed) {
+    res.status(429).json({
+      code: 'USER_QUOTA_EXCEEDED',
+      quota: cvQuota,
+      error: buildQuotaExceededMessage(cvQuota),
+    });
+    return;
+  }
+
   const pool = await resolveActiveKeyPool(user.idToken);
   if (pool.length === 0) {
     res.status(503).json({
@@ -1992,6 +2115,16 @@ app.post('/api/reels/script', jsonSmall, async (req, res) => {
     return;
   }
 
+  const scriptQuota = await checkUserAiQuota(user, siteCfg);
+  if (!scriptQuota.allowed) {
+    res.status(429).json({
+      code: 'USER_QUOTA_EXCEEDED',
+      quota: scriptQuota,
+      error: buildQuotaExceededMessage(scriptQuota),
+    });
+    return;
+  }
+
   const pool = await resolveActiveKeyPool(user.idToken);
   if (pool.length === 0) {
     res.status(503).json({
@@ -2134,6 +2267,12 @@ app.post('/api/reels/transcribe', jsonLarge, async (req, res) => {
     return;
   }
 
+  const trQuota = await checkUserAiQuota(user, siteCfg);
+  if (!trQuota.allowed) {
+    res.status(429).json({ code: 'USER_QUOTA_EXCEEDED', quota: trQuota, error: buildQuotaExceededMessage(trQuota) });
+    return;
+  }
+
   const pool = await resolveActiveKeyPool(user.idToken);
   if (pool.length === 0) {
     res.status(503).json({ code: 'NO_ACTIVE_KEYS', error: 'AI অডিও ট্রান্সক্রিপশন এই মুহূর্তে সাময়িকভাবে অনুপলব্ধ। আপনি ম্যানুয়ালি স্ক্রিপ্ট পেস্ট করে ভিডিও বানাতে পারবেন।' });
@@ -2248,6 +2387,12 @@ app.post('/api/reels/plan', jsonSmall, async (req, res) => {
   const siteCfg = await readSiteAiSettings(user.idToken);
   if (!siteCfg.aiAutoServeEnabled || !siteCfg.aiReelsEnabled) {
     res.status(403).json({ code: 'AUTO_SERVE_OFF', error: 'অ্যাডমিন অটো AI সার্ভিস বন্ধ রেখেছেন। নিজস্ব API Key ব্যবহার করুন।' });
+    return;
+  }
+
+  const planQuota = await checkUserAiQuota(user, siteCfg);
+  if (!planQuota.allowed) {
+    res.status(429).json({ code: 'USER_QUOTA_EXCEEDED', quota: planQuota, error: buildQuotaExceededMessage(planQuota) });
     return;
   }
 
@@ -3156,6 +3301,15 @@ app.post('/api/flowrix/seo', jsonSmall, async (req, res) => {
       res.status(403).json({
         code: 'AUTO_SERVE_OFF',
         error: 'অ্যাডমিন অটো AI বন্ধ রেখেছেন। Connections ট্যাবে আপনার পার্সোনাল Gemini API Key দিন।',
+      });
+      return;
+    }
+    const seoQuota = await checkUserAiQuota(user, siteCfg);
+    if (!seoQuota.allowed) {
+      res.status(429).json({
+        code: 'USER_QUOTA_EXCEEDED',
+        quota: seoQuota,
+        error: buildQuotaExceededMessage(seoQuota),
       });
       return;
     }

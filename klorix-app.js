@@ -63,8 +63,9 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261217b';
+} from './klorix-firebase.js?v=20261220d';
 import {
+  TAHASIN_PORTFOLIO_PRESET,
   esc,
   hasUnlockedToolAccess,
   renderCertificatesPage,
@@ -80,13 +81,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261220c';
+} from './klorix-views-public.js?v=20261220d';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261220b';
+} from './klorix-views-workspace.js?v=20261220d';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261220b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261220b';
 import {
@@ -2480,6 +2481,80 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const limitPresetBtn = target.closest('[data-ai-limit-preset]');
+  if (limitPresetBtn && state.isAdmin) {
+    const nextLimit = Math.max(0, Math.min(1000, Math.floor(Number(limitPresetBtn.getAttribute('data-ai-limit-preset')) || 0)));
+    const nextWindow = document.getElementById('ai-cfg-limitwindow')?.value === 'total' ? 'total' : 'daily';
+    const inputEl = document.getElementById('ai-cfg-userlimit');
+    if (inputEl) inputEl.value = String(nextLimit);
+    limitPresetBtn.disabled = true;
+    try {
+      await adminSaveSiteConfig({
+        ...state.siteConfig,
+        aiUserRequestLimit: nextLimit,
+        aiUserLimitWindow: nextWindow,
+      });
+      const label = nextLimit > 0 ? `${nextLimit} requests / ${nextWindow === 'total' ? 'Total' : 'Day'}` : 'Unlimited';
+      state.adminAiFeedback = {
+        type: 'ok',
+        title: `Per-User AI Limit Updated: ${label}`,
+        message: 'সাধারণ ইউজারদের জন্য নতুন AI লিমিট সাথে সাথে কার্যকর হয়েছে (অ্যাডমিন সবসময় আনলিমিটেড)।',
+      };
+      await refreshAdmin();
+      showAdminToast(`AI Limit set to ${label}`);
+    } catch (err) {
+      const msg = formatUiError(err, 'Could not update AI request limit.');
+      setAdminAiFeedback({ type: 'err', title: 'Limit Update Failed', message: msg });
+      showAdminToast(msg, true);
+      limitPresetBtn.disabled = false;
+    }
+    return;
+  }
+
+  const loadTahasinBtn = target.closest('#btn-studio-load-tahasin');
+  if (loadTahasinBtn && state.isAdmin) {
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.value = v || '';
+    };
+    const p = TAHASIN_PORTFOLIO_PRESET;
+    setVal('st-bio', p.bio);
+    setVal('st-email', p.publicEmail);
+    setVal('st-phone', p.publicPhone);
+    setVal('st-loc', p.location);
+    setVal('st-birth', p.birthDate);
+    setVal('st-blood', p.bloodGroup);
+    setVal('st-langs', p.languages.join(', '));
+    setVal('st-skills', p.skills.join(', '));
+    setVal('st-stats', p.portfolioStats.map((s) => `${s.value} | ${s.label}`).join('\n'));
+    setVal('st-services', p.portfolioServices.map((s) => `${s.title} | ${s.description}`).join('\n'));
+    setVal('st-projects', p.portfolioProjects.map((pr) => `${pr.category} | ${pr.title} | ${pr.description} | ${pr.link || ''}`).join('\n'));
+    setVal('st-timeline', p.portfolioTimeline.map((t) => `${t.year} | ${t.title} | ${t.org} | ${t.description || ''}`).join('\n'));
+    setVal('st-certs', p.portfolioCerts.map((c) => `${c.year} | ${c.title} | ${c.issuer}`).join('\n'));
+    setVal('st-github', p.githubUrl);
+    setVal('st-linkedin', p.linkedinUrl);
+    setVal('st-youtube', p.youtubeUrl);
+    setVal('st-facebook', p.facebookUrl);
+    setVal('st-instagram', p.instagramUrl);
+    setVal('st-tiktok', p.tiktokUrl);
+    setVal('st-fiverr', p.fiverrUrl);
+    setVal('st-upwork', p.upworkUrl);
+    setVal('st-freelancer', p.freelancerUrl);
+    setVal('st-website', p.portfolioUrl);
+    setVal('st-behance', p.behanceUrl);
+    setVal('st-shutterstock', p.shutterstockUrl);
+    setVal('st-pinterest', p.pinterestUrl);
+    const fb = document.getElementById('studio-feedback');
+    if (fb) {
+      fb.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-200';
+      fb.textContent = 'Tahasin Ahammed-এর সম্পূর্ণ HTML পোর্টফোলিও তথ্য ফর্মে লোড হয়েছে (Hero ছবি ও রঙ অপরিবর্তিত)। পছন্দমতো এডিট করে "Save & Publish" চাপুন!';
+      fb.classList.remove('hidden');
+      fb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    loadTahasinBtn.dataset.loadedPreset = '1';
+    return;
+  }
+
   const toggleAutoServeBtn = target.closest('#btn-ai-toggle-autoserve');
   if (toggleAutoServeBtn && state.isAdmin) {
     const nextOn = toggleAutoServeBtn.getAttribute('data-next-autoserve') === '1';
@@ -3259,6 +3334,10 @@ document.addEventListener('submit', async (e) => {
       languages: String(document.getElementById('st-langs')?.value || '').split(',').map((s) => s.trim()).filter(Boolean),
       skills: String(document.getElementById('st-skills')?.value || '').split(',').map((s) => s.trim()).filter(Boolean),
       portfolioStats: parseLines('st-stats', ([value, label]) => ({ value: value || '1+', label: label || 'Metric' })),
+      portfolioServices: parseLines('st-services', ([title, description]) => ({
+        title: title || 'Service',
+        description: description || '',
+      })),
       portfolioProjects: parseLines('st-projects', ([category, title, description, link, imageUrl]) => ({
         category: category || 'Project',
         title: title || 'Featured Project',
@@ -3284,12 +3363,20 @@ document.addEventListener('submit', async (e) => {
       portfolioShowCircuit: Boolean(document.getElementById('st-show-circuit')?.checked),
       githubUrl: document.getElementById('st-github')?.value,
       linkedinUrl: document.getElementById('st-linkedin')?.value,
+      youtubeUrl: document.getElementById('st-youtube')?.value,
       facebookUrl: document.getElementById('st-facebook')?.value,
       instagramUrl: document.getElementById('st-instagram')?.value,
-      behanceUrl: document.getElementById('st-behance')?.value,
+      tiktokUrl: document.getElementById('st-tiktok')?.value,
       fiverrUrl: document.getElementById('st-fiverr')?.value,
       upworkUrl: document.getElementById('st-upwork')?.value,
+      freelancerUrl: document.getElementById('st-freelancer')?.value,
       portfolioUrl: document.getElementById('st-website')?.value,
+      behanceUrl: document.getElementById('st-behance')?.value,
+      shutterstockUrl: document.getElementById('st-shutterstock')?.value,
+      pinterestUrl: document.getElementById('st-pinterest')?.value,
+      ...(document.getElementById('btn-studio-load-tahasin')?.dataset?.loadedPreset === '1'
+        ? { portfolioSkillGroups: TAHASIN_PORTFOLIO_PRESET.portfolioSkillGroups }
+        : {}),
     };
 
     try {
@@ -3961,16 +4048,25 @@ document.addEventListener('submit', async (e) => {
       submitBtn.textContent = 'Saving...';
     }
     try {
+      const rawLimit = Math.floor(Number(document.getElementById('ai-cfg-userlimit')?.value) || 0);
+      const safeLimit = Math.max(0, Math.min(1000, rawLimit));
+      const safeWindow = document.getElementById('ai-cfg-limitwindow')?.value === 'total' ? 'total' : 'daily';
       await adminSaveSiteConfig({
         ...state.siteConfig,
         aiAutoServeEnabled: Boolean(document.getElementById('ai-cfg-autoserve')?.checked),
         aiAllowUserKey: Boolean(document.getElementById('ai-cfg-allowuserkey')?.checked),
+        aiUserRequestLimit: safeLimit,
+        aiUserLimitWindow: safeWindow,
         aiEnvPoolEnabled: Boolean(document.getElementById('ai-cfg-envpool')?.checked),
         aiCvEnabled: Boolean(document.getElementById('ai-cfg-cv')?.checked),
         aiReelsEnabled: Boolean(document.getElementById('ai-cfg-reels')?.checked),
       });
       await refreshAdmin();
-      showAdminToast('AI System Auto-Serve controls updated live!');
+      showAdminToast(
+        safeLimit > 0
+          ? `AI controls saved! Per-user limit: ${safeLimit} / ${safeWindow === 'total' ? 'Total' : 'Day'}.`
+          : 'AI controls saved! Per-user limit: Unlimited.',
+      );
     } catch (err) {
       const msg = formatUiError(err, 'Could not save AI controls.');
       setAdminAiFeedback({ type: 'err', title: 'Auto-Serve Settings Save Failed', message: msg });

@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261217b';
-import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261217b';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261220d';
+import { HERO_STAGE_SLOTS, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261220d';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1156,6 +1156,7 @@ export function renderStudioView(state) {
   const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.sites.bd'}/#/portfolio/${m.portfolioSlug}`;
 
   const statsText = (m.portfolioStats || []).map((s) => `${s.value} | ${s.label}`).join('\n');
+  const servicesText = (m.portfolioServices || []).map((s) => `${s.title} | ${s.description}`).join('\n');
   const projectsText = (m.portfolioProjects || [])
     .map((p) =>
       p.imageUrl
@@ -1165,6 +1166,7 @@ export function renderStudioView(state) {
     .join('\n');
   const timelineText = (m.portfolioTimeline || []).map((t) => `${t.year} | ${t.title} | ${t.org} | ${t.description || ''}`).join('\n');
   const certsText = (m.portfolioCerts || []).map((c) => `${c.year} | ${c.title} | ${c.issuer}`).join('\n');
+  const showTahasinLoader = isAdmin && (isTahasinProfile(m) || String(targetUserAccount?.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL);
   const primaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioPrimaryColor || '')) ? m.portfolioPrimaryColor : '#7c3aed';
   const secondaryHex = /^#[0-9a-fA-F]{6}$/.test(String(m.portfolioSecondaryColor || '')) ? m.portfolioSecondaryColor : '#0ea5e9';
 
@@ -1235,6 +1237,11 @@ export function renderStudioView(state) {
             </p>
           </div>
           <div class="flex flex-wrap gap-2.5">
+            ${
+              showTahasinLoader
+                ? `<button type="button" id="btn-studio-load-tahasin" class="rounded-lg border border-emerald-500/50 bg-emerald-500/12 px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300">Load Full HTML Portfolio Data (1 Click)</button>`
+                : ''
+            }
             ${hasPublishedProfile ? `<button type="button" data-copy-text="${esc(liveShareUrl)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Share Link</button>` : ''}
             ${hasPublishedProfile ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 dark:text-[#00D2FF]">Preview Live Portfolio →</a>` : ''}
             <a href="${isEditingOther ? '#/admin' : '#/dashboard'}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text">Back</a>
@@ -1430,17 +1437,29 @@ export function renderStudioView(state) {
                 <label class="block text-xs font-medium kx-muted">Career / Experience Timeline (One per line: Year | Role | Company | Details)</label>
                 <textarea id="st-timeline" rows="4" placeholder="2025 – Present | Creative Designer | KLORIX Network | Delivering brand kits & ad creatives" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(timelineText)}</textarea>
               </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium kx-muted">Services &amp; Specialties (One per line: Title | Short Description)</label>
+                <textarea id="st-services" rows="4" placeholder="AI & ML Development | Predictive models and automation using Python & TensorFlow" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs">${esc(servicesText)}</textarea>
+              </div>
             </div>
 
             <div class="kx-card grid grid-cols-1 gap-3 rounded-2xl p-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="sm:col-span-2 lg:col-span-4">
+                <h3 class="font-display text-sm font-bold kx-text">Social, Freelance &amp; Online Presence Links</h3>
+              </div>
               <input id="st-github" type="url" value="${esc(m.githubUrl || '')}" placeholder="GitHub URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
               <input id="st-linkedin" type="url" value="${esc(m.linkedinUrl || '')}" placeholder="LinkedIn URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-youtube" type="url" value="${esc(m.youtubeUrl || '')}" placeholder="YouTube URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
               <input id="st-facebook" type="url" value="${esc(m.facebookUrl || '')}" placeholder="Facebook URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
               <input id="st-instagram" type="url" value="${esc(m.instagramUrl || '')}" placeholder="Instagram URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="st-behance" type="url" value="${esc(m.behanceUrl || '')}" placeholder="Behance URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-tiktok" type="url" value="${esc(m.tiktokUrl || '')}" placeholder="TikTok URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
               <input id="st-fiverr" type="url" value="${esc(m.fiverrUrl || '')}" placeholder="Fiverr URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
               <input id="st-upwork" type="url" value="${esc(m.upworkUrl || '')}" placeholder="Upwork URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-freelancer" type="url" value="${esc(m.freelancerUrl || '')}" placeholder="Freelancer URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
               <input id="st-website" type="url" value="${esc(m.portfolioUrl || '')}" placeholder="Website / Blog URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-behance" type="url" value="${esc(m.behanceUrl || '')}" placeholder="Behance URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-shutterstock" type="url" value="${esc(m.shutterstockUrl || '')}" placeholder="Shutterstock URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
+              <input id="st-pinterest" type="url" value="${esc(m.pinterestUrl || '')}" placeholder="Pinterest URL" class="kx-input rounded-lg px-3 py-2 text-xs" />
             </div>
 
             <div id="studio-feedback" class="hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
@@ -2963,6 +2982,8 @@ export function renderAdminView(state) {
     const totalActivePoolCount = activeCustomCount + activeEnvCount;
     const autoServeOn = siteConfig.aiAutoServeEnabled !== false;
     const allowUserKeyOn = siteConfig.aiAllowUserKey !== false;
+    const userRequestLimit = Math.max(0, Math.min(1000, Math.floor(Number(siteConfig.aiUserRequestLimit) || 0)));
+    const userLimitWindow = siteConfig.aiUserLimitWindow === 'total' ? 'total' : 'daily';
     const activeAiMode = !autoServeOn ? 'byok' : allowUserKeyOn ? 'dual' : 'auto';
     const cvEnabledOn = siteConfig.aiCvEnabled !== false;
     const reelsEnabledOn = siteConfig.aiReelsEnabled !== false;
@@ -3068,7 +3089,11 @@ export function renderAdminView(state) {
                   <p class="font-bold">AI Server Runtime Status Warning</p>
                   <p class="mt-1 leading-relaxed">${
                     runtimeErr
-                      ? esc(runtimeErr)
+                      ? `${esc(runtimeErr)}${
+                          /404|405|not found|method not allowed/i.test(runtimeErr)
+                            ? ' — স্ট্যাটিক হোস্টিং (যেমন GitHub Pages)-এ /api/* সার্ভারলেস রুট চলে না; লাইভ ডোমেইনে API চালু রাখতে প্রোজেক্টটি Vercel-এ ডিপ্লয় করুন।'
+                            : ''
+                        }`
                       : 'সার্ভার আপনার অ্যাডমিন টোকেন যাচাই করতে পারেনি (Admin session not verified on /api/ai/status)। দয়া করে Retry বাটনে ক্লিক করুন বা পুনরায় লগইন করুন।'
                   }</p>
                 </div>
@@ -3212,6 +3237,62 @@ export function renderAdminView(state) {
                 <p class="mt-0.5 text-[11px] kx-muted">স্ক্রিপ্ট, দোয়া, সিন প্ল্যান ও AI ভয়েস (TTS)।</p>
               </div>
             </label>
+          </div>
+
+          <!-- PER-USER AI REQUEST LIMIT CONTROL -->
+          <div class="mt-4 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold kx-text">Per-User AI Request Limit (প্রতি ইউজারের লিমিট)</p>
+                <p class="mt-0.5 text-[11px] kx-muted">
+                  আপনার সার্ভার API দিয়ে প্রত্যেক সাধারণ ইউজার কয়বার AI ব্যবহার করতে পারবে তা সেট করুন (<code>0</code> = Unlimited)। অ্যাডমিন (টেস্টিংয়ের জন্য) সবসময় আনলিমিটেড।
+                </p>
+              </div>
+              <span class="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${userRequestLimit > 0 ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}">
+                ${userRequestLimit > 0 ? `${userRequestLimit} / ${userLimitWindow === 'total' ? 'Total' : 'Day'}` : 'Unlimited'}
+              </span>
+            </div>
+
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+              <div class="sm:col-span-3">
+                <label for="ai-cfg-userlimit" class="mb-1 block text-[11px] font-semibold kx-subtle">Max Requests (0–1000)</label>
+                <input id="ai-cfg-userlimit" type="number" min="0" max="1000" step="1" value="${userRequestLimit}" class="kx-input w-full rounded-lg px-3 py-2 font-mono text-xs font-bold" />
+              </div>
+              <div class="sm:col-span-4">
+                <label for="ai-cfg-limitwindow" class="mb-1 block text-[11px] font-semibold kx-subtle">Reset Window</label>
+                <select id="ai-cfg-limitwindow" class="kx-input w-full rounded-lg px-3 py-2 text-xs font-semibold">
+                  <option value="daily" ${userLimitWindow === 'daily' ? 'selected' : ''}>Daily (প্রতি দিন — বাংলাদেশ সময়)</option>
+                  <option value="total" ${userLimitWindow === 'total' ? 'selected' : ''}>Total (লাইফটাইম মোট লিমিট)</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 sm:col-span-5">
+                ${[
+                  [0, 'Unlimited'],
+                  [3, '3'],
+                  [5, '5'],
+                  [10, '10'],
+                  [25, '25'],
+                  [50, '50'],
+                ]
+                  .map(
+                    ([val, label]) => `
+                  <button
+                    type="button"
+                    data-ai-limit-preset="${val}"
+                    class="rounded-lg border px-2.5 py-2 text-[11px] font-bold transition-colors ${
+                      userRequestLimit === val
+                        ? 'border-sky-500 bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]'
+                        : 'kx-border kx-card-alt kx-text hover:border-sky-500/60'
+                    }"
+                  >${esc(label)}</button>
+                `,
+                  )
+                  .join('')}
+              </div>
+            </div>
+            <p class="mt-2.5 text-[11px] kx-subtle">
+              নিরাপত্তার জন্য আসল Gemini API Key কখনোই ব্রাউজার বা ক্লায়েন্ট-রিডেবল ডাটাবেসে দেখানো হয় না — এটি সবসময় সার্ভারে এনক্রিপ্টেড থাকে, তবে <strong>Auto Only</strong> বা <strong>Dual Mode</strong>-এ আপনার নির্ধারিত লিমিট পর্যন্ত ক্লায়েন্টরা সরাসরি ব্যবহার করতে পারবে।
+            </p>
           </div>
 
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">

@@ -260,7 +260,8 @@ service cloud.firestore {
         'avatarUrl', 'heroPhotoUrl', 'coverAccent', 'skills', 'publicEmail', 'publicPhone',
         'location', 'birthDate', 'bloodGroup', 'languages', 'portfolioUrl',
         'githubUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl', 'behanceUrl',
-        'fiverrUrl', 'upworkUrl', 'portfolioStats', 'portfolioProjects',
+        'fiverrUrl', 'upworkUrl', 'youtubeUrl', 'tiktokUrl', 'freelancerUrl', 'shutterstockUrl', 'pinterestUrl',
+        'portfolioStats', 'portfolioServices', 'portfolioSkillGroups', 'portfolioProjects',
         'portfolioTimeline', 'portfolioCerts', 'isAdminMember', 'memberTier', 'status',
         'canCustomize', 'featured', 'sortOrder', 'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
         'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
@@ -290,7 +291,14 @@ service cloud.firestore {
       data.behanceUrl is string && data.behanceUrl.size() <= 300 &&
       data.fiverrUrl is string && data.fiverrUrl.size() <= 300 &&
       data.upworkUrl is string && data.upworkUrl.size() <= 300 &&
+      (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300)) &&
+      (!('tiktokUrl' in data) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 300)) &&
+      (!('freelancerUrl' in data) || (data.freelancerUrl is string && data.freelancerUrl.size() <= 300)) &&
+      (!('shutterstockUrl' in data) || (data.shutterstockUrl is string && data.shutterstockUrl.size() <= 300)) &&
+      (!('pinterestUrl' in data) || (data.pinterestUrl is string && data.pinterestUrl.size() <= 300)) &&
       isValidBoundedList(data.portfolioStats, 6) &&
+      (!('portfolioServices' in data) || isValidBoundedList(data.portfolioServices, 12)) &&
+      (!('portfolioSkillGroups' in data) || isValidBoundedList(data.portfolioSkillGroups, 6)) &&
       isValidBoundedList(data.portfolioProjects, 12) &&
       isValidBoundedList(data.portfolioTimeline, 8) &&
       isValidBoundedList(data.portfolioCerts, 8) &&
@@ -381,7 +389,7 @@ service cloud.firestore {
         'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
         'googleVerification',
         'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
-        'aiAutoServeEnabled', 'aiAllowUserKey', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
+        'aiAutoServeEnabled', 'aiAllowUserKey', 'aiUserRequestLimit', 'aiUserLimitWindow', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
         'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
@@ -415,6 +423,8 @@ service cloud.firestore {
       (!('whatsappEnabled' in data) || data.whatsappEnabled is bool) &&
       (!('aiAutoServeEnabled' in data) || data.aiAutoServeEnabled is bool) &&
       (!('aiAllowUserKey' in data) || data.aiAllowUserKey is bool) &&
+      (!('aiUserRequestLimit' in data) || (data.aiUserRequestLimit is number && data.aiUserRequestLimit >= 0 && data.aiUserRequestLimit <= 1000)) &&
+      (!('aiUserLimitWindow' in data) || data.aiUserLimitWindow in ['daily', 'total']) &&
       (!('aiEnvPoolEnabled' in data) || data.aiEnvPoolEnabled is bool) &&
       (!('aiReelsEnabled' in data) || data.aiReelsEnabled is bool) &&
       (!('aiCvEnabled' in data) || data.aiCvEnabled is bool) &&
@@ -774,7 +784,8 @@ service cloud.firestore {
             'coverAccent', 'skills', 'publicEmail', 'publicPhone', 'location', 'birthDate',
             'bloodGroup', 'languages', 'portfolioUrl', 'githubUrl', 'linkedinUrl',
             'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
-            'portfolioStats', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
+            'youtubeUrl', 'tiktokUrl', 'freelancerUrl', 'shutterstockUrl', 'pinterestUrl',
+            'portfolioStats', 'portfolioServices', 'portfolioSkillGroups', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
             'isAdminMember', 'memberTier', 'status', 'canCustomize', 'featured', 'sortOrder',
             'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
             'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
@@ -791,7 +802,8 @@ service cloud.firestore {
               'coverAccent', 'skills', 'publicEmail', 'publicPhone', 'location', 'birthDate',
               'bloodGroup', 'languages', 'portfolioUrl', 'githubUrl', 'linkedinUrl',
               'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
-              'portfolioStats', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
+              'youtubeUrl', 'tiktokUrl', 'freelancerUrl', 'shutterstockUrl', 'pinterestUrl',
+              'portfolioStats', 'portfolioServices', 'portfolioSkillGroups', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
               'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
               'updatedAt'
             ])
@@ -884,7 +896,7 @@ service cloud.firestore {
           'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
           'googleVerification',
           'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
-          'aiAutoServeEnabled', 'aiAllowUserKey', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
+          'aiAutoServeEnabled', 'aiAllowUserKey', 'aiUserRequestLimit', 'aiUserLimitWindow', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
           'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
         isAdmin();

@@ -2223,6 +2223,241 @@ function hexToRgba(hex, alpha = 1) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+function safePortfolioUrl(val) {
+  const raw = String(val || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return '';
+}
+
+export function isTahasinProfile(member) {
+  if (!member) return false;
+  const slug = String(member.portfolioSlug || '').toLowerCase();
+  const email = String(member.publicEmail || '').toLowerCase();
+  const name = String(member.displayName || '').toLowerCase();
+  return (
+    slug.includes('tahasin') ||
+    email === 'tahasinahammed58@gmail.com' ||
+    email === 'klorixtech@gmail.com' ||
+    /^tahasin\b/.test(name)
+  );
+}
+
+export const TAHASIN_PORTFOLIO_PRESET = {
+  roleTitle: 'AI Engineer & Robotics Specialist',
+  department: 'AI & Robotics Engineering',
+  bio: 'AI Engineer & Robotics Specialist. Founder of Tiger Tronix and Tree Pen. Passionate Python programmer and Machine Learning enthusiast with hands-on experience building AI models, deep learning systems, and real-world robotics projects. Pursuing Diploma in Computer Science & Technology at Abul Kalam Polytechnic Institute, Comilla (2022–2026).',
+  location: 'Comilla, Bangladesh',
+  birthDate: '03 Dec 2005',
+  bloodGroup: 'B+',
+  availability: 'Open to Work ✓',
+  brands: ['Tiger Tronix', 'Tree Pen'],
+  publicEmail: 'tahasinahammed58@gmail.com',
+  publicPhone: '+880 1838 403958',
+  languages: ['Bengali (Native)', 'English (Proficient)', 'Hindi', 'Urdu'],
+  skills: [
+    'Python Programming',
+    'Machine Learning',
+    'Deep Learning (ANN & CNN)',
+    'Robotics & IoT (Arduino)',
+    'Data Preprocessing & Analysis',
+    'Natural Language Processing',
+    'TensorFlow / Keras',
+    'Scikit-Learn',
+    'HTML / CSS / JavaScript',
+    'PHP & SQL',
+    'N8N Automation',
+    'Digital Marketing & SEO',
+  ],
+  portfolioStats: [
+    { value: '15+', label: 'Projects Done' },
+    { value: '95%', label: 'Python Expert' },
+    { value: '8+', label: 'ML Models' },
+    { value: '7+', label: 'Robotics Projects' },
+    { value: '2+', label: 'Brands Founded' },
+    { value: '1+', label: 'Science Fair 1st' },
+  ],
+  portfolioSkillGroups: [
+    {
+      group: 'Core Skills',
+      type: 'bars',
+      items: [
+        { name: 'Python Programming', level: 95 },
+        { name: 'Machine Learning', level: 90 },
+        { name: 'Deep Learning — ANN & CNN', level: 80 },
+        { name: 'Robotics & IoT (Arduino)', level: 85 },
+        { name: 'Data Preprocessing & Analysis', level: 88 },
+        { name: 'Natural Language Processing', level: 75 },
+      ],
+    },
+    {
+      group: 'Tools & Tech',
+      type: 'bars',
+      items: [
+        { name: 'TensorFlow / Keras', level: 82 },
+        { name: 'Scikit-Learn', level: 88 },
+        { name: 'HTML / CSS / JavaScript', level: 78 },
+        { name: 'PHP & SQL', level: 70 },
+        { name: 'N8N Automation', level: 72 },
+        { name: 'Digital Marketing & SEO', level: 80 },
+      ],
+    },
+    {
+      group: 'Creative',
+      type: 'chips',
+      items: [
+        { name: 'Graphic Design' },
+        { name: 'Digital Marketing' },
+        { name: 'Robotics' },
+        { name: 'Video Editing' },
+        { name: 'UI/UX Design' },
+        { name: 'Photography' },
+        { name: 'Eco Branding' },
+        { name: 'Content Strategy' },
+      ],
+    },
+    {
+      group: 'Soft Skills',
+      type: 'bars',
+      items: [
+        { name: 'Problem Solving', level: 95 },
+        { name: 'Team Leadership', level: 85 },
+        { name: 'Entrepreneurship', level: 88 },
+        { name: 'Communication', level: 82 },
+      ],
+    },
+  ],
+  portfolioServices: [
+    {
+      title: 'AI & ML Development',
+      description: 'Predictive models, classification systems, and intelligent automation tools using Python, TensorFlow, and Scikit-Learn.',
+    },
+    {
+      title: 'Robotics & IoT',
+      description: 'Custom Arduino and sensor-based hardware automation — from smart barriers to biometric security systems.',
+    },
+    {
+      title: 'AI Web Applications',
+      description: 'Intelligent web apps powered by ML backends with clean, functional frontends using HTML/CSS/JS.',
+    },
+    {
+      title: 'Digital Branding',
+      description: 'Comprehensive marketing and brand strategy through Tiger Tronix — SEO, content creation, and digital growth.',
+    },
+    {
+      title: 'Data Analysis',
+      description: 'Extracting insights from raw data using Python — preprocessing, visualization, and statistical analysis workflows.',
+    },
+    {
+      title: 'Workflow Automation',
+      description: 'Streamlining business processes using N8N automation and custom Python scripting solutions.',
+    },
+  ],
+  portfolioProjects: [
+    {
+      category: 'Machine Learning',
+      title: 'Student Enrollment Predictor',
+      description: 'ML regression model predicting student growth based on historical institutional data.',
+      link: 'https://github.com/Tahasin2005/ML-Model-1',
+    },
+    {
+      category: 'Deep Learning',
+      title: 'CNN Image Classifier',
+      description: 'Convolutional Neural Network for automated image recognition and multi-class dataset classification.',
+      link: 'https://github.com/Tahasin2005/ML-Model-4',
+    },
+    {
+      category: 'Python / AI',
+      title: 'Python Voice Assistant',
+      description: 'AI-powered voice-activated assistant built with Python NLP libraries for smart device control.',
+      link: '',
+    },
+    {
+      category: 'Robotics / Arduino',
+      title: 'Smart Traffic Barrier',
+      description: 'Sensor-based automated traffic control system using Arduino and ultrasonic sensor modules.',
+      link: '',
+    },
+    {
+      category: 'Biometrics',
+      title: 'Fingerprint Security System',
+      description: 'Biometric access control system using Arduino and optical fingerprint sensor modules.',
+      link: '',
+    },
+    {
+      category: 'IoT',
+      title: 'Auto Plant Watering System',
+      description: 'Sensor-based automatic plant watering using soil moisture detection and relay control.',
+      link: '',
+    },
+    {
+      category: 'NLP',
+      title: 'Spam Message Classifier',
+      description: 'Text classification model using NLP techniques to distinguish spam from legitimate messages.',
+      link: '',
+    },
+    {
+      category: 'Machine Learning',
+      title: 'Student Performance Predictor',
+      description: 'Predicting academic outcomes using feature analysis and ML regression techniques on real data.',
+      link: 'https://github.com/Tahasin2005/ML-Model-5',
+    },
+    {
+      category: 'Deep Learning',
+      title: 'ANN Classification Model',
+      description: 'Artificial Neural Network for multi-class category prediction on structured industry datasets.',
+      link: 'https://github.com/Tahasin2005/ML-Model-3',
+    },
+  ],
+  portfolioCerts: [
+    { year: '2023', title: 'Machine Learning Internship', issuer: 'IT Bangladesh Institute' },
+    { year: '2024', title: '1st Place — Science Fair', issuer: 'Polytechnic Science Fair' },
+    { year: '2023', title: 'Python for Data Science', issuer: 'Online Certification' },
+    { year: '2024', title: 'Deep Learning Foundations', issuer: 'Self-Directed & Coursework' },
+    { year: '2024', title: 'Arduino & Robotics Award', issuer: 'Abul Kalam Polytechnic Institute' },
+    { year: '2023', title: 'Founder — Tiger Tronix', issuer: 'Entrepreneurship Recognition' },
+  ],
+  portfolioTimeline: [
+    {
+      year: '2022 – 2026',
+      title: 'Diploma in Computer Science & Technology',
+      org: 'Abul Kalam Polytechnic Institute, Comilla',
+      description: 'Studying core CS subjects including programming, networking, database systems, and applied AI. Final semester ongoing.',
+    },
+    {
+      year: '2026',
+      title: 'Machine Learning Intern',
+      org: 'IT Bangladesh Institute',
+      description: 'Built and trained ML pipelines for real-world prediction tasks. Focused on data preprocessing, model selection, and performance optimization.',
+    },
+    {
+      year: '2023 – Present',
+      title: 'Founder & CEO — Tiger Tronix',
+      org: 'Technology Brand, Bangladesh',
+      description: 'Leading a tech brand specializing in AI solutions, digital marketing, web development, and product design. Also founded Tree Pen — an eco-conscious stationery brand.',
+    },
+    {
+      year: '2024 – Present',
+      title: 'Freelance AI & Robotics Developer',
+      org: 'Upwork · Fiverr · Freelancer',
+      description: 'Delivering custom AI models, Python scripts, and Arduino-based hardware solutions to clients worldwide.',
+    },
+  ],
+  githubUrl: 'https://github.com/Tahasin2005',
+  linkedinUrl: 'https://linkedin.com/in/tahasin-ahammed',
+  youtubeUrl: 'https://youtube.com/@tahasinahammed',
+  facebookUrl: 'https://facebook.com/tahasinahammed8',
+  instagramUrl: 'https://instagram.com/tahasin_ahammed58',
+  tiktokUrl: 'https://tiktok.com/@tahasin_ahammed58',
+  fiverrUrl: 'https://www.fiverr.com/tahasin3122005',
+  upworkUrl: 'https://www.upwork.com/freelancers/~0195914844be6d7d1f',
+  freelancerUrl: 'https://www.freelancer.com/u/tahasin3122005',
+  portfolioUrl: 'https://tahasinahammed.blogspot.com',
+  behanceUrl: 'https://www.behance.net/tahasinahammed',
+  shutterstockUrl: 'https://www.shutterstock.com/g/TahasinAhammed',
+  pinterestUrl: 'https://www.pinterest.com/tahasinahammed58',
+};
+
 function getDefaultPaletteForMember(member) {
   const presets = [
     { primary: '#6366f1', secondary: '#0ea5e9' }, // Indigo & Ocean Sky
@@ -2312,30 +2547,56 @@ export function renderMemberPortfolioView(state, member) {
   const softSecondaryBg = hexToRgba(secondary, isLight ? 0.09 : 0.14);
   const showCircuit = member.portfolioShowCircuit !== false;
 
-  const stats =
-    Array.isArray(member.portfolioStats) && member.portfolioStats.length
-      ? member.portfolioStats
-      : [
-          { value: '15+', label: 'Projects Done' },
-          { value: '95%', label: 'Client Satisfaction' },
-          { value: 'KLORIX', label: 'Verified Member' },
-        ];
-  const skills = Array.isArray(member.skills) && member.skills.length ? member.skills : [member.department || 'Digital Innovation'];
-  const projects = Array.isArray(member.portfolioProjects) ? member.portfolioProjects : [];
-  const timeline = Array.isArray(member.portfolioTimeline) ? member.portfolioTimeline : [];
-  const certs = Array.isArray(member.portfolioCerts) ? member.portfolioCerts : [];
-  const langs = Array.isArray(member.languages) && member.languages.length ? member.languages : ['Bengali (Native)', 'English'];
+  const useTahasinPreset = isTahasinProfile(member);
+  const preset = useTahasinPreset ? TAHASIN_PORTFOLIO_PRESET : null;
+  const pickStr = (saved, fallback) => (saved && String(saved).trim() ? String(saved).trim() : fallback || '');
+  const pickArr = (saved, fallback) => (Array.isArray(saved) && saved.length ? saved : fallback || []);
 
-  const socials = [
-    ['GitHub', member.githubUrl],
-    ['LinkedIn', member.linkedinUrl],
-    ['Facebook', member.facebookUrl],
-    ['Instagram', member.instagramUrl],
-    ['Behance', member.behanceUrl],
-    ['Fiverr', member.fiverrUrl],
-    ['Upwork', member.upworkUrl],
-    ['Website / Blog', member.portfolioUrl],
-  ].filter(([, url]) => Boolean(url && String(url).trim()));
+  const effectiveBio = pickStr(member.bio, preset?.bio || '');
+  const effectiveLocation = pickStr(member.location, preset?.location || 'Bangladesh');
+  const effectiveBirthDate = pickStr(member.birthDate, preset?.birthDate || '');
+  const effectiveBloodGroup = pickStr(member.bloodGroup, preset?.bloodGroup || '');
+  const effectiveEmail = pickStr(
+    member.publicEmail && member.publicEmail.toLowerCase() !== 'klorixtech@gmail.com' ? member.publicEmail : '',
+    preset?.publicEmail || member.publicEmail || '',
+  );
+  const effectivePhone = pickStr(member.publicPhone, preset?.publicPhone || '');
+
+  const stats =
+    pickArr(
+      member.portfolioStats,
+      preset?.portfolioStats || [
+        { value: '15+', label: 'Projects Done' },
+        { value: '95%', label: 'Client Satisfaction' },
+        { value: 'KLORIX', label: 'Verified Member' },
+      ],
+    );
+  const skills = pickArr(member.skills, preset?.skills || [member.department || 'Digital Innovation']);
+  const skillGroups = pickArr(member.portfolioSkillGroups, preset?.portfolioSkillGroups || []);
+  const services = pickArr(member.portfolioServices, preset?.portfolioServices || []);
+  const projects = pickArr(member.portfolioProjects, preset?.portfolioProjects || []);
+  const timeline = pickArr(member.portfolioTimeline, preset?.portfolioTimeline || []);
+  const certs = pickArr(member.portfolioCerts, preset?.portfolioCerts || []);
+  const langs = pickArr(member.languages, preset?.languages || ['Bengali (Native)', 'English']);
+
+  const socialCandidates = [
+    ['GitHub', pickStr(member.githubUrl, preset?.githubUrl), 'Tahasin2005'],
+    ['LinkedIn', pickStr(member.linkedinUrl, preset?.linkedinUrl), 'tahasin-ahammed'],
+    ['YouTube', pickStr(member.youtubeUrl, preset?.youtubeUrl), '@tahasinahammed'],
+    ['Facebook', pickStr(member.facebookUrl, preset?.facebookUrl), 'tahasinahammed8'],
+    ['Instagram', pickStr(member.instagramUrl, preset?.instagramUrl), '@tahasin_ahammed58'],
+    ['TikTok', pickStr(member.tiktokUrl, preset?.tiktokUrl), '@tahasin_ahammed58'],
+    ['Fiverr', pickStr(member.fiverrUrl, preset?.fiverrUrl), 'tahasin3122005'],
+    ['Upwork', pickStr(member.upworkUrl, preset?.upworkUrl), 'Tahasin Ahammed'],
+    ['Freelancer', pickStr(member.freelancerUrl, preset?.freelancerUrl), 'tahasin3122005'],
+    ['Blog / Website', pickStr(member.portfolioUrl, preset?.portfolioUrl), 'tahasinahammed.blogspot.com'],
+    ['Behance', pickStr(member.behanceUrl, preset?.behanceUrl), 'tahasinahammed'],
+    ['Shutterstock', pickStr(member.shutterstockUrl, preset?.shutterstockUrl), 'TahasinAhammed'],
+    ['Pinterest', pickStr(member.pinterestUrl, preset?.pinterestUrl), 'tahasinahammed58'],
+  ];
+  const socials = socialCandidates
+    .map(([label, url, handle]) => [label, safePortfolioUrl(url), useTahasinPreset ? handle : 'Open Profile'])
+    .filter(([, url]) => Boolean(url));
 
   const badge1 = stats[0] || { value: '15+', label: 'Projects Done' };
   const badge2 = stats[1] || { value: '95%', label: 'Client Satisfaction' };
@@ -2406,16 +2667,16 @@ export function renderMemberPortfolioView(state, member) {
               <div class="mt-7 flex flex-wrap gap-x-7 gap-y-3.5">
                 <div>
                   <span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Location</span>
-                  <span class="font-display text-sm font-bold">${esc(member.location || 'Bangladesh')}</span>
+                  <span class="font-display text-sm font-bold">${esc(effectiveLocation)}</span>
                 </div>
                 ${
-                  member.birthDate
-                    ? `<div><span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Born</span><span class="font-display text-sm font-bold">${esc(member.birthDate)}</span></div>`
+                  effectiveBirthDate
+                    ? `<div><span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Born</span><span class="font-display text-sm font-bold">${esc(effectiveBirthDate)}</span></div>`
                     : ''
                 }
                 ${
-                  member.bloodGroup
-                    ? `<div><span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Blood</span><span class="font-display text-sm font-bold">${esc(member.bloodGroup)}</span></div>`
+                  effectiveBloodGroup
+                    ? `<div><span class="block font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Blood</span><span class="font-display text-sm font-bold">${esc(effectiveBloodGroup)}</span></div>`
                     : ''
                 }
                 <div>
@@ -2429,8 +2690,8 @@ export function renderMemberPortfolioView(state, member) {
                   View My Works
                 </a>
                 ${
-                  member.publicEmail
-                    ? `<a href="mailto:${esc(member.publicEmail)}" style="border:1px solid ${border}; color:${text}; background:${surface};" class="rounded-lg px-6 py-3 text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-85">Contact Me</a>`
+                  effectiveEmail
+                    ? `<a href="mailto:${esc(effectiveEmail)}" style="border:1px solid ${border}; color:${text}; background:${surface};" class="rounded-lg px-6 py-3 text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-85">Contact Me</a>`
                     : ''
                 }
               </div>
@@ -2478,7 +2739,7 @@ export function renderMemberPortfolioView(state, member) {
 
       <!-- STATS COUNTER BAR -->
       <div style="background:${surface}; border-top:1px solid ${border}; border-bottom:1px solid ${border};">
-        <div class="mx-auto grid w-full max-w-6xl grid-cols-2 px-4 sm:px-8 md:grid-cols-${Math.min(4, Math.max(2, stats.length))}">
+        <div class="mx-auto grid w-full max-w-6xl grid-cols-2 px-4 sm:grid-cols-3 sm:px-8 ${stats.length >= 6 ? 'lg:grid-cols-6' : stats.length >= 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'}">
           ${stats
             .map(
               (s, idx) => `
@@ -2503,35 +2764,99 @@ export function renderMemberPortfolioView(state, member) {
       <section class="py-14 lg:py-18">
         <div class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 px-4 sm:px-8 lg:grid-cols-12">
           <div class="lg:col-span-6">
-            <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">About &amp; Profile</p>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">About &amp; Profile</p>
+              ${
+                preset?.availability
+                  ? `<span class="inline-flex items-center rounded-md px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider" style="background:${hexToRgba('#10b981', isLight ? 0.12 : 0.2)}; color:${isLight ? '#047857' : '#6ee7b7'}; border:1px solid ${hexToRgba('#10b981', 0.35)};">${esc(preset.availability)}</span>`
+                  : ''
+              }
+            </div>
             <h2 class="mt-2 font-display text-3xl font-extrabold">Background &amp; Expertise</h2>
             <p class="mt-4 text-sm leading-relaxed sm:text-base" style="color:${dim};">
-              ${esc(member.bio || `${member.displayName} specializes in ${member.department} at KLORIX TECH.`)}
+              ${esc(effectiveBio || `${member.displayName} specializes in ${member.department} at KLORIX TECH.`)}
             </p>
             <div class="mt-6 flex flex-wrap gap-2">
               ${langs.map((l) => `<span style="background:${softPrimaryBg}; border:1px solid ${border}; color:${text};" class="rounded-lg px-3.5 py-1.5 text-xs font-medium">${esc(l)}</span>`).join('')}
             </div>
+            ${
+              preset?.brands?.length
+                ? `<div class="mt-5 flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-[10px] font-bold uppercase tracking-widest" style="color:${dim};">Founded Brands:</span>
+                    ${preset.brands.map((b) => `<span style="background:${softSecondaryBg}; border:1px solid ${hexToRgba(secondary, 0.3)}; color:${secondary};" class="rounded-lg px-3 py-1 text-xs font-bold">${esc(b)}</span>`).join('')}
+                  </div>`
+                : ''
+            }
           </div>
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-6">
             <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
               <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Email</span>
-              <p class="mt-1 break-all font-display text-sm font-bold">${esc(member.publicEmail || 'klorixtech@gmail.com')}</p>
+              <p class="mt-1 break-all font-display text-sm font-bold">${
+                effectiveEmail
+                  ? `<a href="mailto:${esc(effectiveEmail)}" class="hover:underline" style="color:${text};">${esc(effectiveEmail)}</a>`
+                  : 'klorixtech@gmail.com'
+              }</p>
             </div>
             <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
-              <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Phone</span>
-              <p class="mt-1 font-display text-sm font-bold">${esc(member.publicPhone || 'Available on request')}</p>
+              <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Phone / WhatsApp</span>
+              <p class="mt-1 font-display text-sm font-bold">${
+                effectivePhone
+                  ? `<a href="tel:${esc(effectivePhone.replace(/[^\d+]/g, ''))}" class="hover:underline" style="color:${text};">${esc(effectivePhone)}</a>`
+                  : 'Available on request'
+              }</p>
             </div>
             <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
               <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Location</span>
-              <p class="mt-1 font-display text-sm font-bold">${esc(member.location || 'Bangladesh')}</p>
+              <p class="mt-1 font-display text-sm font-bold">${esc(effectiveLocation)}</p>
             </div>
             <div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
               <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">KLORIX Department</span>
               <p class="mt-1 font-display text-sm font-bold" style="color:${primary};">${esc(member.department)}</p>
             </div>
+            ${
+              effectiveBirthDate
+                ? `<div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
+                    <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Date of Birth</span>
+                    <p class="mt-1 font-display text-sm font-bold">${esc(effectiveBirthDate)}</p>
+                  </div>`
+                : ''
+            }
+            ${
+              effectiveBloodGroup
+                ? `<div style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-4">
+                    <span class="font-mono text-[10px] uppercase tracking-widest" style="color:${dim};">Blood Group</span>
+                    <p class="mt-1 font-display text-sm font-bold" style="color:${secondary};">${esc(effectiveBloodGroup)}</p>
+                  </div>`
+                : ''
+            }
           </div>
         </div>
       </section>
+
+      <!-- SERVICES OFFERED (When Present) -->
+      ${
+        services.length
+          ? `<section class="py-12 lg:py-16" style="background:${surface}; border-top:1px solid ${border};">
+              <div class="mx-auto w-full max-w-6xl px-4 sm:px-8">
+                <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${secondary};">Capabilities</p>
+                <h2 class="mt-2 font-display text-3xl font-extrabold">Services &amp; Specialties</h2>
+                <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  ${services
+                    .map(
+                      (srv, idx) => `
+                    <div style="background:${surface2}; border:1px solid ${border};" class="rounded-2xl p-6 transition-transform duration-200 hover:-translate-y-0.5">
+                      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg font-mono text-xs font-extrabold text-white" style="background:${idx % 2 === 0 ? primary : secondary};">0${idx + 1}</span>
+                      <h3 class="mt-4 font-display text-base font-bold">${esc(srv.title)}</h3>
+                      <p class="mt-2 text-xs leading-relaxed sm:text-sm" style="color:${dim};">${esc(srv.description)}</p>
+                    </div>
+                  `,
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </section>`
+          : ''
+      }
 
       <!-- SELECTED WORKS & PROJECTS SHOWCASE (Prominent & Dynamic) -->
       <section id="pf-projects" class="relative overflow-hidden py-14 lg:py-18" style="background:${surface}; border-top:1px solid ${border}; border-bottom:1px solid ${border};">
@@ -2571,9 +2896,9 @@ export function renderMemberPortfolioView(state, member) {
                         </div>
                       </div>
                       ${
-                        p.link
+                        safePortfolioUrl(p.link)
                           ? `<div class="border-t px-6 py-3.5" style="border-color:${border};">
-                              <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider hover:underline" style="color:${primary};">
+                              <a href="${esc(safePortfolioUrl(p.link))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider hover:underline" style="color:${primary};">
                                 View Project ↗
                               </a>
                             </div>`
@@ -2603,29 +2928,76 @@ export function renderMemberPortfolioView(state, member) {
         </div>
       </section>
 
-      <!-- SKILLS BARS -->
+      <!-- SKILLS BARS & CATEGORIZED TECHNICAL STACK -->
       <section class="py-14 lg:py-18">
         <div class="mx-auto w-full max-w-6xl px-4 sm:px-8">
           <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${secondary};">Technical Stack</p>
-          <h2 class="mt-2 font-display text-3xl font-extrabold">Core Skills</h2>
-          <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-            ${skills
-              .map((sk, idx) => {
-                const pct = Math.max(75, 96 - idx * 3);
-                return `
-                  <div>
-                    <div class="mb-2 flex justify-between text-sm font-semibold">
-                      <span>${esc(sk)}</span>
-                      <span class="font-mono" style="color:${idx % 2 === 0 ? primary : secondary};">${pct}%</span>
-                    </div>
-                    <div style="background:${border};" class="h-1.5 w-full overflow-hidden rounded-full">
-                      <div style="width:${pct}%; background:linear-gradient(90deg, ${primary}, ${secondary});" class="h-full rounded-full"></div>
-                    </div>
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
+          <h2 class="mt-2 font-display text-3xl font-extrabold">Skills &amp; Proficiency</h2>
+          ${
+            skillGroups.length
+              ? `<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  ${skillGroups
+                    .map((grp) => {
+                      const items = Array.isArray(grp.items) ? grp.items : [];
+                      if (grp.type === 'chips') {
+                        return `
+                          <div style="background:${surface}; border:1px solid ${border};" class="rounded-2xl p-6">
+                            <h3 class="font-display text-base font-bold" style="color:${secondary};">${esc(grp.group)}</h3>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                              ${items
+                                .map(
+                                  (it) => `<span style="background:${softPrimaryBg}; border:1px solid ${border}; color:${text};" class="rounded-lg px-3.5 py-2 text-xs font-semibold">${esc(it.name)}</span>`,
+                                )
+                                .join('')}
+                            </div>
+                          </div>
+                        `;
+                      }
+                      return `
+                        <div style="background:${surface}; border:1px solid ${border};" class="rounded-2xl p-6">
+                          <h3 class="font-display text-base font-bold" style="color:${primary};">${esc(grp.group)}</h3>
+                          <div class="mt-5 space-y-4">
+                            ${items
+                              .map((it, idx) => {
+                                const pct = Math.max(10, Math.min(100, Number(it.level) || 80));
+                                return `
+                                  <div>
+                                    <div class="mb-1.5 flex justify-between text-xs font-semibold sm:text-sm">
+                                      <span>${esc(it.name)}</span>
+                                      <span class="font-mono" style="color:${idx % 2 === 0 ? primary : secondary};">${pct}%</span>
+                                    </div>
+                                    <div style="background:${border};" class="h-1.5 w-full overflow-hidden rounded-full">
+                                      <div style="width:${pct}%; background:linear-gradient(90deg, ${primary}, ${secondary});" class="h-full rounded-full"></div>
+                                    </div>
+                                  </div>
+                                `;
+                              })
+                              .join('')}
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+              : `<div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+                  ${skills
+                    .map((sk, idx) => {
+                      const pct = Math.max(75, 96 - idx * 3);
+                      return `
+                        <div>
+                          <div class="mb-2 flex justify-between text-sm font-semibold">
+                            <span>${esc(sk)}</span>
+                            <span class="font-mono" style="color:${idx % 2 === 0 ? primary : secondary};">${pct}%</span>
+                          </div>
+                          <div style="background:${border};" class="h-1.5 w-full overflow-hidden rounded-full">
+                            <div style="width:${pct}%; background:linear-gradient(90deg, ${primary}, ${secondary});" class="h-full rounded-full"></div>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+          }
         </div>
       </section>
 
@@ -2686,13 +3058,13 @@ export function renderMemberPortfolioView(state, member) {
           <div class="mx-auto w-full max-w-6xl px-4 sm:px-8">
             <p class="font-mono text-xs font-semibold uppercase tracking-[0.22em]" style="color:${primary};">Online Presence</p>
             <h2 class="mt-2 font-display text-3xl font-extrabold">Connect Online</h2>
-            <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               ${socials
                 .map(
-                  ([label, url]) => `
+                  ([label, url, handle]) => `
                 <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="background:${surface}; border:1px solid ${border};" class="rounded-xl p-5 text-center transition-transform hover:-translate-y-0.5">
                   <span class="block font-display text-sm font-bold">${esc(label)}</span>
-                  <span class="mt-1 block truncate font-mono text-[11px] font-semibold" style="color:${primary};">Open Profile ↗</span>
+                  <span class="mt-1 block truncate font-mono text-[11px] font-semibold" style="color:${primary};">${esc(handle || 'Open Profile')} ↗</span>
                 </a>
               `,
                 )
