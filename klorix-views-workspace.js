@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261221b';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261221b';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261221c';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261221c';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2197,7 +2197,7 @@ export function renderAdminView(state) {
             <input id="cat-price" type="number" min="0" value="${esc(editItem?.price ?? 0)}" placeholder="Price ৳ (0 = Free)" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs" />
             <input id="cat-unit" type="text" value="${esc(editItem?.billingUnit || '')}" placeholder="Unit (e.g. Free · Account Required, 1 Month, Lifetime)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-2" />
             <input id="cat-order" type="number" min="1" max="999" value="${esc(editItem?.order ?? mergedCatalog.length + 1)}" placeholder="Order #" title="Display Serial Order" class="kx-input rounded-lg px-3 py-2.5 font-mono text-xs" />
-            <input id="cat-url" type="text" value="${esc(editItem?.actionUrl || '')}" placeholder="Optional External URL or leave blank for In-House HTML/JS Tool" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6" />
+            <input id="cat-url" type="text" value="${esc(editItem?.actionUrl || '')}" placeholder="External URL or Google Drive share link (auto-converts to direct 1-click download)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6" />
             <div class="md:col-span-6">
               <label class="mb-1 block text-[11px] kx-subtle">Tool Banner / Product Thumbnail Image (Upload File OR Paste URL — Optional)</label>
               ${renderImageField({ id: 'cat-img', value: editItem?.imageUrl || '', placeholder: 'https://.../tool-banner.jpg or click Upload', alpha: false })}

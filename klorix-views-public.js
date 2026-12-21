@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261221b';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261221b';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261221c';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261221c';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261217b';
-import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261221b';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261221c';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
 
 export function esc(val) {
@@ -1037,10 +1037,11 @@ export function renderOfferingCard(item, state = null) {
   const isFreeDigital = item.itemType === 'digital-product' && Number(item.price || 0) === 0;
   const directFreeDl = getDirectFreeDownloadInfo(item);
   if (directFreeDl) {
+    const extAttrs = directFreeDl.isExternal ? 'target="_blank" rel="noopener noreferrer"' : `download="${esc(directFreeDl.filename)}"`;
     actionHtml = `
       <div class="flex flex-wrap items-center gap-2">
         <a href="#/product/${encodeURIComponent(item.id)}" class="text-xs font-semibold kx-muted hover:text-emerald-600 dark:hover:text-emerald-400">Preview</a>
-        <a href="${esc(directFreeDl.url)}" download="${esc(directFreeDl.filename)}" class="chamfer-btn inline-flex items-center gap-1.5 bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-500">
+        <a href="${esc(directFreeDl.url)}" ${extAttrs} data-direct-dl-url="${esc(directFreeDl.url)}" data-direct-dl-fallback="${esc(directFreeDl.fallbackUrl)}" data-direct-dl-name="${esc(directFreeDl.filename)}" class="chamfer-btn inline-flex items-center gap-1.5 bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-500">
           <span>Get Free</span>
           <span aria-hidden="true">↓</span>
         </a>
@@ -1263,25 +1264,50 @@ function getProductBrandVisual(item) {
   };
 }
 
-// Safe direct 1-click download metadata for free digital XML templates (no checkout wall)
+// Converts Google Drive share links into direct 1-click download URLs
+function normalizeDirectDownloadUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (/drive\.google\.com|drive\.usercontent\.google\.com/i.test(s)) {
+    const mFile = s.match(/\/file\/d\/([A-Za-z0-9_-]{10,120})/);
+    const mId = mFile ? mFile : s.match(/[?&]id=([A-Za-z0-9_-]{10,120})/);
+    if (mId && mId[1]) {
+      return `https://drive.google.com/uc?export=download&id=${mId[1]}`;
+    }
+  }
+  return s;
+}
+
+// Safe direct 1-click download metadata for free digital XML templates (supports Vite, GitHub Pages & Google Drive)
 function getDirectFreeDownloadInfo(item) {
   if (!item || item.itemType !== 'digital-product' || Number(item.price || 0) !== 0) return null;
-  const rawUrl = String(item.actionUrl || '').trim();
+  const rawUrl = normalizeDirectDownloadUrl(item.actionUrl || '');
   const isBloggerTpl =
     String(item.category || '').toLowerCase().includes('blogger') ||
     String(item.title || '').toLowerCase().includes('blogger') ||
     String(item.id || '') === 'prod_blogger_portfolio_theme_free';
-  const safeUrl = /^(\.\/assets\/|https:\/\/)/.test(rawUrl)
+  const safeUrl = /^(\.\/(?:public\/)?assets\/|https:\/\/)/.test(rawUrl)
     ? rawUrl
     : isBloggerTpl
       ? './assets/aistudio/Portfolio_28dca4a2.xml'
       : '';
   if (!safeUrl) return null;
-  if (!isBloggerTpl && !/\.xml(\?|$)/i.test(safeUrl)) return null;
+  const isExternal = safeUrl.startsWith('https://');
+  if (!isBloggerTpl && !/\.xml(\?|$)/i.test(safeUrl) && !/drive\.google\.com\/uc\?export=download/i.test(safeUrl)) {
+    return null;
+  }
+  let fallbackUrl = '';
+  if (!isExternal) {
+    if (safeUrl.startsWith('./assets/')) {
+      fallbackUrl = safeUrl.replace('./assets/', './public/assets/');
+    } else if (safeUrl.startsWith('./public/assets/')) {
+      fallbackUrl = safeUrl.replace('./public/assets/', './assets/');
+    }
+  }
   const filename = isBloggerTpl
     ? 'Dark-Tech-Portfolio-Blogger-Theme.xml'
     : (safeUrl.split('/').pop() || 'template.xml').split('?')[0];
-  return { url: safeUrl, filename };
+  return { url: safeUrl, fallbackUrl, filename, isExternal };
 }
 
 // Compact Storefront Card for 4–5 per row Digital Products Grid (Clickable Detail + Add to Cart + Order Now / Direct Free Download)
@@ -1338,7 +1364,7 @@ export function renderProductCompactCard(item) {
               ? `<a href="#/product/${encodeURIComponent(item.id)}" class="inline-flex items-center justify-center rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400">
                   Details
                 </a>
-                <a href="${esc(directDl.url)}" download="${esc(directDl.filename)}" class="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-emerald-500">
+                <a href="${esc(directDl.url)}" ${directDl.isExternal ? 'target="_blank" rel="noopener noreferrer"' : `download="${esc(directDl.filename)}"`} data-direct-dl-url="${esc(directDl.url)}" data-direct-dl-fallback="${esc(directDl.fallbackUrl)}" data-direct-dl-name="${esc(directDl.filename)}" class="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-emerald-500">
                   Get Free <span aria-hidden="true">↓</span>
                 </a>`
               : `<button type="button" data-add-cart="${esc(item.id)}" class="rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
@@ -2055,7 +2081,7 @@ export function renderProductDetailPage(state, item) {
                         <i data-lucide="external-link" class="h-4 w-4"></i>
                       </a>`
                     : directDl
-                      ? `<a href="${esc(directDl.url)}" download="${esc(directDl.filename)}" class="chamfer-btn inline-flex items-center gap-2 bg-emerald-600 px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-emerald-500">
+                      ? `<a href="${esc(directDl.url)}" ${directDl.isExternal ? 'target="_blank" rel="noopener noreferrer"' : `download="${esc(directDl.filename)}"`} data-direct-dl-url="${esc(directDl.url)}" data-direct-dl-fallback="${esc(directDl.fallbackUrl)}" data-direct-dl-name="${esc(directDl.filename)}" class="chamfer-btn inline-flex items-center gap-2 bg-emerald-600 px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-emerald-500">
                           <span>Download Free (.XML)</span>
                           <span aria-hidden="true">↓</span>
                         </a>`

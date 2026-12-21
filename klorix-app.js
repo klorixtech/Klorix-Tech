@@ -68,7 +68,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261221b';
+} from './klorix-firebase.js?v=20261221c';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -86,15 +86,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261221b';
+} from './klorix-views-public.js?v=20261221c';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261221b';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261221b';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261221b';
+} from './klorix-views-workspace.js?v=20261221c';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261221c';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261221c';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
@@ -102,7 +102,7 @@ import {
   unmountQrGatewayPage,
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261217b';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261221b';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261221c';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -1664,6 +1664,69 @@ document.addEventListener('click', async (e) => {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    return;
+  }
+
+  // Direct 1-click template download with Vite (/assets) ↔ GitHub Pages (/public/assets) automatic fallback
+  const directDlBtn = target.closest('[data-direct-dl-url]');
+  if (directDlBtn) {
+    const dlUrl = String(directDlBtn.getAttribute('data-direct-dl-url') || '').trim();
+    const fallbackUrl = String(directDlBtn.getAttribute('data-direct-dl-fallback') || '').trim();
+    const dlName = String(directDlBtn.getAttribute('data-direct-dl-name') || 'Dark-Tech-Portfolio-Blogger-Theme.xml').trim();
+    if (!dlUrl) return;
+    // External direct links (e.g. Google Drive uc?export=download) run natively
+    if (dlUrl.startsWith('https://')) {
+      return;
+    }
+    e.preventDefault();
+    if (directDlBtn.dataset.downloading === '1') return;
+    directDlBtn.dataset.downloading = '1';
+    const origHtml = directDlBtn.innerHTML;
+    directDlBtn.innerHTML = '<span>Downloading…</span>';
+    (async () => {
+      try {
+        const candidates = [dlUrl, fallbackUrl].filter(Boolean);
+        let blob = null;
+        for (const candidate of candidates) {
+          try {
+            const res = await fetch(candidate, { cache: 'no-cache' });
+            if (!res.ok) continue;
+            const text = await res.text();
+            const head = text.slice(0, 120).trim().toLowerCase();
+            // Reject SPA HTML 404 fallback pages when expecting an XML template
+            if (/\.xml$/i.test(dlName) && (head.startsWith('<!doctype html') || head.startsWith('<html'))) {
+              continue;
+            }
+            blob = new Blob([text], { type: /\.xml$/i.test(dlName) ? 'application/xml;charset=utf-8' : 'application/octet-stream' });
+            break;
+          } catch (_) {
+            // Try next candidate path
+          }
+        }
+        if (!blob) throw new Error('Template file could not be loaded from server.');
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = dlName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          a.remove();
+          URL.revokeObjectURL(objUrl);
+        }, 1200);
+      } catch (err) {
+        const notice = document.createElement('div');
+        notice.className = 'fixed top-20 right-4 left-4 sm:left-auto sm:w-[380px] z-[80] rounded-xl border border-rose-400/50 bg-rose-600/95 px-4 py-3 text-xs font-semibold text-white shadow-2xl backdrop-blur-md';
+        notice.textContent = 'ডাউনলোড ফাইলটি এখন পাওয়া যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+        document.body.appendChild(notice);
+        setTimeout(() => notice.remove(), 4500);
+        console.warn('Direct template download failed:', err);
+      } finally {
+        directDlBtn.dataset.downloading = '0';
+        directDlBtn.innerHTML = origHtml;
+      }
+    })();
     return;
   }
 

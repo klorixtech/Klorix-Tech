@@ -1915,6 +1915,20 @@ export async function deleteOwnAccount(user) {
   }
 }
 
+// Converts Google Drive share links into direct 1-click download URLs
+export function normalizeDirectDownloadUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (/drive\.google\.com|drive\.usercontent\.google\.com/i.test(s)) {
+    const mFile = s.match(/\/file\/d\/([A-Za-z0-9_-]{10,120})/);
+    const mId = mFile ? mFile : s.match(/[?&]id=([A-Za-z0-9_-]{10,120})/);
+    if (mId && mId[1]) {
+      return `https://drive.google.com/uc?export=download&id=${mId[1]}`;
+    }
+  }
+  return s;
+}
+
 // ---------- PUBLIC DATA READS ----------
 export async function fetchPublicBundle() {
   const result = {
@@ -2015,8 +2029,9 @@ export async function fetchPublicBundle() {
         if (raw.id === FREE_BLOGGER_PORTFOLIO_THEME_ID) {
           const def = defaultById.get(FREE_BLOGGER_PORTFOLIO_THEME_ID);
           const hasLegacyScreenshot = String(raw.imageUrl || '').includes('image_dbb45536.png');
-          const safeAction = /^(\.\/assets\/|https:\/\/)/.test(String(raw.actionUrl || '').trim())
-            ? String(raw.actionUrl).trim()
+          const rawAction = normalizeDirectDownloadUrl(raw.actionUrl || '');
+          const safeAction = /^(\.\/(?:public\/)?assets\/|https:\/\/)/.test(rawAction)
+            ? rawAction
             : def?.actionUrl || './assets/aistudio/Portfolio_28dca4a2.xml';
           return {
             ...raw,
@@ -2026,6 +2041,9 @@ export async function fetchPublicBundle() {
             imageUrl: hasLegacyScreenshot ? '' : raw.imageUrl,
             actionUrl: safeAction,
           };
+        }
+        if (raw.itemType === 'digital-product' && String(raw.actionUrl || '').includes('drive.google.com')) {
+          return { ...raw, actionUrl: normalizeDirectDownloadUrl(raw.actionUrl) };
         }
         return raw;
       }).filter((item) => item.id !== 'tool_inhouse_seo_kit' && !/seo\s*&\s*ad\s*roas\s*toolkit/i.test(String(item.title || '')));
@@ -2893,7 +2911,7 @@ export async function adminSaveCatalogItem(item, existing = null, existsInFirest
     deliverables,
     price: Math.max(0, Math.min(10000000, Number(item.price || 0))),
     billingUnit: clamp(item.billingUnit || 'per project', 40),
-    actionUrl: clamp(item.actionUrl || '', 300),
+    actionUrl: clamp(normalizeDirectDownloadUrl(item.actionUrl || ''), 300),
     imageUrl: clamp(item.imageUrl || '', MAX_IMAGE_DATA_LEN),
     toolHtmlCode: String(item.toolHtmlCode || '').slice(0, MAX_IMAGE_DATA_LEN),
     featured: Boolean(item.featured),
