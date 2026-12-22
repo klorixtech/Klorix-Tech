@@ -1,0 +1,33 @@
+# KLORIX TECH (Klorix Tech BD)
+
+> Knowledge. Logic. Optimization. Research. Innovation. eXperience. Digital agency, free online tools lab, and verified digital products store based in Bangladesh (serving worldwide).
+
+Website: https://klorixtech.com/
+Contact: klorixtech@gmail.com
+YouTube: https://www.youtube.com/@KlorixTech
+Facebook: https://www.facebook.com/KlorixTech
+
+## Free & Pro Online Tools
+- [KLORIX Free Keyword Research Tool](https://klorixtech.com/tools/keyword-research/): Live multi-engine keyword research from Google Web, YouTube, Shopping & News with trend data, KD, CPC estimates, Topic Clusters, and CSV export.
+- [KLORIX CV & Resume Maker](https://klorixtech.com/tools/cv-maker/): Full-screen A4 CV & Resume studio with 12 modern & ATS templates, photo crop, AI Auto-Fill, and instant PNG/PDF export.
+- [KLORIX Reels Maker Studio](https://klorixtech.com/tools/reels-maker/): Animated 1080x1920 MP4 Reels & Shorts maker with Bangla AI script generation and word-highlighted captions.
+- [KLORIX QR Code Studio](https://klorixtech.com/tools/qr-code-studio/): Direct offline QR code generator with custom logo, colors, Full Contact Card (vCard), HD PNG/SVG export, and optional dynamic scan tracking.
+- [KLORIX Panel — SMM Panel](https://klorixtech.com/tools/klorix-panel/): Multi-platform social media marketing orders and tracking.
+- [KLORIX Stock — Adobe Stock Prep](https://klorixtech.com/tools/klorix-stock/): Contributor preparation workflow for Adobe Stock images and videos.
+
+## Digital Agency Services
+- [Digital Marketing, Meta & Google Ads, SEO](https://klorixtech.com/services/digital-marketing/): Meta & Google Ads starting from ৳1,000 (+ ৳40/ad), Technical SEO, and monthly social media management.
+- [Graphic Design](https://klorixtech.com/services/graphic-design/): Logos, brand kits, YouTube thumbnails, banners, packaging, and print signage.
+- [Video Editing & Motion Graphics](https://klorixtech.com/services/video-editing/): Reels, Shorts, TikTok, YouTube videos, vlogs, documentaries, podcasts, and ad commercials.
+- [Web Development & Management Systems](https://klorixtech.com/services/web-development/): Static & full-stack websites, e-commerce, School, College, University & custom ERP systems.
+- [Mobile & Desktop App Development](https://klorixtech.com/services/app-development/): Android/iOS mobile apps and Windows desktop software.
+
+## Digital Products & Free Templates
+- [Dark Tech Portfolio — Free Blogger XML Theme](https://klorixtech.com/products/blogger-portfolio-theme/): Free Dark & Light mode Blogger portfolio template with 1-click download.
+- [AI Pro & Creative Subscriptions](https://klorixtech.com/products/ai-creative-subscriptions/): Canva Pro, CapCut Pro, Gemini Pro, Figma Pro Edu, Adobe Creative Cloud, Muse AI, and Claude API.
+
+## People & Verification
+- [Tahasin Ahammed — Portfolio](https://klorixtech.com/portfolio/tahasin-ahammed/): AI Engineer, Data Scientist & Robotics Specialist at KLORIX TECH.
+- [Official Members](https://klorixtech.com/members/)
+- [Community Creators](https://klorixtech.com/community/)
+- [Verify Certificates](https://klorixtech.com/certificates/)
