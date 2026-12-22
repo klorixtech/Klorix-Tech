@@ -7,57 +7,123 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://klorixtech.com/#/services</loc>
+    <loc>https://klorixtech.com/tools/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/services/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://klorixtech.com/#/tools</loc>
+    <loc>https://klorixtech.com/products/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://klorixtech.com/#/products</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://klorixtech.com/#/members</loc>
+    <loc>https://klorixtech.com/members/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://klorixtech.com/#/community</loc>
+    <loc>https://klorixtech.com/community/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://klorixtech.com/#/portfolio/tahasin-ahammed</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://klorixtech.com/#/certificates</loc>
+    <loc>https://klorixtech.com/certificates/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://klorixtech.com/#/privacy</loc>
+    <loc>https://klorixtech.com/tools/keyword-research/</loc>
     <lastmod>2026-12-22</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://klorixtech.com/#/terms</loc>
+    <loc>https://klorixtech.com/tools/cv-maker/</loc>
     <lastmod>2026-12-22</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/tools/reels-maker/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/tools/qr-code-studio/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/tools/klorix-panel/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/tools/klorix-stock/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/services/digital-marketing/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/services/graphic-design/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/services/video-editing/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/services/web-development/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/services/app-development/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/products/blogger-portfolio-theme/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/products/ai-creative-subscriptions/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://klorixtech.com/portfolio/tahasin-ahammed/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
   </url>
 </urlset>

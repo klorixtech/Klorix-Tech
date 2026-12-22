@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261222d';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261222d';
-import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261222d';
-import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261222d';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261222e';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261222e';
+import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261222e';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261222e';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
 
 export function esc(val) {
@@ -1487,56 +1487,47 @@ export function renderServicesPage(state) {
   const pageItems = services.slice((curPage - 1) * perPage, curPage * perPage);
 
   return `
-    <section class="relative overflow-hidden pt-28 pb-24">
+    <section class="relative overflow-hidden pt-24 pb-24">
       ${renderSectionCircuit('offerings')}
       <div class="klorix-container relative z-10">
-        <div class="hud-frame relative overflow-hidden rounded-2xl p-7 sm:p-10">
-          ${renderSectionCircuit('banner')}
-          <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX AGENCY SERVICES · ${allServices.length} SERVICES</p>
-              <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-                Marketing, Design, Video, Web Systems &amp; Apps
-              </h1>
-              <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
-                Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Meta &amp; Google Ads start from ৳1,000 minimum spend (+ ৳40/ad commission).
-              </p>
-            </div>
-            <div class="w-full max-w-sm">
-              <label for="services-search-input" class="sr-only">Search services</label>
-              <div class="relative">
-                <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 kx-subtle"></i>
-                <input
-                  id="services-search-input"
-                  type="search"
-                  value="${esc(state.servicesSearch || '')}"
-                  placeholder="Search Meta Ads, Logo, School ERP, App..."
-                  class="kx-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
-                />
-              </div>
-            </div>
+        <!-- Clean Compact Search & Category Toolbar (No Clutter Banner) -->
+        <div class="flex flex-col gap-3 rounded-2xl border-2 border-sky-400/75 bg-white p-4 shadow-sm ring-1 ring-sky-100 dark:border-[#00D2FF]/50 dark:bg-[#0d162b] dark:ring-[#00D2FF]/15">
+          <div class="relative w-full">
+            <label for="services-search-input" class="sr-only">Search services</label>
+            <i data-lucide="search" class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 kx-subtle"></i>
+            <input
+              id="services-search-input"
+              type="search"
+              value="${esc(state.servicesSearch || '')}"
+              placeholder="Search Digital Marketing, Meta Ads, Logo, Video Editing, Website, School ERP, App..."
+              class="kx-input w-full rounded-xl py-3 pl-11 pr-4 text-sm"
+            />
           </div>
-
           ${
             categories.length > 2
-              ? `<div class="relative z-10 mt-6 flex flex-wrap gap-2">
+              ? `<div class="flex flex-wrap items-center gap-2">
                   ${categories
                     .map(
                       (cat) => `
                     <button type="button" data-services-cat="${esc(cat)}" class="rounded-lg border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                       cat === activeCat
-                        ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
-                        : 'kx-card kx-text hover:border-sky-500'
+                        ? 'border-sky-600 bg-sky-600 text-white shadow-sm dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-sky-500 hover:text-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#00D2FF] dark:hover:text-[#00D2FF]'
                     }">${esc(cat)}</button>
                   `,
                     )
                     .join('')}
+                  ${
+                    searchQuery || activeCat !== 'All'
+                      ? `<button type="button" id="btn-reset-services-filter" class="px-2 py-1 text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Reset</button>`
+                      : ''
+                  }
                 </div>`
               : ''
           }
         </div>
 
-        <div class="mt-7 flex flex-wrap items-center justify-between gap-2 text-xs kx-subtle">
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs kx-subtle">
           <span>Showing ${pageItems.length} of ${services.length} services${activeCat !== 'All' ? ` · ${esc(activeCat)}` : ''}${searchQuery ? ` · "${esc(state.servicesSearch)}"` : ''}</span>
           ${
             searchQuery || activeCat !== 'All'
@@ -1926,44 +1917,30 @@ export function renderProductsPage(state) {
   const pageItems = filtered.slice((curPage - 1) * perPage, curPage * perPage);
 
   return `
-    <section class="relative overflow-hidden pt-28 pb-24">
+    <section class="relative overflow-hidden pt-24 pb-24">
       ${renderSectionCircuit('offerings')}
       <div class="klorix-container relative z-10">
-        <div class="hud-frame relative overflow-hidden rounded-2xl p-7 sm:p-10">
-          ${renderSectionCircuit('banner')}
-          <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">KLORIX DIGITAL STORE · ${allProducts.length} PRODUCTS</p>
-              <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-                AI Pro, Canva, Software &amp; Courses
-              </h1>
-              <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
-                Browse verified digital subscriptions, AI API passes, software licenses, courses, and gadgets. Add to Cart or checkout instantly via KLORIX Wallet or bKash/Nagad.
-              </p>
-            </div>
-            <div class="w-full max-w-sm">
-              <label for="products-search-input" class="sr-only">Search digital products</label>
-              <div class="relative">
-                <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 kx-subtle"></i>
-                <input
-                  id="products-search-input"
-                  type="search"
-                  value="${esc(state.productsSearch || '')}"
-                  placeholder="Search ChatGPT, Claude, Canva, CapCut, VPN..."
-                  class="kx-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
-                />
-              </div>
-            </div>
+        <!-- Clean Compact Search & Category Toolbar (Matches Tools Page) -->
+        <div class="flex flex-col gap-3 rounded-2xl border-2 border-sky-400/75 bg-white p-4 shadow-sm ring-1 ring-sky-100 dark:border-[#00D2FF]/50 dark:bg-[#0d162b] dark:ring-[#00D2FF]/15 lg:flex-row lg:items-center lg:justify-between">
+          <div class="relative w-full lg:max-w-md">
+            <label for="products-search-input" class="sr-only">Search digital products</label>
+            <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 kx-subtle"></i>
+            <input
+              id="products-search-input"
+              type="search"
+              value="${esc(state.productsSearch || '')}"
+              placeholder="Search Blogger Theme, Canva, CapCut, Gemini, Claude..."
+              class="kx-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
+            />
           </div>
-
-          <div class="relative z-10 mt-6 flex flex-wrap gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             ${categories
               .map(
                 (cat) => `
-              <button type="button" data-products-cat="${esc(cat)}" class="rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              <button type="button" data-products-cat="${esc(cat)}" class="rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                 cat === activeCat
-                  ? 'border-sky-600 bg-sky-600 text-white dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
-                  : 'kx-card kx-text hover:border-sky-500'
+                  ? 'border-sky-600 bg-sky-600 text-white shadow-sm dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
+                  : 'border-slate-300 bg-white text-slate-700 hover:border-sky-500 hover:text-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#00D2FF] dark:hover:text-[#00D2FF]'
               }">${esc(cat)}</button>
             `,
               )
@@ -1971,7 +1948,7 @@ export function renderProductsPage(state) {
           </div>
         </div>
 
-        <div class="mt-8 flex flex-wrap items-center justify-between gap-2 text-xs kx-subtle">
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs kx-subtle">
           <span>Showing ${pageItems.length} of ${filtered.length} products (${esc(activeCat)}${searchQuery ? ` · "${esc(state.productsSearch)}"` : ''})</span>
           <span>Page ${curPage} of ${totalPages}</span>
         </div>

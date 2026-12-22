@@ -69,7 +69,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261222d';
+} from './klorix-firebase.js?v=20261222e';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -87,23 +87,23 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261222d';
+} from './klorix-views-public.js?v=20261222e';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261222d';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261222d';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261222d';
+} from './klorix-views-workspace.js?v=20261222e';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261222e';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261222e';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261222d';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261222d';
+} from './klorix-qr-maker.js?v=20261222e';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261222e';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -520,7 +520,16 @@ function ensurePortfolioPalette(member) {
     });
 }
 
-function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
+const STATIC_TOOL_SEO_PATHS = {
+  tool_inhouse_keyword_research: 'tools/keyword-research/',
+  tool_inhouse_cv_maker: 'tools/cv-maker/',
+  tool_inhouse_reels_maker: 'tools/reels-maker/',
+  tool_inhouse_qr_studio: 'tools/qr-code-studio/',
+  tool_ext_klorix_panel: 'tools/klorix-panel/',
+  tool_ext_klorix_stock: 'tools/klorix-stock/',
+};
+
+function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeProduct = null) {
   const cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
   const baseTitle = cfg.seoTitle || DEFAULT_SITE_CONFIG.seoTitle;
   const baseDesc = cfg.seoDescription || DEFAULT_SITE_CONFIG.seoDescription;
@@ -541,24 +550,88 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
 
   let pageTitle = baseTitle;
   let pageDesc = baseDesc;
+  let pageKeywords = baseKeywords;
+  let canonicalUrl = originUrl;
+  let dynamicSchema = null;
+
   if (state.view === 'portfolio' && activeMember) {
     pageTitle = `${activeMember.displayName} — ${activeMember.roleTitle || 'Member'} | KLORIX TECH`;
-    pageDesc = activeMember.bio || `${activeMember.displayName} — Official ${activeMember.roleTitle || 'Specialist'} at KLORIX TECH (${domain}).`;
+    pageDesc = activeMember.bio || `${activeMember.displayName} — Official ${activeMember.roleTitle || 'Specialist'} at KLORIX TECH (${cleanDomain}).`;
+    pageKeywords = `${activeMember.displayName}, ${activeMember.roleTitle || 'Specialist'}, KLORIX TECH, ${(activeMember.skills || []).slice(0, 8).join(', ')}`;
+    if (activeMember.portfolioSlug) {
+      canonicalUrl = `${originUrl}portfolio/${encodeURIComponent(String(activeMember.portfolioSlug))}/`;
+    }
+    dynamicSchema = {
+      '@type': 'Person',
+      name: activeMember.displayName,
+      jobTitle: activeMember.roleTitle || 'Specialist',
+      description: pageDesc,
+      url: canonicalUrl,
+    };
   } else if (state.view === 'tool' && activeTool) {
     pageTitle = `${activeTool.title} | KLORIX TECH Tools`;
     pageDesc = activeTool.description || baseDesc;
+    pageKeywords = `${activeTool.title}, ${(activeTool.deliverables || []).join(', ')}, KLORIX TECH, Free Online Tool, Bangladesh`;
+    const toolPath = STATIC_TOOL_SEO_PATHS[activeTool.id];
+    canonicalUrl = toolPath ? `${originUrl}${toolPath}` : `${originUrl}tools/`;
+    dynamicSchema = {
+      '@type': 'SoftwareApplication',
+      name: activeTool.title,
+      description: pageDesc,
+      url: canonicalUrl,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: Number(activeTool.price || 0), priceCurrency: 'BDT' },
+    };
+  } else if (state.view === 'product' && activeProduct) {
+    const isSvc = activeProduct.itemType === 'service';
+    pageTitle = `${activeProduct.title} | KLORIX TECH ${isSvc ? 'Services' : 'Store'}`;
+    pageDesc = activeProduct.description || baseDesc;
+    pageKeywords = `${activeProduct.title}, ${activeProduct.category || ''}, ${(activeProduct.deliverables || []).join(', ')}, KLORIX TECH`;
+    canonicalUrl =
+      activeProduct.id === 'prod_blogger_portfolio_theme_free'
+        ? `${originUrl}products/blogger-portfolio-theme/`
+        : isSvc
+          ? `${originUrl}services/`
+          : `${originUrl}products/`;
+    dynamicSchema = isSvc
+      ? {
+          '@type': 'Service',
+          name: activeProduct.title,
+          serviceType: activeProduct.category || 'Digital Service',
+          description: pageDesc,
+          url: canonicalUrl,
+          areaServed: 'Worldwide',
+        }
+      : {
+          '@type': 'Product',
+          name: activeProduct.title,
+          description: pageDesc,
+          category: activeProduct.category || 'Digital Product',
+          url: canonicalUrl,
+          offers: { '@type': 'Offer', price: Number(activeProduct.price || 0), priceCurrency: 'BDT', availability: 'https://schema.org/InStock' },
+        };
   } else if (state.view === 'services') {
-    pageTitle = `Services | ${baseTitle}`;
+    pageTitle = `Digital Marketing, Design, Video, Web & App Services | KLORIX TECH`;
+    pageDesc = 'Order Meta Ads, Google Ads, SEO, Logo Design, Video Editing, Websites, School/College/University Management Systems, and Mobile/Desktop Apps from KLORIX TECH.';
+    canonicalUrl = `${originUrl}services/`;
   } else if (state.view === 'tools') {
-    pageTitle = `Free & Pro Tools | ${baseTitle}`;
+    pageTitle = `Free & Pro Tools — Keyword Research, CV Maker, Reels & QR Studio | KLORIX TECH`;
+    pageDesc = 'Use KLORIX Free Keyword Research Tool, CV & Resume Maker, Animated Reels Maker Studio, QR Code Studio, KLORIX Panel, and KLORIX Stock.';
+    canonicalUrl = `${originUrl}tools/`;
   } else if (state.view === 'products') {
-    pageTitle = `Digital Store | ${baseTitle}`;
+    pageTitle = `Digital Products Store — Free Blogger Theme, Canva Pro & AI Tools | KLORIX TECH`;
+    pageDesc = 'Download free Blogger portfolio themes and order verified Canva Pro, CapCut Pro, Gemini Pro, Adobe Creative Cloud, Figma Pro, and AI tools.';
+    canonicalUrl = `${originUrl}products/`;
   } else if (state.view === 'members') {
-    pageTitle = `Official Members | ${baseTitle}`;
+    pageTitle = `Official Core Team & Portfolios | KLORIX TECH`;
+    canonicalUrl = `${originUrl}members/`;
   } else if (state.view === 'community') {
-    pageTitle = `Community | ${baseTitle}`;
+    pageTitle = `Community Creators & Specialists | KLORIX TECH`;
+    canonicalUrl = `${originUrl}community/`;
   } else if (state.view === 'certificates') {
-    pageTitle = `Verify Certificates | ${baseTitle}`;
+    pageTitle = `Verify Official Certificates | KLORIX TECH`;
+    canonicalUrl = `${originUrl}certificates/`;
   }
 
   if (document.title !== pageTitle) document.title = pageTitle;
@@ -570,11 +643,16 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
     }
   };
   setMeta('meta-description', pageDesc);
-  setMeta('meta-keywords', baseKeywords);
+  setMeta('meta-keywords', pageKeywords);
   setMeta('og-title', pageTitle);
   setMeta('og-description', pageDesc);
+  setMeta('og-url', canonicalUrl);
   setMeta('tw-title', pageTitle);
   setMeta('tw-description', pageDesc);
+  const canonEl = document.getElementById('canonical-link');
+  if (canonEl && canonEl.getAttribute('href') !== canonicalUrl) {
+    canonEl.setAttribute('href', canonicalUrl);
+  }
   if (ogImg && !ogImg.startsWith('data:')) {
     setMeta('og-image', ogImg);
     setMeta('tw-image', ogImg);
@@ -694,7 +772,8 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
       const parsed = JSON.parse(jsonLdEl.textContent || '{}');
       if (Array.isArray(parsed['@graph'])) {
         const sameAs = [yt, fb, ig, li, tw, tt, tg, gh].filter((u) => /^https?:\/\//i.test(u));
-        parsed['@graph'].forEach((node) => {
+        const filteredGraph = parsed['@graph'].filter((node) => !String(node['@id'] || '').endsWith('#active-page'));
+        filteredGraph.forEach((node) => {
           if (node['@type'] === 'Organization' || node['@type'] === 'ProfessionalService') {
             node.url = originUrl;
             node.sameAs = sameAs;
@@ -703,6 +782,10 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
             node.url = originUrl;
           }
         });
+        if (dynamicSchema) {
+          filteredGraph.push({ '@id': `${canonicalUrl}#active-page`, ...dynamicSchema });
+        }
+        parsed['@graph'] = filteredGraph;
         jsonLdEl.textContent = JSON.stringify(parsed);
       }
     } catch {
@@ -863,6 +946,7 @@ function render() {
 
   let activePortfolioMember = null;
   let activeTool = null;
+  let activeProduct = null;
 
   if (state.view === 'services') {
     root.innerHTML = renderServicesPage(state);
@@ -877,6 +961,7 @@ function render() {
     root.innerHTML = renderProductsPage(state);
   } else if (state.view === 'product') {
     const foundItem = state.catalog.find((c) => c.id === state.productId) || null;
+    activeProduct = foundItem;
     root.innerHTML = renderProductDetailPage(state, foundItem);
   } else if (state.view === 'checkout') {
     root.innerHTML = renderCheckoutPage(state);
@@ -972,7 +1057,7 @@ function render() {
     void mountQrGatewayPage(state.qrCodeId);
   }
 
-  syncDynamicSeoAndSocial(activePortfolioMember, activeTool);
+  syncDynamicSeoAndSocial(activePortfolioMember, activeTool, activeProduct);
   refreshIcons();
   syncHeroAutoPlay();
 }

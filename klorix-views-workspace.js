@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261222d';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261222d';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261222e';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261222e';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2962,25 +2962,37 @@ export function renderAdminView(state) {
         const robotsTxt = `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://${previewDomain}/sitemap.xml\n`;
         const baseUrls = [
           { loc: `https://${previewDomain}/`, freq: 'daily', pri: '1.0' },
-          { loc: `https://${previewDomain}/#/services`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/#/tools`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/#/products`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/#/members`, freq: 'weekly', pri: '0.8' },
-          { loc: `https://${previewDomain}/#/community`, freq: 'weekly', pri: '0.8' },
-          { loc: `https://${previewDomain}/#/certificates`, freq: 'monthly', pri: '0.7' },
-          { loc: `https://${previewDomain}/#/privacy`, freq: 'yearly', pri: '0.4' },
-          { loc: `https://${previewDomain}/#/terms`, freq: 'yearly', pri: '0.4' },
+          { loc: `https://${previewDomain}/tools/`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/keyword-research/`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/cv-maker/`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/reels-maker/`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/qr-code-studio/`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/klorix-panel/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/tools/klorix-stock/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/digital-marketing/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/graphic-design/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/video-editing/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/web-development/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/app-development/`, freq: 'weekly', pri: '0.85' },
+          { loc: `https://${previewDomain}/products/`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/products/blogger-portfolio-theme/`, freq: 'monthly', pri: '0.9' },
+          { loc: `https://${previewDomain}/products/ai-creative-subscriptions/`, freq: 'weekly', pri: '0.85' },
+          { loc: `https://${previewDomain}/members/`, freq: 'weekly', pri: '0.8' },
+          { loc: `https://${previewDomain}/community/`, freq: 'weekly', pri: '0.8' },
+          { loc: `https://${previewDomain}/certificates/`, freq: 'monthly', pri: '0.7' },
         ];
         const liveMembers = Array.isArray(data.members) && data.members.length ? data.members : state.members || [];
         liveMembers
           .filter((m) => m && m.status === 'approved' && m.portfolioSlug)
           .slice(0, 40)
           .forEach((m) => {
-            baseUrls.push({
-              loc: `https://${previewDomain}/#/portfolio/${encodeURIComponent(String(m.portfolioSlug))}`,
-              freq: 'weekly',
-              pri: '0.8',
-            });
+            const slug = String(m.portfolioSlug);
+            const loc =
+              slug === 'tahasin-ahammed'
+                ? `https://${previewDomain}/portfolio/tahasin-ahammed/`
+                : `https://${previewDomain}/#/portfolio/${encodeURIComponent(slug)}`;
+            baseUrls.push({ loc, freq: 'weekly', pri: '0.85' });
           });
         const sitemapXml = [
           '<?xml version="1.0" encoding="UTF-8"?>',
