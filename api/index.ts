@@ -26,6 +26,8 @@ function getFlowrixExpectedOrigin(): string {
 }
 
 const ALLOWED_CORS_ORIGINS = new Set([
+  'https://klorixtech.com',
+  'https://www.klorixtech.com',
   'https://klorixtech.sites.bd',
   'https://www.klorixtech.sites.bd',
   'https://klorixtech.vercel.app',

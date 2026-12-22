@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261222c';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261222c';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261222d';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261222d';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -458,7 +458,7 @@ export function renderSettingsPage(state) {
           ${
             user
               ? `<a href="#/dashboard" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">← Back to Dashboard</a>`
-              : `<span class="text-xs kx-subtle">${esc(siteConfig?.domain || 'klorixtech.sites.bd')}</span>`
+              : `<span class="text-xs kx-subtle">${esc(siteConfig?.domain || 'klorixtech.com')}</span>`
           }
         </div>
 
@@ -1181,7 +1181,7 @@ export function renderStudioView(state) {
   const isCommunity = m.memberTier === 'community';
   const hasPublishedProfile = Boolean(existingTargetMember);
   const liveShareUrl = `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(m.portfolioSlug)}`;
-  const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.sites.bd'}/#/portfolio/${m.portfolioSlug}`;
+  const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.com'}/#/portfolio/${m.portfolioSlug}`;
 
   const rawIsTahasin = isTahasinProfile(m) || String(targetUserAccount?.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
   const preset = rawIsTahasin ? TAHASIN_PORTFOLIO_PRESET : null;
@@ -2828,7 +2828,7 @@ export function renderAdminView(state) {
       </div>
     `;
   } else if (tab === 'seo') {
-    const previewDomain = String(siteConfig.domain || 'klorixtech.sites.bd').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const previewDomain = String(siteConfig.domain || 'klorixtech.com').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
     const previewTitle = siteConfig.seoTitle || 'KLORIX TECH | Klorix — Digital Agency, AI Tools & Innovation Lab';
     const previewDesc =
       siteConfig.seoDescription ||
@@ -2927,7 +2927,7 @@ export function renderAdminView(state) {
           <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label class="mb-1 block text-[11px] font-semibold kx-subtle">Primary Website Domain</label>
-              <input id="sc-domain" type="text" value="${esc(siteConfig.domain || 'klorixtech.sites.bd')}" placeholder="klorixtech.sites.bd" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
+              <input id="sc-domain" type="text" value="${esc(siteConfig.domain || 'klorixtech.com')}" placeholder="klorixtech.com" class="kx-input w-full rounded-lg px-3 py-2.5 font-mono text-xs" />
             </div>
             <div>
               <label class="mb-1 block text-[11px] font-semibold kx-subtle">Google Search Console Verification Code (Optional)</label>

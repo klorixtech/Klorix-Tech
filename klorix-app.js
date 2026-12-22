@@ -69,7 +69,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261222c';
+} from './klorix-firebase.js?v=20261222d';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -87,23 +87,23 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261222c';
+} from './klorix-views-public.js?v=20261222d';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261222c';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261222c';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261222c';
+} from './klorix-views-workspace.js?v=20261222d';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261222d';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261222d';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261222c';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261222c';
+} from './klorix-qr-maker.js?v=20261222d';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261222d';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -525,7 +525,7 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
   const baseTitle = cfg.seoTitle || DEFAULT_SITE_CONFIG.seoTitle;
   const baseDesc = cfg.seoDescription || DEFAULT_SITE_CONFIG.seoDescription;
   const baseKeywords = cfg.seoKeywords || DEFAULT_SITE_CONFIG.seoKeywords;
-  const domain = cfg.domain || DEFAULT_SITE_CONFIG.domain || 'klorixtech.sites.bd';
+  const domain = cfg.domain || DEFAULT_SITE_CONFIG.domain || 'klorixtech.com';
   const cleanDomain = domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
   const originUrl = `https://${cleanDomain}/`;
   const yt = String(cfg.youtubeUrl ?? DEFAULT_SITE_CONFIG.youtubeUrl ?? '').trim();
@@ -833,7 +833,7 @@ function updateNavbarUI() {
   const fy = document.getElementById('footer-year');
   if (fy) fy.textContent = String(new Date().getFullYear());
   const fd = document.getElementById('footer-domain');
-  if (fd) fd.textContent = state.siteConfig.domain || 'klorixtech.sites.bd';
+  if (fd) fd.textContent = state.siteConfig.domain || 'klorixtech.com';
 }
 
 // Real-time Keyword Research Studio is powered by ./klorix-keyword-research.js (Zero API Key, Live Public Search Engines)
@@ -3287,7 +3287,7 @@ document.addEventListener('submit', async (e) => {
       const fullMsg = budget ? `Budget: ${budget} — ${details}` : details;
       await submitContactInquiry(state.user, {
         name: state.userAccount?.displayName || state.user.displayName || 'Client',
-        email: state.user.email || 'client@klorixtech.sites.bd',
+        email: state.user.email || 'client@klorixtech.com',
         serviceType,
         message: fullMsg,
       });
@@ -3316,7 +3316,7 @@ document.addEventListener('submit', async (e) => {
     try {
       await submitContactInquiry(state.user, {
         name: state.userAccount?.displayName || state.user.displayName || 'Client',
-        email: state.user.email || 'client@klorixtech.sites.bd',
+        email: state.user.email || 'client@klorixtech.com',
         serviceType: topic,
         message: msg,
       });
@@ -4488,8 +4488,8 @@ document.addEventListener('submit', async (e) => {
 
 // Live QR & CV Modal Bindings
 document.getElementById('btn-qr-generate')?.addEventListener('click', () => {
-  const val = (document.getElementById('qr-input')?.value || 'https://klorixtech.sites.bd').trim();
-  const enc = encodeURIComponent(val || 'https://klorixtech.sites.bd');
+  const val = (document.getElementById('qr-input')?.value || 'https://klorixtech.com').trim();
+  const enc = encodeURIComponent(val || 'https://klorixtech.com');
   const img = document.getElementById('qr-preview-img');
   const dl = document.getElementById('btn-qr-download');
   if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${enc}`;

@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261222c';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261222c';
-import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261222c';
-import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261222c';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261222d';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261222d';
+import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261222d';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261222d';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
 
 export function esc(val) {
@@ -973,7 +973,7 @@ export function renderOfferingCard(item, state = null) {
   const deliverables = (item.deliverables || []).slice(0, 4).map(esc).join(' · ');
 
   let actionHtml = '';
-  const externalHref = esc(item.actionUrl || 'https://klorixtech.sites.bd');
+  const externalHref = esc(item.actionUrl || 'https://klorixtech.com');
   if (isExternalTool) {
     actionHtml = `
       <a href="${externalHref}" target="_blank" rel="noopener noreferrer"
@@ -1663,7 +1663,7 @@ function renderToolSquareCard(item, state = null) {
   const isFreeInHouse = !isExternalTool && Number(item.price || 0) === 0;
   const isUnlocked = Boolean(state && hasUnlockedToolAccess(state, item));
   const numericPrice = Number(item.price || 0);
-  const externalHref = esc(item.actionUrl || 'https://klorixtech.sites.bd');
+  const externalHref = esc(item.actionUrl || 'https://klorixtech.com');
   const visual = getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse);
 
   const cardTargetHref = isExternalTool
@@ -2087,7 +2087,7 @@ export function renderProductDetailPage(state, item) {
               <div class="mt-8 flex flex-wrap items-center gap-3">
                 ${
                   isExternalTool
-                    ? `<a href="${esc(item.actionUrl || 'https://klorixtech.sites.bd')}" target="_blank" rel="noopener noreferrer" class="chamfer-btn inline-flex items-center gap-2 bg-sky-600 px-7 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
+                    ? `<a href="${esc(item.actionUrl || 'https://klorixtech.com')}" target="_blank" rel="noopener noreferrer" class="chamfer-btn inline-flex items-center gap-2 bg-sky-600 px-7 py-3.5 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
                         <span>Open External Platform</span>
                         <i data-lucide="external-link" class="h-4 w-4"></i>
                       </a>`
@@ -2283,7 +2283,7 @@ export function renderCertificatesPage(state) {
           </div>
 
           <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">
-            <span class="text-xs kx-subtle">Authentic credential confirmed on klorixtech.sites.bd</span>
+            <span class="text-xs kx-subtle">Authentic credential confirmed on klorixtech.com</span>
             <button type="button" data-view-cert="${esc(matched.certificateCode)}" class="chamfer-btn bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
               View &amp; Print Certificate →
             </button>
@@ -3338,7 +3338,7 @@ export function renderPrivacyPage(state) {
         <div class="hud-frame rounded-2xl p-8 sm:p-12">
           <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">LEGAL DOCUMENTATION</p>
           <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">Privacy Policy</h1>
-          <p class="mt-2 text-xs kx-subtle">Effective 2026 · ${esc(siteConfig.domain || 'klorixtech.sites.bd')}</p>
+          <p class="mt-2 text-xs kx-subtle">Effective 2026 · ${esc(siteConfig.domain || 'klorixtech.com')}</p>
 
           <div class="mt-8 space-y-6 text-sm leading-relaxed kx-muted">
             <div>
@@ -3372,7 +3372,7 @@ export function renderTermsPage(state) {
         <div class="hud-frame rounded-2xl p-8 sm:p-12">
           <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">LEGAL DOCUMENTATION</p>
           <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-4xl">Terms &amp; Conditions</h1>
-          <p class="mt-2 text-xs kx-subtle">Effective 2026 · ${esc(siteConfig.domain || 'klorixtech.sites.bd')}</p>
+          <p class="mt-2 text-xs kx-subtle">Effective 2026 · ${esc(siteConfig.domain || 'klorixtech.com')}</p>
 
           <div class="mt-8 space-y-6 text-sm leading-relaxed kx-muted">
             <div>

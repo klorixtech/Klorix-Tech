@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://klorixtech.sites.bd/sitemap.xml
+Sitemap: https://klorixtech.com/sitemap.xml

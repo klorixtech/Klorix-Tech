@@ -11,7 +11,7 @@ import {
   recordQrCodeScan,
   sanitizeQrShortCode,
   saveDynamicQrCode,
-} from './klorix-firebase.js?v=20261222c';
+} from './klorix-firebase.js?v=20261222d';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -143,7 +143,7 @@ function computeBchVersion(version) {
 }
 
 export function encodeQrMatrix(text, preferHighEc = true) {
-  const utf8 = new TextEncoder().encode(String(text || 'https://klorixtech.sites.bd'));
+  const utf8 = new TextEncoder().encode(String(text || 'https://klorixtech.com'));
   let ecLevel = preferHighEc ? 'H' : 'M';
   let table = ecLevel === 'H' ? RS_BLOCKS_H : RS_BLOCKS_M;
   let version = 0;
@@ -541,7 +541,7 @@ function getSiteGatewayBase() {
 function buildTargetPayload(st) {
   if (st.qrType === 'url') {
     const raw = String(st.url || '').trim();
-    if (!raw) return 'https://klorixtech.sites.bd';
+    if (!raw) return 'https://klorixtech.com';
     return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   }
   if (st.qrType === 'text') {
@@ -590,7 +590,7 @@ function buildTargetPayload(st) {
     lines.push('END:VCARD');
     return lines.join('\n');
   }
-  return 'https://klorixtech.sites.bd';
+  return 'https://klorixtech.com';
 }
 
 function parseVcardPayload(payload) {
@@ -1282,7 +1282,7 @@ const DEFAULT_QR_STATE = () => ({
   savedNoticeCode: null,
   qrType: 'url',
   title: 'My QR Code',
-  url: 'https://klorixtech.sites.bd',
+  url: 'https://klorixtech.com',
   text: '',
   waPhone: '',
   waMsg: 'আসসালামু আলাইকুম, আমি আপনাদের সাথে যোগাযোগ করতে চাই।',

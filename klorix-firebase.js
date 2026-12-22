@@ -226,7 +226,7 @@ export function compressImageFile(file, opts = {}) {
 // ---------- DEFAULT SITE CONFIG & CATALOGS ----------
 export const DEFAULT_SITE_CONFIG = {
   brandName: 'KLORIX',
-  domain: 'klorixtech.sites.bd',
+  domain: 'klorixtech.com',
   tagline: 'Knowledge. Logic. Optimization. Research. Innovation. eXperience.',
   mission:
     'A high-tech digital agency specializing in digital marketing, graphic design, video editing, web programming, AI agents, and premium digital tools.',
@@ -240,8 +240,8 @@ export const DEFAULT_SITE_CONFIG = {
   rocketNumber: '+880 1838 403958',
   paymentInstructions: 'Send Money (Personal) to the number above and enter your Transaction ID (TrxID) below. Admin will verify and confirm your order.',
   seoTitle: 'KLORIX TECH | Klorix — Digital Agency, AI Tools & Innovation Lab',
-  seoDescription: 'KLORIX TECH (klorixtech.sites.bd) — Official Klorix digital agency & innovation lab for Digital Marketing, Graphic Design, Video Editing, AI Tools, Canva Pro & Software.',
-  seoKeywords: 'Klorix, Klorix Tech, KLORIX TECH, ক্লোরিক্স, ক্লোরিক্স টেক, klorixtech.sites.bd, Digital Marketing, Graphic Design, Video Editing, Canva Pro, AI Pro Tools',
+  seoDescription: 'KLORIX TECH (klorixtech.com) — Official Klorix digital agency & innovation lab for Digital Marketing, Graphic Design, Video Editing, AI Tools, Canva Pro & Software.',
+  seoKeywords: 'Klorix, Klorix Tech, KLORIX TECH, ক্লোরিক্স, ক্লোরিক্স টেক, klorixtech.com, Digital Marketing, Graphic Design, Video Editing, Canva Pro, AI Pro Tools',
   youtubeUrl: 'https://www.youtube.com/@KlorixTech',
   facebookUrl: 'https://www.facebook.com/KlorixTech',
   instagramUrl: '',
@@ -2018,7 +2018,7 @@ export async function checkIsAdmin(user) {
 export async function syncUserAccount(user) {
   if (!db || !user) return null;
   const ref = doc(db, 'userAccounts', user.uid);
-  const email = clamp(user.email || 'user@klorixtech.sites.bd', 160);
+  const email = clamp(user.email || 'user@klorixtech.com', 160);
   const displayName = clamp(user.displayName || email.split('@')[0] || 'KLORIX User', 80);
   const defaultPhoto = clamp(user.photoURL || '', MAX_IMAGE_DATA_LEN);
   try {
@@ -2056,7 +2056,7 @@ export async function updateUserAccountSettings(user, updates = {}) {
   if (!db || !user) throw new Error('Sign in required');
   const ref = doc(db, 'userAccounts', user.uid);
   const payload = {
-    email: clamp(user.email || 'user@klorixtech.sites.bd', 160),
+    email: clamp(user.email || 'user@klorixtech.com', 160),
     authProvider: 'google',
     lastLoginAt: serverTimestamp(),
   };
@@ -2106,7 +2106,7 @@ export async function fetchOrInitWallet(user) {
         totalSpent: Number(d.totalSpent || 0),
       };
     }
-    const email = clamp(user.email || 'user@klorixtech.sites.bd', 160);
+    const email = clamp(user.email || 'user@klorixtech.com', 160);
     const displayName = clamp(user.displayName || email.split('@')[0] || 'Client', 80);
     await setDoc(ref, {
       uid: user.uid,
@@ -2186,7 +2186,18 @@ export async function fetchPublicBundle() {
     ]);
 
     if (cfgSnap && cfgSnap.exists()) {
-      result.siteConfig = { ...DEFAULT_SITE_CONFIG, ...cfgSnap.data() };
+      const rawCfg = cfgSnap.data() || {};
+      const migratedCfg = { ...rawCfg };
+      if (!migratedCfg.domain || String(migratedCfg.domain).replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase() === 'klorixtech.sites.bd') {
+        migratedCfg.domain = 'klorixtech.com';
+      }
+      if (typeof migratedCfg.seoDescription === 'string') {
+        migratedCfg.seoDescription = migratedCfg.seoDescription.replaceAll('klorixtech.sites.bd', 'klorixtech.com');
+      }
+      if (typeof migratedCfg.seoKeywords === 'string') {
+        migratedCfg.seoKeywords = migratedCfg.seoKeywords.replaceAll('klorixtech.sites.bd', 'klorixtech.com');
+      }
+      result.siteConfig = { ...DEFAULT_SITE_CONFIG, ...migratedCfg };
     }
     if (slideSnap && !slideSnap.empty) {
       const allSlides = slideSnap.docs
@@ -2406,7 +2417,7 @@ export async function submitRechargeRequest(user, { paymentMethod, amount, refer
   if (!Number.isFinite(numAmount) || numAmount < 10 || numAmount > 10000000) {
     throw new Error('Enter a valid amount (minimum ৳10).');
   }
-  const email = clamp(user.email || 'client@klorixtech.sites.bd', 160);
+  const email = clamp(user.email || 'client@klorixtech.com', 160);
   const name = clamp(user.displayName || email.split('@')[0] || 'Client', 80);
   await addDoc(collection(db, 'walletTransactions'), {
     uid: user.uid,
@@ -2444,7 +2455,7 @@ export async function placeOrderCheckout(user, wallet, itemsInput, options = {})
     throw new Error('Please enter your valid bKash / Nagad / Bank Transaction ID (TrxID).');
   }
 
-  const email = clamp(user.email || 'client@klorixtech.sites.bd', 160);
+  const email = clamp(user.email || 'client@klorixtech.com', 160);
   const name = clamp(user.displayName || email.split('@')[0] || 'Client', 80);
   const batch = writeBatch(db);
   const createdIds = [];
@@ -2664,7 +2675,7 @@ export async function adminResetUserAiCvQuota(uid, email, maxUses = 3) {
   const safeMax = Math.max(1, Math.min(100, Number(maxUses) || 3));
   await setDoc(doc(db, 'aiCvUsage', uid), {
     uid,
-    email: clamp(email || 'user@klorixtech.sites.bd', 160),
+    email: clamp(email || 'user@klorixtech.com', 160),
     usedCount: 0,
     maxUses: safeMax,
     lastUsedAt: serverTimestamp(),
@@ -2927,7 +2938,7 @@ export async function adminApproveDeposit(tx, wallet, allOrders = []) {
   } else {
     batch.set(wRef, {
       uid: tx.uid,
-      email: clamp(tx.userEmail || 'client@klorixtech.sites.bd', 160),
+      email: clamp(tx.userEmail || 'client@klorixtech.com', 160),
       displayName: clamp(tx.userName || 'Client', 80),
       balance: amt,
       totalDeposited: amt,
@@ -3276,7 +3287,7 @@ export async function adminSaveSiteConfig(cfg) {
   const snap = await getDoc(ref);
   const payload = {
     brandName: clamp(cfg.brandName || 'KLORIX', 60),
-    domain: clamp(cfg.domain || 'klorixtech.sites.bd', 100),
+    domain: clamp(cfg.domain || 'klorixtech.com', 100),
     tagline: clamp(cfg.tagline || DEFAULT_SITE_CONFIG.tagline, 160),
     mission: clamp(cfg.mission || DEFAULT_SITE_CONFIG.mission, 600),
     logoUrl: clamp(cfg.logoUrl || DEFAULT_SITE_CONFIG.logoUrl, MAX_IMAGE_DATA_LEN),
