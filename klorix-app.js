@@ -57,6 +57,7 @@ import {
   memberClaimOrder,
   placeOrderCheckout,
   readDeliveryFile,
+  recordSiteVisit,
   replyToInquiry,
   saveOwnPortfolio,
   signInWithGoogle,
@@ -68,7 +69,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261221d';
+} from './klorix-firebase.js?v=20261222b';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -86,23 +87,23 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261221d';
+} from './klorix-views-public.js?v=20261222b';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261221d';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261221d';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261221d';
+} from './klorix-views-workspace.js?v=20261222b';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261222b';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261222b';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261217b';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261221d';
+} from './klorix-qr-maker.js?v=20261222b';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261222b';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -580,7 +581,9 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null) {
   }
   const gscEl = document.getElementById('google-site-verification');
   if (gscEl && cfg.googleVerification) {
-    gscEl.setAttribute('content', String(cfg.googleVerification).trim());
+    const rawVer = String(cfg.googleVerification).trim();
+    const extracted = rawVer.match(/content=["']([^"']+)["']/i)?.[1] || rawVer;
+    gscEl.setAttribute('content', extracted.trim());
   }
 
   const footerDomainEl = document.getElementById('footer-domain');
@@ -754,6 +757,7 @@ function updateNavbarUI() {
   const mobileDashLink = document.getElementById('mobile-link-dashboard');
   const mobileSettingsLink = document.getElementById('mobile-link-settings');
   const navWal = document.getElementById('nav-wallet-val');
+  const navWalLink = document.getElementById('nav-wallet-link');
   const navName = document.getElementById('nav-user-first');
   const menuStudio = document.getElementById('menu-studio-link');
   const menuAdmin = document.getElementById('menu-admin-link');
@@ -762,8 +766,17 @@ function updateNavbarUI() {
     signInBtn?.classList.add('hidden');
     userBox?.classList.remove('hidden');
     userBox?.classList.add('flex');
-    cartBtn?.classList.remove('hidden');
-    cartBtn?.classList.add('inline-flex');
+    if (state.isAdmin) {
+      cartBtn?.classList.add('hidden');
+      cartBtn?.classList.remove('inline-flex');
+      navWalLink?.classList.add('hidden');
+      navWalLink?.classList.remove('sm:inline-flex');
+    } else {
+      cartBtn?.classList.remove('hidden');
+      cartBtn?.classList.add('inline-flex');
+      navWalLink?.classList.remove('hidden');
+      navWalLink?.classList.add('sm:inline-flex');
+    }
     dashLink?.classList.remove('hidden');
     settingsLink?.classList.remove('hidden');
     mobileDashLink?.classList.remove('hidden');
@@ -784,6 +797,8 @@ function updateNavbarUI() {
     userBox?.classList.remove('flex');
     cartBtn?.classList.add('hidden');
     cartBtn?.classList.remove('inline-flex');
+    navWalLink?.classList.add('hidden');
+    navWalLink?.classList.remove('sm:inline-flex');
     dashLink?.classList.add('hidden');
     settingsLink?.classList.add('hidden');
     mobileDashLink?.classList.add('hidden');
@@ -2251,6 +2266,60 @@ document.addEventListener('click', async (e) => {
   if (target.closest('#btn-admin-refresh')) {
     await refreshAdmin();
     showAdminToast('Live Firestore data refreshed.');
+    return;
+  }
+
+  // Admin SEO: Download robots.txt, sitemap.xml, Copy XML, and generate Google Search Console verification HTML file
+  const downloadTextFile = (filename, content, mime = 'text/plain;charset=utf-8') => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+  if (target.closest('#btn-dl-robots')) {
+    const txt = document.getElementById('seo-robots-preview')?.value || 'User-agent: *\nAllow: /\n';
+    downloadTextFile('robots.txt', txt, 'text/plain;charset=utf-8');
+    showAdminToast('robots.txt downloaded! Upload it to your site root folder.');
+    return;
+  }
+  if (target.closest('#btn-dl-sitemap')) {
+    const xml = document.getElementById('seo-sitemap-preview')?.value || '';
+    if (xml) {
+      downloadTextFile('sitemap.xml', xml, 'application/xml;charset=utf-8');
+      showAdminToast('sitemap.xml downloaded! Upload to root and submit in Google Search Console.');
+    }
+    return;
+  }
+  if (target.closest('#btn-copy-sitemap')) {
+    const xml = document.getElementById('seo-sitemap-preview')?.value || '';
+    try {
+      await navigator.clipboard.writeText(xml);
+      showAdminToast('sitemap.xml copied to clipboard!');
+    } catch {
+      showAdminToast('Could not copy automatically — please select and copy from the box.', true);
+    }
+    return;
+  }
+  if (target.closest('#btn-dl-gsc-file')) {
+    let fname = String(document.getElementById('seo-gsc-filename')?.value || '').trim();
+    if (!fname) {
+      showAdminToast('Search Console থেকে পাওয়া ফাইলের নাম লিখুন (যেমন: google1234567890abcdef.html)।', true);
+      return;
+    }
+    fname = fname.replace(/[^a-zA-Z0-9._-]/g, '');
+    if (!fname.endsWith('.html')) fname = `${fname}.html`;
+    if (!/^google[a-zA-Z0-9_-]+\.html$/i.test(fname)) {
+      showAdminToast('সঠিক Google ফাইল নাম দিন, যেমন: google1234567890abcdef.html', true);
+      return;
+    }
+    const content = `google-site-verification: ${fname}`;
+    downloadTextFile(fname, content, 'text/html;charset=utf-8');
+    showAdminToast(`${fname} downloaded! Upload to your GitHub root folder and click Verify.`);
     return;
   }
 
@@ -4136,6 +4205,8 @@ document.addEventListener('submit', async (e) => {
       b.textContent = 'Saving...';
     });
     try {
+      const rawGsc = String(document.getElementById('sc-gsc-verify')?.value || '').trim();
+      const cleanGsc = rawGsc.match(/content=["']([^"']+)["']/i)?.[1]?.trim() || rawGsc;
       await adminSaveSiteConfig({
         ...state.siteConfig,
         domain: document.getElementById('sc-domain')?.value,
@@ -4145,7 +4216,7 @@ document.addEventListener('submit', async (e) => {
         seoTitle: document.getElementById('sc-seo-title')?.value,
         seoDescription: document.getElementById('sc-seo-desc')?.value,
         seoKeywords: document.getElementById('sc-seo-keywords')?.value,
-        googleVerification: document.getElementById('sc-gsc-verify')?.value,
+        googleVerification: cleanGsc,
       });
       await refreshAdmin();
       syncBrandLogos();
@@ -4507,9 +4578,58 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// Anonymous Public Page-View Analytics (deduplicated per tab session, skips admin/studio)
+function trackPublicPageView() {
+  try {
+    if (state.isAdmin || ['admin', 'studio', 'dashboard', 'settings', 'checkout'].includes(state.view)) return;
+    const rawHash = (window.location.hash || '#/home').replace(/^#/, '');
+    const cleanRoute = (rawHash.split('?')[0] || '/home').slice(0, 120);
+    const pageKey = cleanRoute.startsWith('/') ? cleanRoute : `/${cleanRoute}`;
+    const dedupKey = `kx_pv_${pageKey}`;
+    if (sessionStorage.getItem(dedupKey)) return;
+    sessionStorage.setItem(dedupKey, '1');
+
+    const params = new URLSearchParams(window.location.search || '');
+    const hashQuery = rawHash.includes('?') ? new URLSearchParams(rawHash.split('?')[1]) : null;
+    const pick = (k) => (params.get(k) || hashQuery?.get(k) || '').trim();
+    const utmSource = pick('utm_source').toLowerCase();
+    const searchQuery = (pick('q') || pick('utm_term') || pick('utm_campaign')).slice(0, 120);
+
+    let referrerHost = '';
+    if (document.referrer) {
+      try {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.hostname && refUrl.hostname !== window.location.hostname) {
+          referrerHost = refUrl.hostname.replace(/^www\./i, '').slice(0, 100);
+        }
+      } catch {
+        // ignore invalid referrer
+      }
+    }
+
+    const hint = `${utmSource} ${referrerHost}`.toLowerCase();
+    let source = 'Direct';
+    if (/google|bing|yahoo|duckduckgo/.test(hint)) source = 'Google Search';
+    else if (/facebook|fb\.com|fb\.me|l\.facebook|m\.facebook/.test(hint)) source = 'Facebook';
+    else if (/instagram|ig\.me/.test(hint)) source = 'Instagram';
+    else if (/youtube|youtu\.be/.test(hint)) source = 'YouTube';
+    else if (/whatsapp|wa\.me/.test(hint)) source = 'WhatsApp';
+    else if (/linkedin|lnkd\.in/.test(hint)) source = 'LinkedIn';
+    else if (/tiktok/.test(hint)) source = 'TikTok';
+    else if (utmSource) source = utmSource.slice(0, 40);
+    else if (referrerHost) source = 'Referral';
+
+    const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || window.innerWidth < 768 ? 'Mobile' : 'Desktop';
+    void recordSiteVisit({ page: pageKey, source, referrerHost, searchQuery, device });
+  } catch {
+    // non-fatal
+  }
+}
+
 window.addEventListener('hashchange', () => {
   parseRoute();
   render();
+  trackPublicPageView();
 });
 
 // ---------- BOOTSTRAP ----------
@@ -4518,6 +4638,7 @@ applyAccentColor(state.accentColor);
 applyCircuitMode(state.circuitMode);
 parseRoute();
 render();
+trackPublicPageView();
 void testFirestoreConnection();
 void loadPublic();
 

@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261221d';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261221d';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261222b';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261222b';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -529,7 +529,7 @@ export function renderDashboardView(state) {
   const activeOrders = orders.filter((o) => o.status === 'processing');
   const completedOrders = orders.filter((o) => o.status === 'delivered');
 
-  const activeTab = dashTab || 'overview';
+  const activeTab = isAdmin && dashTab === 'recharge' ? 'overview' : dashTab || 'overview';
   const isApprovedMember = Boolean(ownMember && ownMember.status === 'approved');
   const isCoreMember = isApprovedMember && ownMember.memberTier !== 'community';
   const isCommunityMember = isApprovedMember && ownMember.memberTier === 'community';
@@ -560,11 +560,19 @@ export function renderDashboardView(state) {
     bodyHtml = `
       <!-- 5-Metric Dashboard Financial & Order KPI Strip -->
       <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div class="hud-frame col-span-2 rounded-xl p-5 lg:col-span-1">
-          <p class="text-xs kx-subtle">Wallet Balance</p>
-          <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-sky-600 dark:text-[#00D2FF]">৳${Number(wallet?.balance || 0).toLocaleString()}</p>
-          <button type="button" data-dash-tab="recharge" class="mt-2.5 text-xs font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">+ Add Money →</button>
-        </div>
+        ${
+          isAdmin
+            ? `<div class="hud-frame col-span-2 rounded-xl p-5 lg:col-span-1">
+                <p class="text-xs kx-subtle">Access Tier</p>
+                <p class="mt-1.5 font-display text-xl font-extrabold text-orange-600 dark:text-[#FF5500]">Admin · Free</p>
+                <a href="#/admin" class="mt-2.5 inline-block text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Control Panel →</a>
+              </div>`
+            : `<div class="hud-frame col-span-2 rounded-xl p-5 lg:col-span-1">
+                <p class="text-xs kx-subtle">Wallet Balance</p>
+                <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-sky-600 dark:text-[#00D2FF]">৳${Number(wallet?.balance || 0).toLocaleString()}</p>
+                <button type="button" data-dash-tab="recharge" class="mt-2.5 text-xs font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">+ Add Money →</button>
+              </div>`
+        }
         <div class="kx-card rounded-xl p-5">
           <p class="text-xs kx-subtle">Total Added</p>
           <p class="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">৳${totalAdded.toLocaleString()}</p>
@@ -764,6 +772,14 @@ export function renderDashboardView(state) {
     `;
   } else if (activeTab === 'inbox') {
     bodyHtml = `
+      ${
+        isAdmin
+          ? `<div class="kx-card mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border-orange-500/35 bg-orange-500/5 p-4 text-xs">
+              <p class="kx-text"><strong>Admin Notice:</strong> All public website contact messages and client inquiries appear inside <strong>Admin Control Panel → Inbox</strong>.</p>
+              <a href="#/admin" class="rounded-lg bg-orange-600 px-3.5 py-1.5 font-bold text-white hover:bg-orange-500">Open Admin Panel →</a>
+            </div>`
+          : ''
+      }
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form id="dash-inbox-send-form" class="hud-frame rounded-2xl p-6 lg:col-span-5">
           <h2 class="font-display text-lg font-bold kx-text">Message KLORIX Desk</h2>
@@ -1079,7 +1095,7 @@ export function renderDashboardView(state) {
           ${tabBtn('overview', 'Overview & Active Tools')}
           ${tabBtn('orders', `My Orders (${orders.length})`)}
           ${tabBtn('inbox', `Inbox (${(inquiries || []).length})`)}
-          ${tabBtn('recharge', 'Wallet & Recharge')}
+          ${!isAdmin ? tabBtn('recharge', 'Wallet & Recharge') : ''}
           ${canWorkDesk ? tabBtn('workdesk', `Member Work Desk (${(teamOrders || []).length})`) : ''}
           ${tabBtn('settings', 'Settings')}
         </div>
@@ -1638,6 +1654,7 @@ export function renderAdminView(state) {
     aiCvUsage: [],
     aiKeys: [],
     aiUsageEvents: [],
+    siteAnalytics: [],
   };
   const tab = adminTab || 'users';
   const adminUids = new Set(data.admins.map((a) => a.uid));
@@ -2930,11 +2947,339 @@ export function renderAdminView(state) {
             </div>
           </div>
 
-          <div class="mt-5 flex justify-end border-t kx-border pt-4">
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">
+            <button type="button" data-admin-tab="analytics" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-semibold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">
+              View Live Traffic &amp; Sources →
+            </button>
             <button type="submit" class="rounded-lg bg-orange-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save SEO, Logo &amp; Favicon Settings</button>
           </div>
         </div>
       </form>
+
+      <!-- 3. ROBOTS.TXT, SITEMAP.XML & GOOGLE SEARCH CONSOLE VERIFICATION HUB -->
+      ${(() => {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const robotsTxt = `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://${previewDomain}/sitemap.xml\n`;
+        const baseUrls = [
+          { loc: `https://${previewDomain}/`, freq: 'daily', pri: '1.0' },
+          { loc: `https://${previewDomain}/#/services`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/#/tools`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/#/products`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/#/members`, freq: 'weekly', pri: '0.8' },
+          { loc: `https://${previewDomain}/#/community`, freq: 'weekly', pri: '0.8' },
+          { loc: `https://${previewDomain}/#/certificates`, freq: 'monthly', pri: '0.7' },
+          { loc: `https://${previewDomain}/#/privacy`, freq: 'yearly', pri: '0.4' },
+          { loc: `https://${previewDomain}/#/terms`, freq: 'yearly', pri: '0.4' },
+        ];
+        const liveMembers = Array.isArray(data.members) && data.members.length ? data.members : state.members || [];
+        liveMembers
+          .filter((m) => m && m.status === 'approved' && m.portfolioSlug)
+          .slice(0, 40)
+          .forEach((m) => {
+            baseUrls.push({
+              loc: `https://${previewDomain}/#/portfolio/${encodeURIComponent(String(m.portfolioSlug))}`,
+              freq: 'weekly',
+              pri: '0.8',
+            });
+          });
+        const sitemapXml = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          ...baseUrls.map(
+            (u) =>
+              `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>${u.freq}</changefreq>\n    <priority>${u.pri}</priority>\n  </url>`,
+          ),
+          '</urlset>',
+        ].join('\n');
+        const gscTokenRaw = String(siteConfig.googleVerification || '').trim();
+        const gscMetaSnippet = `<meta name="google-site-verification" content="${gscTokenRaw || 'YOUR_TOKEN_HERE'}" />`;
+
+        return `
+          <div class="mt-6 space-y-6">
+            <div class="kx-card rounded-2xl p-6">
+              <div class="flex flex-wrap items-start justify-between gap-3 border-b kx-border pb-4">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">GOOGLE SEARCH CONSOLE &amp; INDEXING</p>
+                  <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Robots.txt, Sitemap.xml &amp; Verification File</h2>
+                  <p class="mt-1 text-xs kx-muted">
+                    আপনার সাইটের <span class="font-mono font-semibold">robots.txt</span> ও <span class="font-mono font-semibold">sitemap.xml</span> ইতিমধ্যে সেটআপ করা আছে। নিচ থেকে সরাসরি কপি/ডাউনলোড করুন অথবা Search Console ভেরিফাই ফাইল তৈরি করুন।
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <a href="https://${esc(previewDomain)}/robots.txt" target="_blank" rel="noopener" class="kx-card-alt rounded-lg px-3 py-2 font-mono text-[11px] font-semibold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">/robots.txt ↗</a>
+                  <a href="https://${esc(previewDomain)}/sitemap.xml" target="_blank" rel="noopener" class="kx-card-alt rounded-lg px-3 py-2 font-mono text-[11px] font-semibold text-emerald-600 hover:border-emerald-500 dark:text-emerald-400">/sitemap.xml ↗</a>
+                </div>
+              </div>
+
+              <!-- 3-Step Quick Guide -->
+              <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+                <div class="kx-card-alt rounded-xl p-4 text-xs">
+                  <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-[#00D2FF]">STEP 01 · VERIFY</span>
+                  <p class="mt-1 font-bold kx-text">Search Console ভেরিফাই করুন</p>
+                  <p class="mt-1 leading-relaxed kx-muted">Search Console থেকে পাওয়া <strong>HTML Meta Tag</strong> উপরের বক্সে পেস্ট করে সেভ করুন অথবা নিচে থেকে <strong>.html</strong> ফাইল ডাউনলোড করে GitHub-এ আপলোড করুন।</p>
+                </div>
+                <div class="kx-card-alt rounded-xl p-4 text-xs">
+                  <span class="font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">STEP 02 · SITEMAP</span>
+                  <p class="mt-1 font-bold kx-text">Sitemap সাবমিট করুন</p>
+                  <p class="mt-1 leading-relaxed kx-muted">Search Console → <strong>Sitemaps</strong>-এ গিয়ে <span class="font-mono font-semibold kx-text">sitemap.xml</span> (অথবা পুরো URL) লিখে Submit চাপুন।</p>
+                </div>
+                <div class="kx-card-alt rounded-xl p-4 text-xs">
+                  <span class="font-mono text-[10px] font-bold text-orange-600 dark:text-[#FF5500]">STEP 03 · INDEX</span>
+                  <p class="mt-1 font-bold kx-text">দ্রুত Google ইনডেক্স</p>
+                  <p class="mt-1 leading-relaxed kx-muted"><strong>URL Inspection</strong>-এ গিয়ে <span class="font-mono font-semibold kx-text">https://${esc(previewDomain)}/</span> দিয়ে <strong>Request Indexing</strong> চাপুন।</p>
+                </div>
+              </div>
+
+              <!-- Verification Helper (HTML File + Meta Tag) -->
+              <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <div class="kx-card-alt rounded-xl p-4">
+                  <p class="text-xs font-bold kx-text">Method A: HTML Meta Tag (সবচেয়ে সহজ)</p>
+                  <p class="mt-1 text-[11px] kx-muted">উপরের বক্সে পুরো <span class="font-mono">&lt;meta ...&gt;</span> ট্যাগ বা শুধু কোডটি পেস্ট করে Save করলেই সাইটে স্বয়ংক্রিয়ভাবে বসে যাবে।</p>
+                  <div class="mt-2.5 flex items-center gap-2">
+                    <code id="gsc-meta-preview" class="flex-1 overflow-x-auto whitespace-nowrap rounded-lg border kx-border bg-white px-3 py-2 font-mono text-[11px] kx-text dark:bg-slate-950">${esc(gscMetaSnippet)}</code>
+                    <button type="button" data-copy-text="${esc(gscMetaSnippet)}" class="shrink-0 rounded-lg border kx-border bg-white px-3 py-2 text-[11px] font-bold kx-text hover:border-sky-500 dark:bg-slate-900">Copy</button>
+                  </div>
+                </div>
+
+                <div class="kx-card-alt rounded-xl p-4">
+                  <p class="text-xs font-bold kx-text">Method B: HTML Verification File জেনারেটর</p>
+                  <p class="mt-1 text-[11px] kx-muted">Search Console যে ফাইলটির নাম দেবে (যেমন <span class="font-mono">google1234567890abcdef.html</span>) তা লিখে ডাউনলোড করুন ও GitHub repo-এর root ফোল্ডারে আপলোড করুন।</p>
+                  <div class="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                    <input id="seo-gsc-filename" type="text" placeholder="google1234567890abcdef.html" class="kx-input flex-1 rounded-lg px-3 py-2 font-mono text-xs" />
+                    <button type="button" id="btn-dl-gsc-file" class="shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500">Download .HTML</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- robots.txt & dynamic sitemap.xml -->
+              <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <div class="kx-card-alt rounded-xl p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs font-bold kx-text">robots.txt <span class="font-mono text-[10px] font-normal text-emerald-600 dark:text-emerald-400">· Ready</span></p>
+                      <p class="text-[11px] kx-subtle">URL: https://${esc(previewDomain)}/robots.txt</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                      <button type="button" data-copy-text="https://${esc(previewDomain)}/robots.txt" class="rounded-lg border kx-border bg-white px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500 dark:bg-slate-900">Copy URL</button>
+                      <button type="button" id="btn-dl-robots" class="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#060d1f]">Download</button>
+                    </div>
+                  </div>
+                  <textarea id="seo-robots-preview" rows="5" readonly class="kx-input mt-2.5 w-full rounded-lg p-3 font-mono text-[11px]">${esc(robotsTxt)}</textarea>
+                </div>
+
+                <div class="kx-card-alt rounded-xl p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs font-bold kx-text">sitemap.xml <span class="font-mono text-[10px] font-normal text-emerald-600 dark:text-emerald-400">· ${baseUrls.length} URLs</span></p>
+                      <p class="text-[11px] kx-subtle">Submit URL: https://${esc(previewDomain)}/sitemap.xml</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                      <button type="button" data-copy-text="https://${esc(previewDomain)}/sitemap.xml" class="rounded-lg border kx-border bg-white px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500 dark:bg-slate-900">Copy URL</button>
+                      <button type="button" id="btn-copy-sitemap" class="rounded-lg border kx-border bg-white px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500 dark:bg-slate-900">Copy XML</button>
+                      <button type="button" id="btn-dl-sitemap" class="rounded-lg bg-orange-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-orange-500">Download</button>
+                    </div>
+                  </div>
+                  <textarea id="seo-sitemap-preview" rows="5" readonly class="kx-input mt-2.5 w-full rounded-lg p-3 font-mono text-[11px]">${esc(sitemapXml)}</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      })()}
+    `;
+  } else if (tab === 'analytics') {
+    const events = Array.isArray(data.siteAnalytics) ? data.siteAnalytics : [];
+    const now = new Date();
+    const curMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+    const curDay = `${curMonth}-${String(now.getUTCDate()).padStart(2, '0')}`;
+    const monthEvents = events.filter((e) => e.monthKey === curMonth);
+    const todayEvents = events.filter((e) => e.dayKey === curDay);
+    const mobileCount = events.filter((e) => e.device === 'Mobile').length;
+    const desktopCount = Math.max(0, events.length - mobileCount);
+    const mobilePct = events.length ? Math.round((mobileCount * 100) / events.length) : 0;
+
+    const countBy = (arr, fn) => {
+      const map = new Map();
+      arr.forEach((item) => {
+        const key = String(fn(item) || '').trim();
+        if (!key) return;
+        map.set(key, (map.get(key) || 0) + 1);
+      });
+      return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+    };
+
+    const topSources = countBy(events, (e) => e.source || 'Direct').slice(0, 8);
+    const topPages = countBy(events, (e) => e.page || '/home').slice(0, 10);
+    const topKeywords = countBy(events, (e) => e.searchQuery).slice(0, 10);
+    const maxSource = topSources[0]?.[1] || 1;
+    const maxPage = topPages[0]?.[1] || 1;
+
+    // Last 14 days trend
+    const dailyMap = new Map();
+    events.forEach((e) => {
+      if (e.dayKey) dailyMap.set(e.dayKey, (dailyMap.get(e.dayKey) || 0) + 1);
+    });
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const dk = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      days.push({ key: dk, label: dk.slice(5), count: dailyMap.get(dk) || 0 });
+    }
+    const maxDay = Math.max(1, ...days.map((d) => d.count));
+
+    const barRow = (label, count, maxVal, tone = 'bg-sky-600 dark:bg-[#00D2FF]') => {
+      const pct = Math.max(4, Math.round((count * 100) / Math.max(1, maxVal)));
+      return `
+        <div>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="truncate font-semibold kx-text">${esc(label)}</span>
+            <span class="shrink-0 font-mono font-bold tabular-nums kx-muted">${count.toLocaleString()}</span>
+          </div>
+          <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div class="h-full rounded-full ${tone}" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    };
+
+    panelHtml = `
+      <div class="space-y-6">
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">LIVE TRAFFIC &amp; SEO ANALYTICS</p>
+              <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Website Reach, Traffic Sources &amp; Keywords</h2>
+              <p class="mt-1 text-xs kx-muted">Real anonymous page views tracked across public pages and member portfolios (showing up to 500 latest visits; admin routes excluded).</p>
+            </div>
+            <button type="button" data-admin-tab="seo" class="kx-card-alt rounded-lg px-3.5 py-2 text-xs font-semibold kx-text hover:border-sky-500">Edit SEO Settings →</button>
+          </div>
+
+          <div class="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div class="kx-card-alt rounded-xl p-4">
+              <p class="text-[11px] font-semibold kx-subtle">Total Visits Tracked</p>
+              <p class="mt-1 font-mono text-2xl font-extrabold tabular-nums text-sky-600 dark:text-[#00D2FF]">${events.length.toLocaleString()}</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-4">
+              <p class="text-[11px] font-semibold kx-subtle">This Month (${esc(curMonth)})</p>
+              <p class="mt-1 font-mono text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">${monthEvents.length.toLocaleString()}</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-4">
+              <p class="text-[11px] font-semibold kx-subtle">Today (${esc(curDay.slice(5))})</p>
+              <p class="mt-1 font-mono text-2xl font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">${todayEvents.length.toLocaleString()}</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-4">
+              <p class="text-[11px] font-semibold kx-subtle">Sources · Keywords</p>
+              <p class="mt-1 font-mono text-2xl font-extrabold tabular-nums kx-text">${topSources.length} · ${topKeywords.length}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Last 14 Days Trend -->
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-base font-bold kx-text">Last 14 Days Visit Trend</h3>
+            <span class="text-xs font-semibold kx-muted">Mobile ${mobilePct}% (${mobileCount}) · Desktop ${events.length ? 100 - mobilePct : 0}% (${desktopCount})</span>
+          </div>
+          <div class="mt-5 grid grid-cols-14 items-end gap-1.5" style="grid-template-columns: repeat(14, minmax(0, 1fr)); height: 120px;">
+            ${days
+              .map((d) => {
+                const hPct = d.count ? Math.max(10, Math.round((d.count * 100) / maxDay)) : 3;
+                return `
+                  <div class="flex h-full flex-col items-center justify-end gap-1" title="${esc(d.key)}: ${d.count} visits">
+                    <span class="font-mono text-[10px] font-bold tabular-nums kx-subtle">${d.count || ''}</span>
+                    <div class="w-full rounded-t-md ${d.count ? 'bg-sky-600 dark:bg-[#00D2FF]' : 'bg-slate-200 dark:bg-slate-800'}" style="height:${hPct}%"></div>
+                    <span class="truncate font-mono text-[9px] kx-subtle">${esc(d.label)}</span>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div class="kx-card rounded-2xl p-6">
+            <h3 class="font-display text-base font-bold kx-text">Top Traffic Sources</h3>
+            <p class="mt-0.5 text-[11px] kx-subtle">Where visitors came from (Google, Facebook, Direct, etc.)</p>
+            <div class="mt-4 space-y-3">
+              ${
+                topSources.length
+                  ? topSources.map(([src, cnt]) => barRow(src, cnt, maxSource, 'bg-emerald-500')).join('')
+                  : '<p class="text-xs kx-muted">No traffic recorded yet. Public visits will appear here automatically.</p>'
+              }
+            </div>
+          </div>
+
+          <div class="kx-card rounded-2xl p-6">
+            <h3 class="font-display text-base font-bold kx-text">Top Pages &amp; Portfolios</h3>
+            <p class="mt-0.5 text-[11px] kx-subtle">Most viewed pages, services, tools &amp; member portfolios</p>
+            <div class="mt-4 space-y-3">
+              ${
+                topPages.length
+                  ? topPages.map(([pg, cnt]) => barRow(pg, cnt, maxPage, 'bg-sky-600 dark:bg-[#00D2FF]')).join('')
+                  : '<p class="text-xs kx-muted">No page views recorded yet.</p>'
+              }
+            </div>
+          </div>
+
+          <div class="kx-card rounded-2xl p-6">
+            <h3 class="font-display text-base font-bold kx-text">Search Keywords &amp; Campaigns</h3>
+            <p class="mt-0.5 text-[11px] kx-subtle">Captured from search links (?q=, utm_term, utm_campaign)</p>
+            <div class="mt-4 space-y-2.5">
+              ${
+                topKeywords.length
+                  ? topKeywords
+                      .map(
+                        ([kw, cnt]) => `
+                    <div class="kx-card-alt flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs">
+                      <span class="truncate font-medium kx-text">${esc(kw)}</span>
+                      <span class="shrink-0 font-mono font-bold text-orange-600 dark:text-[#FF5500]">${cnt}</span>
+                    </div>
+                  `,
+                      )
+                      .join('')
+                  : '<p class="text-xs kx-muted">No search queries or UTM keywords logged yet. Tip: add <span class="font-mono">?utm_source=facebook&amp;utm_campaign=offer</span> to ad links to track them cleanly.</p>'
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="kx-card rounded-2xl p-6">
+          <h3 class="font-display text-base font-bold kx-text">Recent Public Visits Log</h3>
+          <div class="mt-4 overflow-x-auto">
+            ${
+              events.length
+                ? `<table class="w-full text-left text-xs">
+                    <thead>
+                      <tr class="border-b kx-border text-[10px] uppercase tracking-wider kx-subtle">
+                        <th class="pb-2 pr-3">Date</th>
+                        <th class="pb-2 pr-3">Page</th>
+                        <th class="pb-2 pr-3">Source</th>
+                        <th class="pb-2 pr-3">Keyword / Campaign</th>
+                        <th class="pb-2">Device</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800">
+                      ${events
+                        .slice(0, 30)
+                        .map(
+                          (ev) => `
+                        <tr>
+                          <td class="whitespace-nowrap py-2 pr-3 font-mono text-[11px] kx-subtle">${esc(ev.dayKey || '—')}</td>
+                          <td class="max-w-[220px] truncate py-2 pr-3 font-mono font-semibold kx-text">${esc(ev.page || '/home')}</td>
+                          <td class="whitespace-nowrap py-2 pr-3 kx-muted">${esc(ev.source || 'Direct')}${ev.referrerHost ? ` <span class="kx-subtle">(${esc(ev.referrerHost)})</span>` : ''}</td>
+                          <td class="max-w-[200px] truncate py-2 pr-3 kx-muted">${esc(ev.searchQuery || '—')}</td>
+                          <td class="whitespace-nowrap py-2 font-semibold kx-text">${esc(ev.device || 'Desktop')}</td>
+                        </tr>
+                      `,
+                        )
+                        .join('')}
+                    </tbody>
+                  </table>`
+                : '<p class="text-xs kx-muted">No recent visits recorded yet.</p>'
+            }
+          </div>
+        </div>
+      </div>
     `;
   } else if (tab === 'social') {
     const waNum = siteConfig.whatsappNumber ?? '+880 1838 403958';
@@ -3564,6 +3909,7 @@ export function renderAdminView(state) {
           ${tabBtn('inquiries', `Inbox (${data.inquiries.length})`)}
           ${tabBtn('hero', 'Hero')}
           ${tabBtn('seo', 'SEO')}
+          ${tabBtn('analytics', 'Traffic & Analytics')}
           ${tabBtn('social', 'WhatsApp & Social')}
           ${tabBtn('ai', `AI System${(data.aiKeys || []).length ? ` (${data.aiKeys.length})` : ''}`)}
         </div>

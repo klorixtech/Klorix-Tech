@@ -496,66 +496,35 @@ export const DEFAULT_TOOLS_BANNER = {
 
 // Strictly separated: Services | Tools (External Top + In-House Below) | Digital Products (Rich storefront w/ pagination)
 export const DEFAULT_CATALOG = [
-  // === AGENCY SERVICES ===
+  // === AGENCY SERVICES (5 Clear Categories) ===
+  // 1. Digital Marketing
   {
     id: 'svc_digital_marketing',
     order: 1,
     itemType: 'service',
-    title: 'Digital Marketing & Performance Growth',
+    title: 'Facebook & Meta Ads Campaign Setup',
     category: 'Digital Marketing',
     description:
-      'Full-funnel Meta & Google paid ads, social media growth campaigns, technical SEO, Google Search Console & GA4 analytics setup built for measurable revenue.',
-    deliverables: ['Meta & Google Ads', 'Technical SEO', 'Social Growth', 'GA4 Reporting'],
-    price: 4500,
-    billingUnit: 'per campaign',
+      'High-converting Facebook & Instagram ad campaigns, audience targeting, pixel/CAPI setup, and live optimization. Minimum ad spend ৳1,000 + ৳40 per ad commission.',
+    deliverables: ['Min ৳1,000 Ad Spend', '৳40 Per Ad Commission', 'Pixel & Targeting', 'Live Report'],
+    price: 1000,
+    billingUnit: 'min ৳1,000 + ৳40/ad',
     actionUrl: '',
     imageUrl: '',
     featured: true,
     isActive: true,
   },
   {
-    id: 'svc_graphic_design',
+    id: 'svc_google_ads',
     order: 2,
     itemType: 'service',
-    title: 'Graphic Design & Brand Identity',
-    category: 'Graphic Design',
+    title: 'Google Ads (Search & YouTube) Campaign',
+    category: 'Digital Marketing',
     description:
-      'High-impact brand logos, campaign banners, social creative packs, UI/UX interfaces, packaging, and print-ready corporate identity kits.',
-    deliverables: ['Brand Logo & Kit', 'Social Creatives', 'UI/UX Design', 'Source Files'],
-    price: 2500,
-    billingUnit: 'per brand kit',
-    actionUrl: '',
-    imageUrl: '',
-    featured: true,
-    isActive: true,
-  },
-  {
-    id: 'svc_video_editing',
-    order: 3,
-    itemType: 'service',
-    title: 'Video Editing & Motion Production',
-    category: 'Video Editing',
-    description:
-      'High-retention Reels, YouTube edits, commercial promo ads, dynamic captions, color grading, and motion graphics tailored for modern brands.',
-    deliverables: ['Reels & Shorts', 'Commercial Ads', 'Motion Graphics', 'Color Grading'],
-    price: 3500,
-    billingUnit: 'per package',
-    actionUrl: '',
-    imageUrl: '',
-    featured: true,
-    isActive: true,
-  },
-  {
-    id: 'svc_web_programming',
-    order: 4,
-    itemType: 'service',
-    title: 'Custom Web Programming & AI Automation',
-    category: 'Web & AI Engineering',
-    description:
-      'Full-stack business websites, SaaS dashboards, e-commerce stores, and Python AI automation pipelines engineered for speed and scale.',
-    deliverables: ['Custom Websites', 'Admin Dashboards', 'Python AI Bots'],
-    price: 12000,
-    billingUnit: 'per project',
+      'Targeted Google Search, Display, and YouTube video ad setup with keyword bidding, conversion tracking, and ROI optimization. Minimum ad spend ৳1,000 + ৳40 per ad commission.',
+    deliverables: ['Min ৳1,000 Ad Spend', '৳40 Per Ad Commission', 'Keyword & Audience', 'Conversion Tracking'],
+    price: 1000,
+    billingUnit: 'min ৳1,000 + ৳40/ad',
     actionUrl: '',
     imageUrl: '',
     featured: false,
@@ -563,7 +532,7 @@ export const DEFAULT_CATALOG = [
   },
   {
     id: 'svc_seo_audit',
-    order: 5,
+    order: 3,
     itemType: 'service',
     title: 'Technical SEO & Google Ranking Sprint',
     category: 'Digital Marketing',
@@ -579,7 +548,7 @@ export const DEFAULT_CATALOG = [
   },
   {
     id: 'svc_social_retainer',
-    order: 6,
+    order: 4,
     itemType: 'service',
     title: 'Monthly Social Media & Content Management',
     category: 'Digital Marketing',
@@ -594,10 +563,306 @@ export const DEFAULT_CATALOG = [
     isActive: true,
   },
 
+  // 2. Graphic Design
+  {
+    id: 'svc_graphic_design',
+    order: 5,
+    itemType: 'service',
+    title: 'Logo Design & Brand Identity Kit',
+    category: 'Graphic Design',
+    description:
+      'Custom vector brand logo, color palette, typography guidelines, business card, and social profile identity kit ready for print and digital use.',
+    deliverables: ['Custom Vector Logo', 'Brand Palette & Fonts', 'PNG / SVG / AI Files', 'Revisions Included'],
+    price: 1500,
+    billingUnit: 'per brand kit',
+    actionUrl: '',
+    imageUrl: '',
+    featured: true,
+    isActive: true,
+  },
+  {
+    id: 'svc_thumbnail_social',
+    order: 6,
+    itemType: 'service',
+    title: 'YouTube Thumbnail & Social Post Pack',
+    category: 'Graphic Design',
+    description:
+      'High-CTR YouTube thumbnails, Facebook/Instagram carousel posts, and ad creatives engineered to stop scrolling and boost clicks.',
+    deliverables: ['High-CTR Concepts', 'FB / IG / YT Sizes', 'HD Ready Export', 'Fast Delivery'],
+    price: 350,
+    billingUnit: 'per design',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_banner_poster',
+    order: 7,
+    itemType: 'service',
+    title: 'Banner, Poster & Flyer Design',
+    category: 'Graphic Design',
+    description:
+      'Event posters, promotional web banners, business flyers, brochures, and campaign graphics delivered in crisp print and social resolutions.',
+    deliverables: ['Print CMYK & Web RGB', 'Custom Layout', 'Fast Turnaround', 'Source File Option'],
+    price: 600,
+    billingUnit: 'per design',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_mockup_packaging',
+    order: 8,
+    itemType: 'service',
+    title: 'Product Mockup & Packaging Design',
+    category: 'Graphic Design',
+    description:
+      'Photorealistic 3D product mockups, box/label packaging layouts, apparel previews, and e-commerce listing visuals that drive sales.',
+    deliverables: ['Realistic 3D Mockup', 'Box & Label Layout', 'Print-Ready Die-line', 'High-Res Renders'],
+    price: 1200,
+    billingUnit: 'per product',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_billboard_print',
+    order: 9,
+    itemType: 'service',
+    title: 'Billboard, Hoarding & Print Signage',
+    category: 'Graphic Design',
+    description:
+      'Large-format outdoor billboards, shop signboards, festoons, X-banners, and backdrop designs formatted cleanly for commercial printing.',
+    deliverables: ['Large-Format Scaling', 'Print-Ready PDF/TIFF', 'Bold Readable Layout', 'Proof Preview'],
+    price: 2500,
+    billingUnit: 'per signage',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+
+  // 3. Video Editing
+  {
+    id: 'svc_video_reels',
+    order: 10,
+    itemType: 'service',
+    title: 'Reels, Shorts & TikTok Editing',
+    category: 'Video Editing',
+    description:
+      'Punchy vertical 9:16 edits with hook pacing, dynamic Bangla/English captions, sound effects, transitions, and color grading for maximum retention.',
+    deliverables: ['9:16 HD 1080×1920', 'Dynamic Captions', 'SFX & Transitions', 'Hook Pacing'],
+    price: 600,
+    billingUnit: 'per reel',
+    actionUrl: '',
+    imageUrl: '',
+    featured: true,
+    isActive: true,
+  },
+  {
+    id: 'svc_video_editing',
+    order: 11,
+    itemType: 'service',
+    title: 'Standard YouTube & Promo Video Editing',
+    category: 'Video Editing',
+    description:
+      'Clean storytelling edits for YouTube videos, product promos, tutorials, and brand explainers with B-roll, titles, music sync, and color grading.',
+    deliverables: ['Full HD / 4K Export', 'B-Roll & Titles', 'Audio Cleanup', 'Color Grading'],
+    price: 1800,
+    billingUnit: 'per video',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_video_vlog_doc',
+    order: 12,
+    itemType: 'service',
+    title: 'Vlog, Documentary & Podcast Editing',
+    category: 'Video Editing',
+    description:
+      'Long-form narrative editing for travel vlogs, documentaries, interviews, and multi-cam podcasts with pacing polish and cinematic sound design.',
+    deliverables: ['Long-Form Pacing', 'Multi-Cam Sync', 'Subtitles & Chapters', 'Sound Mixing'],
+    price: 3500,
+    billingUnit: 'per episode',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_video_motion_ads',
+    order: 13,
+    itemType: 'service',
+    title: 'Motion Graphics & Ad Commercial Video',
+    category: 'Video Editing',
+    description:
+      'High-impact animated promo ads, kinetic typography, logo intros, product launch commercials, and Facebook/YouTube video ad creatives.',
+    deliverables: ['Custom Motion Graphics', 'Kinetic Typography', 'Ad-Ready Formats', 'Licensed SFX'],
+    price: 3000,
+    billingUnit: 'per commercial',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+
+  // 4. Web & Management Systems
+  {
+    id: 'svc_web_static',
+    order: 14,
+    itemType: 'service',
+    title: 'Static Portfolio & Business Website',
+    category: 'Web & Management Systems',
+    description:
+      'Fast, mobile-responsive portfolio, personal brand, or company landing website with SEO fundamentals, WhatsApp integration, and custom domain setup.',
+    deliverables: ['Responsive UI', 'SEO Ready', 'Contact & WhatsApp', 'Fast Hosting Setup'],
+    price: 6000,
+    billingUnit: 'per website',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_web_programming',
+    order: 15,
+    itemType: 'service',
+    title: 'Dynamic Full-Stack Website & Admin Panel',
+    category: 'Web & Management Systems',
+    description:
+      'Database-driven web applications with user authentication, live Admin Dashboard, CMS content editing, analytics, and custom API integrations.',
+    deliverables: ['Database & Auth', 'Admin Control Panel', 'CMS & Live Updates', 'API Integration'],
+    price: 15000,
+    billingUnit: 'per project',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_web_ecommerce',
+    order: 16,
+    itemType: 'service',
+    title: 'E-Commerce Online Store Development',
+    category: 'Web & Management Systems',
+    description:
+      'Complete online store with product variations, cart, bKash/Nagad/COD checkout, order tracking, coupon engine, and inventory admin dashboard.',
+    deliverables: ['Product & Cart System', 'bKash/Nagad/COD', 'Order & Stock Admin', 'Mobile Optimized'],
+    price: 18000,
+    billingUnit: 'per store',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_mgmt_school',
+    order: 17,
+    itemType: 'service',
+    title: 'School Management System',
+    category: 'Web & Management Systems',
+    description:
+      'Complete school ERP covering student admission, attendance, exam marksheets, fees collection, teacher portal, routine, and SMS/PDF notices.',
+    deliverables: ['Admissions & Attendance', 'Results & Marksheet', 'Fee Collection', 'Teacher & Parent Portal'],
+    price: 25000,
+    billingUnit: 'per institution',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_mgmt_college',
+    order: 18,
+    itemType: 'service',
+    title: 'College Management System',
+    category: 'Web & Management Systems',
+    description:
+      'Multi-department college portal with HSC/Degree batch records, online admission forms, accounts ledger, library, notices, and exam controllers.',
+    deliverables: ['Department & Batch ERP', 'Online Admissions', 'Accounts & Fees', 'Notices & Library'],
+    price: 30000,
+    billingUnit: 'per institution',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_mgmt_university',
+    order: 19,
+    itemType: 'service',
+    title: 'University Management System',
+    category: 'Web & Management Systems',
+    description:
+      'Scalable university-grade platform with faculty/student portals, credit registration, GPA/CGPA transcripts, thesis archives, and admin analytics.',
+    deliverables: ['Course Registration', 'CGPA & Transcripts', 'Faculty & Student Portal', 'Role-Based Security'],
+    price: 45000,
+    billingUnit: 'per institution',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_mgmt_custom',
+    order: 20,
+    itemType: 'service',
+    title: 'Custom Business, Hospital & Inventory System',
+    category: 'Web & Management Systems',
+    description:
+      'Tailored ERP software for clinics, hospitals, pharmacies, POS retail shops, HR/payroll, or warehouse inventory built to your exact workflow.',
+    deliverables: ['POS / Inventory / HR', 'Invoice & Reports', 'Multi-User Roles', 'Cloud Backup'],
+    price: 28000,
+    billingUnit: 'per system',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+
+  // 5. Mobile & Desktop Apps
+  {
+    id: 'svc_app_mobile',
+    order: 21,
+    itemType: 'service',
+    title: 'Android & iOS Mobile App Development',
+    category: 'Mobile & Desktop Apps',
+    description:
+      'Cross-platform mobile apps for Android and iOS featuring clean UI, push notifications, cloud sync, payment gateway, and Play Store release support.',
+    deliverables: ['Android & iOS Ready', 'Cloud Sync & Auth', 'Push Notifications', 'Store Deployment'],
+    price: 35000,
+    billingUnit: 'per app',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+  {
+    id: 'svc_app_desktop',
+    order: 22,
+    itemType: 'service',
+    title: 'Windows / Desktop PC Application Development',
+    category: 'Mobile & Desktop Apps',
+    description:
+      'Custom Windows desktop software for billing, POS counters, automation utilities, offline databases, and enterprise office productivity.',
+    deliverables: ['Windows Installer (.EXE)', 'Offline + Cloud Sync', 'Printing & Reports', 'Custom Workflow'],
+    price: 25000,
+    billingUnit: 'per software',
+    actionUrl: '',
+    imageUrl: '',
+    featured: false,
+    isActive: true,
+  },
+
   // === TOOLS: EXTERNAL PREMIUM PLATFORMS (Direct Redirect to Standalone KLORIX Platforms) ===
   {
     id: 'tool_ext_klorix_panel',
-    order: 10,
+    order: 30,
     itemType: 'tool',
     title: 'KLORIX Panel — SMM Panel',
     category: 'External Premium',
@@ -613,7 +878,7 @@ export const DEFAULT_CATALOG = [
   },
   {
     id: 'tool_ext_klorix_stock',
-    order: 11,
+    order: 31,
     itemType: 'tool',
     title: 'KLORIX Stock — Adobe Stock Prep',
     category: 'External Premium',
@@ -627,27 +892,11 @@ export const DEFAULT_CATALOG = [
     featured: true,
     isActive: true,
   },
-  {
-    id: 'tool_ext_ai_studio',
-    order: 12,
-    itemType: 'tool',
-    title: 'Klorix Cloud Automation Hub',
-    category: 'External Premium',
-    description:
-      'Standalone external automation & workflow deployment portal designed for agencies running scheduled marketing and AI tasks.',
-    deliverables: ['Dedicated Server', 'Separate Login', 'API Webhooks'],
-    price: 0,
-    billingUnit: 'External Platform',
-    actionUrl: 'https://klorixtech.sites.bd',
-    imageUrl: '',
-    featured: false,
-    isActive: true,
-  },
 
-  // === TOOLS: IN-HOUSE KLORIX TOOLS (Free Account-Gated & Premium Wallet Tools) ===
+  // === TOOLS: IN-HOUSE KLORIX TOOLS (100% Free Account-Gated Utilities) ===
   {
     id: 'tool_inhouse_keyword_research',
-    order: 19,
+    order: 32,
     itemType: 'tool',
     title: 'KLORIX Free Keyword Research Tool',
     category: 'In-House Tool',
@@ -664,7 +913,7 @@ export const DEFAULT_CATALOG = [
   },
   {
     id: 'tool_inhouse_cv_maker',
-    order: 20,
+    order: 33,
     itemType: 'tool',
     title: 'KLORIX CV & Resume Maker',
     category: 'In-House Tool',
@@ -681,7 +930,7 @@ export const DEFAULT_CATALOG = [
   },
   {
     id: 'tool_inhouse_reels_maker',
-    order: 21,
+    order: 34,
     itemType: 'tool',
     title: 'KLORIX Reels Maker Studio',
     category: 'In-House Tool',
@@ -698,33 +947,16 @@ export const DEFAULT_CATALOG = [
   },
   {
     id: 'tool_inhouse_qr_studio',
-    order: 22,
+    order: 35,
     itemType: 'tool',
     title: 'KLORIX QR Code Studio',
     category: 'In-House Tool',
     description:
-      'Advanced 100% Free Dynamic QR Code Studio — create artistic Heart, Circle, Shield, Star, Gift & Frame QR codes with custom dot styles, gradients, and center logos/photos. Save QR codes to KLORIX so every scan routes through our site and you can update destinations anytime.',
-    deliverables: ['Dynamic Site Redirect', 'Heart & Custom Shapes', 'Logo & Photo QR', 'HD PNG & SVG Export'],
+      'Clean & Dynamic 100% Free QR Code Studio — start with a crisp classic QR code with your name/brand label, or switch to modern gradients, shapes, and center logos. Save QR codes to KLORIX to update destinations anytime.',
+    deliverables: ['Classic & Name Card QR', 'Pro Themes & Shapes', 'Dynamic Site Redirect', 'HD PNG & SVG Export'],
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:qr',
-    imageUrl: '',
-    toolHtmlCode: '',
-    featured: true,
-    isActive: true,
-  },
-  {
-    id: 'tool_inhouse_flowrix',
-    order: 23,
-    itemType: 'tool',
-    title: 'Nex8n — AI Reels Automation',
-    category: 'In-House Tool',
-    description:
-      'n8n-style visual AI Cartoon Reels automation pipeline — auto-write Story/Comparison scripts, generate Gemini TTS voiceovers, render 1080×1920 animated Reels, craft high-CTR SEO, and auto-publish to your connected YouTube Shorts channel and Facebook Pages on a live schedule.',
-    deliverables: ['n8n Visual Workflow', '1080×1920 Cartoon Reels', 'YouTube & FB Auto-Post', 'AI SEO & Scheduler'],
-    price: 0,
-    billingUnit: 'Free · Account Required',
-    actionUrl: 'builtin:flowrix',
     imageUrl: '',
     toolHtmlCode: '',
     featured: true,
@@ -2045,25 +2277,35 @@ export async function fetchPublicBundle() {
             actionUrl: safeAction,
           };
         }
+        if (raw.id === 'svc_digital_marketing' && (Number(raw.price) === 4500 || Number(raw.price) === 6500)) {
+          const def = defaultById.get('svc_digital_marketing');
+          if (def) return { ...raw, ...def };
+        }
         if (raw.itemType === 'digital-product' && /drive\.google\.com|drive\.usercontent\.google\.com/i.test(String(raw.actionUrl || ''))) {
           return { ...raw, actionUrl: normalizeDirectDownloadUrl(raw.actionUrl) };
         }
         return raw;
-      }).filter((item) => item.id !== 'tool_inhouse_seo_kit' && !/seo\s*&\s*ad\s*roas\s*toolkit/i.test(String(item.title || '')));
+      }).filter(
+        (item) =>
+          item.id !== 'tool_inhouse_seo_kit' &&
+          item.id !== 'tool_ext_ai_studio' &&
+          item.id !== 'tool_inhouse_flowrix' &&
+          !/seo\s*&\s*ad\s*roas\s*toolkit/i.test(String(item.title || '')),
+      );
       const existingIds = new Set(fsItems.map((i) => i.id));
       const existingTitles = new Set(fsItems.map((i) => String(i.title || '').toLowerCase().trim()));
       const fsProductCount = fsItems.filter((i) => i.itemType === 'digital-product').length;
       if (fsProductCount >= 20) {
-        // Keep all synced Firestore products, and also surface newly added built-in tools & free featured templates automatically
+        // Keep all synced Firestore products, and also surface newly added built-in tools, services & free featured templates automatically
         const missingBuiltInItems = DEFAULT_CATALOG.filter(
           (d) =>
-            (d.itemType === 'tool' || d.id === FREE_BLOGGER_PORTFOLIO_THEME_ID) &&
+            (d.itemType === 'tool' || d.itemType === 'service' || d.id === FREE_BLOGGER_PORTFOLIO_THEME_ID) &&
             !existingIds.has(d.id) &&
             !existingTitles.has(String(d.title || '').toLowerCase().trim()),
         );
         result.catalog = [...fsItems, ...missingBuiltInItems].sort((a, b) => (a.order || 0) - (b.order || 0));
       } else {
-        // Smart merge: keep every custom Firestore item + show all built-in store products & tools immediately
+        // Smart merge: keep every custom Firestore item + show all built-in store products, services & tools immediately
         const missingDefaults = DEFAULT_CATALOG.filter(
           (d) => !existingIds.has(d.id) && !existingTitles.has(String(d.title || '').toLowerCase().trim()),
         );
@@ -2448,6 +2690,7 @@ export async function fetchAdminBundle() {
     aiUsageSnap,
     aiKeysSnap,
     aiEventsSnap,
+    analyticsSnap,
   ] = await Promise.all([
     getDocs(query(collection(db, 'userAccounts'), limit(100))).catch(() => null),
     getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
@@ -2463,6 +2706,7 @@ export async function fetchAdminBundle() {
     getDocs(query(collection(db, 'aiCvUsage'), limit(100))).catch(() => null),
     getDocs(query(collection(db, 'adminAiKeys'), limit(30))).catch(() => null),
     getDocs(query(collection(db, 'aiUsageEvents'), limit(250))).catch(() => null),
+    getDocs(query(collection(db, 'siteAnalytics'), limit(500))).catch(() => null),
   ]);
 
   const toArr = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : []);
@@ -2484,6 +2728,7 @@ export async function fetchAdminBundle() {
       return (a.priority ?? 10) - (b.priority ?? 10) || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
     }),
     aiUsageEvents: toArr(aiEventsSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
+    siteAnalytics: toArr(analyticsSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
   };
 }
 
@@ -3434,7 +3679,7 @@ export function sanitizeQrShortCode(raw) {
 
 export async function saveDynamicQrCode(user, input, existingCode = null) {
   if (!user?.uid) throw new Error('QR কোড সেভ করতে আগে আপনার অ্যাকাউন্টে লগইন করুন।');
-  const allowedTypes = ['url', 'text', 'whatsapp', 'phone', 'email', 'wifi'];
+  const allowedTypes = ['url', 'text', 'whatsapp', 'phone', 'email', 'wifi', 'vcard'];
   const qrType = allowedTypes.includes(input.qrType) ? input.qrType : 'url';
   const title = clamp(input.title || 'My KLORIX QR Code', 120) || 'My KLORIX QR Code';
   const targetValue = clamp(input.targetValue || '', 2000);
@@ -3609,3 +3854,35 @@ export async function saveAutomationWorkflow(user, payload) {
   }
 }
 
+// ---------- ANONYMOUS PUBLIC SITE TRAFFIC & SEO ANALYTICS ----------
+export async function recordSiteVisit(payload = {}) {
+  if (!db) return false;
+  try {
+    const now = new Date();
+    const yyyy = now.getUTCFullYear();
+    const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(now.getUTCDate()).padStart(2, '0');
+    const page = clamp(payload.page || '/home', 120) || '/home';
+    const source = clamp(payload.source || 'Direct', 40) || 'Direct';
+    const referrerHost = clamp(payload.referrerHost || '', 100);
+    const searchQuery = clamp(payload.searchQuery || '', 120);
+    const device = payload.device === 'Mobile' ? 'Mobile' : 'Desktop';
+    const monthKey = `${yyyy}-${mm}`;
+    const dayKey = `${yyyy}-${mm}-${dd}`;
+    const eventId = makeValidDocId('pv', `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`);
+
+    await setDoc(doc(db, 'siteAnalytics', eventId), {
+      page,
+      source,
+      referrerHost,
+      searchQuery,
+      device,
+      monthKey,
+      dayKey,
+      createdAt: serverTimestamp(),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

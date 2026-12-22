@@ -379,7 +379,7 @@
         "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerName": { "type": "string", "maxLength": 80 },
         "title": { "type": "string", "maxLength": 120 },
-        "qrType": { "type": "string", "enum": ["url", "text", "whatsapp", "phone", "email", "wifi"] },
+        "qrType": { "type": "string", "enum": ["url", "text", "whatsapp", "phone", "email", "wifi", "vcard"] },
         "targetValue": { "type": "string", "maxLength": 2000 },
         "note": { "type": "string", "maxLength": 500 },
         "autoRedirect": { "type": "boolean" },
@@ -471,6 +471,25 @@
         "uid", "workflowName", "configJson", "runsJson",
         "scheduleEnabled", "nextRunAt", "lastRunAt", "updatedAt"
       ]
+    },
+    "SiteAnalyticsEvent": {
+      "title": "SiteAnalyticsEvent",
+      "description": "Anonymous public page-view analytics event capturing page route, traffic source, search keyword/UTM, and device type (no PII or IP stored).",
+      "type": "object",
+      "properties": {
+        "page": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "maxLength": 40 },
+        "referrerHost": { "type": "string", "maxLength": 100 },
+        "searchQuery": { "type": "string", "maxLength": 120 },
+        "device": { "type": "string", "enum": ["Mobile", "Desktop"] },
+        "monthKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
+        "dayKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "page", "source", "referrerHost", "searchQuery",
+        "device", "monthKey", "dayKey", "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -492,6 +511,7 @@
     "/adminAiKeys/{keyId}": { "schema": { "$ref": "#/entities/AdminAiKey" }, "description": "Admin-managed Google AI Studio API keys metadata." },
     "/aiRuntimeVault/{docId}": { "schema": { "$ref": "#/entities/AiRuntimeVault" }, "description": "Server-encrypted AI key runtime vault." },
     "/aiUsageEvents/{eventId}": { "schema": { "$ref": "#/entities/AiUsageEvent" }, "description": "Per-request AI API key usage & credit log." },
-    "/automationWorkflows/{uid}": { "schema": { "$ref": "#/entities/AutomationWorkflow" }, "description": "Per-user Flowrix Motion automation pipeline configuration and run logs." }
+    "/automationWorkflows/{uid}": { "schema": { "$ref": "#/entities/AutomationWorkflow" }, "description": "Per-user Flowrix Motion automation pipeline configuration and run logs." },
+    "/siteAnalytics/{eventId}": { "schema": { "$ref": "#/entities/SiteAnalyticsEvent" }, "description": "Anonymous public page-view analytics events (public create-only, admin-only read/delete)." }
   }
 }

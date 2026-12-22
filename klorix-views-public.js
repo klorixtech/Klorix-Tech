@@ -1,10 +1,10 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261221d';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261221d';
-import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261217b';
-import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261221d';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261222b';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261222b';
+import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261222b';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261222b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
 
 export function esc(val) {
@@ -1496,10 +1496,10 @@ export function renderServicesPage(state) {
             <div>
               <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX AGENCY SERVICES · ${allServices.length} SERVICES</p>
               <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-                Digital Marketing, Graphic Design &amp; Video Editing
+                Marketing, Design, Video, Web Systems &amp; Apps
               </h1>
               <p class="mt-3 max-w-2xl text-sm leading-relaxed kx-muted sm:text-base">
-                Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Our approved KLORIX Specialists can claim and deliver your project directly via your Dashboard &amp; Inbox.
+                Order any agency service with your KLORIX Wallet or direct bKash/Nagad payment. Meta &amp; Google Ads start from ৳1,000 minimum spend (+ ৳40/ad commission).
               </p>
             </div>
             <div class="w-full max-w-sm">
@@ -1510,7 +1510,7 @@ export function renderServicesPage(state) {
                   id="services-search-input"
                   type="search"
                   value="${esc(state.servicesSearch || '')}"
-                  placeholder="Search SEO, Meta Ads, Video Editing, Logo..."
+                  placeholder="Search Meta Ads, Logo, School ERP, App..."
                   class="kx-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
                 />
               </div>
@@ -1577,7 +1577,8 @@ export function renderServicesPage(state) {
                     <option value="Custom Digital Marketing">Digital Marketing</option>
                     <option value="Custom Graphic Design">Graphic Design</option>
                     <option value="Custom Video Editing">Video Editing</option>
-                    <option value="Custom Web / AI Development">Web / AI Development</option>
+                    <option value="Custom Web / Management System">Web &amp; Management Systems</option>
+                    <option value="Custom Mobile / Desktop App">Mobile &amp; Desktop Apps</option>
                   </select>
                 </div>
                 <div>

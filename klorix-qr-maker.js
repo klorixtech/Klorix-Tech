@@ -11,7 +11,7 @@ import {
   recordQrCodeScan,
   sanitizeQrShortCode,
   saveDynamicQrCode,
-} from './klorix-firebase.js?v=20261217b';
+} from './klorix-firebase.js?v=20261222b';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -446,14 +446,59 @@ const COLOR_PRESETS = [
 ];
 
 const ART_SHAPES = [
-  { id: 'square', label: 'ক্লাসিক কার্ড', emoji: '⬜' },
-  { id: 'heart', label: 'লাভ / হার্ট', emoji: '❤️' },
+  { id: 'square', label: 'ক্লাসিক / ক্লিন', emoji: '⬜' },
+  { id: 'banner', label: 'নেম কার্ড ব্যানার', emoji: '🏷️' },
   { id: 'circle', label: 'গোল ব্যাজ', emoji: '⭕' },
   { id: 'shield', label: 'শিল্ড ব্যাজ', emoji: '🛡️' },
+  { id: 'phone', label: 'ফোন ফ্রেম', emoji: '📱' },
   { id: 'star', label: 'স্টার শেপ', emoji: '⭐' },
   { id: 'gift', label: 'গিফট বক্স', emoji: '🎁' },
-  { id: 'phone', label: 'ফোন ফ্রেম', emoji: '📱' },
-  { id: 'banner', label: 'স্ক্যান-মি কার্ড', emoji: '💬' },
+  { id: 'heart', label: 'হার্ট শেপ', emoji: '❤️' },
+];
+
+const QUICK_STYLE_PRESETS = [
+  {
+    id: 'classic-minimal',
+    name: 'Classic Black',
+    desc: 'সিম্পল ও ক্লিন',
+    preview: 'linear-gradient(135deg,#0f172a,#334155)',
+    cfg: { artShape: 'square', dotStyle: 'square', eyeStyle: 'square', fg1: '#0f172a', fg2: '#0f172a', bg: '#ffffff', eyeColor: '#0f172a', useGrad: false, customEyeColor: false, centerIcon: 'none' },
+  },
+  {
+    id: 'clean-rounded',
+    name: 'Modern Clean',
+    desc: 'স্মুথ রাউন্ডেড',
+    preview: 'linear-gradient(135deg,#1e293b,#0284c7)',
+    cfg: { artShape: 'square', dotStyle: 'rounded', eyeStyle: 'rounded', fg1: '#0f172a', fg2: '#0284c7', bg: '#ffffff', eyeColor: '#0284c7', useGrad: true, customEyeColor: true, centerIcon: 'none' },
+  },
+  {
+    id: 'name-card',
+    name: 'Pro Name Card',
+    desc: 'নিচে নামের ব্যানার',
+    preview: 'linear-gradient(135deg,#0369a1,#0f172a)',
+    cfg: { artShape: 'banner', dotStyle: 'rounded', eyeStyle: 'rounded', fg1: '#0369a1', fg2: '#0f172a', bg: '#ffffff', eyeColor: '#0369a1', useGrad: true, customEyeColor: true, centerIcon: 'none', frameLabelFallback: 'SCAN ME' },
+  },
+  {
+    id: 'klorix-brand',
+    name: 'KLORIX Signature',
+    desc: 'অফিসিয়াল ব্র্যান্ড',
+    preview: 'linear-gradient(135deg,#0284c7,#ea580c)',
+    cfg: { artShape: 'square', dotStyle: 'rounded', eyeStyle: 'rounded', fg1: '#0284c7', fg2: '#0f172a', bg: '#ffffff', eyeColor: '#ea580c', useGrad: true, customEyeColor: true, centerIcon: 'klorix' },
+  },
+  {
+    id: 'navy-business',
+    name: 'Navy Executive',
+    desc: 'কর্পোরেট ও কার্ড',
+    preview: 'linear-gradient(135deg,#1e3a8a,#1d4ed8)',
+    cfg: { artShape: 'banner', dotStyle: 'square', eyeStyle: 'leaf', fg1: '#1e3a8a', fg2: '#1d4ed8', bg: '#f8fafc', eyeColor: '#0f172a', useGrad: true, customEyeColor: true, centerIcon: 'none', frameLabelFallback: 'SCAN ME' },
+  },
+  {
+    id: 'emerald-badge',
+    name: 'Emerald Circle',
+    desc: 'গোল্ড/গ্রীন ব্যাজ',
+    preview: 'linear-gradient(135deg,#059669,#064e3b)',
+    cfg: { artShape: 'circle', dotStyle: 'dots', eyeStyle: 'circle', fg1: '#059669', fg2: '#064e3b', bg: '#ffffff', eyeColor: '#047857', useGrad: true, customEyeColor: true, centerIcon: 'none' },
+  },
 ];
 
 const DOT_STYLES = [
@@ -523,7 +568,44 @@ function buildTargetPayload(st) {
     const enc = ['WPA', 'WEP', 'nopass'].includes(st.wifiEnc) ? st.wifiEnc : 'WPA';
     return `WIFI:T:${enc};S:${ssid.replace(/[;,:]/g, '')};P:${pass.replace(/[;,:]/g, '')};;`;
   }
+  if (st.qrType === 'vcard') {
+    const clean = (v) => String(v || '').replace(/[\r\n;]+/g, ' ').trim();
+    const name = clean(st.vcName) || 'Your Name';
+    const title = clean(st.vcTitle);
+    const org = clean(st.vcOrg);
+    const phone = String(st.vcPhone || '').replace(/[^\d+\-() ]/g, '').trim();
+    const email = clean(st.vcEmail);
+    const rawUrl = clean(st.vcUrl);
+    const url = rawUrl ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`) : '';
+    const addr = clean(st.vcAddress);
+    const note = clean(st.vcNote);
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${name}`, `N:${name};;;;`];
+    if (org) lines.push(`ORG:${org}`);
+    if (title) lines.push(`TITLE:${title}`);
+    if (phone) lines.push(`TEL;TYPE=CELL:${phone}`);
+    if (email) lines.push(`EMAIL:${email}`);
+    if (url) lines.push(`URL:${url}`);
+    if (addr) lines.push(`ADR:;;${addr};;;;`);
+    if (note) lines.push(`NOTE:${note}`);
+    lines.push('END:VCARD');
+    return lines.join('\n');
+  }
   return 'https://klorixtech.sites.bd';
+}
+
+function parseVcardPayload(payload) {
+  const s = String(payload || '');
+  const get = (re) => (s.match(re) || [])[1]?.trim() || '';
+  return {
+    name: get(/^FN:(.*)$/m),
+    org: get(/^ORG:(.*)$/m),
+    title: get(/^TITLE:(.*)$/m),
+    phone: get(/^TEL[^:]*:(.*)$/m),
+    email: get(/^EMAIL[^:]*:(.*)$/m),
+    url: get(/^URL[^:]*:(.*)$/m),
+    address: get(/^ADR[^:]*:;;([^;\r\n]*)/m),
+    note: get(/^NOTE:(.*)$/m),
+  };
 }
 
 function parseWifiPayload(payload) {
@@ -774,9 +856,10 @@ export function renderArtisticQrToCanvas(canvas, qrText, st, uploadedImg = null,
   const eyeFill = st.customEyeColor ? st.eyeColor : mainFill;
 
   // Determine QR placement box depending on artistic shape so the QR matrix is NEVER clipped!
-  let qrBox = sizePx * 0.78;
+  const hasSquareLabel = st.artShape === 'square' && Boolean(String(st.frameLabel || '').trim());
+  let qrBox = hasSquareLabel ? sizePx * 0.7 : sizePx * 0.78;
   let qrX = (sizePx - qrBox) / 2;
-  let qrY = (sizePx - qrBox) / 2;
+  let qrY = hasSquareLabel ? sizePx * 0.095 : (sizePx - qrBox) / 2;
   let clipShapeFn = null;
 
   if (st.artShape === 'heart') {
@@ -956,13 +1039,30 @@ export function renderArtisticQrToCanvas(canvas, qrText, st, uploadedImg = null,
     ctx.fillText((st.frameLabel || 'SCAN ME').slice(0, 20), cx, sizePx * 0.878);
     ctx.restore();
   } else {
-    // Classic sleek card frame
+    // Classic clean square card frame with optional crisp Name / Brand label below
     if (!st.transparentBg) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.strokeStyle = 'rgba(15,23,42,0.10)';
       ctx.lineWidth = sizePx * 0.008;
-      drawRoundedRectPath(ctx, sizePx * 0.04, sizePx * 0.04, sizePx * 0.92, sizePx * 0.92, sizePx * 0.048);
+      drawRoundedRectPath(ctx, sizePx * 0.04, sizePx * 0.04, sizePx * 0.92, sizePx * 0.92, sizePx * 0.044);
       ctx.stroke();
+      ctx.restore();
+    }
+    const cleanLabel = String(st.frameLabel || '').trim();
+    if (cleanLabel) {
+      ctx.save();
+      const dividerY = sizePx * 0.835;
+      ctx.strokeStyle = 'rgba(15,23,42,0.08)';
+      ctx.lineWidth = Math.max(2, sizePx * 0.003);
+      ctx.beginPath();
+      ctx.moveTo(sizePx * 0.14, dividerY);
+      ctx.lineTo(sizePx * 0.86, dividerY);
+      ctx.stroke();
+      ctx.fillStyle = st.useGrad ? eyeFill : st.fg1 || '#0f172a';
+      ctx.font = `800 ${Math.round(sizePx * 0.048)}px "Plus Jakarta Sans", "Hind Siliguri", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(cleanLabel.slice(0, 26), cx, sizePx * 0.892);
       ctx.restore();
     }
   }
@@ -1101,9 +1201,10 @@ function buildQrSvgString(qrText, st) {
   const qr = encodeQrMatrix(qrText, true);
   const n = qr.size;
   const size = 1000;
-  const qrBox = 780;
-  const qrX = 110;
-  const qrY = 110;
+  const cleanLabel = String(st.frameLabel || '').trim();
+  const qrBox = cleanLabel ? 700 : 780;
+  const qrX = (size - qrBox) / 2;
+  const qrY = cleanLabel ? 92 : 110;
   const cell = qrBox / n;
   const fillRef = st.useGrad ? 'url(#kqrGrad)' : esc(st.fg1);
   const eyeRef = st.customEyeColor ? esc(st.eyeColor) : fillRef;
@@ -1117,7 +1218,8 @@ function buildQrSvgString(qrText, st) {
     );
   }
   if (!st.transparentBg) {
-    parts.push(`<rect width="${size}" height="${size}" rx="48" fill="${bg}"/>`);
+    parts.push(`<rect width="${size}" height="${size}" rx="44" fill="${bg}"/>`);
+    parts.push(`<rect x="40" y="40" width="920" height="920" rx="40" fill="none" stroke="rgba(15,23,42,0.10)" stroke-width="6"/>`);
   }
 
   // Modules
@@ -1158,6 +1260,13 @@ function buildQrSvgString(qrText, st) {
     parts.push(`<rect x="${(ex + cell * 2).toFixed(2)}" y="${(ey + cell * 2).toFixed(2)}" width="${(cell * 3).toFixed(2)}" height="${(cell * 3).toFixed(2)}" rx="${innerRx.toFixed(2)}" fill="${eyeRef}"/>`);
   }
 
+  if (cleanLabel) {
+    parts.push(`<line x1="140" y1="835" x2="860" y2="835" stroke="rgba(15,23,42,0.08)" stroke-width="3"/>`);
+    parts.push(
+      `<text x="500" y="896" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans, Hind Siliguri, sans-serif" font-size="46" font-weight="800" fill="${eyeRef}">${esc(cleanLabel.slice(0, 26))}</text>`,
+    );
+  }
+
   parts.push('</svg>');
   return parts.join('');
 }
@@ -1167,12 +1276,12 @@ function buildQrSvgString(qrText, st) {
 // ============================================================================
 const DEFAULT_QR_STATE = () => ({
   activeTab: 'content', // content | design | logo | saved
-  mode: 'dynamic', // dynamic (KLORIX gateway + saved) | direct (static offline)
+  mode: 'direct', // direct (SIMPLE, offline, zero KLORIX redirect!) | dynamic (Advanced KLORIX gateway + saved)
   editingCode: null, // null for new, or existing codeId when editing saved QR
   draftCode: generateQrShortCode(6),
   savedNoticeCode: null,
   qrType: 'url',
-  title: 'KLORIX Official Website',
+  title: 'My QR Code',
   url: 'https://klorixtech.sites.bd',
   text: '',
   waPhone: '',
@@ -1183,23 +1292,32 @@ const DEFAULT_QR_STATE = () => ({
   wifiSsid: '',
   wifiPass: '',
   wifiEnc: 'WPA',
+  vcName: '',
+  vcTitle: '',
+  vcOrg: '',
+  vcPhone: '',
+  vcEmail: '',
+  vcUrl: '',
+  vcAddress: '',
+  vcNote: '',
   note: '',
   autoRedirect: true,
-  artShape: 'heart',
-  dotStyle: 'rounded',
-  eyeStyle: 'rounded',
-  fg1: '#e11d48',
-  fg2: '#9f1239',
-  bg: '#fff1f2',
-  eyeColor: '#be123c',
-  useGrad: true,
+  artShape: 'square',
+  dotStyle: 'square',
+  eyeStyle: 'square',
+  fg1: '#0f172a',
+  fg2: '#0f172a',
+  bg: '#ffffff',
+  eyeColor: '#0f172a',
+  useGrad: false,
   gradType: 'diagonal',
-  customEyeColor: true,
+  customEyeColor: false,
   transparentBg: false,
-  frameLabel: 'SCAN ME',
-  centerIcon: 'heart',
+  frameLabel: '',
+  centerIcon: 'none',
   logoShape: 'circle',
   photoMode: 'logo', // logo | art
+  designMode: 'simple', // simple | advanced
 });
 
 let qrState = DEFAULT_QR_STATE();
@@ -1408,27 +1526,32 @@ export function renderQrMakerWorkspaceHtml() {
       }
       @media (max-width: 960px) {
         .kqr-shell { height: auto; min-height: calc(100dvh - 76px); overflow: visible; }
+        .kqr-topbar { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+        .kqr-tabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
+        .kqr-tabs::-webkit-scrollbar { display: none; }
+        .kqr-tab { white-space: nowrap; flex-shrink: 0; font-size: 11px; padding: 6px 10px; }
         .kqr-body { grid-template-columns: 1fr; }
-        .kqr-left { border-right: 0; border-bottom: 1px solid rgba(15, 23, 42, 0.08); }
-        .kqr-right { min-height: 460px; }
+        .kqr-left { border-right: 0; border-bottom: 1px solid rgba(15, 23, 42, 0.08); padding: 14px 12px; }
+        .kqr-right { min-height: 410px; padding: 14px 12px; }
+        .kqr-input { font-size: 16px; }
       }
     </style>
 
     <section class="kqr-shell" id="klorix-qr-studio">
       <div class="kqr-topbar">
-        <div class="flex items-center gap-3 min-w-0">
-          <a href="#/tools" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">← টুলস</a>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <a href="#/tools" class="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">← টুলস</a>
           <div class="truncate">
             <h1 class="font-display text-sm font-extrabold tracking-tight sm:text-base">KLORIX QR Code Studio</h1>
           </div>
-          <span class="hidden text-xs font-semibold text-emerald-600 dark:text-emerald-400 md:inline">১০০% ফ্রি · ডায়নামিক সেভ</span>
+          <span class="hidden text-xs font-semibold text-emerald-600 dark:text-emerald-400 md:inline">১০০% ফ্রি · সিম্পল ও অ্যাডভান্সড</span>
         </div>
 
         <div class="kqr-tabs overflow-x-auto" role="tablist">
-          <button type="button" class="kqr-tab active" data-kqr-tab="content">১. কনটেন্ট</button>
-          <button type="button" class="kqr-tab" data-kqr-tab="design">২. শেপ ও রং</button>
-          <button type="button" class="kqr-tab" data-kqr-tab="logo">৩. লোগো ও ছবি</button>
-          <button type="button" class="kqr-tab" data-kqr-tab="saved">৪. সেভ করা QR (<span id="kqr-saved-count">0</span>)</button>
+          <button type="button" class="kqr-tab active" data-kqr-tab="content">১. সিম্পল তৈরি</button>
+          <button type="button" class="kqr-tab" data-kqr-tab="design">২. ডিজাইন ও রং</button>
+          <button type="button" class="kqr-tab" data-kqr-tab="logo">৩. নিজের লোগো</button>
+          <button type="button" class="kqr-tab" data-kqr-tab="saved">৪. সেভ করা (<span id="kqr-saved-count">0</span>)</button>
         </div>
 
         <div class="hidden items-center gap-2 lg:flex">
@@ -1440,8 +1563,8 @@ export function renderQrMakerWorkspaceHtml() {
         <div class="kqr-left" id="kqr-left-pane"></div>
 
         <div class="kqr-right">
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <span id="kqr-mode-indicator" class="font-semibold text-sky-700 dark:text-sky-300">ডায়নামিক QR · স্ক্যান করলে KLORIX হয়ে যাবে</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="kqr-mode-indicator" class="font-semibold text-emerald-700 dark:text-emerald-400">সিম্পল ডাইরেক্ট QR · সরাসরি স্ক্যান হয়ে ওপেন হবে</span>
             <span id="kqr-ec-indicator" class="font-mono text-[11px] text-slate-500 dark:text-slate-400">EC-H · 100% Scannable</span>
           </div>
 
@@ -1459,15 +1582,15 @@ export function renderQrMakerWorkspaceHtml() {
 
             <div id="kqr-save-status" class="mt-2 hidden rounded-lg px-3 py-1.5 text-xs font-semibold"></div>
 
-            <div class="mt-2.5 grid grid-cols-3 gap-2">
-              <button type="button" id="kqr-btn-save" class="col-span-3 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#060d1f] sm:col-span-1">
-                ওয়েবসাইটে সেভ করুন
-              </button>
-              <button type="button" id="kqr-btn-dl-png" class="rounded-xl bg-orange-600 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-orange-500">
+            <div class="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <button type="button" id="kqr-btn-dl-png" class="col-span-2 rounded-xl bg-orange-600 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-orange-500 sm:col-span-1">
                 PNG ডাউনলোড (HD)
               </button>
               <button type="button" id="kqr-btn-dl-svg" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                 SVG ভেক্টর
+              </button>
+              <button type="button" id="kqr-btn-save" class="rounded-xl bg-sky-600 px-3 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#060d1f]">
+                ডায়নামিক সেভ
               </button>
             </div>
           </div>
@@ -1542,9 +1665,9 @@ export function mountQrMakerStudio(appState) {
       modeIndicatorEl.textContent =
         qrState.mode === 'dynamic'
           ? qrState.editingCode
-            ? `সেভ করা ডায়নামিক QR (#${qrState.editingCode}) · KLORIX হয়ে যাবে`
-            : 'ডায়নামিক QR · সেভ করলে স্ক্যান করে KLORIX হয়ে ওপেন হবে'
-          : 'ডাইরেক্ট QR · সরাসরি স্ক্যান হয়ে ওপেন হবে';
+            ? `অ্যাডভান্সড ডায়নামিক QR (#${qrState.editingCode}) · KLORIX হয়ে যাবে`
+            : 'অ্যাডভান্সড ডায়নামিক QR · সেভ করলে KLORIX হয়ে ওপেন হবে'
+          : 'সিম্পল ডাইরেক্ট QR · সরাসরি স্ক্যান হবে (কোনো KLORIX লিংক নেই)';
     }
     if (ecIndicatorEl && res) {
       ecIndicatorEl.textContent = `V${res.version} · EC-${res.ecLevel} · Scannable`;
@@ -1552,10 +1675,10 @@ export function mountQrMakerStudio(appState) {
     if (saveBtn) {
       saveBtn.textContent =
         qrState.mode === 'direct'
-          ? 'ডায়নামিক হিসেবে সেভ করুন'
+          ? 'অ্যাডভান্সড সেভ'
           : qrState.editingCode
-            ? 'পরিবর্তন আপডেট করুন'
-            : 'ওয়েবসাইটে সেভ করুন';
+            ? 'আপডেট করুন'
+            : 'ডায়নামিক সেভ';
     }
   };
 
@@ -1578,7 +1701,8 @@ export function mountQrMakerStudio(appState) {
     if (qrState.activeTab === 'content') {
       const types = [
         { id: 'url', label: 'লিংক / URL', ico: '🌐' },
-        { id: 'text', label: 'টেক্সট / নোট', ico: '📝' },
+        { id: 'text', label: 'টেক্সট', ico: '📝' },
+        { id: 'vcard', label: 'সম্পূর্ণ তথ্য', ico: '🪪' },
         { id: 'whatsapp', label: 'WhatsApp', ico: '💬' },
         { id: 'phone', label: 'ফোন কল', ico: '📞' },
         { id: 'email', label: 'ইমেইল', ico: '✉️' },
@@ -1589,15 +1713,57 @@ export function mountQrMakerStudio(appState) {
       if (qrState.qrType === 'url') {
         typeFields = `
           <div>
-            <label class="kqr-label">ওয়েবসাইট বা সোশ্যাল মিডিয়া লিংক (URL)</label>
-            <input id="kqr-in-url" type="url" class="kqr-input" placeholder="https://facebook.com/yourpage বা https://yourwebsite.com" value="${esc(qrState.url)}" />
+            <label class="kqr-label">ওয়েবসাইট বা যেকোনো লিংক (URL)</label>
+            <input id="kqr-in-url" type="url" class="kqr-input" placeholder="https://example.com বা যেকোনো পেজ লিংক" value="${esc(qrState.url)}" />
           </div>
         `;
       } else if (qrState.qrType === 'text') {
         typeFields = `
           <div>
-            <label class="kqr-label">আপনার টেক্সট / মেসেজ / বায়ো (বাংলা বা ইংরেজি)</label>
-            <textarea id="kqr-in-text" rows="4" class="kqr-input" placeholder="যে লেখাটি স্ক্যান করলে দেখাবে তা এখানে লিখুন...">${esc(qrState.text)}</textarea>
+            <label class="kqr-label">যেকোনো লেখা / টেক্সট / নোট (বাংলা বা ইংরেজি)</label>
+            <textarea id="kqr-in-text" rows="4" class="kqr-input" placeholder="যে লেখাটি স্ক্যান করলে সরাসরি দেখাবে তা এখানে লিখুন...">${esc(qrState.text)}</textarea>
+          </div>
+        `;
+      } else if (qrState.qrType === 'vcard') {
+        typeFields = `
+          <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3">
+            <p class="text-[11.5px] font-semibold text-emerald-800 dark:text-emerald-300">
+              একটি QR কোডেই আপনার সম্পূর্ণ পরিচয় — নাম, পদবি, মোবাইল, ইমেইল, ওয়েবসাইট ও ঠিকানা। ফোন ক্যামেরা দিয়ে স্ক্যান করলেই সরাসরি <strong>Save to Contacts</strong> অপশন আসবে!
+            </p>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="kqr-label">পুরো নাম (Full Name) *</label>
+              <input id="kqr-in-vc-name" type="text" class="kqr-input" placeholder="যেমন: Tahasin Ahammed" value="${esc(qrState.vcName)}" />
+            </div>
+            <div>
+              <label class="kqr-label">পদবি / পেশা (Title)</label>
+              <input id="kqr-in-vc-title" type="text" class="kqr-input" placeholder="যেমন: Founder / Designer" value="${esc(qrState.vcTitle)}" />
+            </div>
+            <div>
+              <label class="kqr-label">প্রতিষ্ঠান / শপ (Company)</label>
+              <input id="kqr-in-vc-org" type="text" class="kqr-input" placeholder="যেমন: KLORIX TECH" value="${esc(qrState.vcOrg)}" />
+            </div>
+            <div>
+              <label class="kqr-label">মোবাইল নাম্বার (Phone) *</label>
+              <input id="kqr-in-vc-phone" type="tel" class="kqr-input" placeholder="+8801XXXXXXXXX" value="${esc(qrState.vcPhone)}" />
+            </div>
+            <div>
+              <label class="kqr-label">ইমেইল (Email)</label>
+              <input id="kqr-in-vc-email" type="email" class="kqr-input" placeholder="you@example.com" value="${esc(qrState.vcEmail)}" />
+            </div>
+            <div>
+              <label class="kqr-label">ওয়েবসাইট / সোশ্যাল লিংক</label>
+              <input id="kqr-in-vc-url" type="url" class="kqr-input" placeholder="https://..." value="${esc(qrState.vcUrl)}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="kqr-label">সম্পূর্ণ ঠিকানা (Full Address)</label>
+              <input id="kqr-in-vc-address" type="text" class="kqr-input" placeholder="যেমন: House 12, Road 4, Comilla / Dhaka, Bangladesh" value="${esc(qrState.vcAddress)}" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="kqr-label">অতিরিক্ত তথ্য / নোট (ঐচ্ছিক)</label>
+              <input id="kqr-in-vc-note" type="text" class="kqr-input" placeholder="যেমন: WhatsApp Available · Digital Services" value="${esc(qrState.vcNote)}" />
+            </div>
           </div>
         `;
       } else if (qrState.qrType === 'whatsapp') {
@@ -1658,32 +1824,32 @@ export function mountQrMakerStudio(appState) {
 
       leftPane.innerHTML = `
         <div class="space-y-4">
-          <div class="rounded-xl border border-sky-500/25 bg-sky-500/5 p-3">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-extrabold">QR মোড বাছাই করুন</span>
-              <div class="inline-flex rounded-lg bg-white p-0.5 border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
-                <button type="button" data-kqr-mode="dynamic" class="rounded-md px-2.5 py-1 text-[11px] font-bold ${qrState.mode === 'dynamic' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#060d1f]' : 'text-slate-600 dark:text-slate-300'}">ডায়নামিক (KLORIX হয়ে যাবে)</button>
-                <button type="button" data-kqr-mode="direct" class="rounded-md px-2.5 py-1 text-[11px] font-bold ${qrState.mode === 'direct' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#060d1f]' : 'text-slate-600 dark:text-slate-300'}">ডাইরেক্ট (সরাসরি)</button>
+              <span class="text-xs font-extrabold">কিভাবে QR বানাতে চান?</span>
+              <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950">
+                <button type="button" data-kqr-mode="direct" class="rounded-md px-2.5 py-1.5 text-[11px] font-bold ${qrState.mode === 'direct' ? 'bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300'}">সিম্পল (সরাসরি QR)</button>
+                <button type="button" data-kqr-mode="dynamic" class="rounded-md px-2.5 py-1.5 text-[11px] font-bold ${qrState.mode === 'dynamic' ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#060d1f]' : 'text-slate-600 dark:text-slate-300'}">অ্যাডভান্সড (KLORIX)</button>
               </div>
             </div>
             <p class="mt-1.5 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
               ${
-                qrState.mode === 'dynamic'
-                  ? '<strong>ডায়নামিক মোড:</strong> স্ক্যান করলে প্রথমে আমাদের KLORIX সাইটে নিয়ে আসবে, তারপর আপনার লিংক বা টেক্সট ওপেন হবে। পরে QR কোড না বদলেই লিংক/টেক্সট এডিট করতে পারবেন।'
-                  : '<strong>ডাইরেক্ট মোড:</strong> আপনার লিংক বা টেক্সট সরাসরি QR কোডে বসবে এবং ইন্টারনেট ছাড়াও স্ক্যান হবে।'
+                qrState.mode === 'direct'
+                  ? '<strong>সিম্পল ডাইরেক্ট মোড:</strong> আপনার লিংক, টেক্সট বা সম্পূর্ণ ঠিকানা/নাম্বার <strong>সরাসরি</strong> QR কোডে তৈরি হবে — কোনো KLORIX লিংক যাবে না এবং অফলাইনেও চিরদিন কাজ করবে।'
+                  : '<strong>অ্যাডভান্সড ডায়নামিক মোড:</strong> সেভ করলে স্ক্যান প্রথমে KLORIX পেজে আসবে — এতে পরে QR কোড না বদলেই লিংক/তথ্য পরিবর্তন ও স্ক্যান সংখ্যা দেখা যাবে।'
               }
             </p>
           </div>
 
           <div>
-            <label class="kqr-label">কনটেন্টের ধরন</label>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <label class="kqr-label">কনটেন্টের ধরন বাছাই করুন</label>
+            <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-7">
               ${types
                 .map(
                   (t) => `
                 <button type="button" data-kqr-type="${t.id}" class="kqr-choice ${qrState.qrType === t.id ? 'active' : ''}">
                   <span class="text-base leading-none">${t.ico}</span>
-                  <span class="text-[11px]">${t.label}</span>
+                  <span class="text-[10.5px] leading-tight">${t.label}</span>
                 </button>
               `,
                 )
@@ -1691,36 +1857,42 @@ export function mountQrMakerStudio(appState) {
             </div>
           </div>
 
+          ${typeFields}
+
           <div class="grid gap-3 sm:grid-cols-2">
             <div>
-              <label class="kqr-label">QR কোডের শিরোনাম (Title)</label>
-              <input id="kqr-in-title" type="text" class="kqr-input" placeholder="যেমন: আমার ফেসবুক পেজ / অফার কার্ড" value="${esc(qrState.title)}" />
+              <label class="kqr-label">QR-এর নিচে নাম / লেবেল (ঐচ্ছিক)</label>
+              <input id="kqr-in-frame-label-quick" type="text" maxlength="26" class="kqr-input" placeholder="যেমন: আপনার নাম বা শপের নাম" value="${esc(qrState.frameLabel)}" />
             </div>
             ${
               qrState.mode === 'dynamic'
                 ? `
               <div>
-                <label class="kqr-label">কাস্টম শর্ট কোড ${qrState.editingCode ? '(লক করা)' : '(ঐচ্ছিক)'}</label>
-                <input id="kqr-in-code" type="text" class="kqr-input font-mono" ${qrState.editingCode ? 'disabled' : ''} placeholder="যেমন: myshop2026" value="${esc(qrState.editingCode || qrState.draftCode)}" />
+                <label class="kqr-label">সেভ করার শিরোনাম (Title)</label>
+                <input id="kqr-in-title" type="text" class="kqr-input" placeholder="যেমন: আমার বিজনেস কার্ড" value="${esc(qrState.title)}" />
               </div>
             `
                 : `
-              <div>
-                <label class="kqr-label">ব্যানার / ফ্রেম লেখা (ঐচ্ছিক)</label>
-                <input id="kqr-in-frame-label-quick" type="text" class="kqr-input" placeholder="SCAN ME / স্ক্যান করুন" value="${esc(qrState.frameLabel)}" />
+              <div class="flex items-end gap-2">
+                <button type="button" data-kqr-tab="design" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">রং ও ডিজাইন →</button>
+                <button type="button" data-kqr-tab="logo" class="flex-1 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2.5 text-xs font-bold text-sky-700 hover:border-sky-500 dark:text-[#00D2FF]">নিজের লোগো →</button>
               </div>
             `
             }
           </div>
 
-          ${typeFields}
-
           ${
             qrState.mode === 'dynamic'
               ? `
-            <div>
-              <label class="kqr-label">KLORIX পেজে দেখানোর ছোট নোট (ঐচ্ছিক)</label>
-              <input id="kqr-in-note" type="text" class="kqr-input" placeholder="যেমন: আমাদের অফিসিয়াল পেজে আপনাকে স্বাগতম!" value="${esc(qrState.note)}" />
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="kqr-label">কাস্টম শর্ট কোড ${qrState.editingCode ? '(লক করা)' : '(ঐচ্ছিক)'}</label>
+                <input id="kqr-in-code" type="text" class="kqr-input font-mono" ${qrState.editingCode ? 'disabled' : ''} placeholder="যেমন: myshop2026" value="${esc(qrState.editingCode || qrState.draftCode)}" />
+              </div>
+              <div>
+                <label class="kqr-label">KLORIX পেজে দেখানোর ছোট নোট (ঐচ্ছিক)</label>
+                <input id="kqr-in-note" type="text" class="kqr-input" placeholder="যেমন: স্বাগতম!" value="${esc(qrState.note)}" />
+              </div>
             </div>
             ${
               ['url', 'whatsapp', 'phone', 'email'].includes(qrState.qrType)
@@ -1738,10 +1910,47 @@ export function mountQrMakerStudio(appState) {
         </div>
       `;
     } else if (qrState.activeTab === 'design') {
+      const isSimple = qrState.designMode !== 'advanced';
       leftPane.innerHTML = `
         <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
+            <div>
+              <p class="text-xs font-extrabold">ডিজাইন মোড</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">এক ক্লিকে প্রফেশনাল থিম নিন অথবা অ্যাডভান্সড কাস্টমাইজ করুন।</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950">
+              <button type="button" data-kqr-dmode="simple" class="rounded-md px-3 py-1.5 text-[11px] font-bold ${isSimple ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#060d1f]' : 'text-slate-600 dark:text-slate-300'}">সিম্পল / প্রিসেট</button>
+              <button type="button" data-kqr-dmode="advanced" class="rounded-md px-3 py-1.5 text-[11px] font-bold ${!isSimple ? 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#060d1f]' : 'text-slate-600 dark:text-slate-300'}">অ্যাডভান্সড</button>
+            </div>
+          </div>
+
           <div>
-            <label class="kqr-label">আর্টিস্টিক শেপ ও ফ্রেম (লাভ, গোল, শিল্ড, স্টার, গিফট, ফোন)</label>
+            <label class="kqr-label">রেডিমেড প্রফেশনাল ডিজাইন (১ ক্লিকে সেট করুন)</label>
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              ${QUICK_STYLE_PRESETS.map(
+                (p) => `
+                <button type="button" data-kqr-qpreset="${p.id}" class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 text-left transition-colors hover:border-sky-500 dark:border-slate-700 dark:bg-slate-900/70">
+                  <span class="h-8 w-8 shrink-0 rounded-lg shadow-inner" style="background:${p.preview}"></span>
+                  <span class="min-w-0">
+                    <span class="block truncate text-xs font-extrabold">${p.name}</span>
+                    <span class="block truncate text-[10.5px] text-slate-500 dark:text-slate-400">${p.desc}</span>
+                  </span>
+                </button>
+              `,
+              ).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="kqr-label">QR-এর নিচে বা ফ্রেমে নাম / লেখা (Name Label)</label>
+            <input id="kqr-in-frame-label" type="text" class="kqr-input" maxlength="26" placeholder="যেমন: আপনার নাম, শপ বা SCAN ME (খালি রাখলে শুধু QR)" value="${esc(qrState.frameLabel)}" />
+          </div>
+
+          ${
+            !isSimple
+              ? `
+          <div>
+            <label class="kqr-label">আর্টিস্টিক শেপ ও ফ্রেম (ক্লাসিক, ব্যানার, গোল, শিল্ড, ফোন, হার্ট)</label>
             <div class="grid grid-cols-4 gap-2">
               ${ART_SHAPES.map(
                 (s) => `
@@ -1753,14 +1962,6 @@ export function mountQrMakerStudio(appState) {
               ).join('')}
             </div>
           </div>
-
-          ${
-            ['banner', 'phone', 'gift', 'circle', 'shield'].includes(qrState.artShape)
-              ? `
-            <div>
-              <label class="kqr-label">ফ্রেমের ভেতরের লেখা (যেমন: SCAN ME / স্ক্যান করুন)</label>
-              <input id="kqr-in-frame-label" type="text" class="kqr-input" maxlength="20" value="${esc(qrState.frameLabel)}" />
-            </div>
           `
               : ''
           }
@@ -1984,6 +2185,28 @@ export function mountQrMakerStudio(appState) {
       return;
     }
 
+    const dmodeBtn = t.closest('[data-kqr-dmode]');
+    if (dmodeBtn) {
+      qrState.designMode = dmodeBtn.getAttribute('data-kqr-dmode') === 'advanced' ? 'advanced' : 'simple';
+      renderLeftPane();
+      return;
+    }
+
+    const qpBtn = t.closest('[data-kqr-qpreset]');
+    if (qpBtn) {
+      const qp = QUICK_STYLE_PRESETS.find((x) => x.id === qpBtn.getAttribute('data-kqr-qpreset'));
+      if (qp) {
+        const { frameLabelFallback, ...styleProps } = qp.cfg;
+        Object.assign(qrState, styleProps);
+        if (frameLabelFallback && !String(qrState.frameLabel || '').trim()) {
+          qrState.frameLabel = frameLabelFallback;
+        }
+        renderLeftPane();
+        redrawQr();
+      }
+      return;
+    }
+
     const shapeBtn = t.closest('[data-kqr-shape]');
     if (shapeBtn) {
       qrState.artShape = shapeBtn.getAttribute('data-kqr-shape');
@@ -2113,6 +2336,16 @@ export function mountQrMakerStudio(appState) {
           qrState.wifiSsid = wf.ssid;
           qrState.wifiPass = wf.pass;
           qrState.wifiEnc = wf.enc;
+        } else if (found.qrType === 'vcard') {
+          const vc = parseVcardPayload(found.targetValue);
+          qrState.vcName = vc.name;
+          qrState.vcTitle = vc.title;
+          qrState.vcOrg = vc.org;
+          qrState.vcPhone = vc.phone;
+          qrState.vcEmail = vc.email;
+          qrState.vcUrl = vc.url;
+          qrState.vcAddress = vc.address;
+          qrState.vcNote = vc.note;
         }
         showNotice(`#${found.code} লোড করা হয়েছে — পরিবর্তন করে 'আপডেট করুন' চাপুন।`);
         renderLeftPane();
@@ -2267,6 +2500,14 @@ export function mountQrMakerStudio(appState) {
     else if (id === 'kqr-in-wifi-ssid') qrState.wifiSsid = el.value;
     else if (id === 'kqr-in-wifi-pass') qrState.wifiPass = el.value;
     else if (id === 'kqr-in-wifi-enc') qrState.wifiEnc = el.value;
+    else if (id === 'kqr-in-vc-name') qrState.vcName = el.value;
+    else if (id === 'kqr-in-vc-title') qrState.vcTitle = el.value;
+    else if (id === 'kqr-in-vc-org') qrState.vcOrg = el.value;
+    else if (id === 'kqr-in-vc-phone') qrState.vcPhone = el.value;
+    else if (id === 'kqr-in-vc-email') qrState.vcEmail = el.value;
+    else if (id === 'kqr-in-vc-url') qrState.vcUrl = el.value;
+    else if (id === 'kqr-in-vc-address') qrState.vcAddress = el.value;
+    else if (id === 'kqr-in-vc-note') qrState.vcNote = el.value;
     else if (id === 'kqr-in-title') qrState.title = el.value;
     else if (id === 'kqr-in-code') qrState.draftCode = el.value;
     else if (id === 'kqr-in-note') qrState.note = el.value;
@@ -2402,6 +2643,35 @@ export async function mountQrGatewayPage(codeId) {
       } catch {
         // ignore
       }
+    });
+    return;
+  }
+
+  if (type === 'vcard') {
+    const vc = parseVcardPayload(target);
+    bodyEl.innerHTML = `
+      <h1 class="font-display text-2xl font-extrabold kx-text">${esc(vc.name || record.title || 'Contact Card')}</h1>
+      ${vc.title || vc.org ? `<p class="mt-1 text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">${esc([vc.title, vc.org].filter(Boolean).join(' · '))}</p>` : ''}
+      ${noteHtml}
+      <div class="kx-card-alt mt-5 space-y-2.5 rounded-xl p-5 text-left text-xs">
+        ${vc.phone ? `<div class="flex justify-between gap-2"><span class="kx-subtle">Phone</span><a href="tel:${esc(vc.phone)}" class="font-mono font-bold text-sky-600 hover:underline dark:text-[#00D2FF]">${esc(vc.phone)}</a></div>` : ''}
+        ${vc.email ? `<div class="flex justify-between gap-2"><span class="kx-subtle">Email</span><a href="mailto:${esc(vc.email)}" class="truncate font-mono font-bold kx-text hover:underline">${esc(vc.email)}</a></div>` : ''}
+        ${vc.url && isSafeOpenableUrl(vc.url) ? `<div class="flex justify-between gap-2"><span class="kx-subtle">Website</span><a href="${esc(vc.url)}" target="_blank" rel="noopener noreferrer" class="truncate font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">${esc(vc.url)}</a></div>` : ''}
+        ${vc.address ? `<div class="flex justify-between gap-2"><span class="kx-subtle">Address</span><span class="text-right font-medium kx-text">${esc(vc.address)}</span></div>` : ''}
+        ${vc.note ? `<div class="border-t kx-border pt-2 leading-relaxed kx-muted">${esc(vc.note)}</div>` : ''}
+      </div>
+      <div class="mt-5 flex flex-wrap justify-center gap-2.5">
+        <button type="button" id="kqr-gw-dl-vcf" class="rounded-xl bg-sky-600 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#060d1f]">কন্ট্যাক্টে সেভ করুন (.vcf)</button>
+      </div>
+    `;
+    document.getElementById('kqr-gw-dl-vcf')?.addEventListener('click', () => {
+      const blob = new Blob([target], { type: 'text/vcard;charset=utf-8' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `${String(vc.name || 'contact').toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'contact'}.vcf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1500);
     });
     return;
   }
