@@ -69,7 +69,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261222b';
+} from './klorix-firebase.js?v=20261222c';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -87,23 +87,23 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261222b';
+} from './klorix-views-public.js?v=20261222c';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261222b';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261222b';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261222b';
+} from './klorix-views-workspace.js?v=20261222c';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261222c';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261222c';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261222b';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261222b';
+} from './klorix-qr-maker.js?v=20261222c';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261222c';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -4579,6 +4579,106 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Anonymous Public Page-View Analytics (deduplicated per tab session, skips admin/studio)
+function maskVisitorIp(rawIp) {
+  const ip = String(rawIp || '').trim();
+  if (!ip) return '';
+  if (ip.includes('.')) {
+    const parts = ip.split('.');
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.${parts[2]}.xxx`;
+  }
+  if (ip.includes(':')) {
+    const parts = ip.split(':').filter(Boolean);
+    if (parts.length >= 3) return `${parts.slice(0, 3).join(':')}::xxxx`;
+  }
+  return '';
+}
+
+let _visitorGeoPromise = null;
+function resolveVisitorGeo() {
+  if (_visitorGeoPromise) return _visitorGeoPromise;
+  _visitorGeoPromise = (async () => {
+    const fallbackTz = (() => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      } catch {
+        return '';
+      }
+    })();
+    try {
+      const cached = sessionStorage.getItem('kx_geo_v1');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const fetchWithTimeout = async (url, ms = 3200) => {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+      try {
+        const res = await fetch(url, { signal: ctrl?.signal, cache: 'no-store' });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
+    let geo = null;
+    const primary = await fetchWithTimeout('https://ipwho.is/?fields=success,ip,country,region,city,connection,timezone');
+    if (primary && primary.success !== false && (primary.city || primary.country)) {
+      geo = {
+        country: String(primary.country || '').slice(0, 60),
+        region: String(primary.region || '').slice(0, 80),
+        city: String(primary.city || '').slice(0, 80),
+        timezone: String(primary.timezone?.id || fallbackTz || '').slice(0, 60),
+        isp: String(primary.connection?.isp || primary.connection?.org || '').slice(0, 100),
+        ipMasked: maskVisitorIp(primary.ip).slice(0, 48),
+      };
+    }
+
+    if (!geo) {
+      const secondary = await fetchWithTimeout('https://get.geojs.io/v1/ip/geo.json');
+      if (secondary && (secondary.city || secondary.country)) {
+        geo = {
+          country: String(secondary.country || '').slice(0, 60),
+          region: String(secondary.region || '').slice(0, 80),
+          city: String(secondary.city || '').slice(0, 80),
+          timezone: String(secondary.timezone || fallbackTz || '').slice(0, 60),
+          isp: String(secondary.organization_name || secondary.organization || '').slice(0, 100),
+          ipMasked: maskVisitorIp(secondary.ip).slice(0, 48),
+        };
+      }
+    }
+
+    if (!geo) {
+      geo = {
+        country: '',
+        region: '',
+        city: '',
+        timezone: String(fallbackTz || '').slice(0, 60),
+        isp: '',
+        ipMasked: '',
+      };
+    }
+
+    const parts = [geo.city, geo.region, geo.country].filter(Boolean);
+    geo.locationLabel = (parts.length ? parts.join(', ') : geo.timezone || 'Unknown').slice(0, 160);
+
+    try {
+      sessionStorage.setItem('kx_geo_v1', JSON.stringify(geo));
+    } catch {
+      // ignore storage errors
+    }
+    return geo;
+  })();
+  return _visitorGeoPromise;
+}
+
 function trackPublicPageView() {
   try {
     if (state.isAdmin || ['admin', 'studio', 'dashboard', 'settings', 'checkout'].includes(state.view)) return;
@@ -4596,11 +4696,13 @@ function trackPublicPageView() {
     const searchQuery = (pick('q') || pick('utm_term') || pick('utm_campaign')).slice(0, 120);
 
     let referrerHost = '';
+    let referrerUrl = '';
     if (document.referrer) {
       try {
         const refUrl = new URL(document.referrer);
         if (refUrl.hostname && refUrl.hostname !== window.location.hostname) {
           referrerHost = refUrl.hostname.replace(/^www\./i, '').slice(0, 100);
+          referrerUrl = `${refUrl.origin}${refUrl.pathname || '/'}`.slice(0, 240);
         }
       } catch {
         // ignore invalid referrer
@@ -4620,7 +4722,24 @@ function trackPublicPageView() {
     else if (referrerHost) source = 'Referral';
 
     const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || window.innerWidth < 768 ? 'Mobile' : 'Desktop';
-    void recordSiteVisit({ page: pageKey, source, referrerHost, searchQuery, device });
+    void (async () => {
+      const geo = await resolveVisitorGeo();
+      await recordSiteVisit({
+        page: pageKey,
+        source,
+        referrerHost,
+        referrerUrl,
+        searchQuery,
+        device,
+        country: geo?.country || '',
+        region: geo?.region || '',
+        city: geo?.city || '',
+        locationLabel: geo?.locationLabel || '',
+        timezone: geo?.timezone || '',
+        isp: geo?.isp || '',
+        ipMasked: geo?.ipMasked || '',
+      });
+    })();
   } catch {
     // non-fatal
   }

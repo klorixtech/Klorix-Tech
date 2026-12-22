@@ -3865,8 +3865,17 @@ export async function recordSiteVisit(payload = {}) {
     const page = clamp(payload.page || '/home', 120) || '/home';
     const source = clamp(payload.source || 'Direct', 40) || 'Direct';
     const referrerHost = clamp(payload.referrerHost || '', 100);
+    const referrerUrl = clamp(payload.referrerUrl || '', 240);
     const searchQuery = clamp(payload.searchQuery || '', 120);
     const device = payload.device === 'Mobile' ? 'Mobile' : 'Desktop';
+    const country = clamp(payload.country || '', 60);
+    const region = clamp(payload.region || '', 80);
+    const city = clamp(payload.city || '', 80);
+    const locationParts = [city, region, country].filter(Boolean);
+    const locationLabel = clamp(payload.locationLabel || locationParts.join(', '), 160);
+    const timezone = clamp(payload.timezone || '', 60);
+    const isp = clamp(payload.isp || '', 100);
+    const ipMasked = clamp(payload.ipMasked || '', 48);
     const monthKey = `${yyyy}-${mm}`;
     const dayKey = `${yyyy}-${mm}-${dd}`;
     const eventId = makeValidDocId('pv', `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`);
@@ -3875,8 +3884,16 @@ export async function recordSiteVisit(payload = {}) {
       page,
       source,
       referrerHost,
+      referrerUrl,
       searchQuery,
       device,
+      country,
+      region,
+      city,
+      locationLabel,
+      timezone,
+      isp,
+      ipMasked,
       monthKey,
       dayKey,
       createdAt: serverTimestamp(),

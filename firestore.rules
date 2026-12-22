@@ -558,14 +558,23 @@ service cloud.firestore {
         'device', 'monthKey', 'dayKey', 'createdAt'
       ]) &&
       data.keys().hasOnly([
-        'page', 'source', 'referrerHost', 'searchQuery',
-        'device', 'monthKey', 'dayKey', 'createdAt'
+        'page', 'source', 'referrerHost', 'referrerUrl', 'searchQuery',
+        'device', 'country', 'region', 'city', 'locationLabel',
+        'timezone', 'isp', 'ipMasked', 'monthKey', 'dayKey', 'createdAt'
       ]) &&
       data.page is string && data.page.size() >= 1 && data.page.size() <= 120 &&
       data.source is string && data.source.size() >= 1 && data.source.size() <= 40 &&
       data.referrerHost is string && data.referrerHost.size() <= 100 &&
+      (!('referrerUrl' in data) || (data.referrerUrl is string && data.referrerUrl.size() <= 240)) &&
       data.searchQuery is string && data.searchQuery.size() <= 120 &&
       data.device in ['Mobile', 'Desktop'] &&
+      (!('country' in data) || (data.country is string && data.country.size() <= 60)) &&
+      (!('region' in data) || (data.region is string && data.region.size() <= 80)) &&
+      (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+      (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 160)) &&
+      (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 60)) &&
+      (!('isp' in data) || (data.isp is string && data.isp.size() <= 100)) &&
+      (!('ipMasked' in data) || (data.ipMasked is string && data.ipMasked.size() <= 48)) &&
       data.monthKey is string && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
       data.dayKey is string && data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
       data.createdAt is timestamp;

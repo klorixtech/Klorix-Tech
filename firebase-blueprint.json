@@ -474,14 +474,22 @@
     },
     "SiteAnalyticsEvent": {
       "title": "SiteAnalyticsEvent",
-      "description": "Anonymous public page-view analytics event capturing page route, traffic source, search keyword/UTM, and device type (no PII or IP stored).",
+      "description": "Anonymous public page-view analytics event capturing page route, traffic source, referrer URL, approximate city/region/country/ISP location, search keyword/UTM, and device type (IP masked, no personal identity stored).",
       "type": "object",
       "properties": {
         "page": { "type": "string", "maxLength": 120 },
         "source": { "type": "string", "maxLength": 40 },
         "referrerHost": { "type": "string", "maxLength": 100 },
+        "referrerUrl": { "type": "string", "maxLength": 240 },
         "searchQuery": { "type": "string", "maxLength": 120 },
         "device": { "type": "string", "enum": ["Mobile", "Desktop"] },
+        "country": { "type": "string", "maxLength": 60 },
+        "region": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "locationLabel": { "type": "string", "maxLength": 160 },
+        "timezone": { "type": "string", "maxLength": 60 },
+        "isp": { "type": "string", "maxLength": 100 },
+        "ipMasked": { "type": "string", "maxLength": 48 },
         "monthKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$" },
         "dayKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
         "createdAt": { "type": "string", "format": "date-time" }

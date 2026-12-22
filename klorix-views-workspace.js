@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261222b';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261222b';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261222c';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261222c';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -2949,7 +2949,7 @@ export function renderAdminView(state) {
 
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t kx-border pt-4">
             <button type="button" data-admin-tab="analytics" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-semibold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">
-              View Live Traffic &amp; Sources →
+              View Traffic Sources &amp; Locations →
             </button>
             <button type="submit" class="rounded-lg bg-orange-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Save SEO, Logo &amp; Favicon Settings</button>
           </div>
@@ -3000,9 +3000,9 @@ export function renderAdminView(state) {
               <div class="flex flex-wrap items-start justify-between gap-3 border-b kx-border pb-4">
                 <div>
                   <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">GOOGLE SEARCH CONSOLE &amp; INDEXING</p>
-                  <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Robots.txt, Sitemap.xml &amp; Verification File</h2>
+                  <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Robots.txt, Sitemap.xml &amp; Verification</h2>
                   <p class="mt-1 text-xs kx-muted">
-                    আপনার সাইটের <span class="font-mono font-semibold">robots.txt</span> ও <span class="font-mono font-semibold">sitemap.xml</span> ইতিমধ্যে সেটআপ করা আছে। নিচ থেকে সরাসরি কপি/ডাউনলোড করুন অথবা Search Console ভেরিফাই ফাইল তৈরি করুন।
+                    আপনার সাইটের <span class="font-mono font-semibold">robots.txt</span> ও <span class="font-mono font-semibold">sitemap.xml</span> ফাইল তৈরি করা আছে। নিচের ২টি ভেরিফিকেশন পদ্ধতির মধ্যে <strong>যেকোনো একটি</strong> ব্যবহার করলেই হবে (দুটি একসাথে লাগবে না)।
                   </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -3016,12 +3016,12 @@ export function renderAdminView(state) {
                 <div class="kx-card-alt rounded-xl p-4 text-xs">
                   <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-[#00D2FF]">STEP 01 · VERIFY</span>
                   <p class="mt-1 font-bold kx-text">Search Console ভেরিফাই করুন</p>
-                  <p class="mt-1 leading-relaxed kx-muted">Search Console থেকে পাওয়া <strong>HTML Meta Tag</strong> উপরের বক্সে পেস্ট করে সেভ করুন অথবা নিচে থেকে <strong>.html</strong> ফাইল ডাউনলোড করে GitHub-এ আপলোড করুন।</p>
+                  <p class="mt-1 leading-relaxed kx-muted"><strong>Method A (HTML Meta Tag)</strong> ব্যবহার করুন — সবচেয়ে সহজ। কোনো ফাইল আপলোড করা ছাড়াই কোডটি উপরে Save করে Verify চাপবেন।</p>
                 </div>
                 <div class="kx-card-alt rounded-xl p-4 text-xs">
                   <span class="font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">STEP 02 · SITEMAP</span>
                   <p class="mt-1 font-bold kx-text">Sitemap সাবমিট করুন</p>
-                  <p class="mt-1 leading-relaxed kx-muted">Search Console → <strong>Sitemaps</strong>-এ গিয়ে <span class="font-mono font-semibold kx-text">sitemap.xml</span> (অথবা পুরো URL) লিখে Submit চাপুন।</p>
+                  <p class="mt-1 leading-relaxed kx-muted">Search Console → <strong>Sitemaps</strong>-এ গিয়ে <span class="font-mono font-semibold kx-text">sitemap.xml</span> লিখে Submit চাপুন। (<span class="font-mono">robots.txt</span> নিজেই সাইটম্যাপ খুঁজে নেয়।)</p>
                 </div>
                 <div class="kx-card-alt rounded-xl p-4 text-xs">
                   <span class="font-mono text-[10px] font-bold text-orange-600 dark:text-[#FF5500]">STEP 03 · INDEX</span>
@@ -3033,8 +3033,8 @@ export function renderAdminView(state) {
               <!-- Verification Helper (HTML File + Meta Tag) -->
               <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <div class="kx-card-alt rounded-xl p-4">
-                  <p class="text-xs font-bold kx-text">Method A: HTML Meta Tag (সবচেয়ে সহজ)</p>
-                  <p class="mt-1 text-[11px] kx-muted">উপরের বক্সে পুরো <span class="font-mono">&lt;meta ...&gt;</span> ট্যাগ বা শুধু কোডটি পেস্ট করে Save করলেই সাইটে স্বয়ংক্রিয়ভাবে বসে যাবে।</p>
+                  <p class="text-xs font-bold kx-text">Method A: HTML Meta Tag (সবচেয়ে সহজ — Recommended)</p>
+                  <p class="mt-1 text-[11px] kx-muted">Search Console-এ <strong>Other verification methods → HTML tag</strong> সিলেক্ট করে যে কোডটি পাবেন, সেটি এই পেজের উপরের <strong>Google Site Verification</strong> বক্সে পেস্ট করে Save করুন। ফাইল ডাউনলোড বা GitHub-এ আপলোড লাগবে না!</p>
                   <div class="mt-2.5 flex items-center gap-2">
                     <code id="gsc-meta-preview" class="flex-1 overflow-x-auto whitespace-nowrap rounded-lg border kx-border bg-white px-3 py-2 font-mono text-[11px] kx-text dark:bg-slate-950">${esc(gscMetaSnippet)}</code>
                     <button type="button" data-copy-text="${esc(gscMetaSnippet)}" class="shrink-0 rounded-lg border kx-border bg-white px-3 py-2 text-[11px] font-bold kx-text hover:border-sky-500 dark:bg-slate-900">Copy</button>
@@ -3042,8 +3042,8 @@ export function renderAdminView(state) {
                 </div>
 
                 <div class="kx-card-alt rounded-xl p-4">
-                  <p class="text-xs font-bold kx-text">Method B: HTML Verification File জেনারেটর</p>
-                  <p class="mt-1 text-[11px] kx-muted">Search Console যে ফাইলটির নাম দেবে (যেমন <span class="font-mono">google1234567890abcdef.html</span>) তা লিখে ডাউনলোড করুন ও GitHub repo-এর root ফোল্ডারে আপলোড করুন।</p>
+                  <p class="text-xs font-bold kx-text">Method B: HTML Verification File (ঐচ্ছিক বিকল্প)</p>
+                  <p class="mt-1 text-[11px] kx-muted">Method A কাজ করলে <strong>এটি দরকার নেই</strong>। যদি ফাইল পদ্ধতি ব্যবহার করতে চান, তবে Search Console যে <span class="font-mono">googleXXXX.html</span> নাম দেবে তা লিখে <strong>Download .HTML</strong> চাপুন এবং ফাইলটি GitHub repo-এর মূল ফোল্ডারে আপলোড করুন।</p>
                   <div class="mt-2.5 flex flex-col gap-2 sm:flex-row">
                     <input id="seo-gsc-filename" type="text" placeholder="google1234567890abcdef.html" class="kx-input flex-1 rounded-lg px-3 py-2 font-mono text-xs" />
                     <button type="button" id="btn-dl-gsc-file" class="shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500">Download .HTML</button>
@@ -3057,7 +3057,7 @@ export function renderAdminView(state) {
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p class="text-xs font-bold kx-text">robots.txt <span class="font-mono text-[10px] font-normal text-emerald-600 dark:text-emerald-400">· Ready</span></p>
-                      <p class="text-[11px] kx-subtle">URL: https://${esc(previewDomain)}/robots.txt</p>
+                      <p class="text-[11px] kx-subtle">URL: https://${esc(previewDomain)}/robots.txt (কানেক্ট করার কিছু নেই, অটো কাজ করে)</p>
                     </div>
                     <div class="flex gap-1.5">
                       <button type="button" data-copy-text="https://${esc(previewDomain)}/robots.txt" class="rounded-lg border kx-border bg-white px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500 dark:bg-slate-900">Copy URL</button>
@@ -3071,7 +3071,7 @@ export function renderAdminView(state) {
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p class="text-xs font-bold kx-text">sitemap.xml <span class="font-mono text-[10px] font-normal text-emerald-600 dark:text-emerald-400">· ${baseUrls.length} URLs</span></p>
-                      <p class="text-[11px] kx-subtle">Submit URL: https://${esc(previewDomain)}/sitemap.xml</p>
+                      <p class="text-[11px] kx-subtle">নতুন মেম্বার পোর্টফোলিও অ্যাপ্রুভ হলে নিচে অটো যোগ হবে — তখন Download করে GitHub-এ রিপ্লেস করবেন।</p>
                     </div>
                     <div class="flex gap-1.5">
                       <button type="button" data-copy-text="https://${esc(previewDomain)}/sitemap.xml" class="rounded-lg border kx-border bg-white px-2.5 py-1.5 text-[11px] font-semibold kx-text hover:border-sky-500 dark:bg-slate-900">Copy URL</button>
@@ -3108,10 +3108,22 @@ export function renderAdminView(state) {
       return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
     };
 
+    const resolveLoc = (e) => {
+      if (e.locationLabel) return String(e.locationLabel);
+      const parts = [e.city, e.region, e.country].filter(Boolean);
+      if (parts.length) return parts.join(', ');
+      if (e.timezone) return String(e.timezone);
+      return '';
+    };
+
     const topSources = countBy(events, (e) => e.source || 'Direct').slice(0, 8);
+    const topLocations = countBy(events, resolveLoc).slice(0, 8);
+    const topCountries = countBy(events, (e) => e.country || '').slice(0, 6);
+    const topReferrerUrls = countBy(events, (e) => e.referrerUrl || e.referrerHost || '').slice(0, 8);
     const topPages = countBy(events, (e) => e.page || '/home').slice(0, 10);
     const topKeywords = countBy(events, (e) => e.searchQuery).slice(0, 10);
     const maxSource = topSources[0]?.[1] || 1;
+    const maxLocation = topLocations[0]?.[1] || 1;
     const maxPage = topPages[0]?.[1] || 1;
 
     // Last 14 days trend
@@ -3142,14 +3154,26 @@ export function renderAdminView(state) {
       `;
     };
 
+    const fmtVisitTime = (ev) => {
+      if (ev.createdAt?.seconds) {
+        try {
+          const dt = new Date(ev.createdAt.seconds * 1000);
+          return dt.toLocaleString('en-GB', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true });
+        } catch {
+          // fallback
+        }
+      }
+      return ev.dayKey || '—';
+    };
+
     panelHtml = `
       <div class="space-y-6">
         <div class="kx-card rounded-2xl p-6">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">LIVE TRAFFIC &amp; SEO ANALYTICS</p>
-              <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Website Reach, Traffic Sources &amp; Keywords</h2>
-              <p class="mt-1 text-xs kx-muted">Real anonymous page views tracked across public pages and member portfolios (showing up to 500 latest visits; admin routes excluded).</p>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">LIVE TRAFFIC, SOURCES &amp; LOCATIONS</p>
+              <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Website Reach, Traffic Sources &amp; Visitor Locations</h2>
+              <p class="mt-1 text-xs kx-muted">ভিজিটররা কোন মাধ্যম (Google, Facebook, Direct), কোন লিংক এবং কোন শহর/এলাকা/দেশ থেকে আসছেন তা এখানে দেখা যায় (সর্বশেষ ৫০০টি ভিজিট; নিরাপত্তার জন্য শুধু শহর/বিভাগ/দেশ, নেটওয়ার্ক ও মাস্কড IP সংরক্ষিত হয় — ব্যক্তিগত বাসার ঠিকানা নয়)।</p>
             </div>
             <button type="button" data-admin-tab="seo" class="kx-card-alt rounded-lg px-3.5 py-2 text-xs font-semibold kx-text hover:border-sky-500">Edit SEO Settings →</button>
           </div>
@@ -3168,10 +3192,24 @@ export function renderAdminView(state) {
               <p class="mt-1 font-mono text-2xl font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">${todayEvents.length.toLocaleString()}</p>
             </div>
             <div class="kx-card-alt rounded-xl p-4">
-              <p class="text-[11px] font-semibold kx-subtle">Sources · Keywords</p>
-              <p class="mt-1 font-mono text-2xl font-extrabold tabular-nums kx-text">${topSources.length} · ${topKeywords.length}</p>
+              <p class="text-[11px] font-semibold kx-subtle">Locations · Countries</p>
+              <p class="mt-1 font-mono text-2xl font-extrabold tabular-nums kx-text">${topLocations.length} · ${topCountries.length}</p>
             </div>
           </div>
+
+          ${
+            topCountries.length
+              ? `<div class="mt-4 flex flex-wrap items-center gap-2 border-t kx-border pt-4">
+                  <span class="text-[11px] font-semibold kx-subtle">Top Countries:</span>
+                  ${topCountries
+                    .map(
+                      ([country, cnt]) =>
+                        `<span class="inline-flex items-center gap-1.5 rounded-lg border kx-border bg-white px-2.5 py-1 text-[11px] font-semibold kx-text dark:bg-slate-900">${esc(country)} <span class="font-mono text-sky-600 dark:text-[#00D2FF]">${cnt}</span></span>`,
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
         </div>
 
         <!-- Last 14 Days Trend -->
@@ -3196,10 +3234,46 @@ export function renderAdminView(state) {
           </div>
         </div>
 
+        <!-- Visitor Locations & Exact Referrer URLs -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="kx-card rounded-2xl p-6">
+            <h3 class="font-display text-base font-bold kx-text">Visitor Locations (শহর / বিভাগ / দেশ)</h3>
+            <p class="mt-0.5 text-[11px] kx-subtle">কোন এলাকা ও দেশ থেকে সবচেয়ে বেশি ভিজিটর আসছেন (নতুন ভিজিট থেকেই লোকেশন রেকর্ড হবে)</p>
+            <div class="mt-4 space-y-3">
+              ${
+                topLocations.length
+                  ? topLocations.map(([loc, cnt]) => barRow(loc, cnt, maxLocation, 'bg-orange-500')).join('')
+                  : '<p class="text-xs kx-muted">এখনো লোকেশন ডাটা আসেনি। নতুন ভিজিটর সাইটে এলেই শহর, বিভাগ ও দেশ এখানে অটো দেখা যাবে।</p>'
+              }
+            </div>
+          </div>
+
+          <div class="kx-card rounded-2xl p-6">
+            <h3 class="font-display text-base font-bold kx-text">Referrer Addresses (যেই লিংক থেকে এসেছে)</h3>
+            <p class="mt-0.5 text-[11px] kx-subtle">Direct ছাড়া অন্য ওয়েবসাইট বা সোশ্যাল মিডিয়ার exact URL অ্যাড্রেস</p>
+            <div class="mt-4 space-y-2.5">
+              ${
+                topReferrerUrls.length
+                  ? topReferrerUrls
+                      .map(
+                        ([url, cnt]) => `
+                    <div class="kx-card-alt flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs">
+                      <span class="truncate font-mono text-[11px] kx-text" title="${esc(url)}">${esc(url)}</span>
+                      <span class="shrink-0 font-mono font-bold text-emerald-600 dark:text-emerald-400">${cnt}</span>
+                    </div>
+                  `,
+                      )
+                      .join('')
+                  : '<p class="text-xs kx-muted">এখনো বাইরের কোনো ওয়েবসাইট লিংক (Referrer URL) রেকর্ড হয়নি। Facebook, Google বা অন্য সাইট থেকে ক্লিক এলে লিংকটি এখানে দেখা যাবে।</p>'
+              }
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div class="kx-card rounded-2xl p-6">
             <h3 class="font-display text-base font-bold kx-text">Top Traffic Sources</h3>
-            <p class="mt-0.5 text-[11px] kx-subtle">Where visitors came from (Google, Facebook, Direct, etc.)</p>
+            <p class="mt-0.5 text-[11px] kx-subtle">Google, Facebook, WhatsApp, Direct, etc.</p>
             <div class="mt-4 space-y-3">
               ${
                 topSources.length
@@ -3244,34 +3318,51 @@ export function renderAdminView(state) {
         </div>
 
         <div class="kx-card rounded-2xl p-6">
-          <h3 class="font-display text-base font-bold kx-text">Recent Public Visits Log</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-base font-bold kx-text">Recent Public Visits Log (Address &amp; Source)</h3>
+            <span class="text-[11px] kx-subtle">Showing latest ${Math.min(50, events.length)} visits</span>
+          </div>
           <div class="mt-4 overflow-x-auto">
             ${
               events.length
                 ? `<table class="w-full text-left text-xs">
                     <thead>
                       <tr class="border-b kx-border text-[10px] uppercase tracking-wider kx-subtle">
-                        <th class="pb-2 pr-3">Date</th>
+                        <th class="pb-2 pr-3">Date / Time</th>
                         <th class="pb-2 pr-3">Page</th>
-                        <th class="pb-2 pr-3">Source</th>
+                        <th class="pb-2 pr-3">Source &amp; Referrer Address</th>
+                        <th class="pb-2 pr-3">Location / Network</th>
                         <th class="pb-2 pr-3">Keyword / Campaign</th>
                         <th class="pb-2">Device</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800">
                       ${events
-                        .slice(0, 30)
-                        .map(
-                          (ev) => `
+                        .slice(0, 50)
+                        .map((ev) => {
+                          const locStr = resolveLoc(ev);
+                          const refDisplay = ev.referrerUrl || ev.referrerHost || '';
+                          return `
                         <tr>
-                          <td class="whitespace-nowrap py-2 pr-3 font-mono text-[11px] kx-subtle">${esc(ev.dayKey || '—')}</td>
-                          <td class="max-w-[220px] truncate py-2 pr-3 font-mono font-semibold kx-text">${esc(ev.page || '/home')}</td>
-                          <td class="whitespace-nowrap py-2 pr-3 kx-muted">${esc(ev.source || 'Direct')}${ev.referrerHost ? ` <span class="kx-subtle">(${esc(ev.referrerHost)})</span>` : ''}</td>
-                          <td class="max-w-[200px] truncate py-2 pr-3 kx-muted">${esc(ev.searchQuery || '—')}</td>
-                          <td class="whitespace-nowrap py-2 font-semibold kx-text">${esc(ev.device || 'Desktop')}</td>
+                          <td class="whitespace-nowrap py-2.5 pr-3 font-mono text-[11px] kx-subtle">${esc(fmtVisitTime(ev))}</td>
+                          <td class="max-w-[180px] truncate py-2.5 pr-3 font-mono font-semibold kx-text" title="${esc(ev.page || '/home')}">${esc(ev.page || '/home')}</td>
+                          <td class="max-w-[230px] py-2.5 pr-3">
+                            <p class="font-semibold kx-text">${esc(ev.source || 'Direct')}</p>
+                            ${refDisplay ? `<p class="truncate font-mono text-[10px] kx-subtle" title="${esc(refDisplay)}">${esc(refDisplay)}</p>` : ''}
+                          </td>
+                          <td class="max-w-[230px] py-2.5 pr-3">
+                            <p class="font-medium kx-text">${esc(locStr || '—')}</p>
+                            ${
+                              ev.isp || ev.ipMasked
+                                ? `<p class="truncate font-mono text-[10px] kx-subtle" title="${esc([ev.isp, ev.ipMasked].filter(Boolean).join(' · '))}">${esc([ev.isp, ev.ipMasked].filter(Boolean).join(' · '))}</p>`
+                                : ''
+                            }
+                          </td>
+                          <td class="max-w-[160px] truncate py-2.5 pr-3 kx-muted">${esc(ev.searchQuery || '—')}</td>
+                          <td class="whitespace-nowrap py-2.5 font-semibold kx-text">${esc(ev.device || 'Desktop')}</td>
                         </tr>
-                      `,
-                        )
+                      `;
+                        })
                         .join('')}
                     </tbody>
                   </table>`
