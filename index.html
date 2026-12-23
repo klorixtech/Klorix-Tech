@@ -616,10 +616,88 @@
           padding: 36px;
         }
       }
+      /* Instant Branded Boot Loader (prevents bare fallback HTML flash on reload) */
+      #kx-boot-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background-color: var(--kx-bg, #f6f9fc);
+        color: var(--kx-text, #0f172a);
+        transition: opacity 200ms ease, visibility 200ms ease;
+      }
+      #kx-boot-loader.kx-boot-hide {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #kx-boot-logo {
+        width: 54px;
+        height: 54px;
+        object-fit: contain;
+        animation: kx-boot-pulse 1.35s ease-in-out infinite;
+      }
+      #kx-boot-title {
+        font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        color: var(--kx-text, #0f172a);
+      }
+      #kx-boot-track {
+        width: 156px;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.24);
+      }
+      #kx-boot-bar {
+        width: 44%;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--kx-accent, #0284c7);
+        animation: kx-boot-slide 1.05s ease-in-out infinite;
+      }
+      @keyframes kx-boot-pulse {
+        0%, 100% { transform: scale(0.95); opacity: 0.85; }
+        50% { transform: scale(1.04); opacity: 1; }
+      }
+      @keyframes kx-boot-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(260%); }
+      }
     </style>
   </head>
 
   <body class="relative min-h-screen antialiased selection:bg-sky-500/25">
+    <!-- INSTANT BRANDED LOADER (Cleared immediately after app boot; keeps SEO HTML intact underneath) -->
+    <div id="kx-boot-loader" aria-live="polite" aria-label="Loading KLORIX TECH">
+      <img id="kx-boot-logo" src="./assets/aistudio/KLogo_8b62477f.png" alt="KLORIX TECH" onerror="this.style.display='none'" />
+      <div id="kx-boot-title">KLORIX TECH</div>
+      <div id="kx-boot-track"><div id="kx-boot-bar"></div></div>
+    </div>
+    <script>
+      (function () {
+        var isBot = /googlebot|bingbot|yandex|baiduspider|duckduckbot|slurp|facebookexternalhit|twitterbot|linkedinbot|whatsapp|applebot/i.test(navigator.userAgent || '');
+        var el = document.getElementById('kx-boot-loader');
+        if (isBot && el) {
+          el.remove();
+          return;
+        }
+        window.setTimeout(function () {
+          var node = document.getElementById('kx-boot-loader');
+          if (node) {
+            node.classList.add('kx-boot-hide');
+            window.setTimeout(function () { node.remove(); }, 260);
+          }
+        }, 4500);
+      })();
+    </script>
+    <noscript><style>#kx-boot-loader{display:none!important;}</style></noscript>
     <!-- SOFT AMBIENT PAGE ILLUMINATION ONLY (Circuit Diagrams Now Live Per-Section So They Scroll Naturally & Never Collide With Text!) -->
     <div id="kx-circuit-backdrop" class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       <div
@@ -1185,6 +1263,6 @@
     </div>
 
     <!-- Modular Zero-Build Entry Script (Cache-busted so GitHub Pages & Vercel always sync cleanly) -->
-    <script type="module" src="./klorix-app.js?v=20261222f"></script>
+    <script type="module" src="./klorix-app.js?v=20261223a"></script>
   </body>
 </html>

@@ -2761,10 +2761,12 @@ export async function adminSaveMember(uid, input, existing = null) {
   if (!db) throw new Error('Database not ready.');
   const ref = doc(db, 'publicMembers', uid);
   const snap = await getDoc(ref).catch(() => null);
-  const existsInDb = Boolean(snap && snap.exists());
-  const baseExisting = existsInDb ? { ...(snap.data() || {}), ...(existing || {}) } : existing;
-  const payload = buildPublicMemberDoc(uid, input, existsInDb ? baseExisting : null, true);
-  if (existsInDb) {
+  const shouldUpdate = snap ? snap.exists() : Boolean(existing);
+  const baseExisting = snap && snap.exists()
+    ? { ...(snap.data() || {}), ...(existing || {}) }
+    : existing;
+  const payload = buildPublicMemberDoc(uid, input, shouldUpdate ? baseExisting : null, true);
+  if (shouldUpdate) {
     await updateDoc(ref, payload);
   } else {
     await setDoc(ref, payload);

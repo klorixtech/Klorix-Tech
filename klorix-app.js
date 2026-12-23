@@ -4836,12 +4836,23 @@ window.addEventListener('hashchange', () => {
   trackPublicPageView();
 });
 
+function dismissBootLoader() {
+  const loader = document.getElementById('kx-boot-loader');
+  if (!loader) return;
+  loader.classList.add('kx-boot-hide');
+  window.setTimeout(() => {
+    const node = document.getElementById('kx-boot-loader');
+    if (node) node.remove();
+  }, 240);
+}
+
 // ---------- BOOTSTRAP ----------
 applyTheme(state.theme);
 applyAccentColor(state.accentColor);
 applyCircuitMode(state.circuitMode);
 parseRoute();
 render();
+dismissBootLoader();
 trackPublicPageView();
 void testFirestoreConnection();
 void loadPublic();
