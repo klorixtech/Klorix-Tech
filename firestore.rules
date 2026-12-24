@@ -825,39 +825,54 @@ service cloud.firestore {
       allow list: if resource.data.status == 'approved' ||
         (isSignedIn() && resource.data.uid == request.auth.uid) ||
         isAdmin();
-      allow create: if isSignedIn() && isValidId(memberId) && isValidPublicMember(incoming()) &&
-        isValidServerTime(incoming().createdAt) &&
-        isValidServerTime(incoming().updatedAt) && (
-          isAdmin() || (
-            isVerified() &&
-            memberId == request.auth.uid &&
-            incoming().uid == request.auth.uid &&
-            incoming().featured == false &&
-            (!('heroPhotoUrl' in incoming()) || incoming().heroPhotoUrl == '') &&
-            incoming().isAdminMember == false && (
-              (incoming().status == 'pending' && incoming().canCustomize == false) ||
-              (incoming().status == 'approved' && incoming().canCustomize == true && isAutoApproveEnabled())
-            )
+      allow create: if isSignedIn() && isValidId(memberId) && (
+        (
+          isAdmin() &&
+          incoming().uid == memberId &&
+          incoming().keys().size() <= 60 &&
+          incoming().keys().hasAll([
+            'uid', 'portfolioSlug', 'displayName', 'roleTitle', 'department',
+            'status', 'canCustomize', 'featured', 'sortOrder', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().portfolioSlug is string && incoming().portfolioSlug.size() >= 2 && incoming().portfolioSlug.size() <= 80 &&
+          incoming().displayName is string && incoming().displayName.size() >= 1 && incoming().displayName.size() <= 80 &&
+          incoming().roleTitle is string && incoming().roleTitle.size() >= 1 && incoming().roleTitle.size() <= 100 &&
+          incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 60 &&
+          incoming().status in ['pending', 'approved', 'suspended'] &&
+          (!('memberTier' in incoming()) || incoming().memberTier in ['core', 'community']) &&
+          incoming().canCustomize is bool &&
+          incoming().featured is bool &&
+          incoming().sortOrder is number && incoming().sortOrder >= 0 && incoming().sortOrder <= 9999 &&
+          isValidServerTime(incoming().createdAt) &&
+          isValidServerTime(incoming().updatedAt)
+        ) || (
+          isValidPublicMember(incoming()) &&
+          isValidServerTime(incoming().createdAt) &&
+          isValidServerTime(incoming().updatedAt) &&
+          isVerified() &&
+          memberId == request.auth.uid &&
+          incoming().uid == request.auth.uid &&
+          incoming().featured == false &&
+          (!('heroPhotoUrl' in incoming()) || incoming().heroPhotoUrl == '') &&
+          incoming().isAdminMember == false && (
+            (incoming().status == 'pending' && incoming().canCustomize == false) ||
+            (incoming().status == 'approved' && incoming().canCustomize == true && isAutoApproveEnabled())
           )
-        );
-      allow update: if isSignedIn() && isValidId(memberId) && isValidPublicMember(incoming()) &&
+        )
+      );
+      allow update: if isSignedIn() && isValidId(memberId) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         isValidServerTime(incoming().updatedAt) && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'portfolioSlug', 'displayName', 'roleTitle', 'department', 'bio', 'avatarUrl', 'heroPhotoUrl',
-            'coverAccent', 'skills', 'publicEmail', 'publicPhone', 'location', 'birthDate',
-            'bloodGroup', 'languages', 'portfolioUrl', 'githubUrl', 'linkedinUrl',
-            'facebookUrl', 'instagramUrl', 'behanceUrl', 'fiverrUrl', 'upworkUrl',
-            'youtubeUrl', 'tiktokUrl', 'freelancerUrl', 'shutterstockUrl', 'pinterestUrl',
-            'portfolioStats', 'portfolioServices', 'portfolioSkillGroups', 'portfolioProjects', 'portfolioTimeline', 'portfolioCerts',
-            'portfolioAvailability', 'portfolioBrands',
-            'isAdminMember', 'memberTier', 'status', 'canCustomize', 'featured', 'sortOrder',
-            'heroSlot', 'heroScale', 'heroOffsetY', 'heroFlip',
-            'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
-            'updatedAt'
-          ])) ||
           (
+            isAdmin() &&
+            incoming().keys().size() <= 60 &&
+            incoming().status in ['pending', 'approved', 'suspended'] &&
+            (!('memberTier' in incoming()) || incoming().memberTier in ['core', 'community']) &&
+            incoming().displayName is string && incoming().displayName.size() >= 1 && incoming().displayName.size() <= 80 &&
+            incoming().portfolioSlug is string && incoming().portfolioSlug.size() >= 2 && incoming().portfolioSlug.size() <= 80
+          ) || (
+            isValidPublicMember(incoming()) &&
             isVerified() &&
             memberId == request.auth.uid &&
             existing().uid == request.auth.uid &&
