@@ -2,7 +2,7 @@
 // Embeds the user-provided Reels Maker Studio tool cleanly inside the KLORIX Tools workspace
 // with automatic path resolution for both Vite/Vercel (/assets/...) and GitHub Pages (/public/assets/...).
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261222f';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261224b';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -2555,16 +2555,21 @@ export async function submitContactInquiry(user, { name, email, serviceType, mes
 
 // ---------- MEMBER PORTFOLIO SCHEMA BUILDER (34 EXACT KEYS) ----------
 export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = false) {
-  const displayName = clamp(input.displayName || existing?.displayName || 'KLORIX Member', 80);
+  const displayName = clamp(input.displayName || existing?.displayName || 'KLORIX Member', 80) || 'KLORIX Member';
   const slug = slugify(input.portfolioSlug || existing?.portfolioSlug || displayName, `member-${uid.slice(0, 6)}`);
+  const safeAccent = ['cyan', 'orange', 'blue'].includes(input.coverAccent)
+    ? input.coverAccent
+    : ['cyan', 'orange', 'blue'].includes(existing?.coverAccent)
+      ? existing.coverAccent
+      : 'cyan';
   const base = {
-    portfolioSlug: clamp(slug, 80),
+    portfolioSlug: clamp(slug, 80) || `member-${uid.slice(0, 6)}`,
     displayName,
-    roleTitle: clamp(input.roleTitle || existing?.roleTitle || 'KLORIX Specialist', 100),
-    department: clamp(input.department || existing?.department || 'Digital Marketing', 60),
+    roleTitle: clamp(input.roleTitle || existing?.roleTitle || 'KLORIX Specialist', 100) || 'KLORIX Specialist',
+    department: clamp(input.department || existing?.department || 'Digital Marketing', 60) || 'Digital Marketing',
     bio: clamp(input.bio ?? existing?.bio ?? '', 800),
     avatarUrl: clamp(input.avatarUrl ?? existing?.avatarUrl ?? '', MAX_IMAGE_DATA_LEN),
-    coverAccent: ['cyan', 'orange', 'blue'].includes(input.coverAccent) ? input.coverAccent : (existing?.coverAccent || 'cyan'),
+    coverAccent: safeAccent,
     skills: Array.isArray(input.skills)
       ? input.skills.slice(0, 12).map((s) => clamp(s, 40)).filter(Boolean)
       : Array.isArray(existing?.skills)
@@ -2629,7 +2634,9 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     portfolioSecondaryColor: clamp(input.portfolioSecondaryColor ?? existing?.portfolioSecondaryColor ?? '', 20),
     portfolioThemeMode: ['auto', 'dark', 'light'].includes(input.portfolioThemeMode)
       ? input.portfolioThemeMode
-      : (existing?.portfolioThemeMode || 'auto'),
+      : ['auto', 'dark', 'light'].includes(existing?.portfolioThemeMode)
+        ? existing.portfolioThemeMode
+        : 'auto',
     portfolioAutoColor:
       input.portfolioAutoColor !== undefined ? Boolean(input.portfolioAutoColor) : (existing?.portfolioAutoColor !== false),
     portfolioShowCircuit:
@@ -2642,8 +2649,16 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
       base.heroPhotoUrl = clamp(input.heroPhotoUrl ?? existing?.heroPhotoUrl ?? '', MAX_IMAGE_DATA_LEN);
     }
     base.isAdminMember = Boolean(input.isAdminMember ?? existing?.isAdminMember ?? false);
-    base.memberTier = ['core', 'community'].includes(input.memberTier) ? input.memberTier : (existing?.memberTier || 'core');
-    base.status = ['pending', 'approved', 'suspended'].includes(input.status) ? input.status : (existing?.status || 'approved');
+    base.memberTier = ['core', 'community'].includes(input.memberTier)
+      ? input.memberTier
+      : ['core', 'community'].includes(existing?.memberTier)
+        ? existing.memberTier
+        : 'core';
+    base.status = ['pending', 'approved', 'suspended'].includes(input.status)
+      ? input.status
+      : ['pending', 'approved', 'suspended'].includes(existing?.status)
+        ? existing.status
+        : 'approved';
     base.canCustomize = Boolean(input.canCustomize ?? existing?.canCustomize ?? true);
     // Hero Section visibility is strictly opt-in via Admin Hero Studio (never auto-enabled for newly approved members)
     base.featured = Boolean(input.featured ?? existing?.featured ?? false);
