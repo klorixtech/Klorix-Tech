@@ -2808,12 +2808,44 @@ export async function adminRevokeRole(uid) {
 export async function adminSaveMember(uid, input, existing = null) {
   if (!db) throw new Error('Database not ready.');
   const ref = doc(db, 'publicMembers', uid);
-  const snap = await getDoc(ref).catch(() => null);
+  let snap = null;
+  let snapStatus = 'missing';
+  try {
+    snap = await getDoc(ref);
+    snapStatus = snap.exists() ? 'exists' : 'missing';
+  } catch (getErr) {
+    snapStatus = `getErr:${getErr?.code || getErr?.message || 'unknown'}`;
+  }
   const shouldUpdate = snap ? snap.exists() : Boolean(existing);
   const baseExisting = snap && snap.exists()
     ? { ...(snap.data() || {}), ...(existing || {}) }
     : existing;
   const payload = buildPublicMemberDoc(uid, input, shouldUpdate ? baseExisting : null, true);
+
+  // Client-side mirror check of firestore.rules isValidPublicMember constraints
+  const badFields = [];
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(String(uid || ''))) badFields.push(`uid=${String(uid).length}`);
+  if (!payload.portfolioSlug || payload.portfolioSlug.length < 2 || payload.portfolioSlug.length > 80) {
+    badFields.push(`slug=${String(payload.portfolioSlug || '').length}`);
+  }
+  if (!payload.displayName || payload.displayName.length < 1 || payload.displayName.length > 80) {
+    badFields.push(`name=${String(payload.displayName || '').length}`);
+  }
+  if (!payload.roleTitle || payload.roleTitle.length < 1 || payload.roleTitle.length > 100) {
+    badFields.push(`role=${String(payload.roleTitle || '').length}`);
+  }
+  if (!payload.department || payload.department.length < 1 || payload.department.length > 60) {
+    badFields.push(`dept=${String(payload.department || '').length}`);
+  }
+  if (String(payload.avatarUrl || '').length > 350000) badFields.push(`avatar=${String(payload.avatarUrl).length}`);
+  if (String(payload.heroPhotoUrl || '').length > 350000) badFields.push(`heroPhoto=${String(payload.heroPhotoUrl).length}`);
+  if (!['cyan', 'orange', 'blue'].includes(payload.coverAccent)) badFields.push(`accent=${payload.coverAccent}`);
+  if (!['core', 'community'].includes(payload.memberTier)) badFields.push(`tier=${payload.memberTier}`);
+  if (!['pending', 'approved', 'suspended'].includes(payload.status)) badFields.push(`status=${payload.status}`);
+  if (!Number.isFinite(payload.sortOrder) || payload.sortOrder < 0 || payload.sortOrder > 9999) {
+    badFields.push(`sort=${payload.sortOrder}`);
+  }
+
   try {
     if (shouldUpdate) {
       await updateDoc(ref, payload);
@@ -2822,8 +2854,17 @@ export async function adminSaveMember(uid, input, existing = null) {
     }
   } catch (err) {
     const rawMsg = err?.message || String(err);
-    const tagged = new Error(`[publicMembers/${uid} · ${shouldUpdate ? 'update' : 'create'}] ${rawMsg}`);
-    console.error('adminSaveMember failed:', { uid, shouldUpdate, keys: Object.keys(payload), rawMsg });
+    const cur = auth?.currentUser;
+    const diag = [
+      `op=${shouldUpdate ? 'update' : 'create'}`,
+      `snap=${snapStatus}`,
+      `code=${err?.code || 'none'}`,
+      `auth=${cur?.email || 'none'}`,
+      `ver=${String(cur?.emailVerified)}`,
+      badFields.length ? `bad=${badFields.join(',')}` : 'bad=none',
+    ].join(' | ');
+    const tagged = new Error(`[publicMembers/${uid} · ${diag}] ${rawMsg}`);
+    console.error('adminSaveMember failed:', { uid, diag, keys: Object.keys(payload), rawMsg });
     throw tagged;
   }
 }
