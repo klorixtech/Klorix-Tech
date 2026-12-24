@@ -2412,18 +2412,26 @@ document.addEventListener('click', async (e) => {
   if (grantUid && state.adminData) {
     const u = state.adminData.users.find((x) => x.uid === grantUid);
     if (u) {
-      await adminGrantRole(state.user, u);
-      await refreshAdmin();
-      showAdminToast(`${u.displayName} is now an Admin.`);
+      try {
+        await adminGrantRole(state.user, u);
+        await refreshAdmin();
+        showAdminToast(`${u.displayName} is now an Admin.`);
+      } catch (err) {
+        showAdminToast(`[admins/${u.uid}] ${err?.message || 'Could not grant admin role.'}`, true);
+      }
     }
     return;
   }
 
   const revokeUid = target.closest('[data-admin-revoke]')?.getAttribute('data-admin-revoke');
   if (revokeUid) {
-    await adminRevokeRole(revokeUid);
-    await refreshAdmin();
-    showAdminToast('Admin access revoked.');
+    try {
+      await adminRevokeRole(revokeUid);
+      await refreshAdmin();
+      showAdminToast('Admin access revoked.');
+    } catch (err) {
+      showAdminToast(`[admins/${revokeUid}] ${err?.message || 'Could not revoke admin role.'}`, true);
+    }
     return;
   }
 

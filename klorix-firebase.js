@@ -2565,13 +2565,21 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     bio: clamp(input.bio ?? existing?.bio ?? '', 800),
     avatarUrl: clamp(input.avatarUrl ?? existing?.avatarUrl ?? '', MAX_IMAGE_DATA_LEN),
     coverAccent: ['cyan', 'orange', 'blue'].includes(input.coverAccent) ? input.coverAccent : (existing?.coverAccent || 'cyan'),
-    skills: Array.isArray(input.skills) ? input.skills.slice(0, 12).map((s) => clamp(s, 40)).filter(Boolean) : (existing?.skills || []),
+    skills: Array.isArray(input.skills)
+      ? input.skills.slice(0, 12).map((s) => clamp(s, 40)).filter(Boolean)
+      : Array.isArray(existing?.skills)
+        ? existing.skills.slice(0, 12).map((s) => clamp(s, 40)).filter(Boolean)
+        : [],
     publicEmail: clamp(input.publicEmail ?? existing?.publicEmail ?? '', 160),
     publicPhone: clamp(input.publicPhone ?? existing?.publicPhone ?? '', 40),
     location: clamp(input.location ?? existing?.location ?? 'Bangladesh', 100),
     birthDate: clamp(input.birthDate ?? existing?.birthDate ?? '', 40),
     bloodGroup: clamp(input.bloodGroup ?? existing?.bloodGroup ?? '', 16),
-    languages: Array.isArray(input.languages) ? input.languages.slice(0, 6).map((s) => clamp(s, 40)).filter(Boolean) : (existing?.languages || ['Bengali (Native)', 'English']),
+    languages: Array.isArray(input.languages)
+      ? input.languages.slice(0, 6).map((s) => clamp(s, 40)).filter(Boolean)
+      : Array.isArray(existing?.languages)
+        ? existing.languages.slice(0, 6).map((s) => clamp(s, 40)).filter(Boolean)
+        : ['Bengali (Native)', 'English'],
     portfolioUrl: clamp(input.portfolioUrl ?? existing?.portfolioUrl ?? '', 300),
     githubUrl: clamp(input.githubUrl ?? existing?.githubUrl ?? '', 300),
     linkedinUrl: clamp(input.linkedinUrl ?? existing?.linkedinUrl ?? '', 300),
@@ -2585,12 +2593,36 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     freelancerUrl: clamp(input.freelancerUrl ?? existing?.freelancerUrl ?? '', 300),
     shutterstockUrl: clamp(input.shutterstockUrl ?? existing?.shutterstockUrl ?? '', 300),
     pinterestUrl: clamp(input.pinterestUrl ?? existing?.pinterestUrl ?? '', 300),
-    portfolioStats: Array.isArray(input.portfolioStats) ? input.portfolioStats.slice(0, 6) : (existing?.portfolioStats || []),
-    portfolioServices: Array.isArray(input.portfolioServices) ? input.portfolioServices.slice(0, 12) : (existing?.portfolioServices || []),
-    portfolioSkillGroups: Array.isArray(input.portfolioSkillGroups) ? input.portfolioSkillGroups.slice(0, 6) : (existing?.portfolioSkillGroups || []),
-    portfolioProjects: Array.isArray(input.portfolioProjects) ? input.portfolioProjects.slice(0, 12) : (existing?.portfolioProjects || []),
-    portfolioTimeline: Array.isArray(input.portfolioTimeline) ? input.portfolioTimeline.slice(0, 8) : (existing?.portfolioTimeline || []),
-    portfolioCerts: Array.isArray(input.portfolioCerts) ? input.portfolioCerts.slice(0, 8) : (existing?.portfolioCerts || []),
+    portfolioStats: Array.isArray(input.portfolioStats)
+      ? input.portfolioStats.slice(0, 6)
+      : Array.isArray(existing?.portfolioStats)
+        ? existing.portfolioStats.slice(0, 6)
+        : [],
+    portfolioServices: Array.isArray(input.portfolioServices)
+      ? input.portfolioServices.slice(0, 12)
+      : Array.isArray(existing?.portfolioServices)
+        ? existing.portfolioServices.slice(0, 12)
+        : [],
+    portfolioSkillGroups: Array.isArray(input.portfolioSkillGroups)
+      ? input.portfolioSkillGroups.slice(0, 6)
+      : Array.isArray(existing?.portfolioSkillGroups)
+        ? existing.portfolioSkillGroups.slice(0, 6)
+        : [],
+    portfolioProjects: Array.isArray(input.portfolioProjects)
+      ? input.portfolioProjects.slice(0, 12)
+      : Array.isArray(existing?.portfolioProjects)
+        ? existing.portfolioProjects.slice(0, 12)
+        : [],
+    portfolioTimeline: Array.isArray(input.portfolioTimeline)
+      ? input.portfolioTimeline.slice(0, 8)
+      : Array.isArray(existing?.portfolioTimeline)
+        ? existing.portfolioTimeline.slice(0, 8)
+        : [],
+    portfolioCerts: Array.isArray(input.portfolioCerts)
+      ? input.portfolioCerts.slice(0, 8)
+      : Array.isArray(existing?.portfolioCerts)
+        ? existing.portfolioCerts.slice(0, 8)
+        : [],
     portfolioAvailability: clamp(input.portfolioAvailability ?? existing?.portfolioAvailability ?? '', 60),
     portfolioBrands: clamp(input.portfolioBrands ?? existing?.portfolioBrands ?? '', 160),
     portfolioPrimaryColor: clamp(input.portfolioPrimaryColor ?? existing?.portfolioPrimaryColor ?? '', 20),
@@ -2615,7 +2647,8 @@ export function buildPublicMemberDoc(uid, input, existing = null, isAdminOp = fa
     base.canCustomize = Boolean(input.canCustomize ?? existing?.canCustomize ?? true);
     // Hero Section visibility is strictly opt-in via Admin Hero Studio (never auto-enabled for newly approved members)
     base.featured = Boolean(input.featured ?? existing?.featured ?? false);
-    base.sortOrder = Math.max(0, Math.min(9999, Number(input.sortOrder ?? existing?.sortOrder ?? 10)));
+    const rawSort = Number(input.sortOrder ?? existing?.sortOrder ?? 10);
+    base.sortOrder = Number.isFinite(rawSort) ? Math.max(0, Math.min(9999, Math.round(rawSort))) : 10;
     const validSlots = ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far'];
     const slotVal = input.heroSlot ?? existing?.heroSlot ?? 'auto';
     base.heroSlot = validSlots.includes(slotVal) ? slotVal : 'auto';
@@ -2766,10 +2799,17 @@ export async function adminSaveMember(uid, input, existing = null) {
     ? { ...(snap.data() || {}), ...(existing || {}) }
     : existing;
   const payload = buildPublicMemberDoc(uid, input, shouldUpdate ? baseExisting : null, true);
-  if (shouldUpdate) {
-    await updateDoc(ref, payload);
-  } else {
-    await setDoc(ref, payload);
+  try {
+    if (shouldUpdate) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, payload);
+    }
+  } catch (err) {
+    const rawMsg = err?.message || String(err);
+    const tagged = new Error(`[publicMembers/${uid} · ${shouldUpdate ? 'update' : 'create'}] ${rawMsg}`);
+    console.error('adminSaveMember failed:', { uid, shouldUpdate, keys: Object.keys(payload), rawMsg });
+    throw tagged;
   }
 }
 
@@ -2868,7 +2908,13 @@ export async function adminLinkAccountToMemberProfile({ targetUid, sourceMemberI
     batch.set(targetRef, payload);
   }
   batch.delete(sourceRef);
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (err) {
+    const rawMsg = err?.message || String(err);
+    console.error('adminLinkAccountToMemberProfile failed:', { targetUid, sourceMemberId, rawMsg });
+    throw new Error(`[publicMembers/${targetUid} <- ${sourceMemberId}] ${rawMsg}`);
+  }
 
   return {
     displayName: mergedInput.displayName,
@@ -3184,12 +3230,17 @@ export async function adminSaveCatalogItem(item, existing = null, existsInFirest
   let exists = existsInFirestore;
   if (exists === null) {
     const snap = await getDoc(ref).catch(() => null);
-    exists = Boolean(snap && snap.exists());
+    exists = snap ? snap.exists() : Boolean(existing);
   }
-  if (exists) {
-    await updateDoc(ref, payload);
-  } else {
-    await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+  try {
+    if (exists) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+  } catch (err) {
+    const rawMsg = err?.message || String(err);
+    throw new Error(`[services/${id} · ${exists ? 'update' : 'create'}] ${rawMsg}`);
   }
 }
 
