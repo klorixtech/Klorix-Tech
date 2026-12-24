@@ -21,6 +21,13 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isValidServerTime(ts) {
+      return ts is timestamp && (
+        ts == request.time ||
+        (ts <= request.time + duration.value(10, 's') && ts >= request.time - duration.value(60, 's'))
+      );
+    }
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -245,6 +252,69 @@ service cloud.firestore {
       return arr is list && arr.size() <= maxLen;
     }
 
+    function isValidPublicMemberProfile(data) {
+      return isValidId(data.uid) &&
+        data.portfolioSlug is string && data.portfolioSlug.size() >= 2 && data.portfolioSlug.size() <= 80 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 100 &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+        data.bio is string && data.bio.size() <= 800 &&
+        data.avatarUrl is string && data.avatarUrl.size() <= 350000 &&
+        (!('heroPhotoUrl' in data) || (data.heroPhotoUrl is string && data.heroPhotoUrl.size() <= 350000)) &&
+        data.coverAccent in ['cyan', 'orange', 'blue'] &&
+        isValidBoundedList(data.skills, 12) &&
+        data.publicEmail is string && data.publicEmail.size() <= 160 &&
+        data.publicPhone is string && data.publicPhone.size() <= 40 &&
+        data.location is string && data.location.size() <= 100 &&
+        data.birthDate is string && data.birthDate.size() <= 40 &&
+        data.bloodGroup is string && data.bloodGroup.size() <= 16 &&
+        isValidBoundedList(data.languages, 6);
+    }
+
+    function isValidPublicMemberLinks(data) {
+      return data.portfolioUrl is string && data.portfolioUrl.size() <= 300 &&
+        data.githubUrl is string && data.githubUrl.size() <= 300 &&
+        data.linkedinUrl is string && data.linkedinUrl.size() <= 300 &&
+        data.facebookUrl is string && data.facebookUrl.size() <= 300 &&
+        data.instagramUrl is string && data.instagramUrl.size() <= 300 &&
+        data.behanceUrl is string && data.behanceUrl.size() <= 300 &&
+        data.fiverrUrl is string && data.fiverrUrl.size() <= 300 &&
+        data.upworkUrl is string && data.upworkUrl.size() <= 300 &&
+        (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300)) &&
+        (!('tiktokUrl' in data) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 300)) &&
+        (!('freelancerUrl' in data) || (data.freelancerUrl is string && data.freelancerUrl.size() <= 300)) &&
+        (!('shutterstockUrl' in data) || (data.shutterstockUrl is string && data.shutterstockUrl.size() <= 300)) &&
+        (!('pinterestUrl' in data) || (data.pinterestUrl is string && data.pinterestUrl.size() <= 300));
+    }
+
+    function isValidPublicMemberMeta(data) {
+      return isValidBoundedList(data.portfolioStats, 6) &&
+        (!('portfolioServices' in data) || isValidBoundedList(data.portfolioServices, 12)) &&
+        (!('portfolioSkillGroups' in data) || isValidBoundedList(data.portfolioSkillGroups, 6)) &&
+        isValidBoundedList(data.portfolioProjects, 12) &&
+        isValidBoundedList(data.portfolioTimeline, 8) &&
+        isValidBoundedList(data.portfolioCerts, 8) &&
+        (!('portfolioAvailability' in data) || (data.portfolioAvailability is string && data.portfolioAvailability.size() <= 60)) &&
+        (!('portfolioBrands' in data) || (data.portfolioBrands is string && data.portfolioBrands.size() <= 160)) &&
+        data.isAdminMember is bool &&
+        (!('memberTier' in data) || data.memberTier in ['core', 'community']) &&
+        data.status in ['pending', 'approved', 'suspended'] &&
+        data.canCustomize is bool &&
+        data.featured is bool &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
+        (!('heroSlot' in data) || data.heroSlot in ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far']) &&
+        (!('heroScale' in data) || (data.heroScale is number && data.heroScale >= 60 && data.heroScale <= 140)) &&
+        (!('heroOffsetY' in data) || (data.heroOffsetY is number && data.heroOffsetY >= -40 && data.heroOffsetY <= 40)) &&
+        (!('heroFlip' in data) || data.heroFlip is bool) &&
+        (!('portfolioPrimaryColor' in data) || (data.portfolioPrimaryColor is string && data.portfolioPrimaryColor.size() <= 20)) &&
+        (!('portfolioSecondaryColor' in data) || (data.portfolioSecondaryColor is string && data.portfolioSecondaryColor.size() <= 20)) &&
+        (!('portfolioThemeMode' in data) || data.portfolioThemeMode in ['auto', 'dark', 'light']) &&
+        (!('portfolioAutoColor' in data) || data.portfolioAutoColor is bool) &&
+        (!('portfolioShowCircuit' in data) || data.portfolioShowCircuit is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidPublicMember(data) {
       return data.keys().hasAll([
         'uid', 'portfolioSlug', 'displayName', 'roleTitle', 'department', 'bio',
@@ -267,60 +337,9 @@ service cloud.firestore {
         'portfolioPrimaryColor', 'portfolioSecondaryColor', 'portfolioThemeMode', 'portfolioAutoColor', 'portfolioShowCircuit',
         'createdAt', 'updatedAt'
       ]) &&
-      isValidId(data.uid) &&
-      data.portfolioSlug is string && data.portfolioSlug.size() >= 2 && data.portfolioSlug.size() <= 80 &&
-      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
-      data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 100 &&
-      data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
-      data.bio is string && data.bio.size() <= 800 &&
-      data.avatarUrl is string && data.avatarUrl.size() <= 350000 &&
-      (!('heroPhotoUrl' in data) || (data.heroPhotoUrl is string && data.heroPhotoUrl.size() <= 350000)) &&
-      data.coverAccent in ['cyan', 'orange', 'blue'] &&
-      isValidBoundedList(data.skills, 12) &&
-      data.publicEmail is string && data.publicEmail.size() <= 160 &&
-      data.publicPhone is string && data.publicPhone.size() <= 40 &&
-      data.location is string && data.location.size() <= 100 &&
-      data.birthDate is string && data.birthDate.size() <= 40 &&
-      data.bloodGroup is string && data.bloodGroup.size() <= 16 &&
-      isValidBoundedList(data.languages, 6) &&
-      data.portfolioUrl is string && data.portfolioUrl.size() <= 300 &&
-      data.githubUrl is string && data.githubUrl.size() <= 300 &&
-      data.linkedinUrl is string && data.linkedinUrl.size() <= 300 &&
-      data.facebookUrl is string && data.facebookUrl.size() <= 300 &&
-      data.instagramUrl is string && data.instagramUrl.size() <= 300 &&
-      data.behanceUrl is string && data.behanceUrl.size() <= 300 &&
-      data.fiverrUrl is string && data.fiverrUrl.size() <= 300 &&
-      data.upworkUrl is string && data.upworkUrl.size() <= 300 &&
-      (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300)) &&
-      (!('tiktokUrl' in data) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 300)) &&
-      (!('freelancerUrl' in data) || (data.freelancerUrl is string && data.freelancerUrl.size() <= 300)) &&
-      (!('shutterstockUrl' in data) || (data.shutterstockUrl is string && data.shutterstockUrl.size() <= 300)) &&
-      (!('pinterestUrl' in data) || (data.pinterestUrl is string && data.pinterestUrl.size() <= 300)) &&
-      isValidBoundedList(data.portfolioStats, 6) &&
-      (!('portfolioServices' in data) || isValidBoundedList(data.portfolioServices, 12)) &&
-      (!('portfolioSkillGroups' in data) || isValidBoundedList(data.portfolioSkillGroups, 6)) &&
-      isValidBoundedList(data.portfolioProjects, 12) &&
-      isValidBoundedList(data.portfolioTimeline, 8) &&
-      isValidBoundedList(data.portfolioCerts, 8) &&
-      (!('portfolioAvailability' in data) || (data.portfolioAvailability is string && data.portfolioAvailability.size() <= 60)) &&
-      (!('portfolioBrands' in data) || (data.portfolioBrands is string && data.portfolioBrands.size() <= 160)) &&
-      data.isAdminMember is bool &&
-      (!('memberTier' in data) || data.memberTier in ['core', 'community']) &&
-      data.status in ['pending', 'approved', 'suspended'] &&
-      data.canCustomize is bool &&
-      data.featured is bool &&
-      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
-      (!('heroSlot' in data) || data.heroSlot in ['auto', 'center', 'left-inner', 'right-inner', 'left-outer', 'right-outer', 'left-edge', 'right-edge', 'left-far', 'right-far']) &&
-      (!('heroScale' in data) || (data.heroScale is number && data.heroScale >= 60 && data.heroScale <= 140)) &&
-      (!('heroOffsetY' in data) || (data.heroOffsetY is number && data.heroOffsetY >= -40 && data.heroOffsetY <= 40)) &&
-      (!('heroFlip' in data) || data.heroFlip is bool) &&
-      (!('portfolioPrimaryColor' in data) || (data.portfolioPrimaryColor is string && data.portfolioPrimaryColor.size() <= 20)) &&
-      (!('portfolioSecondaryColor' in data) || (data.portfolioSecondaryColor is string && data.portfolioSecondaryColor.size() <= 20)) &&
-      (!('portfolioThemeMode' in data) || data.portfolioThemeMode in ['auto', 'dark', 'light']) &&
-      (!('portfolioAutoColor' in data) || data.portfolioAutoColor is bool) &&
-      (!('portfolioShowCircuit' in data) || data.portfolioShowCircuit is bool) &&
-      data.createdAt is timestamp &&
-      data.updatedAt is timestamp;
+      isValidPublicMemberProfile(data) &&
+      isValidPublicMemberLinks(data) &&
+      isValidPublicMemberMeta(data);
     }
 
     function isValidMemberPrivate(data) {
@@ -807,8 +826,8 @@ service cloud.firestore {
         (isSignedIn() && resource.data.uid == request.auth.uid) ||
         isAdmin();
       allow create: if isSignedIn() && isValidId(memberId) && isValidPublicMember(incoming()) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time && (
+        isValidServerTime(incoming().createdAt) &&
+        isValidServerTime(incoming().updatedAt) && (
           isAdmin() || (
             isVerified() &&
             memberId == request.auth.uid &&
@@ -824,7 +843,7 @@ service cloud.firestore {
       allow update: if isSignedIn() && isValidId(memberId) && isValidPublicMember(incoming()) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time && (
+        isValidServerTime(incoming().updatedAt) && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'portfolioSlug', 'displayName', 'roleTitle', 'department', 'bio', 'avatarUrl', 'heroPhotoUrl',
             'coverAccent', 'skills', 'publicEmail', 'publicPhone', 'location', 'birthDate',
