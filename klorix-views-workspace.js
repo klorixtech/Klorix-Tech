@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261224c';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261224c';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261224e';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261224e';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -3988,6 +3988,125 @@ export function renderAdminView(state) {
         </div>
       </div>
     `;
+  } else if (tab === 'moderation') {
+    const modCfg = data.aiModerationConfig || { enabled: false, lastScanAt: '', lastScanSummary: '' };
+    const trashItems = Array.isArray(data.moderationTrash) ? data.moderationTrash : [];
+    const postCount = (data.posts || []).length;
+    const inquiryCount = (data.inquiries || []).length;
+    const fmtModTime = (val) => {
+      if (!val) return 'Never scanned';
+      try {
+        const d = val?.seconds ? new Date(val.seconds * 1000) : new Date(val);
+        if (Number.isNaN(d.getTime())) return String(val);
+        return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch {
+        return String(val);
+      }
+    };
+    const catMeta = (cat) => {
+      const map = {
+        hate_speech: { label: 'Hate Speech', cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35' },
+        nsfw: { label: 'Explicit / NSFW', cls: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/35' },
+        harassment: { label: 'Harassment', cls: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/35' },
+        spam: { label: 'Spam', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35' },
+        scam: { label: 'Scam / Phishing', cls: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/35' },
+      };
+      return map[cat] || { label: String(cat || 'Flagged'), cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35' };
+    };
+    const totalBatchCount = postCount + inquiryCount;
+
+    panelHtml = `
+      <div class="space-y-6">
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b kx-border pb-5">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-600 dark:text-[#00D2FF]">Server-Side AI Protection</p>
+              <h2 class="mt-1 font-display text-xl font-bold kx-text">AI Content Moderation</h2>
+              <p class="mt-1 max-w-2xl text-xs leading-relaxed kx-muted">
+                Automatically screens new and existing posts and user comments/inquiries in <strong>Bengali &amp; English</strong> for hate speech, explicit/NSFW content, harassment, spam, and scams. Flagged items are quarantined in Moderation Trash instead of appearing live.
+              </p>
+            </div>
+            <label class="inline-flex cursor-pointer items-center gap-3 rounded-xl border kx-border kx-card-alt px-4 py-2.5 select-none">
+              <span class="text-xs font-bold kx-text">Enable Auto-Moderation</span>
+              <span class="relative inline-flex h-6 w-11 shrink-0 items-center">
+                <input id="toggle-auto-moderation" type="checkbox" ${modCfg.enabled ? 'checked' : ''} class="peer sr-only" />
+                <span class="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-500 peer-focus:ring-2 peer-focus:ring-sky-500/40 dark:bg-slate-700"></span>
+                <span class="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
+              </span>
+            </label>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="kx-card-alt rounded-xl p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Auto-Moderation</p>
+              <p class="mt-1 font-display text-lg font-extrabold ${modCfg.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'kx-muted'}">${modCfg.enabled ? 'ENABLED' : 'DISABLED'}</p>
+              <p class="mt-0.5 text-[11px] kx-subtle">Stored in adminConfig/aiModeration</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Last Scan</p>
+              <p class="mt-1 text-sm font-bold kx-text">${esc(fmtModTime(modCfg.lastScanAt))}</p>
+              <p class="mt-0.5 text-[11px] kx-subtle">${esc(modCfg.lastScanSummary || 'No scan summary recorded yet.')}</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider kx-subtle">Moderation Trash</p>
+              <p class="mt-1 font-display text-lg font-extrabold ${trashItems.length ? 'text-rose-600 dark:text-rose-400' : 'kx-text'}">${trashItems.length}</p>
+              <p class="mt-0.5 text-[11px] kx-subtle">${postCount} live posts · ${inquiryCount} user messages</p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button type="button" id="btn-scan-existing-moderation" ${totalBatchCount === 0 ? 'disabled' : ''} class="rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#00D2FF] dark:text-[#081024]">
+              Scan Existing Posts &amp; Comments Now (${totalBatchCount})
+            </button>
+            <p id="mod-scan-status" class="text-xs font-medium kx-muted">Runs in batches of 10 via secure server route.</p>
+          </div>
+        </div>
+
+        <div class="kx-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b kx-border pb-4">
+            <div>
+              <h3 class="font-display text-lg font-bold kx-text">Moderation Trash (${trashItems.length})</h3>
+              <p class="mt-0.5 text-xs kx-muted">Automatically removed or blocked items awaiting review. Only admins can view, restore, or permanently delete these items.</p>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-3">
+            ${trashItems.length
+              ? trashItems
+                  .map((item) => {
+                    const cm = catMeta(item.category);
+                    const typeLabel = item.sourceType === 'post' ? 'Post' : 'Comment / Inquiry';
+                    const detectedLabel = item.detectedBy === 'batch_scan' ? 'Batch Scan' : 'Real-Time';
+                    return `
+                      <div class="kx-card-alt rounded-xl border border-rose-500/20 p-4 text-xs">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                          <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cm.cls}">${esc(cm.label)}</span>
+                              <span class="rounded border kx-border px-2 py-0.5 text-[10px] font-semibold kx-muted">${esc(typeLabel)}</span>
+                              <span class="text-[11px] kx-subtle">${esc(detectedLabel)} · ${esc(fmtModTime(item.trashedAt))}</span>
+                            </div>
+                            <p class="text-[11px] kx-muted">
+                              <strong class="kx-text">${esc(item.authorName || 'Unknown')}</strong>${item.authorEmail ? ` (${esc(item.authorEmail)})` : ''}
+                            </p>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" data-mod-restore="${esc(item.id)}" class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300">Restore</button>
+                            <button type="button" data-mod-delete="${esc(item.id)}" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300">Delete Permanently</button>
+                          </div>
+                        </div>
+                        ${item.title ? `<p class="mt-2.5 font-bold kx-text">${esc(item.title)}</p>` : ''}
+                        <p class="mt-1.5 whitespace-pre-wrap rounded-lg border kx-border bg-white/50 p-3 leading-relaxed kx-text dark:bg-slate-950/40">${esc(item.text)}</p>
+                        <p class="mt-2 text-[11px] text-rose-700 dark:text-rose-300"><strong>Reason:</strong> ${esc(item.reason || 'Flagged by AI moderation.')}</p>
+                      </div>
+                    `;
+                  })
+                  .join('')
+              : '<div class="kx-card-alt rounded-xl p-8 text-center text-xs kx-muted">Moderation Trash is clean. No flagged posts or comments are currently quarantined.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   return `
@@ -4015,6 +4134,7 @@ export function renderAdminView(state) {
           ${tabBtn('analytics', 'Traffic & Analytics')}
           ${tabBtn('social', 'WhatsApp & Social')}
           ${tabBtn('ai', `AI System${(data.aiKeys || []).length ? ` (${data.aiKeys.length})` : ''}`)}
+          ${tabBtn('moderation', `AI Moderation${(data.moderationTrash || []).length ? ` (${data.moderationTrash.length})` : ''}`)}
         </div>
 
         <div class="mt-8">${panelHtml}</div>

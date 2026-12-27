@@ -410,7 +410,7 @@ service cloud.firestore {
         'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
         'googleVerification',
         'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
-        'aiAutoServeEnabled', 'aiAllowUserKey', 'aiUserRequestLimit', 'aiUserLimitWindow', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
+        'aiAutoServeEnabled', 'aiAllowUserKey', 'aiUserRequestLimit', 'aiUserLimitWindow', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel', 'aiModerationEnabled',
         'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
@@ -450,10 +450,46 @@ service cloud.firestore {
       (!('aiReelsEnabled' in data) || data.aiReelsEnabled is bool) &&
       (!('aiCvEnabled' in data) || data.aiCvEnabled is bool) &&
       (!('aiDefaultModel' in data) || data.aiDefaultModel in ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']) &&
+      (!('aiModerationEnabled' in data) || data.aiModerationEnabled is bool) &&
       data.heroAutoPlay is bool &&
       data.autoApproveMembers is bool &&
       data.showDefaultRoster is bool &&
       data.updatedAt is timestamp;
+    }
+
+    function isValidAiModerationConfig(data) {
+      return data.keys().hasAll(['enabled', 'lastScanAt', 'lastScanSummary', 'updatedAt']) &&
+        data.keys().hasOnly(['enabled', 'lastScanAt', 'lastScanSummary', 'updatedAt']) &&
+        data.enabled is bool &&
+        data.lastScanAt is string && data.lastScanAt.size() <= 64 &&
+        data.lastScanSummary is string && data.lastScanSummary.size() <= 400 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidModerationTrashItem(data) {
+      return data.keys().hasAll([
+        'sourceCollection', 'sourceId', 'sourceType', 'title', 'text',
+        'authorUid', 'authorName', 'authorEmail', 'category', 'reason',
+        'payloadJson', 'detectedBy', 'trashedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'sourceCollection', 'sourceId', 'sourceType', 'title', 'text',
+        'authorUid', 'authorName', 'authorEmail', 'category', 'reason',
+        'payloadJson', 'detectedBy', 'trashedAt'
+      ]) &&
+      data.sourceCollection in ['posts', 'inquiries'] &&
+      data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 128 &&
+      data.sourceType in ['post', 'comment'] &&
+      data.title is string && data.title.size() <= 200 &&
+      data.text is string && data.text.size() >= 1 && data.text.size() <= 6000 &&
+      data.authorUid is string && data.authorUid.size() <= 128 &&
+      data.authorName is string && data.authorName.size() <= 120 &&
+      data.authorEmail is string && data.authorEmail.size() <= 160 &&
+      data.category in ['hate_speech', 'nsfw', 'harassment', 'spam', 'scam'] &&
+      data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 300 &&
+      data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 360000 &&
+      data.detectedBy in ['realtime', 'batch_scan'] &&
+      data.trashedAt is timestamp;
     }
 
     function isValidAiCvUsage(data) {
@@ -946,11 +982,14 @@ service cloud.firestore {
         resource.data.senderUid == request.auth.uid || isAdmin() || isApprovedMember()
       );
       allow create: if isSignedIn() && isValidId(inquiryId) && isValidInquiry(incoming()) &&
-        isVerified() &&
-        incoming().senderUid == request.auth.uid &&
-        incoming().status == 'new' &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+        isValidServerTime(incoming().createdAt) &&
+        isValidServerTime(incoming().updatedAt) && (
+          isAdmin() || (
+            isVerified() &&
+            incoming().senderUid == request.auth.uid &&
+            incoming().status == 'new'
+          )
+        );
       allow update: if isSignedIn() && isValidId(inquiryId) && isValidInquiry(incoming()) &&
         incoming().senderUid == existing().senderUid &&
         incoming().createdAt == existing().createdAt &&
@@ -978,7 +1017,7 @@ service cloud.firestore {
           'instagramUrl', 'linkedinUrl', 'twitterUrl', 'tiktokUrl', 'telegramUrl', 'githubUrl',
           'googleVerification',
           'whatsappNumber', 'whatsappMessage', 'whatsappLabel', 'whatsappEnabled',
-          'aiAutoServeEnabled', 'aiAllowUserKey', 'aiUserRequestLimit', 'aiUserLimitWindow', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel',
+          'aiAutoServeEnabled', 'aiAllowUserKey', 'aiUserRequestLimit', 'aiUserLimitWindow', 'aiEnvPoolEnabled', 'aiReelsEnabled', 'aiCvEnabled', 'aiDefaultModel', 'aiModerationEnabled',
           'heroAutoPlay', 'autoApproveMembers', 'showDefaultRoster', 'updatedAt'
         ]) &&
         isAdmin();
@@ -1136,6 +1175,41 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isSignedIn() && isValidId(eventId) && isAdmin();
+    }
+
+    // --- Collection: /adminConfig/{configId} (Strictly Admin-Only Configuration, e.g. aiModeration) ---
+    match /adminConfig/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && configId == 'aiModeration' &&
+        isValidAiModerationConfig(incoming()) &&
+        isValidServerTime(incoming().updatedAt) &&
+        isAdmin();
+      allow update: if isSignedIn() && configId == 'aiModeration' &&
+        isValidAiModerationConfig(incoming()) &&
+        isValidServerTime(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'lastScanAt', 'lastScanSummary', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && configId == 'aiModeration' && isAdmin();
+    }
+
+    // --- Collection: /moderationTrash/{itemId} (Admin-Only Read/List/Update/Delete; Verified Users May Quarantine Their Own Flagged Comment) ---
+    match /moderationTrash/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(itemId) &&
+        isValidModerationTrashItem(incoming()) &&
+        isValidServerTime(incoming().trashedAt) && (
+          isAdmin() || (
+            isVerified() &&
+            incoming().authorUid == request.auth.uid &&
+            incoming().sourceType == 'comment' &&
+            incoming().sourceCollection == 'inquiries' &&
+            incoming().detectedBy == 'realtime'
+          )
+        );
+      allow update: if isSignedIn() && isValidId(itemId) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
     }
   }
 }

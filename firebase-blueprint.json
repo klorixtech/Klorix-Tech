@@ -345,6 +345,7 @@
         "aiReelsEnabled": { "type": "boolean" },
         "aiCvEnabled": { "type": "boolean" },
         "aiDefaultModel": { "type": "string", "enum": ["gemini-4-hydrogen", "gemini-3.5-flash-lite"] },
+        "aiModerationEnabled": { "type": "boolean" },
         "heroAutoPlay": { "type": "boolean" },
         "autoApproveMembers": { "type": "boolean" },
         "showDefaultRoster": { "type": "boolean" },
@@ -498,6 +499,43 @@
         "page", "source", "referrerHost", "searchQuery",
         "device", "monthKey", "dayKey", "createdAt"
       ]
+    },
+    "AiModerationConfig": {
+      "title": "AiModerationConfig",
+      "description": "Strictly admin-only settings and last scan summary for AI-powered automatic content moderation.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "lastScanAt": { "type": "string", "maxLength": 64 },
+        "lastScanSummary": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "lastScanAt", "lastScanSummary", "updatedAt"]
+    },
+    "ModerationTrashItem": {
+      "title": "ModerationTrashItem",
+      "description": "Quarantined posts or user comments/inquiries automatically flagged by AI content moderation for admin review, restore, or permanent deletion.",
+      "type": "object",
+      "properties": {
+        "sourceCollection": { "type": "string", "enum": ["posts", "inquiries"] },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "sourceType": { "type": "string", "enum": ["post", "comment"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "text": { "type": "string", "maxLength": 6000 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorEmail": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["hate_speech", "nsfw", "harassment", "spam", "scam"] },
+        "reason": { "type": "string", "maxLength": 300 },
+        "payloadJson": { "type": "string", "maxLength": 360000 },
+        "detectedBy": { "type": "string", "enum": ["realtime", "batch_scan"] },
+        "trashedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sourceCollection", "sourceId", "sourceType", "title", "text",
+        "authorUid", "authorName", "authorEmail", "category", "reason",
+        "payloadJson", "detectedBy", "trashedAt"
+      ]
     }
   },
   "firestore": {
@@ -520,6 +558,8 @@
     "/aiRuntimeVault/{docId}": { "schema": { "$ref": "#/entities/AiRuntimeVault" }, "description": "Server-encrypted AI key runtime vault." },
     "/aiUsageEvents/{eventId}": { "schema": { "$ref": "#/entities/AiUsageEvent" }, "description": "Per-request AI API key usage & credit log." },
     "/automationWorkflows/{uid}": { "schema": { "$ref": "#/entities/AutomationWorkflow" }, "description": "Per-user Flowrix Motion automation pipeline configuration and run logs." },
-    "/siteAnalytics/{eventId}": { "schema": { "$ref": "#/entities/SiteAnalyticsEvent" }, "description": "Anonymous public page-view analytics events (public create-only, admin-only read/delete)." }
+    "/siteAnalytics/{eventId}": { "schema": { "$ref": "#/entities/SiteAnalyticsEvent" }, "description": "Anonymous public page-view analytics events (public create-only, admin-only read/delete)." },
+    "/adminConfig/{configId}": { "schema": { "$ref": "#/entities/AiModerationConfig" }, "description": "Strictly admin-only configuration documents (including aiModeration)." },
+    "/moderationTrash/{itemId}": { "schema": { "$ref": "#/entities/ModerationTrashItem" }, "description": "Admin-only quarantine trash for AI-flagged posts and comments." }
   }
 }

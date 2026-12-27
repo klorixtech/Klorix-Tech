@@ -249,9 +249,42 @@ input:focus,select:focus,textarea:focus{
   padding:10px 12px;
 }
 .outbox{
-  background:var(--panel2);border:1px solid var(--line);border-radius:8px;
-  padding:8px 10px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;
-  margin-top:4px;max-height:92px;overflow:auto;display:none;flex:none;
+  background:var(--panel2);
+  border:1.5px solid var(--line-strong);
+  border-radius:10px;
+  padding:11px 13px;
+  font-size:13px;
+  line-height:1.65;
+  color:var(--text);
+  white-space:pre-wrap;
+  word-break:break-word;
+  overflow-wrap:anywhere;
+  margin-top:4px;
+  min-height:96px;
+  max-height:240px;
+  overflow:auto;
+  display:none;
+  flex:none;
+  user-select:text;
+}
+.seo-pack-wrap{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px dashed var(--line-strong);
+  flex:none;
+}
+.seo-pack-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:6px;
+}
+.seo-pack-head span{
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--text);
 }
 .hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.45;flex:none}
 
@@ -392,7 +425,12 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
 
 /* Responsive Tablet & Mobile Fallback */
 @media(max-width:1080px){
-  body{overflow:auto;height:auto}
+  html,body{height:auto;min-height:100%}
+  body{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  header.toolbar{padding:8px 12px;gap:8px}
+  .tb-left{min-width:0;width:100%;gap:8px}
+  .tb-right{width:100%;justify-content:space-between}
+  .studio-switcher{width:100%;-webkit-overflow-scrolling:touch;padding-bottom:2px}
   main.studio{
     grid-template-columns:1fr;
     height:auto;
@@ -402,10 +440,113 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
     border-right:0;
     border-bottom:1px solid var(--line);
     overflow:visible;
+    padding:14px 14px 16px;
   }
-  .meta-grid{grid-template-columns:1fr}
-  .phone-holder{padding:12px 0}
-  .phone{height:480px;width:auto}
+  #script,#vtScript{min-height:165px;flex:none}
+  .outbox{
+    max-height:none;
+    overflow:visible;
+    font-size:13.5px;
+    padding:12px 14px;
+  }
+  .phone-holder{padding:10px 0}
+  .phone{
+    height:auto;
+    width:100%;
+    max-width:340px;
+    max-height:70vh;
+    aspect-ratio:9/16;
+  }
+  .controls{max-width:360px;width:100%}
+}
+
+@media(max-width:640px){
+  header.toolbar{padding:8px 10px;gap:7px}
+  .tb-label{font-size:12px}
+  .tb-key{width:100% !important;min-width:0;flex:1 1 160px}
+  .tb-btn{height:36px;padding:0 12px !important;font-size:12.5px !important}
+  .studio-tab{font-size:12px;padding:6px 10px}
+  .pane{padding:12px 11px 14px}
+  .sec-head{flex-wrap:wrap;gap:8px}
+  .sec-head h2{font-size:14.5px}
+  .seg{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .seg button{padding:5px 10px;font-size:12px}
+  .meta-grid,.tts-grid,.td-controls-grid{grid-template-columns:1fr}
+  .lang-bar{gap:6px}
+  .row{flex-wrap:wrap}
+  .btn{padding:9px 12px;font-size:13px;min-height:38px}
+  .btn.sm{padding:6px 10px;font-size:12px;min-height:32px}
+  .phone{max-width:300px;max-height:62vh;border-radius:18px;padding:5px}
+  #stage,#tdStage,#qdStage,#vtStage{border-radius:14px}
+  .controls{padding:10px;max-width:100%}
+  .controls .row{flex-wrap:nowrap}
+  .time{min-width:68px;font-size:11.5px}
+}
+
+/* Any Topic Custom Vector Scene List */
+.vt-scenes-list{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  max-height:220px;
+  overflow-y:auto;
+  margin-top:8px;
+}
+.vt-scene-chip{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:9px;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  font-size:12px;
+  line-height:1.45;
+}
+.vt-scene-dot{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  margin-top:4px;
+  flex:none;
+}
+.vt-scene-meta{flex:1;min-width:0}
+.vt-scene-meta strong{display:block;color:var(--text);font-size:12.5px}
+.vt-scene-meta span{color:var(--muted);font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt-quick-topics{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:6px;
+  margin-bottom:8px;
+}
+.vt-topic-pill{
+  appearance:none;
+  border:1px solid var(--line-strong);
+  background:var(--panel2);
+  color:var(--muted);
+  border-radius:999px;
+  padding:3px 10px;
+  font-family:inherit;
+  font-size:11.5px;
+  font-weight:600;
+  cursor:pointer;
+}
+.vt-topic-pill:hover{border-color:var(--brand);color:var(--brand)}
+#vtStage{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:18px;
+  background:#070c18;
+  object-fit:contain;
+}
+#vtScript{
+  flex:1;
+  min-height:130px;
+  resize:vertical;
+  line-height:1.65;
+  padding:10px 12px;
 }
 
 body.flowrix-embed{overflow:hidden;height:100vh;background:#090d16}
@@ -413,6 +554,7 @@ body.flowrix-embed header.toolbar,
 body.flowrix-embed #studioTabs,
 body.flowrix-embed main.studio[data-studio="tasbih"],
 body.flowrix-embed main.studio[data-studio="quran"],
+body.flowrix-embed main.studio[data-studio="topic"],
 body.flowrix-embed main.studio[data-studio="story"] > .pane:not(.stage-pane),
 body.flowrix-embed .stage-meta,
 body.flowrix-embed .controls{display:none !important}
@@ -640,6 +782,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <div class="studio-tabs" id="studioTabs" role="tablist">
         <button type="button" class="studio-tab on" data-studio="story" role="tab" aria-selected="true">অ্যানিমেশন স্টোরি রিলস</button>
         <button type="button" class="studio-tab" data-studio="tasbih" role="tab" aria-selected="false">তাসবিহ ও জিকির রিলস</button>
+        <button type="button" class="studio-tab" data-studio="topic" role="tab" aria-selected="false">যেকোনো টপিক (ভেক্টর)</button>
         <button type="button" class="studio-tab" data-studio="quran" role="tab" aria-selected="false">দোয়া, আয়াত ও সূরা রিলস</button>
       </div>
     </div>
@@ -657,7 +800,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
 
 <main class="studio" id="studioStory" data-studio="story">
   <!-- COLUMN 1: VOICEOVER SCRIPT -->
-  <section class="pane">
+  <section class="pane scroll-y">
     <div class="sec-head">
       <h2><span class="step">১</span>ভয়েস ওভার স্ক্রিপ্ট</h2>
       <div class="seg" id="modeSeg">
@@ -721,11 +864,13 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <textarea id="script" placeholder="এখানে ভয়েস ওভার আসবে। নিজের স্ক্রিপ্টও পেস্ট করতে পারেন।"></textarea>
     </div>
 
-    <div class="mini-head" id="seoHead" style="display:none;margin-top:8px">
-      <span>পোস্টের ক্যাপশন ও হ্যাশট্যাগ</span>
-      <button class="btn sm" id="btnCopySeo">কপি</button>
+    <div class="seo-pack-wrap" id="seoHead" style="display:none">
+      <div class="seo-pack-head">
+        <span>ফেসবুক / ইউটিউব টাইটেল, ডেসক্রিপশন ও হ্যাশট্যাগ</span>
+        <button class="btn sm" id="btnCopySeo" type="button">কপি করুন</button>
+      </div>
+      <div class="outbox" id="seoBox"></div>
     </div>
-    <div class="outbox" id="seoBox"></div>
     <p class="hint">টিপস: লাইনগুলোর মাঝে আধা সেকেন্ড বিরতি দিয়ে ভয়েস বানালে অটো-টাইমিং সবচেয়ে নিখুঁত হয়।</p>
   </section>
 
@@ -742,11 +887,11 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
         <div>
           <label for="ttsVoice">কণ্ঠস্বর</label>
           <select id="ttsVoice">
-            <option value="Puck" selected>পুরুষ — প্রাণবন্ত ও আকর্ষণীয়</option>
-            <option value="Charon">পুরুষ — গম্ভীর ও গল্পবলার সেরা</option>
-            <option value="Fenrir">পুরুষ — দৃঢ় ও তথ্যবহুল</option>
-            <option value="Kore">নারী — স্পষ্ট ও প্রাণবন্ত</option>
-            <option value="Zephyr">নারী — কোমল ও আবেগময়</option>
+            <option value="Puck" selected>পুরুষ - প্রাণবন্ত ও আকর্ষণীয়</option>
+            <option value="Charon">পুরুষ - গম্ভীর ও গল্পবলার সেরা</option>
+            <option value="Fenrir">পুরুষ - দৃঢ় ও তথ্যবহুল</option>
+            <option value="Kore">নারী - স্পষ্ট ও প্রাণবন্ত</option>
+            <option value="Zephyr">নারী - কোমল ও আবেগময়</option>
           </select>
         </div>
         <div>
@@ -896,11 +1041,11 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
         <div>
           <label for="tdVoice">কণ্ঠস্বর (আরবি উচ্চারণ)</label>
           <select id="tdVoice">
-            <option value="Charon" selected>পুরুষ — গম্ভীর ও প্রশান্ত (সেরা)</option>
-            <option value="Fenrir">পুরুষ — স্পষ্ট ও দৃঢ় কণ্ঠ</option>
-            <option value="Orus">পুরুষ — শান্ত ও আধ্যাত্মিক</option>
-            <option value="Puck">পুরুষ — স্বাভাবিক ও পরিষ্কার</option>
-            <option value="Zephyr">নারী — কোমল ও শান্ত কণ্ঠ</option>
+            <option value="Charon" selected>পুরুষ - গম্ভীর ও প্রশান্ত (সেরা)</option>
+            <option value="Fenrir">পুরুষ - স্পষ্ট ও দৃঢ় কণ্ঠ</option>
+            <option value="Orus">পুরুষ - শান্ত ও আধ্যাত্মিক</option>
+            <option value="Puck">পুরুষ - স্বাভাবিক ও পরিষ্কার</option>
+            <option value="Zephyr">নারী - কোমল ও শান্ত কণ্ঠ</option>
           </select>
         </div>
         <div>
@@ -947,16 +1092,19 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
 
     <div class="check-row">
       <label class="check"><input type="checkbox" id="tdOptLanterns" checked> উপরে ঝুলন্ত লণ্ঠন</label>
+      <label class="check"><input type="checkbox" id="tdOptDots"> উপরে ধাপ ডট দেখাও</label>
       <label class="check"><input type="checkbox" id="tdOptClick" checked> তাসবিহ দানার ক্লিক সাউন্ড</label>
       <label class="check"><input type="checkbox" id="tdOptChime" checked> ধাপ শেষে চাইম সাউন্ড</label>
       <label class="check"><input type="checkbox" id="tdOptAmbient" checked> হালকা ব্যাকগ্রাউন্ড অ্যাম্বিয়েন্ট</label>
     </div>
 
-    <div class="mini-head" id="tdSeoHead" style="display:none;margin-top:8px">
-      <span>পোস্টের ক্যাপশন ও হ্যাশট্যাগ</span>
-      <button type="button" class="btn sm" id="btnTdCopySeo">কপি</button>
+    <div class="seo-pack-wrap" id="tdSeoHead" style="display:none">
+      <div class="seo-pack-head">
+        <span>ফেসবুক / ইউটিউব টাইটেল, ডেসক্রিপশন ও হ্যাশট্যাগ</span>
+        <button type="button" class="btn sm" id="btnTdCopySeo">কপি করুন</button>
+      </div>
+      <div class="outbox" id="tdSeoBox"></div>
     </div>
-    <div class="outbox" id="tdSeoBox"></div>
     <p class="hint">টিপস: প্রতিটি জিকিরের জন্য একবার আরবি ভয়েস তৈরি হয়ে নিখুঁত তালে সব তাসবিহ দানার সাথে সিঙ্ক হয়।</p>
   </section>
 
@@ -1079,11 +1227,11 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
         <div>
           <label for="qdVoice">কণ্ঠস্বর (আরবি উচ্চারণ)</label>
           <select id="qdVoice">
-            <option value="Charon" selected>পুরুষ — গম্ভীর ও প্রশান্ত (সেরা)</option>
-            <option value="Fenrir">পুরুষ — স্পষ্ট ও দৃঢ় কণ্ঠ</option>
-            <option value="Orus">পুরুষ — শান্ত ও আধ্যাত্মিক</option>
-            <option value="Puck">পুরুষ — স্বাভাবিক ও পরিষ্কার</option>
-            <option value="Zephyr">নারী — কোমল ও শান্ত কণ্ঠ</option>
+            <option value="Charon" selected>পুরুষ - গম্ভীর ও প্রশান্ত (সেরা)</option>
+            <option value="Fenrir">পুরুষ - স্পষ্ট ও দৃঢ় কণ্ঠ</option>
+            <option value="Orus">পুরুষ - শান্ত ও আধ্যাত্মিক</option>
+            <option value="Puck">পুরুষ - স্বাভাবিক ও পরিষ্কার</option>
+            <option value="Zephyr">নারী - কোমল ও শান্ত কণ্ঠ</option>
           </select>
         </div>
         <div>
@@ -1154,11 +1302,13 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <span style="display:none"><input type="checkbox" id="qdOptChime" checked></span>
     </div>
 
-    <div class="mini-head" id="qdSeoHead" style="display:none;margin-top:8px">
-      <span>পোস্টের ক্যাপশন ও হ্যাশট্যাগ (English)</span>
-      <button type="button" class="btn sm" id="btnQdCopySeo">কপি</button>
+    <div class="seo-pack-wrap" id="qdSeoHead" style="display:none">
+      <div class="seo-pack-head">
+        <span>ফেসবুক / ইউটিউব টাইটেল, ডেসক্রিপশন ও হ্যাশট্যাগ (English)</span>
+        <button type="button" class="btn sm" id="btnQdCopySeo">কপি করুন</button>
+      </div>
+      <div class="outbox" id="qdSeoBox"></div>
     </div>
-    <div class="outbox" id="qdSeoBox"></div>
     <p class="hint">নোট: ভিডিও ক্যানভাসে শুধু আরবি, ইংরেজি উচ্চারণ, ইংরেজি অর্থ এবং নিচে আপনার পেইজের নাম/লোগো থাকবে — কোনো বাংলা থাকবে না।</p>
   </section>
 
@@ -1186,6 +1336,174 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       </div>
       <div class="bar" id="qdExportBar"><i></i></div>
       <p class="hint" id="qdExportInfo">ফেসবুক, ইনস্টাগ্রাম ও টিকটক রেডি। এক্সপোর্ট চলার সময় ট্যাব খোলা রাখুন।</p>
+    </div>
+  </section>
+</main>
+
+<!-- =====================================================================
+     STUDIO 4: ANY TOPIC CUSTOM VECTOR REELS STUDIO
+====================================================================== -->
+<main class="studio" id="studioTopic" data-studio="topic" style="display:none">
+  <!-- COLUMN 1: TOPIC, SCRIPT & PUBLISH PACK -->
+  <section class="pane scroll-y">
+    <div class="sec-head">
+      <h2><span class="step">১</span>যেকোনো টপিক ও স্ক্রিপ্ট</h2>
+      <div class="seg" id="vtLangSeg">
+        <button type="button" data-vtlang="bn" class="on">বাংলা</button>
+        <button type="button" data-vtlang="en">English</button>
+      </div>
+    </div>
+
+    <div class="td-controls-grid">
+      <div style="grid-column:1 / -1">
+        <label for="vtTopic">যেকোনো টপিক লিখুন (এই টপিকে নতুন ভেক্টর অবজেক্ট তৈরি হবে)</label>
+        <input type="text" id="vtTopic" placeholder="যেমন: সৌরজগৎ কীভাবে কাজ করে / কফি মস্তিষ্কে কী প্রভাব ফেলে">
+      </div>
+      <div>
+        <label for="vtPalette">ভিজ্যুয়াল থিম</label>
+        <select id="vtPalette">
+          <option value="neon" selected>Neon Tech (ডার্ক ব্লু)</option>
+          <option value="emerald">Emerald Science (সবুজ)</option>
+          <option value="sunset">Sunset Warm (ওয়ার্ম অরেঞ্জ)</option>
+          <option value="midnight">Midnight Gold (কালো ও সোনালি)</option>
+          <option value="editorial">Clean Light (হালকা এডিটোরিয়াল)</option>
+        </select>
+      </div>
+      <div>
+        <label for="vtDuration">দৈর্ঘ্য</label>
+        <select id="vtDuration">
+          <option value="30">৩০ সেকেন্ড</option>
+          <option value="40" selected>৪০ সেকেন্ড</option>
+          <option value="50">৫০ সেকেন্ড</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="vt-quick-topics" aria-label="উদাহরণ টপিক">
+      <button type="button" class="vt-topic-pill" data-vt-sample="সৌরজগতের অজানা তথ্য">সৌরজগৎ</button>
+      <button type="button" class="vt-topic-pill" data-vt-sample="ঘুম কেন মানুষের জন্য জরুরি">ঘুম ও মস্তিষ্ক</button>
+      <button type="button" class="vt-topic-pill" data-vt-sample="AI কীভাবে ভবিষ্যৎ বদলে দিচ্ছে">AI ভবিষ্যৎ</button>
+      <button type="button" class="vt-topic-pill" data-vt-sample="সঞ্চয়ের ৫টি সহজ নিয়ম">সঞ্চয় টিপস</button>
+    </div>
+
+    <div class="row" style="flex:none">
+      <button type="button" class="btn blue" id="btnVtGenScript" disabled>AI দিয়ে স্ক্রিপ্ট তৈরি করো</button>
+      <button type="button" class="btn sm" id="btnVtCopyScript" style="flex:none;height:36px;padding:0 12px">কপি</button>
+    </div>
+
+    <div class="script-wrap" style="flex:none">
+      <div class="mini-head">
+        <span>স্ক্রিপ্ট (নিজের স্ক্রিপ্টও পেস্ট বা এডিট করতে পারেন)</span>
+        <span id="vtScriptStats" style="font-size:11px;font-weight:700;color:var(--brand)"></span>
+      </div>
+      <textarea id="vtScript" placeholder="টপিক দিয়ে AI স্ক্রিপ্ট তৈরি করুন অথবা প্রতি লাইনে একটি বাক্য করে নিজের স্ক্রিপ্ট এখানে লিখুন..."></textarea>
+    </div>
+
+    <div class="seo-pack-wrap" id="vtSeoHead" style="display:none">
+      <div class="seo-pack-head">
+        <span>ফেসবুক / ইউটিউব টাইটেল, ডেসক্রিপশন ও হ্যাশট্যাগ</span>
+        <button type="button" class="btn sm" id="btnVtCopySeo">কপি করুন</button>
+      </div>
+      <div class="outbox" id="vtSeoBox"></div>
+    </div>
+    <p class="hint">প্রতিটি বাক্যের জন্য আলাদা কাস্টম ভেক্টর অবজেক্ট (SVG/Canvas শেপ) জেনারেট হয়ে অ্যানিমেটেড ভিডিও তৈরি হবে।</p>
+  </section>
+
+  <!-- COLUMN 2: VOICEOVER, AUDIO & CUSTOM VECTOR GENERATOR -->
+  <section class="pane scroll-y">
+    <div class="sec-head">
+      <h2><span class="step">২</span>ভয়েস ওভার ও ভেক্টর সিন</h2>
+    </div>
+
+    <div class="tts-card">
+      <div class="tts-head">
+        <strong>AI ভয়েস ওভার তৈরি</strong>
+      </div>
+      <div class="tts-grid">
+        <div>
+          <label for="vtVoice">কণ্ঠস্বর</label>
+          <select id="vtVoice">
+            <option value="Puck" selected>পুরুষ - প্রাণবন্ত ও আকর্ষণীয়</option>
+            <option value="Charon">পুরুষ - গম্ভীর ও গল্পবলার সেরা</option>
+            <option value="Fenrir">পুরুষ - দৃঢ় ও তথ্যবহুল</option>
+            <option value="Kore">নারী - স্পষ্ট ও প্রাণবন্ত</option>
+            <option value="Zephyr">নারী - কোমল ও আবেগময়</option>
+          </select>
+        </div>
+        <div>
+          <label for="vtStyle">ভয়েস স্টাইল</label>
+          <select id="vtStyle">
+            <option value="explainer" selected>স্পষ্ট এক্সপ্লেইনার</option>
+            <option value="reels">প্রাণবন্ত Reels স্টাইল</option>
+            <option value="calm">শান্ত ও তথ্যবহুল</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn blue" id="btnVtGenAudio" disabled>AI দিয়ে অডিও তৈরি করো</button>
+        <button type="button" class="btn sm" id="btnVtDownloadWav" style="display:none;flex:none;height:36px;padding:0 12px">⬇ WAV</button>
+      </div>
+      <audio id="vtAudioPlayer" class="tts-player" controls></audio>
+      <p class="tts-status" id="vtAudioStatus"></p>
+    </div>
+
+    <div class="or-sep">অথবা নিজের অডিও আপলোড করুন</div>
+    <div class="drop" id="vtDrop">অডিও ফাইল এখানে ছেড়ে দিন বা ক্লিক করে বেছে নিন<small>MP3 · WAV · M4A · OGG</small></div>
+    <input type="file" id="vtAudioFile" accept="audio/*" hidden>
+    <p class="hint" id="vtAudioInfo"></p>
+
+    <hr class="divider">
+
+    <div class="sec-head">
+      <h2><span class="step">৩</span>কাস্টম ভেক্টর অবজেক্ট ও ভিডিও</h2>
+    </div>
+
+    <div style="margin-bottom:8px">
+      <label for="vtBrand">চ্যানেল / পেজের নাম (নিচে দেখাবে, ঐচ্ছিক)</label>
+      <input type="text" id="vtBrand" value="" placeholder="যেমন: KLORIX TECH">
+    </div>
+
+    <div class="check-row">
+      <label class="check"><input type="checkbox" id="vtOptCaption" checked> শব্দ ধরে হাইলাইট ক্যাপশন</label>
+      <label class="check"><input type="checkbox" id="vtOptBadge" checked> সিন টাইটেল ব্যাজ দেখাও</label>
+      <label class="check"><input type="checkbox" id="vtOptParticles" checked> মোশন পার্টিকেল</label>
+    </div>
+
+    <div class="row">
+      <button type="button" class="btn primary" id="btnVtBuild" disabled>ভেক্টর অবজেক্ট ও ভিডিও তৈরি করো</button>
+    </div>
+    <div class="row" style="margin-top:7px">
+      <button type="button" class="btn sm" id="btnVtPreviewSilent" style="height:34px">ভয়েস ছাড়া ভেক্টর প্রিভিউ</button>
+    </div>
+    <div class="td-status" id="vtStatus"></div>
+
+    <div class="vt-scenes-list" id="vtScenesList"></div>
+  </section>
+
+  <!-- COLUMN 3: LIVE 9:16 VECTOR PREVIEW & EXPORT -->
+  <section class="pane stage-pane">
+    <div class="stage-meta">
+      <span>৯:১৬ লাইভ ভেক্টর প্রিভিউ</span>
+      <span>1080×1920 · 30fps</span>
+    </div>
+
+    <div class="phone-holder">
+      <div class="phone">
+        <canvas id="vtStage" width="1080" height="1920"></canvas>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <button type="button" class="btn sm" id="btnVtPlay" style="flex:none;width:86px;height:34px" disabled>▶ চালাও</button>
+        <input type="range" id="vtSeek" min="0" max="1000" value="0" disabled>
+        <span class="time" id="vtTimeLbl">0:00 / 0:00</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn primary" id="btnVtExport" style="height:38px" disabled>⬇ এক্সপোর্ট ও ডাউনলোড</button>
+      </div>
+      <div class="bar" id="vtExportBar"><i></i></div>
+      <p class="hint" id="vtExportInfo">ফেসবুক, ইনস্টাগ্রাম ও ইউটিউব শর্টস রেডি। এক্সপোর্ট চলার সময় ট্যাব খোলা রাখুন।</p>
     </div>
   </section>
 </main>
@@ -1331,6 +1649,9 @@ function updateButtons(){
   }
   if(window.QD_STUDIO && typeof window.QD_STUDIO.onApiStateChange === 'function'){
     window.QD_STUDIO.onApiStateChange();
+  }
+  if(window.VT_STUDIO && typeof window.VT_STUDIO.onApiStateChange === 'function'){
+    window.VT_STUDIO.onApiStateChange();
   }
 }
 
@@ -2118,8 +2439,15 @@ Return JSON only:
     updateButtons();
     if((r.topic || r.title) && !topic) $('topic').placeholder = (lang.isBn ? 'AI-এর বাছাই: ' : 'AI pick: ')+(r.title || r.topic);
     const titlePrefix = lang.isBn ? 'শিরোনাম: ' : 'Title: ';
-    const seo = (r.title?(titlePrefix+r.title+'\n\n'):'') + (r.caption||'') + '\n\n' + (r.hashtags||[]).join(' ');
-    $('seoBox').textContent = seo.trim(); $('seoBox').style.display='block'; $('seoHead').style.display='flex';
+    const descPrefix = lang.isBn ? 'ডেসক্রিপশন:\n' : 'Description:\n';
+    const tagPrefix = lang.isBn ? 'হ্যাশট্যাগ:\n' : 'Hashtags:\n';
+    const seoParts = [];
+    if(r.title) seoParts.push(titlePrefix + r.title);
+    if(r.caption) seoParts.push(descPrefix + r.caption);
+    if(Array.isArray(r.hashtags) && r.hashtags.length) seoParts.push(tagPrefix + r.hashtags.join(' '));
+    $('seoBox').textContent = seoParts.join('\n\n').trim();
+    $('seoBox').style.display = 'block';
+    $('seoHead').style.display = 'block';
   }catch(e){ alert('স্ক্রিপ্ট তৈরি হয়নি: '+e.message); }
   btn.disabled = false; btn.textContent = 'ভয়েস ওভার তৈরি করো';
   updateButtons();
@@ -5572,10 +5900,13 @@ async function runFlowrixAutomationJob(d){
 ===================================================================== */
 let activeStudio = IS_FLOWRIX_EMBED ? 'story' : (lsGet('rms_active_studio') || 'story');
 function switchStudio(id){
-  const valid = ['story', 'tasbih', 'quran'].includes(id) ? id : 'story';
+  const valid = ['story', 'tasbih', 'topic', 'quran'].includes(id) ? id : 'story';
   if(valid !== 'story') stopPlay();
   if(valid !== 'tasbih' && window.TD_STUDIO && typeof window.TD_STUDIO.stopPlay === 'function'){
     window.TD_STUDIO.stopPlay();
+  }
+  if(valid !== 'topic' && window.VT_STUDIO && typeof window.VT_STUDIO.stopPlay === 'function'){
+    window.VT_STUDIO.stopPlay();
   }
   if(valid !== 'quran' && window.QD_STUDIO && typeof window.QD_STUDIO.stopPlay === 'function'){
     window.QD_STUDIO.stopPlay();
@@ -5593,6 +5924,9 @@ function switchStudio(id){
   if(valid === 'story' && !S.T){ renderFrame(0); }
   if(valid === 'tasbih' && window.TD_STUDIO && typeof window.TD_STUDIO.onActivate === 'function'){
     window.TD_STUDIO.onActivate();
+  }
+  if(valid === 'topic' && window.VT_STUDIO && typeof window.VT_STUDIO.onActivate === 'function'){
+    window.VT_STUDIO.onActivate();
   }
   if(valid === 'quran' && window.QD_STUDIO && typeof window.QD_STUDIO.onActivate === 'function'){
     window.QD_STUDIO.onActivate();
@@ -5628,7 +5962,8 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./tasbih_reels_engine.js?v=20261217c"></script>
-<script src="./quran_dua_reels_engine.js?v=20261217c"></script>
+<script src="./tasbih_reels_engine.js?v=20261227a"></script>
+<script src="./topic_vector_reels_engine.js?v=20261227a"></script>
+<script src="./quran_dua_reels_engine.js?v=20261227a"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@ import {
   adminDeleteCertificate,
   adminDeleteInquiry,
   adminDeleteManagedAiKey,
+  adminDeleteModerationTrashItem,
   adminDeletePost,
   adminDeleteSlide,
   adminFetchAiRuntimeStatus,
@@ -28,7 +29,9 @@ import {
   adminRejectDeposit,
   adminRemoveMember,
   adminResetUserAiCvQuota,
+  adminRestoreModerationTrashItem,
   adminRevokeRole,
+  adminSaveAiModerationConfig,
   adminSaveCatalogItem,
   adminSaveCertificate,
   adminSaveMember,
@@ -55,6 +58,8 @@ import {
   isFreeAutoActivatableOrder,
   makeValidDocId,
   memberClaimOrder,
+  moderateContentItems,
+  moveItemToModerationTrash,
   placeOrderCheckout,
   readDeliveryFile,
   recordSiteVisit,
@@ -69,7 +74,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261224c';
+} from './klorix-firebase.js?v=20261224e';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -87,23 +92,23 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261224c';
+} from './klorix-views-public.js?v=20261227a';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261224c';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261224c';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261224c';
+} from './klorix-views-workspace.js?v=20261224e';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261224e';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261227a';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261224c';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261224c';
+} from './klorix-qr-maker.js?v=20261224e';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261224e';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
@@ -1292,6 +1297,183 @@ async function refreshAdmin() {
   ]);
   state.adminData = bundle;
   await loadPublic();
+}
+
+function isAutoModerationEnabled() {
+  return Boolean(
+    state.siteConfig?.aiModerationEnabled ||
+    (state.isAdmin && state.adminData?.aiModerationConfig?.enabled),
+  );
+}
+
+function formatModerationCategory(cat) {
+  const map = {
+    hate_speech: 'Hate Speech',
+    nsfw: 'Explicit / NSFW',
+    harassment: 'Harassment',
+    spam: 'Spam',
+    scam: 'Scam / Phishing',
+  };
+  return map[cat] || String(cat || 'Policy Violation').replace(/_/g, ' ');
+}
+
+async function submitModeratedInquiry(user, payload) {
+  if (isAutoModerationEnabled()) {
+    const checkId = makeValidDocId('inq', Date.now().toString(36));
+    const text = `${payload.serviceType ? `[${payload.serviceType}] ` : ''}${payload.message || ''}`.trim();
+    const res = await moderateContentItems([{ id: checkId, type: 'comment', text }]);
+    const verdict = res.results?.[0];
+    if (verdict?.flagged) {
+      await moveItemToModerationTrash({
+        sourceCollection: 'inquiries',
+        sourceId: checkId,
+        sourceType: 'comment',
+        title: String(payload.serviceType || 'Client Message').slice(0, 140),
+        text,
+        authorUid: user.uid,
+        authorName: payload.name || user.displayName || 'Client',
+        authorEmail: payload.email || user.email || '',
+        category: verdict.category,
+        reason: verdict.reason,
+        payload: {
+          senderUid: user.uid,
+          name: payload.name || '',
+          email: payload.email || '',
+          serviceType: payload.serviceType || 'General Inquiry',
+          message: payload.message || '',
+          status: 'new',
+        },
+        detectedBy: 'realtime',
+        deleteSource: false,
+      }).catch(() => null);
+      const label = formatModerationCategory(verdict.category);
+      throw new Error(
+        `Your message could not be published because it violates community guidelines (${label}: ${verdict.reason || 'inappropriate content'}).`,
+      );
+    }
+  }
+  await submitContactInquiry(user, payload);
+}
+
+async function runBatchContentModerationScan(btn) {
+  if (!state.isAdmin || !state.adminData) return;
+  const posts = Array.isArray(state.adminData.posts) ? state.adminData.posts : [];
+  const inquiries = Array.isArray(state.adminData.inquiries) ? state.adminData.inquiries : [];
+  const queue = [
+    ...posts.map((p) => ({
+      scanId: `post:${p.id}`,
+      sourceCollection: 'posts',
+      sourceId: p.id,
+      sourceType: 'post',
+      title: String(p.title || ''),
+      text: `${p.title || ''}\n${p.summary || ''}\n${p.content || ''}`.trim(),
+      authorUid: '',
+      authorName: String(p.authorName || 'KLORIX Admin'),
+      authorEmail: '',
+      raw: {
+        title: p.title || '',
+        category: p.category || 'Announcement',
+        summary: p.summary || '',
+        content: p.content || '',
+        imageUrl: p.imageUrl || '',
+        authorName: p.authorName || 'KLORIX Admin',
+        readTime: p.readTime || '2 min read',
+        published: p.published !== false,
+      },
+    })),
+    ...inquiries.map((inq) => ({
+      scanId: `inq:${inq.id}`,
+      sourceCollection: 'inquiries',
+      sourceId: inq.id,
+      sourceType: 'comment',
+      title: String(inq.serviceType || 'Client Message'),
+      text: `${inq.serviceType ? `[${inq.serviceType}] ` : ''}${inq.message || ''}`.trim(),
+      authorUid: String(inq.senderUid || ''),
+      authorName: String(inq.name || 'Client'),
+      authorEmail: String(inq.email || ''),
+      raw: {
+        senderUid: inq.senderUid || '',
+        name: inq.name || '',
+        email: inq.email || '',
+        serviceType: inq.serviceType || 'General Inquiry',
+        message: inq.message || '',
+        status: inq.status || 'new',
+        adminReply: inq.adminReply || '',
+        repliedBy: inq.repliedBy || '',
+      },
+    })),
+  ].filter((item) => item.text.length > 0);
+
+  if (!queue.length) {
+    showAdminToast('No posts or user messages found to scan.');
+    return;
+  }
+
+  const statusEl = document.getElementById('mod-scan-status');
+  const origLabel = btn?.textContent || '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Scanning...';
+  }
+
+  const BATCH_SIZE = 10;
+  let scannedCount = 0;
+  let flaggedCount = 0;
+  try {
+    for (let i = 0; i < queue.length; i += BATCH_SIZE) {
+      const batch = queue.slice(i, i + BATCH_SIZE);
+      if (statusEl) {
+        statusEl.textContent = `Scanning ${Math.min(i + batch.length, queue.length)} of ${queue.length} items...`;
+      }
+      const res = await moderateContentItems(
+        batch.map((b) => ({ id: b.scanId, type: b.sourceType, text: b.text })),
+      );
+      const resultById = new Map((res.results || []).map((r) => [r.id, r]));
+      for (const item of batch) {
+        scannedCount += 1;
+        const verdict = resultById.get(item.scanId);
+        if (verdict?.flagged) {
+          flaggedCount += 1;
+          await moveItemToModerationTrash({
+            sourceCollection: item.sourceCollection,
+            sourceId: item.sourceId,
+            sourceType: item.sourceType,
+            title: item.title,
+            text: item.text,
+            authorUid: item.authorUid,
+            authorName: item.authorName,
+            authorEmail: item.authorEmail,
+            category: verdict.category,
+            reason: verdict.reason,
+            payload: item.raw,
+            detectedBy: 'batch_scan',
+            deleteSource: true,
+          });
+        }
+      }
+    }
+
+    const summary = `Scanned ${scannedCount} item${scannedCount === 1 ? '' : 's'} (${posts.length} posts, ${inquiries.length} messages). Quarantined ${flaggedCount}.`;
+    await adminSaveAiModerationConfig(
+      {
+        lastScanAt: new Date().toISOString(),
+        lastScanSummary: summary,
+      },
+      state.adminData.aiModerationConfig,
+    );
+    await refreshAdmin();
+    render();
+    showAdminToast(summary);
+  } catch (err) {
+    const errMsg = err?.message || 'Batch moderation scan failed.';
+    if (statusEl) statusEl.textContent = errMsg;
+    showAdminToast(errMsg, true);
+  } finally {
+    if (btn && btn.isConnected) {
+      btn.disabled = false;
+      btn.textContent = origLabel;
+    }
+  }
 }
 
 // ---------- MODALS & DUAL-PAYMENT CHECKOUT ----------
@@ -2841,6 +3023,49 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const modScanBtn = target.closest('#btn-scan-existing-moderation');
+  if (modScanBtn && state.isAdmin) {
+    await runBatchContentModerationScan(modScanBtn);
+    return;
+  }
+
+  const modRestoreBtn = target.closest('[data-mod-restore]');
+  if (modRestoreBtn && state.isAdmin) {
+    const trashId = modRestoreBtn.getAttribute('data-mod-restore');
+    const trashItem = (state.adminData?.moderationTrash || []).find((x) => x.id === trashId);
+    if (!trashItem) return;
+    modRestoreBtn.disabled = true;
+    try {
+      await adminRestoreModerationTrashItem(trashItem);
+      await refreshAdmin();
+      render();
+      showAdminToast('Item restored and moved out of Moderation Trash.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not restore item.', true);
+    } finally {
+      if (modRestoreBtn.isConnected) modRestoreBtn.disabled = false;
+    }
+    return;
+  }
+
+  const modDeleteBtn = target.closest('[data-mod-delete]');
+  if (modDeleteBtn && state.isAdmin) {
+    const trashId = modDeleteBtn.getAttribute('data-mod-delete');
+    if (!trashId) return;
+    modDeleteBtn.disabled = true;
+    try {
+      await adminDeleteModerationTrashItem(trashId);
+      await refreshAdmin();
+      render();
+      showAdminToast('Flagged item permanently deleted from Moderation Trash.');
+    } catch (err) {
+      showAdminToast(err?.message || 'Could not delete item.', true);
+    } finally {
+      if (modDeleteBtn.isConnected) modDeleteBtn.disabled = false;
+    }
+    return;
+  }
+
   const aiQuickAskBtn = target.closest('[data-ai-quick-ask]');
   if (aiQuickAskBtn && state.isAdmin) {
     const prompt = aiQuickAskBtn.getAttribute('data-ai-quick-ask') || '';
@@ -3122,6 +3347,31 @@ document.addEventListener('change', async (e) => {
     return;
   }
 
+  if (target instanceof HTMLInputElement && target.id === 'toggle-auto-moderation' && state.isAdmin) {
+    const nextEnabled = Boolean(target.checked);
+    target.disabled = true;
+    try {
+      const saved = await adminSaveAiModerationConfig(
+        { enabled: nextEnabled },
+        state.adminData?.aiModerationConfig,
+      );
+      if (state.adminData) state.adminData.aiModerationConfig = saved;
+      if (state.siteConfig) state.siteConfig.aiModerationEnabled = nextEnabled;
+      render();
+      showAdminToast(
+        nextEnabled
+          ? 'Auto-Moderation enabled for new posts and user messages.'
+          : 'Auto-Moderation disabled.',
+      );
+    } catch (err) {
+      target.checked = !nextEnabled;
+      showAdminToast(err?.message || 'Could not update Auto-Moderation setting.', true);
+    } finally {
+      if (target.isConnected) target.disabled = false;
+    }
+    return;
+  }
+
   // 1. Direct Image File Upload (Compresses & writes data URL into paired URL input!)
   if (target instanceof HTMLInputElement && target.type === 'file' && target.hasAttribute('data-upload-target')) {
     const file = target.files?.[0];
@@ -3348,7 +3598,7 @@ document.addEventListener('submit', async (e) => {
       return;
     }
     try {
-      await submitContactInquiry(state.user, { name, email, serviceType, message });
+      await submitModeratedInquiry(state.user, { name, email, serviceType, message });
       await loadUserContext(state.user);
       fb.className = 'mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-200';
       fb.textContent = 'Message sent! Track replies anytime inside Dashboard → Inbox.';
@@ -3378,7 +3628,7 @@ document.addEventListener('submit', async (e) => {
     }
     try {
       const fullMsg = budget ? `Budget: ${budget} — ${details}` : details;
-      await submitContactInquiry(state.user, {
+      await submitModeratedInquiry(state.user, {
         name: state.userAccount?.displayName || state.user.displayName || 'Client',
         email: state.user.email || 'client@klorixtech.com',
         serviceType,
@@ -3407,7 +3657,7 @@ document.addEventListener('submit', async (e) => {
       return;
     }
     try {
-      await submitContactInquiry(state.user, {
+      await submitModeratedInquiry(state.user, {
         name: state.userAccount?.displayName || state.user.displayName || 'Client',
         email: state.user.email || 'client@klorixtech.com',
         serviceType: topic,
@@ -4073,14 +4323,49 @@ document.addEventListener('submit', async (e) => {
   // 11. Admin: Publish Announcement / Post (with Cover Image)
   if (form.id === 'admin-post-form') {
     e.preventDefault();
+    const title = String(document.getElementById('ps-title')?.value || '').trim();
+    const category = String(document.getElementById('ps-cat')?.value || 'Announcement').trim();
+    const imageUrl = String(document.getElementById('ps-img')?.value || '').trim();
+    const content = String(document.getElementById('ps-content')?.value || '').trim();
+    const authorName = state.userAccount?.displayName || state.user?.displayName || 'KLORIX Admin';
     try {
+      if (isAutoModerationEnabled()) {
+        const checkId = makeValidDocId('post', title || Date.now().toString(36));
+        const modText = `${title}\n${content}`.trim();
+        const modRes = await moderateContentItems([{ id: checkId, type: 'post', text: modText }]);
+        const verdict = modRes.results?.[0];
+        if (verdict?.flagged) {
+          await moveItemToModerationTrash({
+            sourceCollection: 'posts',
+            sourceId: checkId,
+            sourceType: 'post',
+            title,
+            text: modText,
+            authorUid: state.user?.uid || '',
+            authorName,
+            authorEmail: state.user?.email || '',
+            category: verdict.category,
+            reason: verdict.reason,
+            payload: { title, category, summary: content, content, imageUrl, authorName, readTime: '2 min read', published: true },
+            detectedBy: 'realtime',
+            deleteSource: false,
+          });
+          await refreshAdmin();
+          render();
+          showAdminToast(
+            `Post blocked and moved to Moderation Trash (${formatModerationCategory(verdict.category)}: ${verdict.reason}).`,
+            true,
+          );
+          return;
+        }
+      }
       await adminSavePost({
-        title: document.getElementById('ps-title')?.value,
-        category: document.getElementById('ps-cat')?.value,
-        imageUrl: document.getElementById('ps-img')?.value || '',
-        content: document.getElementById('ps-content')?.value,
-        summary: document.getElementById('ps-content')?.value,
-        authorName: state.userAccount?.displayName || state.user?.displayName || 'KLORIX Admin',
+        title,
+        category,
+        imageUrl,
+        content,
+        summary: content,
+        authorName,
       });
       await refreshAdmin();
       form.reset();
@@ -4421,7 +4706,7 @@ document.addEventListener('submit', async (e) => {
         submitBtn.textContent = 'Sending...';
       }
       try {
-        await submitContactInquiry(state.user, {
+        await submitModeratedInquiry(state.user, {
           name: senderName,
           email: senderEmail,
           serviceType: `Portfolio: ${memberName}${subject ? ` — ${subject}` : ''}`.slice(0, 120),

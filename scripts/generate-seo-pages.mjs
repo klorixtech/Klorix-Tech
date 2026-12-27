@@ -304,7 +304,7 @@ const PAGES = [
       'Dedicated creative preparation studio for Adobe Stock contributors — optimize, organize, and prepare images and videos faster for Adobe Stock submission.',
     keywords: 'KLORIX Stock, Adobe Stock Prep Tool, Stock Contributor Workflow, Metadata Optimization',
     ctaLabel: 'Open KLORIX Stock →',
-    ctaUrl: 'https://klorix-stock.vercel.app/',
+    ctaUrl: 'https://stock.klorixtech.com/',
     secondaryLabel: 'View on KLORIX Tools',
     secondaryUrl: `${DOMAIN}/#/tool/tool_ext_klorix_stock`,
     highlights: [

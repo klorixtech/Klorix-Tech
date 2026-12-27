@@ -302,6 +302,7 @@
     brand: B.lsGet('rms_td_brand') || 'Bismillah Stories',
     bgStyle: 'lattice',
     optLanterns: true,
+    optDots: false,
     optClick: true,
     optChime: true,
     optAmbient: true,
@@ -369,11 +370,15 @@
     const box = $('tdSeoBox');
     const head = $('tdSeoHead');
     if(!box || !head) return;
-    const combined = [TD.meta.caption, TD.meta.hashtags].filter(Boolean).join('\n\n').trim();
+    const parts = [];
+    if(TD.meta.title) parts.push(`শিরোনাম: ${TD.meta.title}`);
+    if(TD.meta.caption) parts.push(`ডেসক্রিপশন:\n${TD.meta.caption}`);
+    if(TD.meta.hashtags) parts.push(`হ্যাশট্যাগ:\n${TD.meta.hashtags}`);
+    const combined = parts.join('\n\n').trim();
     if(combined){
       box.textContent = combined;
       box.style.display = 'block';
-      head.style.display = 'flex';
+      head.style.display = 'block';
     } else {
       box.style.display = 'none';
       head.style.display = 'none';
@@ -1538,17 +1543,19 @@ Return strictly valid JSON ONLY:
       }
     }
 
-    // 4. Progress Indicator Dots (• • •) above Arabic text
-    const dotCount = Math.max(1, totalSections);
-    const dotGap = 24;
-    const dotStartX = W / 2 - ((dotCount - 1) * dotGap) / 2;
-    const dotY = 468;
-    for(let i = 0; i < dotCount; i++){
-      const active = i === sec.index;
-      g.fillStyle = active ? 'rgba(255, 255, 255, 0.94)' : 'rgba(255, 255, 255, 0.30)';
-      g.beginPath();
-      g.arc(dotStartX + i * dotGap, dotY, active ? 6.5 : 4.5, 0, TAU);
-      g.fill();
+    // 4. Optional Progress Indicator Dots (disabled by default to keep top area clean)
+    if(TD.optDots && totalSections > 1){
+      const dotCount = totalSections;
+      const dotGap = 24;
+      const dotStartX = W / 2 - ((dotCount - 1) * dotGap) / 2;
+      const dotY = 468;
+      for(let i = 0; i < dotCount; i++){
+        const active = i === sec.index;
+        g.fillStyle = active ? 'rgba(255, 255, 255, 0.94)' : 'rgba(255, 255, 255, 0.30)';
+        g.beginPath();
+        g.arc(dotStartX + i * dotGap, dotY, active ? 6.5 : 4.5, 0, TAU);
+        g.fill();
+      }
     }
 
     // 5. Arabic Calligraphy + Transliteration + Translation
@@ -2056,6 +2063,9 @@ Return strictly valid JSON ONLY:
     }
     if($('tdOptLanterns')){
       $('tdOptLanterns').onchange = e => { TD.optLanterns = e.target.checked; renderPreviewNow(); };
+    }
+    if($('tdOptDots')){
+      $('tdOptDots').onchange = e => { TD.optDots = e.target.checked; renderPreviewNow(); };
     }
     if($('tdOptClick')) $('tdOptClick').onchange = e => { TD.optClick = e.target.checked; };
     if($('tdOptChime')) $('tdOptChime').onchange = e => { TD.optChime = e.target.checked; };

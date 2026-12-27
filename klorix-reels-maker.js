@@ -2,13 +2,13 @@
 // Embeds the user-provided Reels Maker Studio tool cleanly inside the KLORIX Tools workspace
 // with automatic path resolution for both Vite/Vercel (/assets/...) and GitHub Pages (/public/assets/...).
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261224c';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261224e';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261220b';
-const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261220b';
+const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227a';
+const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227a';
 
 let activeCleanup = null;
 
@@ -31,6 +31,7 @@ body.klorix-reels-fullscreen #app-view-root { min-height: 0 !important; }
   left: 0;
   right: 0;
   bottom: 0;
+  height: calc(100dvh - 64px);
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -41,7 +42,7 @@ html.dark .kxr-embed-shell {
   background: #0b1120;
 }
 @media (min-width: 640px) {
-  .kxr-embed-shell { top: 72px; }
+  .kxr-embed-shell { top: 72px; height: calc(100dvh - 72px); }
 }
 
 .kxr-embed-bar {

@@ -482,11 +482,15 @@
     const box = $('qdSeoBox');
     const head = $('qdSeoHead');
     if(!box || !head) return;
-    const combined = [QD.meta.caption, QD.meta.hashtags].filter(Boolean).join('\n\n').trim();
+    const parts = [];
+    if(QD.meta.title) parts.push(`Title: ${stripBengali(QD.meta.title)}`);
+    if(QD.meta.caption) parts.push(`Description:\n${QD.meta.caption}`);
+    if(QD.meta.hashtags) parts.push(`Hashtags:\n${QD.meta.hashtags}`);
+    const combined = parts.join('\n\n').trim();
     if(combined){
       box.textContent = combined;
       box.style.display = 'block';
-      head.style.display = 'flex';
+      head.style.display = 'block';
     } else {
       box.style.display = 'none';
       head.style.display = 'none';

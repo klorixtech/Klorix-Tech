@@ -263,6 +263,7 @@ export const DEFAULT_SITE_CONFIG = {
   aiReelsEnabled: true,
   aiCvEnabled: true,
   aiDefaultModel: 'gemini-4-hydrogen',
+  aiModerationEnabled: false,
   heroAutoPlay: true,
   autoApproveMembers: false,
   showDefaultRoster: false,
@@ -887,7 +888,7 @@ export const DEFAULT_CATALOG = [
     deliverables: ['Adobe Stock Ready', 'Image & Video Prep', 'Metadata & Workflow', 'External Portal'],
     price: 0,
     billingUnit: 'External Premium Tool',
-    actionUrl: 'https://klorix-stock.vercel.app/',
+    actionUrl: 'https://stock.klorixtech.com/',
     imageUrl: '',
     featured: true,
     isActive: true,
@@ -2216,9 +2217,11 @@ export async function fetchPublicBundle() {
       const fsItems = svcSnap.docs.map((d) => {
         const raw = { id: d.id, ...d.data() };
         // Auto-upgrade legacy placeholder URLs for KLORIX Panel & KLORIX Stock if not manually customized yet
+        const normalizedActionUrl = String(raw.actionUrl || '').replace(/\/+$/, '');
         if (
-          (raw.id === 'tool_ext_klorix_panel' || raw.id === 'tool_ext_klorix_stock') &&
-          (!raw.actionUrl || String(raw.actionUrl).replace(/\/+$/, '') === 'https://klorixtech.sites.bd')
+          ((raw.id === 'tool_ext_klorix_panel' || raw.id === 'tool_ext_klorix_stock') &&
+            (!normalizedActionUrl || normalizedActionUrl === 'https://klorixtech.sites.bd')) ||
+          (raw.id === 'tool_ext_klorix_stock' && normalizedActionUrl === 'https://klorix-stock.vercel.app')
         ) {
           const def = defaultById.get(raw.id);
           if (def) {
@@ -2750,6 +2753,8 @@ export async function fetchAdminBundle() {
     aiKeysSnap,
     aiEventsSnap,
     analyticsSnap,
+    aiModConfigSnap,
+    modTrashSnap,
   ] = await Promise.all([
     getDocs(query(collection(db, 'userAccounts'), limit(100))).catch(() => null),
     getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
@@ -2766,9 +2771,12 @@ export async function fetchAdminBundle() {
     getDocs(query(collection(db, 'adminAiKeys'), limit(30))).catch(() => null),
     getDocs(query(collection(db, 'aiUsageEvents'), limit(250))).catch(() => null),
     getDocs(query(collection(db, 'siteAnalytics'), limit(500))).catch(() => null),
+    getDoc(doc(db, 'adminConfig', 'aiModeration')).catch(() => null),
+    getDocs(query(collection(db, 'moderationTrash'), limit(100))).catch(() => null),
   ]);
 
   const toArr = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : []);
+  const modCfgRaw = aiModConfigSnap && aiModConfigSnap.exists() ? aiModConfigSnap.data() : null;
   return {
     users: toArr(usersSnap),
     admins: toArr(adminsSnap),
@@ -2788,6 +2796,12 @@ export async function fetchAdminBundle() {
     }),
     aiUsageEvents: toArr(aiEventsSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
     siteAnalytics: toArr(analyticsSnap).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
+    aiModerationConfig: {
+      enabled: Boolean(modCfgRaw?.enabled),
+      lastScanAt: typeof modCfgRaw?.lastScanAt === 'string' ? modCfgRaw.lastScanAt : '',
+      lastScanSummary: typeof modCfgRaw?.lastScanSummary === 'string' ? modCfgRaw.lastScanSummary : '',
+    },
+    moderationTrash: toArr(modTrashSnap).sort((a, b) => (b.trashedAt?.seconds || 0) - (a.trashedAt?.seconds || 0)),
   };
 }
 
@@ -3434,6 +3448,7 @@ export async function adminSaveSiteConfig(cfg) {
     aiDefaultModel: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'].includes(cfg.aiDefaultModel)
       ? cfg.aiDefaultModel
       : 'gemini-4-hydrogen',
+    aiModerationEnabled: Boolean(cfg.aiModerationEnabled ?? (snap.exists() ? snap.data()?.aiModerationEnabled : false)),
     heroAutoPlay: cfg.heroAutoPlay !== false,
     autoApproveMembers: Boolean(cfg.autoApproveMembers),
     showDefaultRoster: false,
@@ -4023,3 +4038,194 @@ export async function recordSiteVisit(payload = {}) {
     return false;
   }
 }
+
+// ---------- AI AUTOMATIC CONTENT MODERATION HELPERS ----------
+const ALLOWED_MODERATION_CATS = ['hate_speech', 'nsfw', 'harassment', 'spam', 'scam'];
+
+export async function fetchAiModerationConfig() {
+  if (!db) return { enabled: false, lastScanAt: '', lastScanSummary: '' };
+  const snap = await getDoc(doc(db, 'adminConfig', 'aiModeration'));
+  if (!snap.exists()) return { enabled: false, lastScanAt: '', lastScanSummary: '' };
+  const d = snap.data() || {};
+  return {
+    enabled: Boolean(d.enabled),
+    lastScanAt: typeof d.lastScanAt === 'string' ? d.lastScanAt : '',
+    lastScanSummary: typeof d.lastScanSummary === 'string' ? d.lastScanSummary : '',
+  };
+}
+
+export async function adminSaveAiModerationConfig(partial = {}, existingCfg = null) {
+  if (!db) throw new Error('Database not ready.');
+  const ref = doc(db, 'adminConfig', 'aiModeration');
+  let base = existingCfg;
+  if (!base) {
+    const snap = await getDoc(ref).catch(() => null);
+    base = snap && snap.exists() ? snap.data() : {};
+  }
+  const next = {
+    enabled: typeof partial.enabled === 'boolean' ? partial.enabled : Boolean(base?.enabled),
+    lastScanAt: clamp(partial.lastScanAt ?? base?.lastScanAt ?? '', 64),
+    lastScanSummary: clamp(partial.lastScanSummary ?? base?.lastScanSummary ?? '', 400),
+    updatedAt: serverTimestamp(),
+  };
+  await setDoc(ref, next);
+
+  // Mirror ONLY the public boolean into siteConfig/main so real-time user submissions
+  // know whether moderation is active without exposing adminConfig/aiModeration.
+  if (typeof partial.enabled === 'boolean') {
+    const siteRef = doc(db, 'siteConfig', 'main');
+    const siteSnap = await getDoc(siteRef).catch(() => null);
+    if (siteSnap && siteSnap.exists()) {
+      await updateDoc(siteRef, {
+        aiModerationEnabled: next.enabled,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await adminSaveSiteConfig({ ...DEFAULT_SITE_CONFIG, aiModerationEnabled: next.enabled });
+    }
+  }
+  return {
+    enabled: next.enabled,
+    lastScanAt: next.lastScanAt,
+    lastScanSummary: next.lastScanSummary,
+  };
+}
+
+export async function fetchModerationTrash() {
+  if (!db) return [];
+  const snap = await getDocs(query(collection(db, 'moderationTrash'), limit(100)));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.trashedAt?.seconds || 0) - (a.trashedAt?.seconds || 0));
+}
+
+export async function moderateContentItems(items) {
+  if (!Array.isArray(items) || !items.length) return { ok: true, results: [], flaggedCount: 0 };
+  const token = await getCurrentIdToken();
+  if (!token) throw new Error('Please sign in to verify content.');
+  const resp = await fetch('/api/moderate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      items: items.map((it) => ({
+        id: String(it.id || '').slice(0, 128),
+        type: String(it.type || 'comment').slice(0, 40),
+        text: String(it.text || '').slice(0, 6000),
+      })),
+    }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !data?.ok || !Array.isArray(data?.results)) {
+    throw new Error(data?.error || `Moderation check failed (HTTP ${resp.status}).`);
+  }
+  return data;
+}
+
+export async function moveItemToModerationTrash({
+  sourceCollection,
+  sourceId,
+  sourceType,
+  title = '',
+  text = '',
+  authorUid = '',
+  authorName = '',
+  authorEmail = '',
+  category = 'harassment',
+  reason = '',
+  payload = {},
+  detectedBy = 'realtime',
+  deleteSource = false,
+}) {
+  if (!db) throw new Error('Database not ready.');
+  const safeCollection = sourceCollection === 'posts' ? 'posts' : 'inquiries';
+  const safeType = sourceType === 'post' ? 'post' : 'comment';
+  const safeCat = ALLOWED_MODERATION_CATS.includes(category) ? category : 'harassment';
+  const safeDetected = detectedBy === 'batch_scan' ? 'batch_scan' : 'realtime';
+  const safeSourceId = clamp(sourceId || makeValidDocId(safeType, Date.now().toString(36)), 128);
+  const trashId = makeValidDocId('mod', `${safeType}_${safeSourceId}_${Date.now().toString(36).slice(-4)}`);
+  const payloadJson = JSON.stringify(payload || {}).slice(0, 360000);
+
+  await setDoc(doc(db, 'moderationTrash', trashId), {
+    sourceCollection: safeCollection,
+    sourceId: safeSourceId,
+    sourceType: safeType,
+    title: clamp(title || '', 200),
+    text: clamp(text || 'Flagged content', 6000),
+    authorUid: clamp(authorUid || '', 128),
+    authorName: clamp(authorName || 'Unknown', 120),
+    authorEmail: clamp(authorEmail || '', 160),
+    category: safeCat,
+    reason: clamp(reason || `Flagged for ${safeCat.replace('_', ' ')}.`, 300),
+    payloadJson: payloadJson.length >= 2 ? payloadJson : '{}',
+    detectedBy: safeDetected,
+    trashedAt: serverTimestamp(),
+  });
+
+  if (deleteSource && safeSourceId) {
+    await deleteDoc(doc(db, safeCollection, safeSourceId));
+  }
+  return trashId;
+}
+
+export async function adminRestoreModerationTrashItem(trashItem) {
+  if (!db || !trashItem?.id) throw new Error('Invalid moderation trash item.');
+  let parsed = {};
+  try {
+    parsed = JSON.parse(String(trashItem.payloadJson || '{}')) || {};
+  } catch {
+    parsed = {};
+  }
+  const sourceCollection = trashItem.sourceCollection === 'posts' ? 'posts' : 'inquiries';
+  const targetId = makeValidDocId(
+    sourceCollection === 'posts' ? 'post' : 'inq',
+    trashItem.sourceId || trashItem.id,
+  );
+
+  if (sourceCollection === 'posts') {
+    const content = clamp(parsed.content || trashItem.text || 'Restored post', 4000);
+    await setDoc(doc(db, 'posts', targetId), {
+      title: clamp(parsed.title || trashItem.title || 'Restored Announcement', 140),
+      category: clamp(parsed.category || 'Announcement', 50),
+      summary: clamp(parsed.summary || content, 360),
+      content,
+      imageUrl: clamp(parsed.imageUrl || '', MAX_IMAGE_DATA_LEN),
+      authorName: clamp(parsed.authorName || trashItem.authorName || 'KLORIX Admin', 80),
+      readTime: clamp(parsed.readTime || '2 min read', 30),
+      published: parsed.published !== false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    const message = clamp(parsed.message || trashItem.text || 'Restored message', 1500);
+    const safeMsg = message.length >= 5 ? message : `${message} (restored)`;
+    const senderUid = String(parsed.senderUid || trashItem.authorUid || auth?.currentUser?.uid || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128) || 'restored_user';
+    const docPayload = {
+      senderUid,
+      name: clamp(parsed.name || trashItem.authorName || 'Client', 100),
+      email: clamp(parsed.email || trashItem.authorEmail || 'client@klorixtech.com', 160),
+      serviceType: clamp(parsed.serviceType || 'General Inquiry', 100),
+      message: clamp(safeMsg, 1500),
+      status: ['new', 'reviewed', 'resolved'].includes(parsed.status) ? parsed.status : 'new',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (typeof parsed.adminReply === 'string' && parsed.adminReply.trim()) {
+      docPayload.adminReply = clamp(parsed.adminReply, 1500);
+    }
+    if (typeof parsed.repliedBy === 'string' && parsed.repliedBy.trim()) {
+      docPayload.repliedBy = clamp(parsed.repliedBy, 80);
+    }
+    await setDoc(doc(db, 'inquiries', targetId), docPayload);
+  }
+
+  await deleteDoc(doc(db, 'moderationTrash', trashItem.id));
+}
+
+export async function adminDeleteModerationTrashItem(trashId) {
+  if (!db || !trashId) throw new Error('Invalid moderation trash item.');
+  await deleteDoc(doc(db, 'moderationTrash', trashId));
+}
+
