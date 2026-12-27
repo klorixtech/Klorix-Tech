@@ -3038,10 +3038,10 @@ function renderFlowrixOAuthCallbackHtml(
             window.opener.postMessage(msg, window.location.origin);
             window.close();
           } else {
-            window.location.href = '/#/tool/tool_inhouse_flowrix';
+            window.location.href = '/tools/flowrix';
           }
         } catch (e) {
-          window.location.href = '/#/tool/tool_inhouse_flowrix';
+          window.location.href = '/tools/flowrix';
         }
       })();
     </script>

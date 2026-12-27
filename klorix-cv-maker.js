@@ -3,7 +3,7 @@
 // Interactive Photo Crop & Face-Position Adjuster, Strict 1-Page A4 Auto-Fit, Target-Job Gemini AI Chat (BYOK),
 // Crisp Zoom Controls, and 1-Page PNG & A4 PDF Export.
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261224e';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261227b';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const CV_API_KEY_LS = 'klorix.cvmaker.gemini_key';
@@ -1638,7 +1638,7 @@ export function renderCvMakerWorkspaceHtml(state, tool) {
       <!-- TOP STUDIO TOOLBAR (CLEAN MODE TABS + TEXT SIZE + ZOOM + DOWNLOAD) -->
       <header id="kxcv-topbar">
         <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
-          <a href="#/tools" class="kx-card-alt inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold kx-text hover:border-sky-500">
+          <a href="/tools" class="kx-card-alt inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold kx-text hover:border-sky-500">
             ← Tools
           </a>
           <span class="whitespace-nowrap font-display text-[13.5px] font-extrabold kx-text sm:text-sm">CV Maker</span>

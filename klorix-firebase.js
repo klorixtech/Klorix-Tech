@@ -230,8 +230,8 @@ export const DEFAULT_SITE_CONFIG = {
   tagline: 'Knowledge. Logic. Optimization. Research. Innovation. eXperience.',
   mission:
     'A high-tech digital agency specializing in digital marketing, graphic design, video editing, web programming, AI agents, and premium digital tools.',
-  logoUrl: './assets/aistudio/Logo_3bc2080d.png',
-  faviconUrl: './assets/aistudio/KLogo_8b62477f.png',
+  logoUrl: '/assets/aistudio/Logo_3bc2080d.png',
+  faviconUrl: '/assets/aistudio/KLogo_8b62477f.png',
   coverImageUrl: '',
   contactEmail: 'klorixtech@gmail.com',
   contactLocation: 'Comilla & Dhaka, Bangladesh · Global Remote',
@@ -442,7 +442,7 @@ export const DEFAULT_HERO_SLIDES = [
     description:
       'We engineer digital marketing systems, distinctive graphic branding, high-retention video editing, custom web software, AI automation, and verified digital products.',
     ctaLabel: 'Explore Tools',
-    ctaHref: '#/tools',
+    ctaHref: '/tools',
     primaryImageUrl: '',
     secondaryImageUrl: '',
     layoutStyle: 'team-pyramid',
@@ -456,7 +456,7 @@ export const DEFAULT_HERO_SLIDES = [
     description:
       'Scale your brand with conversion-focused Meta & Google Ads, commercial graphic identity kits, high-retention Reels & YouTube editing, and custom web applications.',
     ctaLabel: 'Explore Services',
-    ctaHref: '#/services',
+    ctaHref: '/services',
     primaryImageUrl: '',
     secondaryImageUrl: '',
     layoutStyle: 'hex-split',
@@ -470,7 +470,7 @@ export const DEFAULT_HERO_SLIDES = [
     description:
       'Order verified Canva Pro, AI Pro workspaces, licensed software, and smart in-house tools with KLORIX Wallet or direct bKash/Nagad payment.',
     ctaLabel: 'Browse Products',
-    ctaHref: '#/products',
+    ctaHref: '/products',
     primaryImageUrl: '',
     secondaryImageUrl: '',
     layoutStyle: 'full-feature',
@@ -488,7 +488,7 @@ export const DEFAULT_TOOLS_BANNER = {
   description:
     'Launch our standalone external partner tools or unlock KLORIX in-house utilities directly using your account wallet balance.',
   ctaLabel: 'Recharge Wallet',
-  ctaHref: '#/dashboard',
+  ctaHref: '/dashboard',
   primaryImageUrl: '',
   secondaryImageUrl: '',
   layoutStyle: 'full-feature',
@@ -3328,7 +3328,7 @@ export async function adminSaveSlide(slideId, data, existsHint = null) {
     headline: clamp(data.headline || 'KLORIX TECH', 140),
     description: clamp(data.description || 'Technology & Digital Innovation', 500),
     ctaLabel: clamp(data.ctaLabel || 'Explore', 40),
-    ctaHref: clamp(data.ctaHref || '#/tools', 200),
+    ctaHref: clamp(String(data.ctaHref || '/tools').replace(/^#\//, '/'), 200),
     primaryImageUrl: clamp(data.primaryImageUrl || '', MAX_IMAGE_DATA_LEN),
     secondaryImageUrl: clamp(data.secondaryImageUrl || '', MAX_IMAGE_DATA_LEN),
     layoutStyle: ['team-pyramid', 'hex-split', 'full-feature'].includes(data.layoutStyle) ? data.layoutStyle : 'team-pyramid',

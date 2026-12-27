@@ -5,10 +5,10 @@ import {
   fetchAutomationWorkflow,
   getCurrentIdToken,
   saveAutomationWorkflow,
-} from './klorix-firebase.js?v=20261224e';
+} from './klorix-firebase.js?v=20261227b';
 
-const REELS_ENGINE_PRIMARY = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217b&flowrix=1';
-const REELS_ENGINE_FALLBACK = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261217b&flowrix=1';
+const REELS_ENGINE_PRIMARY = '/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227b&flowrix=1';
+const REELS_ENGINE_FALLBACK = '/public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227b&flowrix=1';
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const LS_PERSONAL_KEY = 'klorix_flowrix_personal_gemini_key';
 
@@ -2126,7 +2126,7 @@ export function renderFlowrixWorkspaceHtml(_state, tool) {
     <div id="kxf-root" class="kxf-shell" aria-label="${title}">
       <div class="kxf-topbar">
         <div class="flex items-center gap-3 shrink-0">
-          <a href="#/tools" class="inline-flex items-center gap-1.5 rounded-lg border kx-border px-3 py-1.5 text-xs font-bold kx-text whitespace-nowrap hover:border-sky-500">
+          <a href="/tools" class="inline-flex items-center gap-1.5 rounded-lg border kx-border px-3 py-1.5 text-xs font-bold kx-text whitespace-nowrap hover:border-sky-500">
             ← টুলস
           </a>
           <div class="flex items-center gap-2 whitespace-nowrap">

@@ -11,7 +11,7 @@ import {
   recordQrCodeScan,
   sanitizeQrShortCode,
   saveDynamicQrCode,
-} from './klorix-firebase.js?v=20261224e';
+} from './klorix-firebase.js?v=20261227b';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -534,8 +534,7 @@ const CENTER_ICONS = [
 
 function getSiteGatewayBase() {
   const origin = window.location.origin;
-  const pathname = window.location.pathname || '/';
-  return `${origin}${pathname}#/qr/`;
+  return `${origin}/qr/`;
 }
 
 function buildTargetPayload(st) {
@@ -1540,7 +1539,7 @@ export function renderQrMakerWorkspaceHtml() {
     <section class="kqr-shell" id="klorix-qr-studio">
       <div class="kqr-topbar">
         <div class="flex items-center gap-2.5 min-w-0">
-          <a href="#/tools" class="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">← টুলস</a>
+          <a href="/tools" class="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-sky-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">← টুলস</a>
           <div class="truncate">
             <h1 class="font-display text-sm font-extrabold tracking-tight sm:text-base">KLORIX QR Code Studio</h1>
           </div>
@@ -2129,7 +2128,7 @@ export function mountQrMakerStudio(appState) {
                          </div>
                          <div class="flex flex-wrap items-center gap-1.5">
                            <button type="button" data-kqr-load="${esc(item.code)}" class="rounded-lg bg-sky-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#060d1f]">এডিট / ডাউনলোড</button>
-                           <a href="#/qr/${esc(item.code)}" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-bold hover:border-sky-500 dark:border-slate-600">টেস্ট ওপেন</a>
+                           <a href="/qr/${esc(item.code)}" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-bold hover:border-sky-500 dark:border-slate-600">টেস্ট ওপেন</a>
                            <button type="button" data-kqr-copy-saved="${esc(gwUrl)}" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-bold hover:border-sky-500 dark:border-slate-600">লিংক কপি</button>
                            <button type="button" data-kqr-del="${esc(item.code)}" class="rounded-lg border border-rose-500/40 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-500/10">ডিলিট</button>
                          </div>
@@ -2593,7 +2592,7 @@ export function renderQrGatewayPageHtml(appState, codeId) {
         </div>
 
         <div class="mt-5 text-center">
-          <a href="#/tool/tool_inhouse_qr_studio" class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:underline dark:text-[#00D2FF]">
+          <a href="/tools/qr-code-studio" class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:underline dark:text-[#00D2FF]">
             KLORIX দিয়ে সম্পূর্ণ ফ্রিতে নিজের ডায়নামিক QR কোড বানান →
           </a>
         </div>
@@ -2612,7 +2611,7 @@ export async function mountQrGatewayPage(codeId) {
     bodyEl.innerHTML = `
       <h1 class="font-display text-xl font-extrabold kx-text">এই QR কোডটি পাওয়া যায়নি</h1>
       <p class="mt-2 text-xs leading-relaxed kx-muted">কোডটি ডিলিট করা হয়ে থাকতে পারে অথবা ভুল লিংক ওপেন করা হয়েছে।</p>
-      <a href="#/tool/tool_inhouse_qr_studio" class="mt-6 inline-block rounded-xl bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#060d1f]">নতুন QR তৈরি করুন</a>
+      <a href="/tools/qr-code-studio" class="mt-6 inline-block rounded-xl bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#060d1f]">নতুন QR তৈরি করুন</a>
     `;
     return;
   }

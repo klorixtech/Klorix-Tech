@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const DOMAIN = 'https://klorixtech.com';
-const TODAY = '2026-12-22';
+const DOMAIN = 'https://www.klorixtech.com';
+const TODAY = '2026-12-27';
 const OG_IMAGE = `${DOMAIN}/assets/aistudio/Logo_3bc2080d.png`;
 const FAVICON = `${DOMAIN}/assets/aistudio/KLogo_8b62477f.png`;
 
@@ -649,17 +649,11 @@ function writeFileEnsure(relPath, content) {
   fs.writeFileSync(full, content, 'utf8');
 }
 
-// Write all static SEO pages into BOTH root (GitHub Pages) AND public/ (Vite/Vercel)
-for (const page of PAGES) {
-  const html = renderStaticHtml(page);
-  writeFileEnsure(path.join(page.path, 'index.html'), html);
-  writeFileEnsure(path.join('public', page.path, 'index.html'), html);
-}
-
-// Write clean non-hash sitemap.xml into BOTH root AND public/
+// Write clean non-hash, non-trailing-slash sitemap.xml into BOTH root AND public/
+// (No stub HTML folders are written into public/ so Vercel always serves the full SPA on every clean URL.)
 const sitemapEntries = [
   { loc: `${DOMAIN}/`, freq: 'daily', pri: '1.0' },
-  ...PAGES.map((p) => ({ loc: `${DOMAIN}/${p.path}/`, freq: p.freq, pri: p.pri })),
+  ...PAGES.map((p) => ({ loc: `${DOMAIN}/${p.path}`, freq: p.freq, pri: p.pri })),
 ];
 
 const sitemapXml = [
@@ -676,4 +670,4 @@ const sitemapXml = [
 writeFileEnsure('sitemap.xml', sitemapXml);
 writeFileEnsure(path.join('public', 'sitemap.xml'), sitemapXml);
 
-console.log(`Generated ${PAGES.length} static SEO pages (root + public/) and updated sitemap.xml with ${sitemapEntries.length} clean URLs.`);
+console.log(`Updated sitemap.xml (root + public/) with ${sitemapEntries.length} clean non-hash URLs.`);

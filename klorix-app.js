@@ -74,7 +74,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261224e';
+} from './klorix-firebase.js?v=20261227b';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -92,27 +92,27 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261227a';
+} from './klorix-views-public.js?v=20261227b';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261224e';
-import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261224e';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261227a';
+} from './klorix-views-workspace.js?v=20261227b';
+import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261227b';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
   renderQrGatewayPageHtml,
   unmountQrGatewayPage,
   unmountQrMakerStudio,
-} from './klorix-qr-maker.js?v=20261224e';
-import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261224e';
+} from './klorix-qr-maker.js?v=20261227b';
+import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261227b';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
-} from './klorix-keyword-research.js?v=20261214j';
+} from './klorix-keyword-research.js?v=20261227b';
 
 function getInitialTheme() {
   try {
@@ -414,10 +414,75 @@ function refreshIcons() {
   }
 }
 
+const TOOL_ID_TO_SLUG = {
+  tool_inhouse_keyword_research: 'keyword-research',
+  tool_inhouse_cv_maker: 'cv-maker',
+  tool_inhouse_reels_maker: 'reels-maker',
+  tool_inhouse_qr_studio: 'qr-code-studio',
+  tool_inhouse_flowrix: 'flowrix',
+  tool_ext_klorix_panel: 'klorix-panel',
+  tool_ext_klorix_stock: 'klorix-stock',
+};
+
+const TOOL_SLUG_TO_ID = Object.fromEntries(
+  Object.entries(TOOL_ID_TO_SLUG).map(([id, slug]) => [slug, id]),
+);
+
+const PRODUCT_ID_TO_SLUG = {
+  prod_blogger_portfolio_theme_free: 'blogger-portfolio-theme',
+};
+
+const PRODUCT_SLUG_TO_ID = Object.fromEntries(
+  Object.entries(PRODUCT_ID_TO_SLUG).map(([id, slug]) => [slug, id]),
+);
+
+function toolCleanPath(toolId) {
+  const id = String(toolId || '').trim();
+  const slug = TOOL_ID_TO_SLUG[id];
+  return slug ? `/tools/${slug}` : `/tool/${encodeURIComponent(id)}`;
+}
+
+function productCleanPath(productId) {
+  const id = String(productId || '').trim();
+  const slug = PRODUCT_ID_TO_SLUG[id];
+  return slug ? `/products/${slug}` : `/product/${encodeURIComponent(id)}`;
+}
+
+function toCleanPath(input) {
+  let raw = String(input || '/').trim();
+  if (!raw) return '/';
+  if (raw.startsWith('#/')) raw = raw.slice(1);
+  else if (raw.startsWith('#')) raw = `/${raw.slice(1)}`;
+  const qIdx = raw.indexOf('?');
+  const searchPart = qIdx >= 0 ? raw.slice(qIdx) : '';
+  let pathPart = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
+  pathPart = `/${pathPart.replace(/^\/+/, '')}`.replace(/\/{2,}/g, '/');
+  if (pathPart.length > 1) pathPart = pathPart.replace(/\/+$/, '');
+  const segs = pathPart.slice(1).split('/').filter(Boolean);
+  const first = (segs[0] || '').toLowerCase();
+  if (first === 'home' && segs.length === 1) return `/${searchPart}`;
+  if (first === 'tool' && segs[1]) {
+    return `${toolCleanPath(decodeURIComponent(segs[1]))}${searchPart}`;
+  }
+  if (first === 'product' && segs[1]) {
+    return `${productCleanPath(decodeURIComponent(segs[1]))}${searchPart}`;
+  }
+  return `${pathPart || '/'}${searchPart}`;
+}
+
 function parseRoute() {
-  const hash = (window.location.hash || '#/home').replace(/^#\/?/, '');
-  const [route, param] = hash.split('/');
-  const clean = (route || 'home').toLowerCase();
+  // Automatically upgrade any legacy #/... URL (old bookmarks, cached links, printed QR codes) to a clean URL
+  if (window.location.hash && /^#\//.test(window.location.hash)) {
+    const upgraded = toCleanPath(window.location.hash);
+    if (window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState(null, '', upgraded);
+    }
+  }
+  const rawPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  const parts = rawPath.slice(1).split('/').filter(Boolean);
+  const clean = (parts[0] || 'home').toLowerCase();
+  const param = parts[1] || '';
+
   if (clean === 'portfolio' && param) {
     const nextSlug = decodeURIComponent(param);
     if (state.portfolioSlug !== nextSlug) {
@@ -427,6 +492,25 @@ function parseRoute() {
     state.portfolioSlug = nextSlug;
     state.productId = null;
     state.toolId = null;
+    state.qrCodeId = null;
+    return;
+  }
+  if (clean === 'products' && param) {
+    const slug = decodeURIComponent(param).toLowerCase();
+    const mappedId = PRODUCT_SLUG_TO_ID[slug];
+    if (mappedId) {
+      state.view = 'product';
+      state.productId = mappedId;
+      state.portfolioSlug = null;
+      state.toolId = null;
+      state.qrCodeId = null;
+      return;
+    }
+    state.view = 'products';
+    state.productId = null;
+    state.portfolioSlug = null;
+    state.toolId = null;
+    state.qrCodeId = null;
     return;
   }
   if (clean === 'product' && param) {
@@ -434,6 +518,25 @@ function parseRoute() {
     state.productId = decodeURIComponent(param);
     state.portfolioSlug = null;
     state.toolId = null;
+    state.qrCodeId = null;
+    return;
+  }
+  if (clean === 'tools' && param) {
+    const slug = decodeURIComponent(param).toLowerCase();
+    const mappedId = TOOL_SLUG_TO_ID[slug];
+    if (mappedId) {
+      state.view = 'tool';
+      state.toolId = mappedId;
+      state.qrCodeId = null;
+      state.portfolioSlug = null;
+      state.productId = null;
+      return;
+    }
+    state.view = 'tools';
+    state.toolId = null;
+    state.qrCodeId = null;
+    state.portfolioSlug = null;
+    state.productId = null;
     return;
   }
   if (clean === 'tool' && param) {
@@ -481,14 +584,23 @@ function parseRoute() {
   state.portfolioSlug = null;
   state.productId = null;
   state.toolId = null;
+  state.qrCodeId = null;
 }
 
-function navigate(hash) {
-  if (window.location.hash === hash) {
+function navigate(target) {
+  const cleanPath = toCleanPath(target);
+  const current = `${window.location.pathname || '/'}${window.location.search || ''}`;
+  if (current === cleanPath && !window.location.hash) {
     parseRoute();
     render();
+  } else if (window.history && typeof window.history.pushState === 'function') {
+    window.history.pushState(null, '', cleanPath);
+    parseRoute();
+    render();
+    trackPublicPageView();
   } else {
-    window.location.hash = hash;
+    window.location.href = cleanPath;
+    return;
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -526,12 +638,13 @@ function ensurePortfolioPalette(member) {
 }
 
 const STATIC_TOOL_SEO_PATHS = {
-  tool_inhouse_keyword_research: 'tools/keyword-research/',
-  tool_inhouse_cv_maker: 'tools/cv-maker/',
-  tool_inhouse_reels_maker: 'tools/reels-maker/',
-  tool_inhouse_qr_studio: 'tools/qr-code-studio/',
-  tool_ext_klorix_panel: 'tools/klorix-panel/',
-  tool_ext_klorix_stock: 'tools/klorix-stock/',
+  tool_inhouse_keyword_research: 'tools/keyword-research',
+  tool_inhouse_cv_maker: 'tools/cv-maker',
+  tool_inhouse_reels_maker: 'tools/reels-maker',
+  tool_inhouse_qr_studio: 'tools/qr-code-studio',
+  tool_inhouse_flowrix: 'tools/flowrix',
+  tool_ext_klorix_panel: 'tools/klorix-panel',
+  tool_ext_klorix_stock: 'tools/klorix-stock',
 };
 
 function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeProduct = null) {
@@ -539,8 +652,9 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
   const baseTitle = cfg.seoTitle || DEFAULT_SITE_CONFIG.seoTitle;
   const baseDesc = cfg.seoDescription || DEFAULT_SITE_CONFIG.seoDescription;
   const baseKeywords = cfg.seoKeywords || DEFAULT_SITE_CONFIG.seoKeywords;
-  const domain = cfg.domain || DEFAULT_SITE_CONFIG.domain || 'klorixtech.com';
-  const cleanDomain = domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const domain = cfg.domain || DEFAULT_SITE_CONFIG.domain || 'www.klorixtech.com';
+  const rawDomain = domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const cleanDomain = rawDomain.toLowerCase() === 'klorixtech.com' ? 'www.klorixtech.com' : rawDomain;
   const originUrl = `https://${cleanDomain}/`;
   const yt = String(cfg.youtubeUrl ?? DEFAULT_SITE_CONFIG.youtubeUrl ?? '').trim();
   const fb = String(cfg.facebookUrl ?? DEFAULT_SITE_CONFIG.facebookUrl ?? '').trim();
@@ -564,7 +678,7 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
     pageDesc = activeMember.bio || `${activeMember.displayName} — Official ${activeMember.roleTitle || 'Specialist'} at KLORIX TECH (${cleanDomain}).`;
     pageKeywords = `${activeMember.displayName}, ${activeMember.roleTitle || 'Specialist'}, KLORIX TECH, ${(activeMember.skills || []).slice(0, 8).join(', ')}`;
     if (activeMember.portfolioSlug) {
-      canonicalUrl = `${originUrl}portfolio/${encodeURIComponent(String(activeMember.portfolioSlug))}/`;
+      canonicalUrl = `${originUrl}portfolio/${encodeURIComponent(String(activeMember.portfolioSlug))}`;
     }
     dynamicSchema = {
       '@type': 'Person',
@@ -578,7 +692,7 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
     pageDesc = activeTool.description || baseDesc;
     pageKeywords = `${activeTool.title}, ${(activeTool.deliverables || []).join(', ')}, KLORIX TECH, Free Online Tool, Bangladesh`;
     const toolPath = STATIC_TOOL_SEO_PATHS[activeTool.id];
-    canonicalUrl = toolPath ? `${originUrl}${toolPath}` : `${originUrl}tools/`;
+    canonicalUrl = toolPath ? `${originUrl}${toolPath}` : `${originUrl}tools`;
     dynamicSchema = {
       '@type': 'SoftwareApplication',
       name: activeTool.title,
@@ -595,10 +709,10 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
     pageKeywords = `${activeProduct.title}, ${activeProduct.category || ''}, ${(activeProduct.deliverables || []).join(', ')}, KLORIX TECH`;
     canonicalUrl =
       activeProduct.id === 'prod_blogger_portfolio_theme_free'
-        ? `${originUrl}products/blogger-portfolio-theme/`
+        ? `${originUrl}products/blogger-portfolio-theme`
         : isSvc
-          ? `${originUrl}services/`
-          : `${originUrl}products/`;
+          ? `${originUrl}services`
+          : `${originUrl}products`;
     dynamicSchema = isSvc
       ? {
           '@type': 'Service',
@@ -619,24 +733,30 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
   } else if (state.view === 'services') {
     pageTitle = `Digital Marketing, Design, Video, Web & App Services | KLORIX TECH`;
     pageDesc = 'Order Meta Ads, Google Ads, SEO, Logo Design, Video Editing, Websites, School/College/University Management Systems, and Mobile/Desktop Apps from KLORIX TECH.';
-    canonicalUrl = `${originUrl}services/`;
+    canonicalUrl = `${originUrl}services`;
   } else if (state.view === 'tools') {
     pageTitle = `Free & Pro Tools — Keyword Research, CV Maker, Reels & QR Studio | KLORIX TECH`;
     pageDesc = 'Use KLORIX Free Keyword Research Tool, CV & Resume Maker, Animated Reels Maker Studio, QR Code Studio, KLORIX Panel, and KLORIX Stock.';
-    canonicalUrl = `${originUrl}tools/`;
+    canonicalUrl = `${originUrl}tools`;
   } else if (state.view === 'products') {
     pageTitle = `Digital Products Store — Free Blogger Theme, Canva Pro & AI Tools | KLORIX TECH`;
     pageDesc = 'Download free Blogger portfolio themes and order verified Canva Pro, CapCut Pro, Gemini Pro, Adobe Creative Cloud, Figma Pro, and AI tools.';
-    canonicalUrl = `${originUrl}products/`;
+    canonicalUrl = `${originUrl}products`;
   } else if (state.view === 'members') {
     pageTitle = `Official Core Team & Portfolios | KLORIX TECH`;
-    canonicalUrl = `${originUrl}members/`;
+    canonicalUrl = `${originUrl}members`;
   } else if (state.view === 'community') {
     pageTitle = `Community Creators & Specialists | KLORIX TECH`;
-    canonicalUrl = `${originUrl}community/`;
+    canonicalUrl = `${originUrl}community`;
   } else if (state.view === 'certificates') {
     pageTitle = `Verify Official Certificates | KLORIX TECH`;
-    canonicalUrl = `${originUrl}certificates/`;
+    canonicalUrl = `${originUrl}certificates`;
+  } else if (state.view === 'privacy') {
+    pageTitle = `Privacy Policy | KLORIX TECH`;
+    canonicalUrl = `${originUrl}privacy`;
+  } else if (state.view === 'terms') {
+    pageTitle = `Terms & Conditions | KLORIX TECH`;
+    canonicalUrl = `${originUrl}terms`;
   }
 
   if (document.title !== pageTitle) document.title = pageTitle;
@@ -800,8 +920,14 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
 }
 
 function syncBrandLogos() {
-  const logo = state.siteConfig.logoUrl || DEFAULT_SITE_CONFIG.logoUrl;
-  const fav = state.siteConfig.faviconUrl || DEFAULT_SITE_CONFIG.faviconUrl;
+  const normalizeAssetPath = (u) => {
+    const s = String(u || '').trim();
+    if (s.startsWith('./assets/')) return s.slice(1);
+    if (s.startsWith('./public/assets/')) return s.slice(1);
+    return s;
+  };
+  const logo = normalizeAssetPath(state.siteConfig.logoUrl || DEFAULT_SITE_CONFIG.logoUrl);
+  const fav = normalizeAssetPath(state.siteConfig.faviconUrl || DEFAULT_SITE_CONFIG.faviconUrl);
   const headerLogo = document.getElementById('site-header-logo');
   const footerLogo = document.getElementById('site-footer-logo');
   const favLink = document.getElementById('site-favicon');
@@ -1027,8 +1153,8 @@ function render() {
             <h1 class="mt-2 font-display text-2xl font-extrabold kx-text">This profile could not be found</h1>
             <p class="mt-2 text-sm kx-muted">The portfolio link <span class="font-mono kx-text">/portfolio/${esc(targetSlug)}</span> may have changed or been removed.</p>
             <div class="mt-6 flex flex-wrap justify-center gap-3">
-              <a href="#/members" class="rounded-xl bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Official Members</a>
-              <a href="#/community" class="kx-card rounded-xl px-5 py-2.5 text-xs font-bold kx-text hover:border-orange-500">Community</a>
+              <a href="/members" class="rounded-xl bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Official Members</a>
+              <a href="/community" class="kx-card rounded-xl px-5 py-2.5 text-xs font-bold kx-text hover:border-orange-500">Community</a>
             </div>
           </div>
         </section>
@@ -1569,7 +1695,7 @@ function openCheckoutForItems(items) {
 
   // Auto-select Direct bKash/Nagad mode if wallet doesn't cover the total, otherwise default to Wallet
   state.checkoutMode = bal >= total ? 'wallet' : 'direct';
-  navigate('#/checkout');
+  navigate('/checkout');
 }
 
 function openCheckoutModal(itemId) {
@@ -1656,7 +1782,7 @@ function openOrderDetailModal(orderId) {
     fileWrap.classList.toggle('hidden', !fileUrl);
     fileNameEl.textContent = fileName;
     fileDl.href = fileUrl || '#';
-    const isDirectDownload = fileUrl.startsWith('data:') || fileUrl.startsWith('./assets/') || /\.xml($|\?)/i.test(fileUrl);
+    const isDirectDownload = fileUrl.startsWith('data:') || fileUrl.startsWith('/assets/') || fileUrl.startsWith('./assets/') || /\.xml($|\?)/i.test(fileUrl);
     if (isDirectDownload) {
       fileDl.setAttribute('download', fileName);
       fileDl.removeAttribute('target');
@@ -1833,8 +1959,42 @@ document.addEventListener('click', async (e) => {
   if (target.closest('#btn-signout-action')) {
     dd?.classList.add('hidden');
     await signOutUser();
-    navigate('#/home');
+    navigate('/');
     return;
+  }
+
+  // Clean SPA link interceptor (no full reload, zero # in URL bar)
+  const spaLink = target.closest('a[href]');
+  if (
+    spaLink &&
+    !e.defaultPrevented &&
+    e.button === 0 &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.shiftKey &&
+    !e.altKey &&
+    !spaLink.hasAttribute('download') &&
+    !spaLink.hasAttribute('data-no-spa') &&
+    !spaLink.hasAttribute('data-direct-free-download')
+  ) {
+    const linkTarget = spaLink.getAttribute('target');
+    const rawHref = (spaLink.getAttribute('href') || '').trim();
+    if ((!linkTarget || linkTarget === '_self') && (rawHref.startsWith('#/') || (rawHref.startsWith('/') && !rawHref.startsWith('//')))) {
+      const checkPath = rawHref.split('?')[0].split('#')[0];
+      const isStaticOrApi =
+        checkPath.startsWith('/api/') ||
+        checkPath.startsWith('/assets/') ||
+        checkPath.startsWith('/public/') ||
+        /\.(xml|png|jpe?g|webp|gif|svg|pdf|zip|html|txt|json|webmanifest|css|js)$/i.test(checkPath);
+      if (!isStaticOrApi) {
+        e.preventDefault();
+        document.getElementById('nav-mobile-drawer')?.classList.add('hidden');
+        dd?.classList.add('hidden');
+        closeTeamDd();
+        navigate(rawHref);
+        return;
+      }
+    }
   }
 
   // Theme, Accent, Circuit & Settings Hub Tabs (Persisted per account in Firestore!)
@@ -2105,7 +2265,7 @@ document.addEventListener('click', async (e) => {
   }
   if (target.closest('#btn-pco-recharge')) {
     state.dashTab = 'recharge';
-    navigate('#/dashboard');
+    navigate('/dashboard');
     return;
   }
 
@@ -2213,7 +2373,7 @@ document.addEventListener('click', async (e) => {
     const uid = adminEditMemBtn.getAttribute('data-admin-edit-member');
     if (uid) {
       state.adminEditMemberUid = uid;
-      navigate(`#/studio/${encodeURIComponent(uid)}`);
+      navigate(`/studio/${encodeURIComponent(uid)}`);
     }
     return;
   }
@@ -2221,7 +2381,7 @@ document.addEventListener('click', async (e) => {
   // Admin Studio: Switch back to Own Profile
   if (target.closest('#btn-studio-edit-own')) {
     state.adminEditMemberUid = null;
-    navigate('#/studio');
+    navigate('/studio');
     return;
   }
 
@@ -2243,11 +2403,11 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  // Open Interactive In-House Tool Workspace (#/tool/<id>)
+  // Open Interactive In-House Tool Workspace (/tools/<slug>)
   const inHouseToolBtn = target.closest('[data-open-inhouse-tool]');
   if (inHouseToolBtn) {
     const tid = inHouseToolBtn.getAttribute('data-open-inhouse-tool');
-    if (tid) navigate(`#/tool/${encodeURIComponent(tid)}`);
+    if (tid) navigate(toolCleanPath(tid));
     return;
   }
 
@@ -2285,7 +2445,7 @@ document.addEventListener('click', async (e) => {
   const pfBtn = target.closest('[data-open-portfolio]');
   if (pfBtn) {
     const slug = pfBtn.getAttribute('data-open-portfolio');
-    if (slug) navigate(`#/portfolio/${encodeURIComponent(slug)}`);
+    if (slug) navigate(`/portfolio/${encodeURIComponent(slug)}`);
     return;
   }
 
@@ -2415,11 +2575,11 @@ document.addEventListener('click', async (e) => {
   const builtInBtn = target.closest('[data-launch-builtin]');
   if (builtInBtn) {
     const kind = builtInBtn.getAttribute('data-launch-builtin');
-    if (kind === 'builtin:cv') navigate('#/tool/tool_inhouse_cv_maker');
-    if (kind === 'builtin:reels-maker') navigate('#/tool/tool_inhouse_reels_maker');
-    if (kind === 'builtin:qr') navigate('#/tool/tool_inhouse_qr_studio');
-    if (kind === 'builtin:flowrix') navigate('#/tool/tool_inhouse_flowrix');
-    if (kind === 'builtin:keyword-research') navigate('#/tool/tool_inhouse_keyword_research');
+    if (kind === 'builtin:cv') navigate('/tools/cv-maker');
+    if (kind === 'builtin:reels-maker') navigate('/tools/reels-maker');
+    if (kind === 'builtin:qr') navigate('/tools/qr-code-studio');
+    if (kind === 'builtin:flowrix') navigate('/tools/flowrix');
+    if (kind === 'builtin:keyword-research') navigate('/tools/keyword-research');
     return;
   }
 
@@ -2427,7 +2587,7 @@ document.addEventListener('click', async (e) => {
   if (target.closest('#btn-co-recharge')) {
     closeModal('modal-checkout');
     state.dashTab = 'recharge';
-    navigate('#/dashboard');
+    navigate('/dashboard');
     return;
   }
 
@@ -2510,7 +2670,7 @@ document.addEventListener('click', async (e) => {
       state.teamOrders = [];
       state.teamInquiries = [];
       state.deleteConfirmOpen = false;
-      navigate('#/home');
+      navigate('/');
     } catch (err) {
       if (fb) {
         fb.textContent = err?.message || 'Could not delete account. Try signing in freshly and retrying.';
@@ -2867,7 +3027,7 @@ document.addEventListener('click', async (e) => {
     state.adminEditCatalogId = editCatId;
     if (state.view !== 'admin') {
       state.adminTab = 'catalog';
-      navigate('#/admin');
+      navigate('/admin');
     } else {
       render();
     }
@@ -3486,10 +3646,10 @@ document.addEventListener('change', async (e) => {
     const chosen = target.value;
     if (!chosen || chosen === state.user?.uid) {
       state.adminEditMemberUid = null;
-      navigate('#/studio');
+      navigate('/studio');
     } else {
       state.adminEditMemberUid = chosen;
-      navigate(`#/studio/${encodeURIComponent(chosen)}`);
+      navigate(`/studio/${encodeURIComponent(chosen)}`);
     }
     return;
   }
@@ -3731,7 +3891,7 @@ document.addEventListener('submit', async (e) => {
 
       await loadUserContext(state.user);
       state.dashTab = 'orders';
-      navigate('#/dashboard');
+      navigate('/dashboard');
       ensureFreeOrderWatcher();
       showDashToast(
         isFree
@@ -3784,7 +3944,7 @@ document.addEventListener('submit', async (e) => {
       await loadUserContext(state.user);
       closeModal('modal-checkout');
       state.dashTab = 'orders';
-      navigate('#/dashboard');
+      navigate('/dashboard');
       ensureFreeOrderWatcher();
       showDashToast(
         isFree
@@ -4212,7 +4372,7 @@ document.addEventListener('submit', async (e) => {
         headline: document.getElementById('tb-headline')?.value,
         description: document.getElementById('tb-desc')?.value,
         ctaLabel: document.getElementById('tb-cta')?.value,
-        ctaHref: '#/dashboard',
+        ctaHref: '/dashboard',
         primaryImageUrl: document.getElementById('tb-image')?.value,
         layoutStyle: 'full-feature',
       });
@@ -4405,7 +4565,7 @@ document.addEventListener('submit', async (e) => {
         headline: String(fd.get('headline') || 'KLORIX TECH'),
         description: String(fd.get('description') || ''),
         ctaLabel: String(fd.get('ctaLabel') || 'Explore'),
-        ctaHref: String(fd.get('ctaHref') || '#/tools'),
+        ctaHref: toCleanPath(String(fd.get('ctaHref') || '/tools')),
         primaryImageUrl: String(fd.get('primaryImageUrl') || ''),
         secondaryImageUrl: String(fd.get('secondaryImageUrl') || ''),
         isActive: true,
@@ -4440,7 +4600,7 @@ document.addEventListener('submit', async (e) => {
         headline: document.getElementById('ns-headline')?.value || 'New Feature Slide',
         description: document.getElementById('ns-desc')?.value || '',
         ctaLabel: document.getElementById('ns-cta')?.value || 'Explore',
-        ctaHref: document.getElementById('ns-href')?.value || '#/services',
+        ctaHref: toCleanPath(document.getElementById('ns-href')?.value || '/services'),
         primaryImageUrl: document.getElementById('ns-img1')?.value || '',
         secondaryImageUrl: document.getElementById('ns-img2')?.value || '',
         isActive: true,
@@ -5060,16 +5220,14 @@ function resolveVisitorGeo() {
 function trackPublicPageView() {
   try {
     if (state.isAdmin || ['admin', 'studio', 'dashboard', 'settings', 'checkout'].includes(state.view)) return;
-    const rawHash = (window.location.hash || '#/home').replace(/^#/, '');
-    const cleanRoute = (rawHash.split('?')[0] || '/home').slice(0, 120);
-    const pageKey = cleanRoute.startsWith('/') ? cleanRoute : `/${cleanRoute}`;
+    const cleanRoute = (window.location.pathname || '/').slice(0, 120);
+    const pageKey = cleanRoute === '/' ? '/home' : cleanRoute.replace(/\/+$/, '');
     const dedupKey = `kx_pv_${pageKey}`;
     if (sessionStorage.getItem(dedupKey)) return;
     sessionStorage.setItem(dedupKey, '1');
 
     const params = new URLSearchParams(window.location.search || '');
-    const hashQuery = rawHash.includes('?') ? new URLSearchParams(rawHash.split('?')[1]) : null;
-    const pick = (k) => (params.get(k) || hashQuery?.get(k) || '').trim();
+    const pick = (k) => (params.get(k) || '').trim();
     const utmSource = pick('utm_source').toLowerCase();
     const searchQuery = (pick('q') || pick('utm_term') || pick('utm_campaign')).slice(0, 120);
 
@@ -5123,10 +5281,18 @@ function trackPublicPageView() {
   }
 }
 
-window.addEventListener('hashchange', () => {
+window.addEventListener('popstate', () => {
   parseRoute();
   render();
   trackPublicPageView();
+});
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash && /^#\//.test(window.location.hash)) {
+    parseRoute();
+    render();
+    trackPublicPageView();
+  }
 });
 
 function dismissBootLoader() {
@@ -5158,10 +5324,10 @@ subscribeAuth((firebaseUser) => {
       const targetTid = state.pendingToolId;
       state.pendingToolId = null;
       state.didInitialAuthRedirect = true;
-      navigate(`#/tool/${encodeURIComponent(targetTid)}`);
+      navigate(toolCleanPath(targetTid));
     } else if (!state.didInitialAuthRedirect && state.view === 'home') {
       state.didInitialAuthRedirect = true;
-      navigate('#/dashboard');
+      navigate('/dashboard');
     } else {
       state.didInitialAuthRedirect = true;
     }
@@ -5178,7 +5344,7 @@ subscribeAuth((firebaseUser) => {
     state.adminData = null;
     state.wallet = { balance: 0, totalDeposited: 0, totalSpent: 0 };
     if (['dashboard', 'studio', 'admin'].includes(state.view)) {
-      navigate('#/home');
+      navigate('/');
     } else {
       render();
     }

@@ -1815,7 +1815,7 @@ export function renderKeywordResearchWorkspaceHtml(state, tool) {
       <div class="klorix-container space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <a href="#/tools" class="font-semibold hover:text-sky-600 dark:hover:text-sky-400">Tools</a>
+            <a href="/tools" class="font-semibold hover:text-sky-600 dark:hover:text-sky-400">Tools</a>
             <span aria-hidden="true">/</span>
             <span class="font-medium text-slate-800 dark:text-slate-200">${esc(tool?.title || 'Keyword Research Studio')}</span>
           </div>

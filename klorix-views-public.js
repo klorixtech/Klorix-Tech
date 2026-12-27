@@ -1,11 +1,11 @@
 // KLORIX TECH — Public Pages, Products Storefront, Legal Pages & Full-Scale Member Portfolio Renderer
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
-import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261224e';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261227a';
-import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261224e';
-import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261224e';
-import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261214j';
+import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261227b';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261227b';
+import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
+import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
+import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261227b';
 
 export function esc(val) {
   return String(val ?? '')
@@ -20,6 +20,25 @@ export function initialsOf(name) {
   const parts = String(name || 'KT').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+
+const CLEAN_TOOL_SLUGS = {
+  tool_inhouse_keyword_research: 'keyword-research',
+  tool_inhouse_cv_maker: 'cv-maker',
+  tool_inhouse_reels_maker: 'reels-maker',
+  tool_inhouse_qr_studio: 'qr-code-studio',
+  tool_inhouse_flowrix: 'flowrix',
+  tool_ext_klorix_panel: 'klorix-panel',
+  tool_ext_klorix_stock: 'klorix-stock',
+};
+export function cleanToolPath(id) {
+  const s = CLEAN_TOOL_SLUGS[String(id || '').trim()];
+  return s ? `/tools/${s}` : `/tool/${encodeURIComponent(String(id || ''))}`;
+}
+export function cleanProductPath(id) {
+  if (String(id || '').trim() === 'prod_blogger_portfolio_theme_free') return '/products/blogger-portfolio-theme';
+  return `/product/${encodeURIComponent(String(id || ''))}`;
 }
 
 // Per-Section Crisp Aspect-Preserving Open-Ended PCB Circuit Traces
@@ -162,7 +181,7 @@ function renderAutoTechVisual(item, isExternalTool, targetHref = '', extraAttrs 
   const primaryStroke = isExternalTool ? 'var(--kx-circuit-secondary)' : 'var(--kx-circuit-stroke)';
   const secondaryStroke = isExternalTool ? 'var(--kx-circuit-stroke)' : 'var(--kx-circuit-secondary)';
   const iconTone = isExternalTool ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]';
-  const resolvedHref = targetHref || `#/product/${encodeURIComponent(item.id)}`;
+  const resolvedHref = targetHref || cleanProductPath(item.id);
 
   return `
     <a href="${resolvedHref}" ${extraAttrs} class="kx-card-alt group/vis relative block ${heightCls} w-full overflow-hidden border-b kx-border">
@@ -520,16 +539,16 @@ function renderHeroSlideVisual(slide, members) {
   const isProductsSlide = slide.layoutStyle === 'full-feature' || String(slide.ctaHref || '').includes('products');
   const cards = isProductsSlide
     ? [
-        { num: '01', title: 'Canva Pro Team', meta: 'Own Email Invite · Brand Kits', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/products' },
-        { num: '02', title: 'AI Pro Workspaces', meta: 'Flagship AI Tools · Fast Delivery', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/products' },
-        { num: '03', title: 'KLORIX In-House Utilities', meta: 'CV Maker · QR Studio · SEO Kit', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/tools' },
-        { num: '04', title: 'Wallet & Direct TrxID', meta: 'bKash / Nagad / Wallet Checkout', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/dashboard' },
+        { num: '01', title: 'Canva Pro Team', meta: 'Own Email Invite · Brand Kits', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '/products' },
+        { num: '02', title: 'AI Pro Workspaces', meta: 'Flagship AI Tools · Fast Delivery', tone: 'text-orange-600 dark:text-[#FF5500]', href: '/products' },
+        { num: '03', title: 'KLORIX In-House Utilities', meta: 'CV Maker · QR Studio · SEO Kit', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '/tools' },
+        { num: '04', title: 'Wallet & Direct TrxID', meta: 'bKash / Nagad / Wallet Checkout', tone: 'text-orange-600 dark:text-[#FF5500]', href: '/dashboard' },
       ]
     : [
-        { num: '01', title: 'Digital Marketing & Ads', meta: 'Meta Ads · Google Ads · SEO & GA4', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/services' },
-        { num: '02', title: 'Graphic Design & Identity', meta: 'Logos · Brand Systems · Social Packs', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/services' },
-        { num: '03', title: 'Video Editing & Motion', meta: 'Reels · Commercials · Color Grading', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '#/services' },
-        { num: '04', title: 'Web Software & AI Bots', meta: 'Custom Sites · Dashboards · Python AI', tone: 'text-orange-600 dark:text-[#FF5500]', href: '#/services' },
+        { num: '01', title: 'Digital Marketing & Ads', meta: 'Meta Ads · Google Ads · SEO & GA4', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '/services' },
+        { num: '02', title: 'Graphic Design & Identity', meta: 'Logos · Brand Systems · Social Packs', tone: 'text-orange-600 dark:text-[#FF5500]', href: '/services' },
+        { num: '03', title: 'Video Editing & Motion', meta: 'Reels · Commercials · Color Grading', tone: 'text-sky-600 dark:text-[#00D2FF]', href: '/services' },
+        { num: '04', title: 'Web Software & AI Bots', meta: 'Custom Sites · Dashboards · Python AI', tone: 'text-orange-600 dark:text-[#FF5500]', href: '/services' },
       ];
 
   return `
@@ -567,9 +586,9 @@ export function renderHomeView(state) {
   const splitIdx = Math.max(1, words.length - 2);
   const headMain = words.slice(0, splitIdx).join(' ');
   const headAccent = words.slice(splitIdx).join(' ');
-  const primaryHref = activeSlide.ctaHref || '#/tools';
-  const secondaryHref = primaryHref === '#/services' ? '#/tools' : '#/services';
-  const secondaryLabel = primaryHref === '#/services' ? 'Explore Tools' : 'Explore Services';
+  const primaryHref = String(activeSlide.ctaHref || '/tools').replace(/^#\//, '/');
+  const secondaryHref = (primaryHref === '/services' || primaryHref === '/services') ? '/tools' : '/services';
+  const secondaryLabel = (primaryHref === '/services' || primaryHref === '/services') ? 'Explore Tools' : 'Explore Services';
 
   return `
     <!-- MULTI-SLIDE HERO SECTION (Mobile: Headline -> Squad Portraits -> Description & 2-Col CTAs | Desktop: 2-Column Split) -->
@@ -703,7 +722,7 @@ export function renderHomeView(state) {
               <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">AGENCY SERVICES</p>
               <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Digital Marketing, Graphic Design &amp; Video Editing</h2>
             </div>
-            <a href="#/services" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">View All Services →</a>
+            <a href="/services" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">View All Services →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
             ${services.map((item) => renderOfferingCard(item)).join('')}
@@ -717,7 +736,7 @@ export function renderHomeView(state) {
               <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">KLORIX TOOLS</p>
               <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">External Premium Platforms &amp; In-House Tools</h2>
             </div>
-            <a href="#/tools" class="text-sm font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Open Full Tools Hub →</a>
+            <a href="/tools" class="text-sm font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Open Full Tools Hub →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
             ${tools.map((item) => renderOfferingCard(item, state)).join('')}
@@ -731,7 +750,7 @@ export function renderHomeView(state) {
               <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">DIGITAL PRODUCTS STORE</p>
               <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Canva Pro, AI Pro &amp; Software Licenses</h2>
             </div>
-            <a href="#/products" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Browse Full Store →</a>
+            <a href="/products" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Browse Full Store →</a>
           </div>
           <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             ${products.map((item) => renderProductCompactCard(item)).join('')}
@@ -749,7 +768,7 @@ export function renderHomeView(state) {
             <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">KLORIX OFFICIAL TEAM</p>
             <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Verified Agency Roster</h2>
           </div>
-          <a href="#/members" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Official Members →</a>
+          <a href="/members" class="text-sm font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Official Members →</a>
         </div>
 
         ${(() => {
@@ -763,7 +782,7 @@ export function renderHomeView(state) {
                 communityCount > 0
                   ? `<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border kx-border px-5 py-3.5 text-xs kx-muted">
                       <span>Plus <strong class="kx-text">${communityCount}</strong> creator${communityCount > 1 ? 's' : ''} with portfolios in <strong class="text-orange-600 dark:text-[#FF5500]">KLORIX Community</strong> (kept separate from the official agency roster).</span>
-                      <a href="#/community" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Explore Community →</a>
+                      <a href="/community" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Explore Community →</a>
                     </div>`
                   : ''
               }`
@@ -1011,7 +1030,7 @@ export function renderOfferingCard(item, state = null) {
         ${
           isLegacyModalBuiltIn
             ? `<button type="button" data-launch-builtin="${esc(item.actionUrl)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Try Live</button>`
-            : `<a href="#/product/${encodeURIComponent(item.id)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Details</a>`
+            : `<a href="${cleanProductPath(item.id)}" class="text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">Details</a>`
         }
         <button type="button" data-add-cart="${esc(item.id)}" class="rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-sky-500 hover:text-sky-600 dark:hover:text-[#00D2FF]">
           + Cart
@@ -1026,8 +1045,8 @@ export function renderOfferingCard(item, state = null) {
   const cardTargetHref = isExternalTool
     ? externalHref
     : isWorkspaceTool
-      ? `#/tool/${encodeURIComponent(item.id)}`
-      : `#/product/${encodeURIComponent(item.id)}`;
+      ? cleanToolPath(item.id)
+      : cleanProductPath(item.id);
   const cardTargetAttrs = isExternalTool
     ? 'target="_blank" rel="noopener noreferrer"'
     : isWorkspaceTool
@@ -1040,7 +1059,7 @@ export function renderOfferingCard(item, state = null) {
     const extAttrs = directFreeDl.isExternal ? 'rel="noopener noreferrer"' : `download="${esc(directFreeDl.filename)}"`;
     actionHtml = `
       <div class="flex flex-wrap items-center gap-2">
-        <a href="#/product/${encodeURIComponent(item.id)}" class="text-xs font-semibold kx-muted hover:text-emerald-600 dark:hover:text-emerald-400">Preview</a>
+        <a href="${cleanProductPath(item.id)}" class="text-xs font-semibold kx-muted hover:text-emerald-600 dark:hover:text-emerald-400">Preview</a>
         <a href="${esc(directFreeDl.url)}" ${extAttrs} data-direct-dl-url="${esc(directFreeDl.url)}" data-direct-dl-fallback="${esc(directFreeDl.fallbackUrl)}" data-direct-dl-name="${esc(directFreeDl.filename)}" class="chamfer-btn inline-flex items-center gap-1.5 bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-500">
           <span>Get Free</span>
           <span aria-hidden="true">↓</span>
@@ -1290,9 +1309,9 @@ function getDirectFreeDownloadInfo(item) {
     String(item.title || '').toLowerCase().includes('blogger') ||
     String(item.id || '') === 'prod_blogger_portfolio_theme_free';
   const useDefaultDrive = isBloggerTpl && (!rawUrl || rawUrl.includes('Portfolio_28dca4a2.xml'));
-  const safeUrl = useDefaultDrive
+  let safeUrl = useDefaultDrive
     ? DEFAULT_BLOGGER_DRIVE_DL_URL
-    : /^(\.\/(?:public\/)?assets\/|https:\/\/)/.test(rawUrl)
+    : /^((?:\.\/|\/)(?:public\/)?assets\/|https:\/\/)/.test(rawUrl)
       ? rawUrl
       : isBloggerTpl
         ? DEFAULT_BLOGGER_DRIVE_DL_URL
@@ -1309,9 +1328,15 @@ function getDirectFreeDownloadInfo(item) {
   let fallbackUrl = '';
   if (!isExternal) {
     if (safeUrl.startsWith('./assets/')) {
-      fallbackUrl = safeUrl.replace('./assets/', './public/assets/');
+      safeUrl = safeUrl.slice(1);
+      fallbackUrl = safeUrl.replace('/assets/', '/public/assets/');
+    } else if (safeUrl.startsWith('/assets/')) {
+      fallbackUrl = safeUrl.replace('/assets/', '/public/assets/');
     } else if (safeUrl.startsWith('./public/assets/')) {
-      fallbackUrl = safeUrl.replace('./public/assets/', './assets/');
+      safeUrl = safeUrl.slice(1);
+      fallbackUrl = safeUrl.replace('/public/assets/', '/assets/');
+    } else if (safeUrl.startsWith('/public/assets/')) {
+      fallbackUrl = safeUrl.replace('/public/assets/', '/assets/');
     }
   }
   const filename = isBloggerTpl
@@ -1331,7 +1356,7 @@ export function renderProductCompactCard(item) {
   return `
     <article class="kx-card group flex flex-col justify-between overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-1 ${isFreeProduct ? 'border-emerald-500/45 hover:border-emerald-500' : 'hover:border-sky-500/50'}">
       <div>
-        <a href="#/product/${encodeURIComponent(item.id)}" class="relative block h-36 w-full overflow-hidden border-b kx-border">
+        <a href="${cleanProductPath(item.id)}" class="relative block h-36 w-full overflow-hidden border-b kx-border">
           ${
             item.imageUrl
               ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
@@ -1352,7 +1377,7 @@ export function renderProductCompactCard(item) {
             <span class="truncate font-semibold ${isFreeProduct ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
             <span class="shrink-0 kx-subtle">${esc(item.billingUnit || 'Standard')}</span>
           </div>
-          <a href="#/product/${encodeURIComponent(item.id)}" class="mt-1.5 block line-clamp-2 font-display text-sm font-bold leading-snug kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">
+          <a href="${cleanProductPath(item.id)}" class="mt-1.5 block line-clamp-2 font-display text-sm font-bold leading-snug kx-text group-hover:text-sky-600 dark:group-hover:text-[#00D2FF]">
             ${esc(item.title)}
           </a>
           <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed kx-muted">${esc(item.description)}</p>
@@ -1366,12 +1391,12 @@ export function renderProductCompactCard(item) {
               ? `<span class="font-mono text-base font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">FREE <span class="text-xs font-semibold opacity-80">৳0</span></span>`
               : `<span class="font-mono text-base font-extrabold tabular-nums text-orange-600 dark:text-[#FF5500]">৳${Number(item.price || 0).toLocaleString()}</span>`
           }
-          <a href="#/product/${encodeURIComponent(item.id)}" class="text-[11px] font-semibold kx-subtle hover:text-sky-600 dark:hover:text-[#00D2FF]">Preview →</a>
+          <a href="${cleanProductPath(item.id)}" class="text-[11px] font-semibold kx-subtle hover:text-sky-600 dark:hover:text-[#00D2FF]">Preview →</a>
         </div>
         <div class="mt-3 grid grid-cols-2 gap-2">
           ${
             directDl
-              ? `<a href="#/product/${encodeURIComponent(item.id)}" class="inline-flex items-center justify-center rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400">
+              ? `<a href="${cleanProductPath(item.id)}" class="inline-flex items-center justify-center rounded-lg border kx-border px-2.5 py-2 text-[11px] font-semibold kx-text transition-colors hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400">
                   Details
                 </a>
                 <a href="${esc(directDl.url)}" ${directDl.isExternal ? 'rel="noopener noreferrer"' : `download="${esc(directDl.filename)}"`} data-direct-dl-url="${esc(directDl.url)}" data-direct-dl-fallback="${esc(directDl.fallbackUrl)}" data-direct-dl-name="${esc(directDl.filename)}" class="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:bg-emerald-500">
@@ -1660,8 +1685,8 @@ function renderToolSquareCard(item, state = null) {
   const cardTargetHref = isExternalTool
     ? externalHref
     : isWorkspaceTool
-      ? `#/tool/${encodeURIComponent(item.id)}`
-      : `#/product/${encodeURIComponent(item.id)}`;
+      ? cleanToolPath(item.id)
+      : cleanProductPath(item.id);
   const cardTargetAttrs = isExternalTool
     ? 'target="_blank" rel="noopener noreferrer"'
     : isWorkspaceTool
@@ -1875,7 +1900,7 @@ export function renderToolsPage(state) {
                   <h2 class="font-display text-lg font-bold kx-text sm:text-xl">02. KLORIX In-House Tools</h2>
                   <p class="mt-0.5 text-xs kx-muted">Free tools ready after sign-in, or unlock premium utilities with Wallet / bKash / Nagad.</p>
                 </div>
-                <a href="#/dashboard" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Check Wallet Balance →</a>
+                <a href="/dashboard" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Check Wallet Balance →</a>
               </div>
               <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 ${
@@ -1967,7 +1992,7 @@ export function renderProductsPage(state) {
   `;
 }
 
-// ==================== 4B. DEDICATED PRODUCT / OFFERING DETAIL PAGE (#/product/{id}) ====================
+// ==================== 4B. DEDICATED PRODUCT / OFFERING DETAIL PAGE (/product/{id}) ====================
 export function renderProductDetailPage(state, item) {
   if (!item) {
     return `
@@ -1976,14 +2001,14 @@ export function renderProductDetailPage(state, item) {
           <div class="hud-frame rounded-2xl p-10">
             <h1 class="font-display text-2xl font-bold kx-text">Item Not Found</h1>
             <p class="mt-2 text-sm kx-muted">This product or service may have been removed or updated.</p>
-            <a href="#/products" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Back to Products Store</a>
+            <a href="/products" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Back to Products Store</a>
           </div>
         </div>
       </section>
     `;
   }
 
-  const backHash = item.itemType === 'service' ? '#/services' : item.itemType === 'tool' ? '#/tools' : '#/products';
+  const backHash = item.itemType === 'service' ? '/services' : item.itemType === 'tool' ? '/tools' : '/products';
   const backLabel = item.itemType === 'service' ? 'Services' : item.itemType === 'tool' ? 'Tools' : 'Digital Products';
   const related = state.catalog
     .filter((c) => c.id !== item.id && c.itemType === item.itemType && c.isActive !== false)
@@ -2146,7 +2171,7 @@ export function renderMembersPage(state, activeTier = 'core') {
           </div>
           ${
             isAdmin
-              ? `<a href="#/admin" class="chamfer-btn bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Roster &amp; Community</a>`
+              ? `<a href="/admin" class="chamfer-btn bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Roster &amp; Community</a>`
               : ''
           }
         </div>
@@ -2154,7 +2179,7 @@ export function renderMembersPage(state, activeTier = 'core') {
         <!-- Clean Switcher between Official Members & Community -->
         <div class="flex flex-wrap items-center gap-2">
           <a
-            href="#/members"
+            href="/members"
             class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors ${
               !isCommunityView
                 ? 'border-sky-600 bg-sky-600 text-white shadow-sm dark:border-[#00D2FF] dark:bg-[#00D2FF] dark:text-[#081024]'
@@ -2165,7 +2190,7 @@ export function renderMembersPage(state, activeTier = 'core') {
             <span>Official Members (${coreMembers.length})</span>
           </a>
           <a
-            href="#/community"
+            href="/community"
             class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors ${
               isCommunityView
                 ? 'border-orange-600 bg-orange-600 text-white shadow-sm dark:border-[#FF5500] dark:bg-[#FF5500] dark:text-white'
@@ -2631,7 +2656,7 @@ export function renderMemberPortfolioView(state, member) {
   const nameParts = String(member.displayName || 'KLORIX Member').trim().split(/\s+/);
   const firstName = nameParts[0] || 'Member';
   const restName = nameParts.slice(1).join(' ');
-  const shareUrl = `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(member.portfolioSlug)}`;
+  const shareUrl = `${window.location.origin}/portfolio/${encodeURIComponent(member.portfolioSlug)}`;
 
   // Resolve Dynamic Color Palette (Manual Custom Colors -> Auto-Extracted Photo Colors -> Tasteful Non-Orange Fallback)
   const fallbackPalette = getDefaultPaletteForMember(member);
@@ -2733,7 +2758,7 @@ export function renderMemberPortfolioView(state, member) {
       <div style="background:${isLight ? 'rgba(255,255,255,0.88)' : 'rgba(18,26,45,0.88)'}; border-bottom:1px solid ${border};" class="sticky top-[64px] z-30 backdrop-blur-xl sm:top-[74px]">
         <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div class="flex items-center gap-3.5">
-            <a href="${member.memberTier === 'community' ? '#/community' : '#/members'}" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80">
+            <a href="${member.memberTier === 'community' ? '/community' : '/members'}" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80">
               <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> ${member.memberTier === 'community' ? 'Back to Community' : 'Back to Official Members'}
             </a>
             <span style="color:${dim};" class="hidden font-mono text-xs sm:inline">/portfolio/${esc(member.portfolioSlug)}</span>
@@ -2748,7 +2773,7 @@ export function renderMemberPortfolioView(state, member) {
             ${
               canEdit
                 ? user && user.uid === member.uid
-                  ? `<a href="#/studio" style="background:${primary};" class="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90">Edit My Portfolio</a>`
+                  ? `<a href="/studio" style="background:${primary};" class="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90">Edit My Portfolio</a>`
                   : `<button type="button" data-admin-edit-member="${esc(member.uid)}" style="background:${primary};" class="rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90">Edit Member Portfolio (Admin)</button>`
                 : ''
             }
@@ -2989,7 +3014,7 @@ export function renderMemberPortfolioView(state, member) {
             </div>
             ${
               canEdit
-                ? `<a href="#/studio" style="border:1px solid ${border}; color:${primary}; background:${softPrimaryBg};" class="rounded-lg px-4 py-2 text-xs font-bold transition-opacity hover:opacity-85">+ Add / Edit My Works</a>`
+                ? `<a href="/studio" style="border:1px solid ${border}; color:${primary}; background:${softPrimaryBg};" class="rounded-lg px-4 py-2 text-xs font-bold transition-opacity hover:opacity-85">+ Add / Edit My Works</a>`
                 : ''
             }
           </div>
@@ -3040,7 +3065,7 @@ export function renderMemberPortfolioView(state, member) {
                   </p>
                   ${
                     canEdit
-                      ? `<a href="#/studio" style="background:${primary};" class="chamfer-btn mt-4 inline-block px-5 py-2.5 text-xs font-bold text-white hover:opacity-90">Add My Works in Studio →</a>`
+                      ? `<a href="/studio" style="background:${primary};" class="chamfer-btn mt-4 inline-block px-5 py-2.5 text-xs font-bold text-white hover:opacity-90">Add My Works in Studio →</a>`
                       : ''
                   }
                 </div>`
@@ -3375,7 +3400,7 @@ export function renderTermsPage(state) {
   `;
 }
 
-// ==================== 8. DEDICATED ORDER NOW / CHECKOUT PAGE (#/checkout) ====================
+// ==================== 8. DEDICATED ORDER NOW / CHECKOUT PAGE (/checkout) ====================
 export function renderCheckoutPage(state) {
   const { user, wallet, siteConfig, pendingCheckoutItems, checkoutMode } = state;
   const items = Array.isArray(pendingCheckoutItems) ? pendingCheckoutItems : [];
@@ -3405,8 +3430,8 @@ export function renderCheckoutPage(state) {
             <h1 class="font-display text-2xl font-bold kx-text">Your Checkout is Empty</h1>
             <p class="mt-2 text-sm kx-muted">Select any Digital Product, Tool, or Agency Service and click Order Now to proceed to checkout.</p>
             <div class="mt-6 flex flex-wrap justify-center gap-3">
-              <a href="#/products" class="chamfer-btn bg-sky-600 px-6 py-3 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Browse Digital Products</a>
-              <a href="#/services" class="kx-card-alt rounded-lg px-6 py-3 text-xs font-semibold kx-text">Explore Services</a>
+              <a href="/products" class="chamfer-btn bg-sky-600 px-6 py-3 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Browse Digital Products</a>
+              <a href="/services" class="kx-card-alt rounded-lg px-6 py-3 text-xs font-semibold kx-text">Explore Services</a>
             </div>
           </div>
         </div>
@@ -3432,7 +3457,7 @@ export function renderCheckoutPage(state) {
             <p class="text-xs font-semibold tracking-[0.22em] text-orange-600 dark:text-[#FF5500]">SECURE ORDER CHECKOUT</p>
             <h1 class="mt-1 font-display text-3xl font-extrabold kx-text sm:text-4xl">Complete Your Order</h1>
           </div>
-          <a href="#/products" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">← Continue Shopping</a>
+          <a href="/products" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">← Continue Shopping</a>
         </div>
 
         <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -3610,7 +3635,7 @@ export function renderCheckoutPage(state) {
   `;
 }
 
-// ==================== 10. IN-HOUSE INTERACTIVE TOOL WORKSPACE (#/tool/<id>) ====================
+// ==================== 10. IN-HOUSE INTERACTIVE TOOL WORKSPACE (/tool/<id>) ====================
 // Supports: (a) Built-in Ad-Free KLORIX Keyword Research Studio, (b) Admin-published Single-File HTML/CSS/JS Tools
 // Enforces: Free tools require an active KLORIX account (zero payment); Premium tools require verified purchase.
 export function renderToolWorkspacePage(state, tool) {
@@ -3622,7 +3647,7 @@ export function renderToolWorkspacePage(state, tool) {
             <p class="font-mono text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-[#FF5500]">Tool Not Found</p>
             <h1 class="mt-2 font-display text-2xl font-extrabold kx-text">This tool is no longer available</h1>
             <p class="mt-2 text-sm kx-muted">Browse our full collection of free and premium in-house KLORIX tools.</p>
-            <a href="#/tools" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">
+            <a href="/tools" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">
               ← Back to Tools
             </a>
           </div>
@@ -3645,7 +3670,7 @@ export function renderToolWorkspacePage(state, tool) {
     return `
       <section class="pt-28 pb-24">
         <div class="klorix-container max-w-2xl">
-          <a href="#/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+          <a href="/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
             ← Back to KLORIX Tools
           </a>
 
@@ -3691,7 +3716,7 @@ export function renderToolWorkspacePage(state, tool) {
                   <i data-lucide="log-in" class="h-4 w-4"></i>
                   <span>${isFree ? 'Sign In / Create Free Account' : 'Sign In with Google'}</span>
                 </button>
-                <a href="#/tools" class="kx-card-alt rounded-lg px-5 py-3 text-xs font-semibold kx-text hover:border-sky-500">
+                <a href="/tools" class="kx-card-alt rounded-lg px-5 py-3 text-xs font-semibold kx-text hover:border-sky-500">
                   Browse All Tools
                 </a>
               </div>
@@ -3708,7 +3733,7 @@ export function renderToolWorkspacePage(state, tool) {
     return `
       <section class="pt-28 pb-24">
         <div class="klorix-container max-w-2xl">
-          <a href="#/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+          <a href="/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
             ← Back to KLORIX Tools
           </a>
 
@@ -3806,7 +3831,7 @@ export function renderToolWorkspacePage(state, tool) {
       <section class="pt-28 pb-20">
         <div class="klorix-container space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <a href="#/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
+            <a href="/tools" class="inline-flex items-center gap-1.5 text-xs font-semibold kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]">
               ← Back to KLORIX Tools
             </a>
             <div class="flex flex-wrap items-center gap-2">
@@ -3859,7 +3884,7 @@ export function renderToolWorkspacePage(state, tool) {
                 ? `<a href="${esc(tool.actionUrl)}" target="_blank" rel="noopener noreferrer" class="chamfer-btn bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Open Tool ↗</a>`
                 : ''
             }
-            <a href="#/tools" class="kx-card-alt rounded-lg px-5 py-3 text-xs font-semibold kx-text">← Back to Tools</a>
+            <a href="/tools" class="kx-card-alt rounded-lg px-5 py-3 text-xs font-semibold kx-text">← Back to Tools</a>
           </div>
         </div>
       </div>

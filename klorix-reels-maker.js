@@ -2,13 +2,13 @@
 // Embeds the user-provided Reels Maker Studio tool cleanly inside the KLORIX Tools workspace
 // with automatic path resolution for both Vite/Vercel (/assets/...) and GitHub Pages (/public/assets/...).
 
-import { getCurrentIdToken } from './klorix-firebase.js?v=20261224e';
+import { getCurrentIdToken } from './klorix-firebase.js?v=20261227b';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const PRIMARY_TOOL_SRC = './assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227a';
-const FALLBACK_TOOL_SRC = './public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227a';
+const PRIMARY_TOOL_SRC = '/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227b';
+const FALLBACK_TOOL_SRC = '/public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261227b';
 
 let activeCleanup = null;
 
@@ -132,7 +132,7 @@ export function renderReelsMakerWorkspaceHtml(_state, tool) {
     <div id="kxr-root" class="kxr-embed-shell" aria-label="${title}">
       <div class="kxr-embed-bar">
         <div class="kxr-embed-left">
-          <a href="#/tools" class="kxr-embed-back">← টুলস</a>
+          <a href="/tools" class="kxr-embed-back">← টুলস</a>
           <span class="kxr-embed-title">Reels Maker Studio</span>
         </div>
       </div>

@@ -1,13 +1,13 @@
 User-agent: *
 Allow: /
-Allow: /tools/
-Allow: /services/
-Allow: /products/
-Allow: /portfolio/
-Allow: /members/
-Allow: /community/
-Allow: /certificates/
+Allow: /tools
+Allow: /services
+Allow: /products
+Allow: /portfolio
+Allow: /members
+Allow: /community
+Allow: /certificates
 Allow: /llms.txt
 Disallow: /api/
 
-Sitemap: https://klorixtech.com/sitemap.xml
+Sitemap: https://www.klorixtech.com/sitemap.xml

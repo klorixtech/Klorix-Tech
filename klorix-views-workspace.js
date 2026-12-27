@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261224e';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261224e';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261227b';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, cleanToolPath, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261227b';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -100,7 +100,7 @@ function renderThemeSwitcherCards(theme) {
   `;
 }
 
-// ==================== 0. COMPREHENSIVE 4-TAB SETTINGS HUB (#/settings) ====================
+// ==================== 0. COMPREHENSIVE 4-TAB SETTINGS HUB (/settings) ====================
 export function renderSettingsPage(state) {
   const { user, userAccount, isAdmin, ownMember, theme, accentColor, circuitMode, settingsTab, deleteConfirmOpen, siteConfig } = state;
   const activeTab = user ? settingsTab || 'profile' : 'customization';
@@ -163,7 +163,7 @@ export function renderSettingsPage(state) {
       `;
     } else {
       const portfolioShareUrl = ownMember
-        ? `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(ownMember.portfolioSlug)}`
+        ? `${window.location.origin}/portfolio/${encodeURIComponent(ownMember.portfolioSlug)}`
         : '';
       tabContent = `
         <form id="settings-profile-form" class="kx-card rounded-2xl p-6 sm:p-8">
@@ -184,7 +184,7 @@ export function renderSettingsPage(state) {
             </div>
             ${
               canCustomizePortfolio
-                ? `<a href="#/studio" class="chamfer-btn bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500">Open Portfolio Studio →</a>`
+                ? `<a href="/studio" class="chamfer-btn bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500">Open Portfolio Studio →</a>`
                 : ''
             }
           </div>
@@ -227,7 +227,7 @@ export function renderSettingsPage(state) {
                   </div>
                   <div class="flex items-center gap-2">
                     <button type="button" data-copy-text="${esc(portfolioShareUrl)}" class="kx-card rounded-lg px-3 py-1.5 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Link</button>
-                    <a href="#/portfolio/${esc(ownMember.portfolioSlug)}" class="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">View Live</a>
+                    <a href="/portfolio/${esc(ownMember.portfolioSlug)}" class="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">View Live</a>
                   </div>
                 </div>`
               : ''
@@ -457,7 +457,7 @@ export function renderSettingsPage(state) {
           </div>
           ${
             user
-              ? `<a href="#/dashboard" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">← Back to Dashboard</a>`
+              ? `<a href="/dashboard" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-sky-500">← Back to Dashboard</a>`
               : `<span class="text-xs kx-subtle">${esc(siteConfig?.domain || 'klorixtech.com')}</span>`
           }
         </div>
@@ -537,7 +537,7 @@ export function renderDashboardView(state) {
   const canWorkDesk = Boolean(isCoreMember || isAdmin);
   const firstName = (state.userAccount?.displayName || user.displayName || user.email?.split('@')[0] || 'Client').split(' ')[0];
   const shareUrl = ownMember
-    ? `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(ownMember.portfolioSlug)}`
+    ? `${window.location.origin}/portfolio/${encodeURIComponent(ownMember.portfolioSlug)}`
     : '';
 
   const tabBtn = (id, label) => `
@@ -565,7 +565,7 @@ export function renderDashboardView(state) {
             ? `<div class="hud-frame col-span-2 rounded-xl p-5 lg:col-span-1">
                 <p class="text-xs kx-subtle">Access Tier</p>
                 <p class="mt-1.5 font-display text-xl font-extrabold text-orange-600 dark:text-[#FF5500]">Admin · Free</p>
-                <a href="#/admin" class="mt-2.5 inline-block text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Control Panel →</a>
+                <a href="/admin" class="mt-2.5 inline-block text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Control Panel →</a>
               </div>`
             : `<div class="hud-frame col-span-2 rounded-xl p-5 lg:col-span-1">
                 <p class="text-xs kx-subtle">Wallet Balance</p>
@@ -617,10 +617,10 @@ export function renderDashboardView(state) {
             ${
               shareUrl
                 ? `<button type="button" data-copy-text="${esc(shareUrl)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Share Link</button>
-                   <a href="#/portfolio/${esc(ownMember.portfolioSlug)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-orange-500">View Live Page ↗</a>`
+                   <a href="/portfolio/${esc(ownMember.portfolioSlug)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text hover:border-orange-500">View Live Page ↗</a>`
                 : ''
             }
-            <a href="#/studio" class="chamfer-btn bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">
+            <a href="/studio" class="chamfer-btn bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">
               Customize Portfolio →
             </a>
           </div>
@@ -636,7 +636,7 @@ export function renderDashboardView(state) {
             <h2 class="font-display text-lg font-bold kx-text">Active Tools &amp; Subscriptions</h2>
             <p class="text-xs kx-muted">In-house tools you activated appear here ready to launch.</p>
           </div>
-          <a href="#/tools" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Browse More Tools →</a>
+          <a href="/tools" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">Browse More Tools →</a>
         </div>
         ${
           activeToolsOrders.length
@@ -647,7 +647,7 @@ export function renderDashboardView(state) {
                     const url = matched?.actionUrl || '';
                     const launchBtn =
                       matched && isInteractiveInHouseTool(matched)
-                        ? `<a href="#/tool/${esc(matched.id)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool →</a>`
+                        ? `<a href="${cleanToolPath(matched.id)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool →</a>`
                         : url === 'builtin:qr'
                           ? `<button type="button" data-launch-builtin="${esc(url)}" class="chamfer-btn bg-sky-600 px-4 py-1.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Launch Tool</button>`
                           : url && url.startsWith('http')
@@ -665,23 +665,23 @@ export function renderDashboardView(state) {
                   })
                   .join('')}
               </div>`
-            : `<p class="mt-4 text-sm kx-muted">No active tools yet. Visit the <a href="#/tools" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Tools page</a> to activate your first tool.</p>`
+            : `<p class="mt-4 text-sm kx-muted">No active tools yet. Visit the <a href="/tools" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Tools page</a> to activate your first tool.</p>`
         }
       </div>
 
       <!-- Quick Catalog Shortcuts -->
       <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <a href="#/services" class="kx-card rounded-xl p-5 transition-colors hover:border-sky-500">
+        <a href="/services" class="kx-card rounded-xl p-5 transition-colors hover:border-sky-500">
           <p class="text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">Services</p>
           <p class="mt-1 font-display text-base font-bold kx-text">Order Agency Services</p>
           <p class="mt-1 text-xs kx-muted">Digital Marketing, Graphic Design, Video Editing</p>
         </a>
-        <a href="#/tools" class="kx-card rounded-xl p-5 transition-colors hover:border-orange-500">
+        <a href="/tools" class="kx-card rounded-xl p-5 transition-colors hover:border-orange-500">
           <p class="text-xs font-semibold text-orange-600 dark:text-[#FF5500]">Tools</p>
           <p class="mt-1 font-display text-base font-bold kx-text">Premium &amp; In-House Tools</p>
           <p class="mt-1 text-xs kx-muted">Activate tools with Wallet or bKash/Nagad</p>
         </a>
-        <a href="#/products" class="kx-card rounded-xl p-5 transition-colors hover:border-sky-500">
+        <a href="/products" class="kx-card rounded-xl p-5 transition-colors hover:border-sky-500">
           <p class="text-xs font-semibold text-sky-600 dark:text-[#00D2FF]">Digital Products</p>
           <p class="mt-1 font-display text-base font-bold kx-text">Canva, AI Pro &amp; Software</p>
           <p class="mt-1 text-xs kx-muted">Browse full store with Cart &amp; instant checkout</p>
@@ -696,7 +696,7 @@ export function renderDashboardView(state) {
             <h2 class="font-display text-xl font-bold kx-text">My Orders &amp; Deliveries (${orders.length})</h2>
             <p class="text-xs kx-muted">Click any order to view delivered account credentials, license keys, Admin instructions, or delivery screenshots.</p>
           </div>
-          <a href="#/products" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">+ Order New Product</a>
+          <a href="/products" class="text-xs font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]">+ Order New Product</a>
         </div>
         ${
           orders.length
@@ -766,7 +766,7 @@ export function renderDashboardView(state) {
                   })
                   .join('')}
               </div>`
-            : `<p class="mt-6 text-sm kx-muted">You haven't placed any orders yet. Explore <a href="#/services" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Services</a>, <a href="#/tools" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Tools</a>, or <a href="#/products" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Digital Products</a>.</p>`
+            : `<p class="mt-6 text-sm kx-muted">You haven't placed any orders yet. Explore <a href="/services" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Services</a>, <a href="/tools" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Tools</a>, or <a href="/products" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Digital Products</a>.</p>`
         }
       </div>
     `;
@@ -776,7 +776,7 @@ export function renderDashboardView(state) {
         isAdmin
           ? `<div class="kx-card mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border-orange-500/35 bg-orange-500/5 p-4 text-xs">
               <p class="kx-text"><strong>Admin Notice:</strong> All public website contact messages and client inquiries appear inside <strong>Admin Control Panel → Inbox</strong>.</p>
-              <a href="#/admin" class="rounded-lg bg-orange-600 px-3.5 py-1.5 font-bold text-white hover:bg-orange-500">Open Admin Panel →</a>
+              <a href="/admin" class="rounded-lg bg-orange-600 px-3.5 py-1.5 font-bold text-white hover:bg-orange-500">Open Admin Panel →</a>
             </div>`
           : ''
       }
@@ -1037,10 +1037,10 @@ export function renderDashboardView(state) {
             </div>
 
             <div class="mt-6 flex flex-wrap gap-3">
-              <a href="#/settings" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-semibold kx-text hover:border-sky-500">Open Full Settings Hub →</a>
+              <a href="/settings" class="kx-card-alt rounded-lg px-4 py-2.5 text-xs font-semibold kx-text hover:border-sky-500">Open Full Settings Hub →</a>
               ${
                 canCustomizePortfolio
-                  ? `<a href="#/studio" class="chamfer-btn bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Customize My Portfolio</a>`
+                  ? `<a href="/studio" class="chamfer-btn bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Customize My Portfolio</a>`
                   : ''
               }
             </div>
@@ -1083,8 +1083,8 @@ export function renderDashboardView(state) {
             <p class="mt-1 text-xs kx-muted">${esc(user.email)}${isApprovedMember ? ` · ${esc(ownMember.roleTitle)}` : ''}</p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
-            ${canCustomizePortfolio ? `<a href="#/studio" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">My Portfolio Studio</a>` : ''}
-            ${isAdmin ? `<a href="#/admin" class="chamfer-btn bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">Admin Control Panel</a>` : ''}
+            ${canCustomizePortfolio ? `<a href="/studio" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">My Portfolio Studio</a>` : ''}
+            ${isAdmin ? `<a href="/admin" class="chamfer-btn bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-500">Admin Control Panel</a>` : ''}
           </div>
         </div>
 
@@ -1121,7 +1121,7 @@ export function renderStudioView(state) {
             <p class="mt-2 text-sm kx-muted">
               Once an Admin approves your account as a <strong>Core Member</strong> or <strong>KLORIX Network Community</strong> member with Portfolio Access enabled, you can build your portfolio here and share your custom link anywhere.
             </p>
-            <a href="#/dashboard" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Back to Dashboard</a>
+            <a href="/dashboard" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Back to Dashboard</a>
           </div>
         </div>
       </section>
@@ -1180,8 +1180,8 @@ export function renderStudioView(state) {
 
   const isCommunity = m.memberTier === 'community';
   const hasPublishedProfile = Boolean(existingTargetMember);
-  const liveShareUrl = `${window.location.origin}${window.location.pathname}#/portfolio/${encodeURIComponent(m.portfolioSlug)}`;
-  const cleanDomainUrl = `https://${siteConfig?.domain || 'klorixtech.com'}/#/portfolio/${m.portfolioSlug}`;
+  const liveShareUrl = `${window.location.origin}/portfolio/${encodeURIComponent(m.portfolioSlug)}`;
+  const cleanDomainUrl = `https://${(siteConfig?.domain || 'www.klorixtech.com').replace(/^klorixtech\.com$/i, 'www.klorixtech.com')}/portfolio/${m.portfolioSlug}`;
 
   const rawIsTahasin = isTahasinProfile(m) || String(targetUserAccount?.email || '').toLowerCase() === PRIMARY_ADMIN_EMAIL;
   const preset = rawIsTahasin ? TAHASIN_PORTFOLIO_PRESET : null;
@@ -1301,7 +1301,7 @@ export function renderStudioView(state) {
                   ? `<button type="button" id="btn-studio-edit-own" class="kx-card-alt rounded-lg px-3 py-2 text-xs font-semibold kx-text hover:border-sky-500">My Own Profile</button>`
                   : ''
               }
-              <a href="#/admin" class="rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-orange-500">← Admin Panel</a>
+              <a href="/admin" class="rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-orange-500">← Admin Panel</a>
             </div>
           </div>
         `
@@ -1327,8 +1327,8 @@ export function renderStudioView(state) {
                 : ''
             }
             ${hasPublishedProfile ? `<button type="button" data-copy-text="${esc(liveShareUrl)}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-bold text-sky-600 hover:border-sky-500 dark:text-[#00D2FF]">Copy Share Link</button>` : ''}
-            ${hasPublishedProfile ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 dark:text-[#00D2FF]">Preview Live Portfolio →</a>` : ''}
-            <a href="${isEditingOther ? '#/admin' : '#/dashboard'}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text">Back</a>
+            ${hasPublishedProfile ? `<a href="/portfolio/${esc(m.portfolioSlug)}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 dark:text-[#00D2FF]">Preview Live Portfolio →</a>` : ''}
+            <a href="${isEditingOther ? '/admin' : '/dashboard'}" class="kx-card-alt rounded-lg px-4 py-2 text-xs font-semibold kx-text">Back</a>
           </div>
         </div>
 
@@ -1588,7 +1588,7 @@ export function renderStudioView(state) {
                   </button>
                   ${
                     hasPublishedProfile
-                      ? `<a href="#/portfolio/${esc(m.portfolioSlug)}" class="kx-card w-full rounded-lg py-2.5 text-center text-xs font-semibold kx-text hover:border-orange-500">
+                      ? `<a href="/portfolio/${esc(m.portfolioSlug)}" class="kx-card w-full rounded-lg py-2.5 text-center text-xs font-semibold kx-text hover:border-orange-500">
                           Open Live Portfolio Page ↗
                         </a>`
                       : ''
@@ -1632,7 +1632,7 @@ export function renderAdminView(state) {
           <div class="hud-frame rounded-2xl p-10">
             <h1 class="font-display text-2xl font-bold kx-text">Admin Access Required</h1>
             <p class="mt-2 text-sm kx-muted">Sign in with ${PRIMARY_ADMIN_EMAIL} or a delegated admin account to access the KLORIX Control Panel.</p>
-            <a href="#/home" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Return Home</a>
+            <a href="/" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Return Home</a>
           </div>
         </div>
       </section>
@@ -1844,7 +1844,7 @@ export function renderAdminView(state) {
                             }
                             ${
                               mem
-                                ? `<a href="#/portfolio/${esc(mem.portfolioSlug)}" class="kx-card rounded-lg px-3 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View Live ↗</a>`
+                                ? `<a href="/portfolio/${esc(mem.portfolioSlug)}" class="kx-card rounded-lg px-3 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View Live ↗</a>`
                                 : ''
                             }
                             ${
@@ -1960,7 +1960,7 @@ export function renderAdminView(state) {
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
                           <button type="button" data-admin-edit-member="${esc(pm.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">Edit Profile</button>
-                          <a href="#/portfolio/${esc(pm.portfolioSlug)}" class="kx-card rounded-lg px-2.5 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View ↗</a>
+                          <a href="/portfolio/${esc(pm.portfolioSlug)}" class="kx-card rounded-lg px-2.5 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View ↗</a>
                           <button type="button" data-admin-remove-member="${esc(pm.uid)}" class="rounded-lg border border-rose-500/40 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Remove</button>
                         </div>
                       </div>
@@ -2337,7 +2337,7 @@ export function renderAdminView(state) {
                       </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
-                      ${isInteractive ? `<a href="#/tool/${esc(s.id)}" class="kx-card rounded-lg px-3 py-1.5 font-semibold text-emerald-600 hover:border-emerald-500 dark:text-emerald-400">Open ↗</a>` : ''}
+                      ${isInteractive ? `<a href="${cleanToolPath(s.id)}" class="kx-card rounded-lg px-3 py-1.5 font-semibold text-emerald-600 hover:border-emerald-500 dark:text-emerald-400">Open ↗</a>` : ''}
                       <button type="button" data-edit-catalog="${esc(s.id)}" class="rounded-lg bg-sky-600 px-3 py-1.5 font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Edit</button>
                       ${
                         s._inCloud
@@ -2539,7 +2539,7 @@ export function renderAdminView(state) {
                       </div>
                       <div>
                         <label class="block text-[11px] kx-subtle">Button Link</label>
-                        <input name="ctaHref" type="text" required value="${esc(s.ctaHref || '#/tools')}" placeholder="#/tools" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs" />
+                        <input name="ctaHref" type="text" required value="${esc(s.ctaHref || '/tools')}" placeholder="/tools" class="kx-input mt-1 w-full rounded-lg px-3 py-2 font-mono text-xs" />
                       </div>
                       <div class="md:col-span-6">
                         <label class="block text-[11px] kx-subtle">Description</label>
@@ -2573,7 +2573,7 @@ export function renderAdminView(state) {
               <input id="ns-kicker" type="text" required placeholder="Kicker (e.g. AI & WEB SYSTEMS)" class="kx-input rounded-lg px-3 py-2 text-xs md:col-span-3" />
               <input id="ns-headline" type="text" required placeholder="Slide Headline" class="kx-input rounded-lg px-3 py-2 text-xs md:col-span-4" />
               <input id="ns-cta" type="text" required value="Explore Now" placeholder="CTA Label" class="kx-input rounded-lg px-3 py-2 text-xs" />
-              <input id="ns-href" type="text" required value="#/services" placeholder="#/services" class="kx-input rounded-lg px-3 py-2 font-mono text-xs" />
+              <input id="ns-href" type="text" required value="/services" placeholder="/services" class="kx-input rounded-lg px-3 py-2 font-mono text-xs" />
               <textarea id="ns-desc" rows="2" required placeholder="Slide description..." class="kx-input rounded-lg px-3 py-2 text-xs md:col-span-6"></textarea>
               <div class="md:col-span-3">
                 ${renderImageField({ id: 'ns-img1', value: '', placeholder: 'Primary Slide Image (Upload OR URL)', alpha: false, compact: true })}
@@ -2828,13 +2828,14 @@ export function renderAdminView(state) {
       </div>
     `;
   } else if (tab === 'seo') {
-    const previewDomain = String(siteConfig.domain || 'klorixtech.com').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const rawPreviewDomain = String(siteConfig.domain || 'www.klorixtech.com').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const previewDomain = rawPreviewDomain.toLowerCase() === 'klorixtech.com' ? 'www.klorixtech.com' : rawPreviewDomain;
     const previewTitle = siteConfig.seoTitle || 'KLORIX TECH | Klorix — Digital Agency, AI Tools & Innovation Lab';
     const previewDesc =
       siteConfig.seoDescription ||
       'KLORIX TECH — Official digital agency & innovation lab for Digital Marketing, Graphic Design, Video Editing, AI Tools, and Software.';
-    const previewFav = siteConfig.faviconUrl || './assets/aistudio/KLogo_8b62477f.png';
-    const previewLogo = siteConfig.logoUrl || './assets/aistudio/Logo_3bc2080d.png';
+    const previewFav = siteConfig.faviconUrl || '/assets/aistudio/KLogo_8b62477f.png';
+    const previewLogo = siteConfig.logoUrl || '/assets/aistudio/Logo_3bc2080d.png';
 
     panelHtml = `
       <form id="admin-seo-form" class="space-y-6">
@@ -2879,7 +2880,7 @@ export function renderAdminView(state) {
                 </div>
               </div>
               <div class="mt-3">
-                ${renderImageField({ id: 'sc-favicon', value: siteConfig.faviconUrl || '', placeholder: './assets/aistudio/KLogo_8b62477f.png or Upload', alpha: true })}
+                ${renderImageField({ id: 'sc-favicon', value: siteConfig.faviconUrl || '', placeholder: '/assets/aistudio/KLogo_8b62477f.png or Upload', alpha: true })}
               </div>
             </div>
 
@@ -2962,25 +2963,25 @@ export function renderAdminView(state) {
         const robotsTxt = `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://${previewDomain}/sitemap.xml\n`;
         const baseUrls = [
           { loc: `https://${previewDomain}/`, freq: 'daily', pri: '1.0' },
-          { loc: `https://${previewDomain}/tools/`, freq: 'weekly', pri: '0.95' },
-          { loc: `https://${previewDomain}/tools/keyword-research/`, freq: 'weekly', pri: '0.95' },
-          { loc: `https://${previewDomain}/tools/cv-maker/`, freq: 'weekly', pri: '0.95' },
-          { loc: `https://${previewDomain}/tools/reels-maker/`, freq: 'weekly', pri: '0.95' },
-          { loc: `https://${previewDomain}/tools/qr-code-studio/`, freq: 'weekly', pri: '0.95' },
-          { loc: `https://${previewDomain}/tools/klorix-panel/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/tools/klorix-stock/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/services/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/services/digital-marketing/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/services/graphic-design/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/services/video-editing/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/services/web-development/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/services/app-development/`, freq: 'weekly', pri: '0.85' },
-          { loc: `https://${previewDomain}/products/`, freq: 'weekly', pri: '0.9' },
-          { loc: `https://${previewDomain}/products/blogger-portfolio-theme/`, freq: 'monthly', pri: '0.9' },
-          { loc: `https://${previewDomain}/products/ai-creative-subscriptions/`, freq: 'weekly', pri: '0.85' },
-          { loc: `https://${previewDomain}/members/`, freq: 'weekly', pri: '0.8' },
-          { loc: `https://${previewDomain}/community/`, freq: 'weekly', pri: '0.8' },
-          { loc: `https://${previewDomain}/certificates/`, freq: 'monthly', pri: '0.7' },
+          { loc: `https://${previewDomain}/tools`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/keyword-research`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/cv-maker`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/reels-maker`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/qr-code-studio`, freq: 'weekly', pri: '0.95' },
+          { loc: `https://${previewDomain}/tools/klorix-panel`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/tools/klorix-stock`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/digital-marketing`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/graphic-design`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/video-editing`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/web-development`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/services/app-development`, freq: 'weekly', pri: '0.85' },
+          { loc: `https://${previewDomain}/products`, freq: 'weekly', pri: '0.9' },
+          { loc: `https://${previewDomain}/products/blogger-portfolio-theme`, freq: 'monthly', pri: '0.9' },
+          { loc: `https://${previewDomain}/products/ai-creative-subscriptions`, freq: 'weekly', pri: '0.85' },
+          { loc: `https://${previewDomain}/members`, freq: 'weekly', pri: '0.8' },
+          { loc: `https://${previewDomain}/community`, freq: 'weekly', pri: '0.8' },
+          { loc: `https://${previewDomain}/certificates`, freq: 'monthly', pri: '0.7' },
         ];
         const liveMembers = Array.isArray(data.members) && data.members.length ? data.members : state.members || [];
         liveMembers
@@ -2990,8 +2991,8 @@ export function renderAdminView(state) {
             const slug = String(m.portfolioSlug);
             const loc =
               slug === 'tahasin-ahammed'
-                ? `https://${previewDomain}/portfolio/tahasin-ahammed/`
-                : `https://${previewDomain}/#/portfolio/${encodeURIComponent(slug)}`;
+                ? `https://${previewDomain}/portfolio/tahasin-ahammed`
+                : `https://${previewDomain}/portfolio/${encodeURIComponent(slug)}`;
             baseUrls.push({ loc, freq: 'weekly', pri: '0.85' });
           });
         const sitemapXml = [
