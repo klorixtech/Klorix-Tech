@@ -279,7 +279,7 @@ const PAGES = [
       'Dedicated social media marketing (SMM) panel by KLORIX TECH for followers, views, likes, and engagement packages across Facebook, YouTube, Instagram, and TikTok.',
     keywords: 'KLORIX Panel, SMM Panel Bangladesh, Social Media Marketing Panel BD, YouTube Views, Facebook Followers',
     ctaLabel: 'Open KLORIX Panel →',
-    ctaUrl: 'https://klorixpanel.vercel.app/',
+    ctaUrl: 'https://panel.klorixtech.com/',
     secondaryLabel: 'View on KLORIX Tools',
     secondaryUrl: `${DOMAIN}/#/tool/tool_ext_klorix_panel`,
     highlights: [

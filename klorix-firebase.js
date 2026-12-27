@@ -872,7 +872,7 @@ export const DEFAULT_CATALOG = [
     deliverables: ['SMM Service Orders', 'Multi-Platform Growth', 'Live Order Tracking', 'External Portal'],
     price: 0,
     billingUnit: 'External Premium Tool',
-    actionUrl: 'https://klorixpanel.vercel.app/',
+    actionUrl: 'https://panel.klorixtech.com/',
     imageUrl: '',
     featured: true,
     isActive: true,
@@ -2221,6 +2221,7 @@ export async function fetchPublicBundle() {
         if (
           ((raw.id === 'tool_ext_klorix_panel' || raw.id === 'tool_ext_klorix_stock') &&
             (!normalizedActionUrl || normalizedActionUrl === 'https://klorixtech.sites.bd')) ||
+          (raw.id === 'tool_ext_klorix_panel' && normalizedActionUrl === 'https://klorixpanel.vercel.app') ||
           (raw.id === 'tool_ext_klorix_stock' && normalizedActionUrl === 'https://klorix-stock.vercel.app')
         ) {
           const def = defaultById.get(raw.id);
