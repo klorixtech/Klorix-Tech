@@ -477,7 +477,7 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
   .btn{padding:9px 12px;font-size:13px;min-height:38px}
   .btn.sm{padding:6px 10px;font-size:12px;min-height:32px}
   .phone{max-width:300px;max-height:62vh;border-radius:18px;padding:5px}
-  #stage,#tdStage,#qdStage,#vtStage{border-radius:14px}
+  #stage,#tdStage,#qdStage,#vtStage,#a2dStage{border-radius:14px}
   .controls{padding:10px;max-width:100%}
   .controls .row{flex-wrap:nowrap}
   .time{min-width:68px;font-size:11.5px}
@@ -555,6 +555,7 @@ body.flowrix-embed #studioTabs,
 body.flowrix-embed main.studio[data-studio="tasbih"],
 body.flowrix-embed main.studio[data-studio="quran"],
 body.flowrix-embed main.studio[data-studio="topic"],
+body.flowrix-embed main.studio[data-studio="anim2d"],
 body.flowrix-embed main.studio[data-studio="story"] > .pane:not(.stage-pane),
 body.flowrix-embed .stage-meta,
 body.flowrix-embed .controls{display:none !important}
@@ -771,6 +772,129 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
   overflow:hidden;
   text-overflow:ellipsis;
 }
+/* Bangla 2D Pro Story Studio */
+#a2dStage{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:18px;
+  background:#E8DFCC;
+  object-fit:contain;
+}
+#a2dScript{
+  flex:1;
+  min-height:110px;
+  resize:vertical;
+  line-height:1.65;
+  padding:9px 11px;
+}
+.a2d-scenes-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  max-height:185px;
+  overflow-y:auto;
+  margin-top:8px;
+}
+.a2d-scene-btn{
+  appearance:none;
+  width:100%;
+  text-align:left;
+  background:var(--panel2);
+  border:1.5px solid var(--line);
+  border-radius:9px;
+  padding:7px 10px;
+  cursor:pointer;
+  font-family:inherit;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  transition:.15s;
+}
+.a2d-scene-btn:hover{border-color:var(--brand)}
+.a2d-scene-btn.on{border-color:var(--brand);background:rgba(2,132,199,.08)}
+.a2d-scene-btn strong{font-size:12px;color:var(--text)}
+.a2d-scene-btn span{font-size:11.5px;color:var(--text);opacity:.86;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a2d-scene-btn small{font-size:10.5px;color:var(--muted)}
+.a2d-card{
+  background:var(--panel2);
+  border:1.5px solid var(--line-strong);
+  border-radius:10px;
+  padding:10px 11px;
+  margin-top:10px;
+}
+.a2d-card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.a2d-card-head strong{font-size:12.5px;color:var(--text)}
+.a2d-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.a2d-chip{
+  appearance:none;
+  border:1px solid var(--line-strong);
+  background:var(--panel);
+  color:var(--text);
+  border-radius:8px;
+  padding:4px 9px;
+  font-family:inherit;
+  font-size:11.5px;
+  font-weight:700;
+  cursor:pointer;
+}
+.a2d-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.a2d-grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
+.a2d-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:7px}
+.a2d-prop-palette{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:6px;
+}
+.a2d-prop-pill{
+  appearance:none;
+  border:1px solid var(--line-strong);
+  background:var(--panel);
+  color:var(--text);
+  border-radius:7px;
+  padding:4px 8px;
+  font-family:inherit;
+  font-size:11px;
+  font-weight:600;
+  cursor:pointer;
+}
+.a2d-prop-pill:hover{border-color:var(--brand);color:var(--brand)}
+.a2d-prop-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  flex-wrap:wrap;
+  padding:5px 0;
+  border-bottom:1px solid var(--line);
+}
+.a2d-prop-row:last-child{border-bottom:0}
+.a2d-prop-row strong{font-size:11.5px;color:var(--text);min-width:68px}
+.a2d-prop-inputs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.a2d-prop-inputs select{width:auto;padding:3px 5px;font-size:11px;height:26px}
+.a2d-prop-inputs input{width:52px;padding:3px 4px;font-size:11px;height:26px}
+.a2d-color-row{display:flex;align-items:center;gap:6px}
+.a2d-color-row input[type=color]{width:100%;height:30px;padding:2px;border-radius:6px;border:1px solid var(--line-strong);background:var(--panel);cursor:pointer}
+.a2d-saved-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.a2d-saved-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--panel);border:1px solid var(--line-strong);
+  border-radius:7px;padding:3px 7px;font-size:11px;font-weight:600;color:var(--text);
+}
+.a2d-saved-tag i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.a2d-saved-tag button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
+.a2d-saved-tag button:hover{color:var(--err)}
+@media(max-width:640px){
+  .a2d-grid2,.a2d-grid3{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -783,6 +907,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
         <button type="button" class="studio-tab on" data-studio="story" role="tab" aria-selected="true">অ্যানিমেশন স্টোরি রিলস</button>
         <button type="button" class="studio-tab" data-studio="tasbih" role="tab" aria-selected="false">তাসবিহ ও জিকির রিলস</button>
         <button type="button" class="studio-tab" data-studio="topic" role="tab" aria-selected="false">যেকোনো টপিক (ভেক্টর)</button>
+        <button type="button" class="studio-tab" data-studio="anim2d" role="tab" aria-selected="false">২ডি ক্যারেক্টার স্টোরি</button>
         <button type="button" class="studio-tab" data-studio="quran" role="tab" aria-selected="false">দোয়া, আয়াত ও সূরা রিলস</button>
       </div>
     </div>
@@ -1508,6 +1633,305 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
   </section>
 </main>
 
+<!-- =====================================================================
+     STUDIO 5: BANGLA 2D PRO — JOINTED CHARACTER & 23 PROPS STORY STUDIO
+====================================================================== -->
+<main class="studio" id="studioAnim2d" data-studio="anim2d" style="display:none">
+  <!-- COLUMN 1: STORY SCRIPT, SCENES & PUBLISH PACK -->
+  <section class="pane scroll-y">
+    <div class="sec-head">
+      <h2><span class="step">১</span>২ডি ক্যারেক্টার গল্প ও দৃশ্য</h2>
+      <div class="seg" id="a2dLangSeg">
+        <button type="button" data-a2dlang="bn" class="on">বাংলা</button>
+        <button type="button" data-a2dlang="en">English</button>
+      </div>
+    </div>
+
+    <div class="td-controls-grid">
+      <div style="grid-column:1 / -1">
+        <label for="a2dTopic">গল্পের বিষয় লিখুন (AI চরিত্র, আবেগ, ভঙ্গি ও প্রপস সাজাবে)</label>
+        <input type="text" id="a2dTopic" placeholder="যেমন: চা-দোকানের সততার গল্প / বৃষ্টির দিনে স্কুল">
+      </div>
+      <div>
+        <label for="a2dDuration">গল্পের দৈর্ঘ্য</label>
+        <select id="a2dDuration">
+          <option value="30">৩০ সেকেন্ড</option>
+          <option value="40" selected>৪০ সেকেন্ড</option>
+          <option value="50">৫০ সেকেন্ড</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <button type="button" class="btn sm" id="btnA2dLoadDemo" style="width:100%;height:34px">টেমপ্লেট বদলাও</button>
+      </div>
+    </div>
+
+    <div class="vt-quick-topics" aria-label="উদাহরণ গল্প">
+      <button type="button" class="vt-topic-pill" data-a2d-sample="সততার পুরস্কার ও রিকশাচালক">সততার গল্প</button>
+      <button type="button" class="vt-topic-pill" data-a2d-sample="বৃষ্টির দিনে মা ও মেয়ের স্কুল যাওয়া">বৃষ্টি ও স্কুল</button>
+      <button type="button" class="vt-topic-pill" data-a2d-sample="চা-দোকানে দাদার জীবনদর্শন">চা-দোকানের আড্ডা</button>
+      <button type="button" class="vt-topic-pill" data-a2d-sample="মোবাইল ছেড়ে বই পড়ার আনন্দ">বই ও সময়</button>
+    </div>
+
+    <div class="row" style="flex:none">
+      <button type="button" class="btn blue" id="btnA2dGenStory" disabled>AI দিয়ে ২ডি গল্প ও সিন তৈরি করো</button>
+      <button type="button" class="btn sm" id="btnA2dCopyScript" style="flex:none;height:36px;padding:0 12px">কপি</button>
+    </div>
+
+    <div class="script-wrap" style="flex:none">
+      <div class="mini-head">
+        <span>স্ক্রিপ্ট (প্রতি লাইনে ১টি দৃশ্য)</span>
+        <span id="a2dScriptStats" style="font-size:11px;font-weight:700;color:var(--brand)"></span>
+      </div>
+      <textarea id="a2dScript" placeholder="প্রতি লাইনে একটি সংলাপ বা বর্ণনা লিখুন..."></textarea>
+    </div>
+
+    <div class="row" style="margin-top:6px;flex:none">
+      <button type="button" class="btn sm" id="btnA2dBuild" style="height:34px">স্ক্রিপ্ট থেকে দৃশ্য আপডেট করো</button>
+    </div>
+
+    <div class="a2d-scenes-list" id="a2dScenesList"></div>
+    <div class="td-status" id="a2dStatus"></div>
+
+    <div class="seo-pack-wrap" id="a2dSeoHead" style="display:none">
+      <div class="seo-pack-head">
+        <span>ফেসবুক / ইউটিউব টাইটেল, ডেসক্রিপশন ও হ্যাশট্যাগ</span>
+        <button type="button" class="btn sm" id="btnA2dCopySeo">কপি করুন</button>
+      </div>
+      <div class="outbox" id="a2dSeoBox"></div>
+    </div>
+  </section>
+
+  <!-- COLUMN 2: VOICEOVER + LIVE CHARACTER & 23-PROP EDITOR -->
+  <section class="pane scroll-y">
+    <div class="sec-head">
+      <h2><span class="step">২</span>ভয়েস ওভার, চরিত্র ও প্রপস</h2>
+    </div>
+
+    <div class="tts-card">
+      <div class="tts-head">
+        <strong>AI ভয়েস ওভার ও লিপ-সিঙ্ক</strong>
+      </div>
+      <div class="tts-grid">
+        <div>
+          <label for="a2dVoice">কণ্ঠস্বর</label>
+          <select id="a2dVoice">
+            <option value="Puck" selected>পুরুষ - প্রাণবন্ত ও আকর্ষণীয়</option>
+            <option value="Charon">পুরুষ - গম্ভীর ও গল্পবলার সেরা</option>
+            <option value="Fenrir">পুরুষ - দৃঢ় ও তথ্যবহুল</option>
+            <option value="Kore">নারী - স্পষ্ট ও প্রাণবন্ত</option>
+            <option value="Zephyr">নারী - কোমল ও আবেগময়</option>
+          </select>
+        </div>
+        <div>
+          <label for="a2dStyle">ভয়েস স্টাইল</label>
+          <select id="a2dStyle">
+            <option value="story" selected>গল্পবলা (আবেগময় ও স্বাভাবিক)</option>
+            <option value="reels">প্রাণবন্ত Reels</option>
+            <option value="dramatic">গম্ভীর ও নাটকীয়</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn blue" id="btnA2dGenAudio" disabled>AI দিয়ে অডিও তৈরি করো</button>
+        <button type="button" class="btn sm" id="btnA2dDownloadWav" style="display:none;flex:none;height:36px;padding:0 12px">⬇ WAV</button>
+      </div>
+      <audio id="a2dAudioPlayer" class="tts-player" controls></audio>
+      <p class="tts-status" id="a2dAudioStatus"></p>
+    </div>
+
+    <div class="or-sep">অথবা নিজের অডিও আপলোড করুন</div>
+    <div class="drop" id="a2dDrop">অডিও ফাইল এখানে ছেড়ে দিন বা ক্লিক করুন<small>MP3 · WAV · M4A · OGG (অটো লিপ-সিঙ্ক)</small></div>
+    <input type="file" id="a2dAudioFile" accept="audio/*" hidden>
+    <p class="hint" id="a2dAudioInfo"></p>
+
+    <div class="a2d-card">
+      <div class="a2d-card-head">
+        <strong id="a2dInspectorTitle">দৃশ্য ১ এডিটর</strong>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn sm" id="btnA2dAddChar">+ চরিত্র</button>
+          <button type="button" class="btn sm" id="btnA2dDelChar">বাদ</button>
+        </div>
+      </div>
+
+      <div class="a2d-grid2">
+        <div>
+          <label for="a2dSceneBg">ব্যাকগ্রাউন্ড</label>
+          <select id="a2dSceneBg">
+            <option value="cream">ক্রিম স্টুডিও</option>
+            <option value="room">ঘরের ভেতর</option>
+            <option value="village">গ্রামের পথ</option>
+            <option value="school">স্কুল প্রাঙ্গণ</option>
+            <option value="teastall">বিকেলের বাজার</option>
+            <option value="rainy">বৃষ্টির রাস্তা</option>
+            <option value="night">রাতের আকাশ</option>
+          </select>
+        </div>
+        <div>
+          <label for="a2dSceneZoom">ক্যামেরা শট</label>
+          <select id="a2dSceneZoom">
+            <option value="1">Wide (1.0×)</option>
+            <option value="1.25">Medium (1.25×)</option>
+            <option value="1.6">Close-up (1.6×)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="check-row" style="margin-bottom:8px">
+        <label class="check"><input type="checkbox" id="a2dSceneRain"> বৃষ্টি ইফেক্ট</label>
+        <label class="check"><input type="checkbox" id="a2dSceneShake"> ক্যামেরা শেক</label>
+        <label class="check"><input type="checkbox" id="a2dOptCaption" checked> ক্যাপশন দেখাও</label>
+      </div>
+
+      <div class="a2d-chips" id="a2dSceneChars"></div>
+
+      <div id="a2dCharControls">
+        <div class="a2d-grid2">
+          <div>
+            <label for="a2dCharPreset">চরিত্র</label>
+            <select id="a2dCharPreset"></select>
+          </div>
+          <div>
+            <label for="a2dCharEmotion">আবেগ (Emotion)</label>
+            <select id="a2dCharEmotion">
+              <option value="neutral">স্বাভাবিক</option>
+              <option value="happy">খুশি</option>
+              <option value="sad">দুঃখিত</option>
+              <option value="angry">রাগান্বিত</option>
+              <option value="surprised">বিস্মিত</option>
+              <option value="worried">চিন্তিত</option>
+              <option value="thinking">ভাবুক</option>
+            </select>
+          </div>
+        </div>
+        <div class="a2d-grid3">
+          <div>
+            <label for="a2dCharGesture">ভঙ্গি (Gesture)</label>
+            <select id="a2dCharGesture">
+              <option value="idle">স্থির</option>
+              <option value="wave">হাত নাড়া</option>
+              <option value="point">ইশারা</option>
+              <option value="explain">বোঝানো</option>
+              <option value="think">ভাবা</option>
+              <option value="cheer">উল্লাস</option>
+              <option value="hold">ধরা</option>
+              <option value="hips">কোমরে হাত</option>
+            </select>
+          </div>
+          <div>
+            <label for="a2dCharX">X অবস্থান</label>
+            <input type="number" id="a2dCharX" min="50" max="490" value="160">
+          </div>
+          <div>
+            <label for="a2dCharLook">চোখের দিক</label>
+            <select id="a2dCharLook">
+              <option value="-1">বামে</option>
+              <option value="0" selected>সামনে</option>
+              <option value="1">ডানে</option>
+            </select>
+          </div>
+        </div>
+        <div class="check-row" style="margin-bottom:4px">
+          <label class="check"><input type="checkbox" id="a2dCharSpeak"> কথা বলছে</label>
+          <label class="check"><input type="checkbox" id="a2dCharWalk"> হাঁটছে</label>
+          <label class="check"><input type="checkbox" id="a2dCharFlip"> উল্টো মুখ</label>
+        </div>
+      </div>
+    </div>
+
+    <details open>
+      <summary>২৩টি অ্যানিমেটেড প্রপস ও অবজেক্ট</summary>
+      <div class="a2d-prop-palette" id="a2dPropPalette"></div>
+      <div id="a2dActiveProps" style="margin-top:8px"></div>
+    </details>
+
+    <details>
+      <summary>+ নতুন কাস্টম চরিত্র বানান</summary>
+      <div style="margin-top:8px">
+        <div class="a2d-grid2">
+          <div>
+            <label for="a2dNewName">চরিত্রের নাম</label>
+            <input type="text" id="a2dNewName" placeholder="যেমন: শিক্ষক, ভাই, বন্ধু">
+          </div>
+          <div>
+            <label for="a2dNewHairStyle">চুল / হিজাব স্টাইল</label>
+            <select id="a2dNewHairStyle">
+              <option value="short">ছোট চুল</option>
+              <option value="side">সাইড সিঁথি</option>
+              <option value="long">লম্বা চুল</option>
+              <option value="bun">খোঁপা</option>
+              <option value="hijab">হিজাব</option>
+              <option value="bald">মাথা খালি</option>
+            </select>
+          </div>
+        </div>
+        <div class="a2d-grid3">
+          <div>
+            <label>গায়ের রঙ</label>
+            <div class="a2d-color-row"><input type="color" id="a2dNewSkin" value="#B7774A"></div>
+          </div>
+          <div>
+            <label>পোশাক (টপ)</label>
+            <div class="a2d-color-row"><input type="color" id="a2dNewTop" value="#2E86AB"></div>
+          </div>
+          <div>
+            <label>প্যান্ট / নিচ</label>
+            <div class="a2d-color-row"><input type="color" id="a2dNewBottom" value="#263238"></div>
+          </div>
+        </div>
+        <div class="a2d-grid2">
+          <div>
+            <label>চুল / হিজাবের রঙ</label>
+            <div class="a2d-color-row"><input type="color" id="a2dNewHairColor" value="#1b130f"></div>
+          </div>
+          <div>
+            <label for="a2dNewScale">উচ্চতা / সাইজ</label>
+            <input type="number" id="a2dNewScale" step="0.05" min="0.62" max="1.08" value="1">
+          </div>
+        </div>
+        <div class="check-row" style="margin-bottom:8px">
+          <label class="check"><input type="checkbox" id="a2dNewFemale"> নারী ফ্রেম</label>
+          <label class="check"><input type="checkbox" id="a2dNewGlasses"> চশমা</label>
+          <label class="check"><input type="checkbox" id="a2dNewBeard"> দাড়ি</label>
+        </div>
+        <button type="button" class="btn blue sm" id="btnA2dSaveCustomChar" style="width:100%;height:34px">চরিত্র সেভ ও দৃশ্যে যোগ করো</button>
+        <div class="a2d-saved-list" id="a2dCustomCharsList"></div>
+      </div>
+    </details>
+
+    <div style="margin-top:10px">
+      <label for="a2dBrand">চ্যানেল / পেজের নাম (নিচে দেখাবে, ঐচ্ছিক)</label>
+      <input type="text" id="a2dBrand" value="" placeholder="যেমন: KLORIX TECH">
+    </div>
+  </section>
+
+  <!-- COLUMN 3: LIVE 9:16 BANGLA 2D PREVIEW & EXPORT -->
+  <section class="pane stage-pane">
+    <div class="stage-meta">
+      <span>৯:১৬ লাইভ ২ডি প্রিভিউ</span>
+      <span>1080×1920 · 30fps</span>
+    </div>
+
+    <div class="phone-holder">
+      <div class="phone">
+        <canvas id="a2dStage" width="1080" height="1920"></canvas>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <button type="button" class="btn sm" id="btnA2dPlay" style="flex:none;width:86px;height:34px" disabled>▶ চালাও</button>
+        <input type="range" id="a2dSeek" min="0" max="1000" value="0" disabled>
+        <span class="time" id="a2dTimeLbl">0:00 / 0:00</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn primary" id="btnA2dExport" style="height:38px" disabled>⬇ এক্সপোর্ট ও ডাউনলোড</button>
+      </div>
+      <div class="bar" id="a2dExportBar"><i></i></div>
+      <p class="hint" id="a2dExportInfo">৭টি চরিত্র, ৭টি আবেগ, ৮টি ভঙ্গি ও ২৩টি প্রপসসহ ২ডি রিলস রেডি।</p>
+    </div>
+  </section>
+</main>
+
 <script>
 'use strict';
 /* =====================================================================
@@ -1652,6 +2076,9 @@ function updateButtons(){
   }
   if(window.VT_STUDIO && typeof window.VT_STUDIO.onApiStateChange === 'function'){
     window.VT_STUDIO.onApiStateChange();
+  }
+  if(window.A2D_STUDIO && typeof window.A2D_STUDIO.onApiStateChange === 'function'){
+    window.A2D_STUDIO.onApiStateChange();
   }
 }
 
@@ -5900,13 +6327,16 @@ async function runFlowrixAutomationJob(d){
 ===================================================================== */
 let activeStudio = IS_FLOWRIX_EMBED ? 'story' : (lsGet('rms_active_studio') || 'story');
 function switchStudio(id){
-  const valid = ['story', 'tasbih', 'topic', 'quran'].includes(id) ? id : 'story';
+  const valid = ['story', 'tasbih', 'topic', 'anim2d', 'quran'].includes(id) ? id : 'story';
   if(valid !== 'story') stopPlay();
   if(valid !== 'tasbih' && window.TD_STUDIO && typeof window.TD_STUDIO.stopPlay === 'function'){
     window.TD_STUDIO.stopPlay();
   }
   if(valid !== 'topic' && window.VT_STUDIO && typeof window.VT_STUDIO.stopPlay === 'function'){
     window.VT_STUDIO.stopPlay();
+  }
+  if(valid !== 'anim2d' && window.A2D_STUDIO && typeof window.A2D_STUDIO.stopPlay === 'function'){
+    window.A2D_STUDIO.stopPlay();
   }
   if(valid !== 'quran' && window.QD_STUDIO && typeof window.QD_STUDIO.stopPlay === 'function'){
     window.QD_STUDIO.stopPlay();
@@ -5927,6 +6357,9 @@ function switchStudio(id){
   }
   if(valid === 'topic' && window.VT_STUDIO && typeof window.VT_STUDIO.onActivate === 'function'){
     window.VT_STUDIO.onActivate();
+  }
+  if(valid === 'anim2d' && window.A2D_STUDIO && typeof window.A2D_STUDIO.onActivate === 'function'){
+    window.A2D_STUDIO.onActivate();
   }
   if(valid === 'quran' && window.QD_STUDIO && typeof window.QD_STUDIO.onActivate === 'function'){
     window.QD_STUDIO.onActivate();
@@ -5962,8 +6395,10 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./tasbih_reels_engine.js?v=20261227a"></script>
-<script src="./topic_vector_reels_engine.js?v=20261227a"></script>
-<script src="./quran_dua_reels_engine.js?v=20261227a"></script>
+<script src="./tasbih_reels_engine.js?v=20261227c"></script>
+<script src="./topic_vector_reels_engine.js?v=20261227c"></script>
+<script src="./quran_dua_reels_engine.js?v=20261227c"></script>
+<script src="./bangla_2d_anim_lib.js?v=20261227c"></script>
+<script src="./bangla_2d_story_engine.js?v=20261227c"></script>
 </body>
 </html>

@@ -1,0 +1,271 @@
+---
+name: bangla-2d-animation-pro
+description: Professional 2D character animation and object library for story videos (jointed characters, male/female/child/elder presets, expressions, gestures, walking, lip sync, camera moves, 23 props). Use whenever a video needs characters, acting, or objects, including together with bangla-story-video-builder.
+---
+
+# Bangla 2D Animation Pro
+
+Use with `bangla-story-video-builder`. That skill owns the pipeline (MP3 + SRT, captions, rendering, QA).
+This skill owns characters, acting, objects and camera. Where they differ on visuals, follow this one.
+
+## Setup
+Copy `assets/rig.tsx`, `assets/props.tsx`, `assets/motion.ts` into the project's `src/`.
+They are pure React + SVG, placed inside `<Stage>`. Canvas is 540 x 960; keep action between y=115 and y=720.
+
+## Character usage
+```tsx
+const { f, t, lf } = useT(t0);
+<Character look={PRESETS.youngMan} frame={f} x={170} y={690}
+  emotion="worried" gesture="explain" blend={easeInOut(prog(f, 10, 12))}
+  talk={speaking ? RMS[Math.floor(t * 30)] ?? 0 : 0} lookAt={1} />
+```
+- Presets: youngMan, youngWoman, hijabWoman, mother, elder, boy, girl. Define one `Look` per story character once and reuse it.
+- Emotions: neutral, happy, sad, angry, surprised, worried, thinking.
+- Gestures: idle, wave, point, explain, think, cheer, hold, hips. Use `fromGesture` + `blend` over 8-14 frames; never snap.
+- Walking: set `walking` and move `x` about 3.5 units per frame (times `look.scale`); use `flip` to face left.
+
+## Acting rules
+1. One main action per beat; change pose every 2-4 seconds.
+2. Anticipate, act, settle: use `backOut` for entrances.
+3. Only the speaker's mouth moves. Listeners look at the speaker (`lookAt`).
+4. Match emotion to the narration line, and change it on the word that causes it.
+
+## Camera
+Wrap the scene in `<g transform={camera(zoom, fx, fy)}>`. Alternate wide (1.0), medium (1.25) and close (1.7).
+Use `shake` only on a visible impact.
+
+## Objects
+`props.tsx`: Table, Chair, Bed, Book, Laptop, Phone, TeaCup, Lamp, Clock, Tree, House, School, TeaStall,
+Rickshaw, Car, Money, Bag, Paper, Trophy, Bulb, Cloud, Sun, Rain.
+Each takes `x, y, s, f` with the origin at bottom centre (`Rain` takes only `f`).
+
+### Making a new object
+Add it to `props.tsx` in the same style: wrap in `<G>`, origin at the bottom, outline `#2A1A12` width 3,
+flat fills from 2-4 colours, and drive motion from `f` only. Never use Math.random. Render a still and look at it before using it.
+
+## Layout order
+Background, far props, characters, near props (desk in front of a seated person), effects.
+Keep feet on one floor line per scene. The rig has no sitting pose: for seated shots, hide the legs behind a table.
+
+## Check before final render
+Render stills of each pose used. Look for elbows bending oddly, hands covering faces, props floating, and overlap with captions.
+
+
+===== FILE: assets/motion.ts =====
+// Deterministic motion helpers (frame-based, 30fps). No randomness, so renders are repeatable.
+export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+export const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+export const prog = (f: number, start: number, len: number) => clamp01((f - start) / len);
+export const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+export const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
+export const backOut = (p: number) => 1 + 2.7 * Math.pow(p - 1, 3) + 1.7 * Math.pow(p - 1, 2);
+/** keyframes: [[frame,value],...] eased between neighbours */
+export const keys = (f: number, k: [number, number][]) => {
+  if (f <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++)
+    if (f <= k[i][0]) return lerp(k[i - 1][1], k[i][1], easeInOut((f - k[i - 1][0]) / (k[i][0] - k[i - 1][0])));
+  return k[k.length - 1][1];
+};
+/** camera transform for a <g>: zoom around focus point (540x960 space) */
+export const camera = (zoom: number, fx = 270, fy = 480) => `translate(${fx} ${fy}) scale(${zoom}) translate(${-fx} ${-fy})`;
+export const shake = (f: number, amp: number) => `translate(${Math.sin(f * 2.3) * amp} ${Math.cos(f * 3.1) * amp * 0.6})`;
+
+
+===== FILE: assets/rig.tsx =====
+// Jointed 2D character rig. Origin = between the feet. Standing height about 330 units.
+import React from 'react';
+
+export type Emotion = 'neutral' | 'happy' | 'sad' | 'angry' | 'surprised' | 'worried' | 'thinking';
+export type Gesture = 'idle' | 'wave' | 'point' | 'explain' | 'think' | 'cheer' | 'hold' | 'hips';
+export type Look = {
+  skin: string; hair: string; top: string; bottom: string; shoe?: string;
+  hairStyle: 'short' | 'side' | 'long' | 'bun' | 'hijab' | 'bald';
+  female?: boolean; glasses?: boolean; beard?: string; mustache?: string; scale?: number;
+};
+export const PRESETS: Record<string, Look> = {
+  youngMan: { skin: '#B7774A', hair: '#1b130f', top: '#4F86B5', bottom: '#27324C', hairStyle: 'side' },
+  youngWoman: { skin: '#C4855A', hair: '#1d1310', top: '#C85470', bottom: '#4B2E4F', hairStyle: 'long', female: true },
+  hijabWoman: { skin: '#C08157', hair: '#2F6F68', top: '#3F837A', bottom: '#27504B', hairStyle: 'hijab', female: true },
+  mother: { skin: '#B5764C', hair: '#20150f', top: '#A8473A', bottom: '#7C2F28', hairStyle: 'bun', female: true },
+  elder: { skin: '#A66B42', hair: '#C9C5BF', top: '#EFE5CC', bottom: '#77818C', hairStyle: 'short', beard: '#D8D4CE', glasses: true },
+  boy: { skin: '#B7774A', hair: '#1b130f', top: '#E0A63C', bottom: '#36506B', hairStyle: 'short', scale: 0.7 },
+  girl: { skin: '#C4855A', hair: '#1d1310', top: '#7E67B5', bottom: '#45386A', hairStyle: 'bun', female: true, scale: 0.68 },
+};
+
+const LINE = '#2A1A12';
+type P = [number, number];
+/** two-bone inverse kinematics: returns the elbow/knee point */
+const ik = (s: P, t: P, a: number, b: number, bend: number): { j: P; e: P } => {
+  let dx = t[0] - s[0], dy = t[1] - s[1];
+  const d0 = Math.hypot(dx, dy) || 0.001;
+  const d = Math.min(d0, a + b - 0.01);
+  dx /= d0; dy /= d0;
+  const x = (a * a - b * b + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, a * a - x * x)) * bend;
+  return { j: [s[0] + dx * x - dy * h, s[1] + dy * x + dx * h], e: [s[0] + dx * d, s[1] + dy * d] };
+};
+const Limb: React.FC<{ a: P; b: P; c: P; w: number; color: string }> = ({ a, b, c, w, color }) => {
+  const path = `M${a} L${b} L${c}`;
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} stroke={LINE} strokeWidth={w + 5} />
+      <path d={path} stroke={color} strokeWidth={w} />
+    </g>
+  );
+};
+
+const hands = (g: Gesture, side: -1 | 1, f: number): P => {
+  const rest: P = [side * 54, -112];
+  if (g === 'wave' && side === 1) return [108 + Math.sin(f / 3.5) * 14, -258];
+  if (g === 'point' && side === 1) return [112, -212];
+  if (g === 'explain') return [side * (84 + Math.sin(f / 11 + side) * 8), -166 + Math.sin(f / 9 + side * 2) * 10];
+  if (g === 'think' && side === 1) return [16, -218];
+  if (g === 'cheer') return [side * 98, -282 + Math.sin(f / 4) * 8];
+  if (g === 'hold') return [side * 26, -160];
+  if (g === 'hips') return [side * 34, -128];
+  return rest;
+};
+
+export type CharProps = {
+  look: Look; frame: number; x: number; y: number;
+  emotion?: Emotion; gesture?: Gesture; fromGesture?: Gesture; blend?: number; // blend 0..1 from fromGesture to gesture
+  talk?: number;      // voice loudness 0..1 (use RMS), 0 = closed mouth
+  walking?: boolean; flip?: boolean; lookAt?: number; // -1 left .. 1 right
+};
+
+export const Character: React.FC<CharProps> = ({
+  look: L, frame: f, x, y, emotion = 'neutral', gesture = 'idle', fromGesture = 'idle', blend = 1,
+  talk = 0, walking = false, flip = false, lookAt = 0,
+}) => {
+  const k = L.scale ?? 1;
+  const w = f / 5;
+  const bob = walking ? -Math.abs(Math.sin(w)) * 7 : Math.sin(f / 20) * 1.8;
+  const tilt = Math.sin(f / 37) * 1.5 + (emotion === 'sad' ? 6 : emotion === 'thinking' ? -5 : 0) + talk * 2;
+  const foot = (side: -1 | 1): P => {
+    if (!walking) return [side * 22, -8];
+    const ph = w + (side > 0 ? Math.PI : 0);
+    return [side * 10 + Math.cos(ph) * 34, -8 - Math.max(0, Math.sin(ph)) * 24];
+  };
+  const arm = (side: -1 | 1) => {
+    const sh: P = [side * (L.female ? 34 : 40), -208 + bob];
+    const a = hands(fromGesture, side, f), b = hands(gesture, side, f);
+    let t: P = [a[0] + (b[0] - a[0]) * blend, a[1] + (b[1] - a[1]) * blend + bob];
+    if (walking && gesture === 'idle') t = [t[0] + Math.sin(w) * side * 22, t[1]];
+    const r = ik(sh, t, 54, 52, gesture === 'explain' || gesture === 'hold' ? side : -side);
+    return (
+      <g>
+        <Limb a={sh} b={r.j} c={r.e} w={17} color={L.top} />
+        <circle cx={r.e[0]} cy={r.e[1]} r={11} fill={L.skin} stroke={LINE} strokeWidth={2.5} />
+        {gesture === 'point' && side === 1 && blend > 0.6 && <path d={`M${r.e[0] + 6} ${r.e[1] - 3} h18`} stroke={L.skin} strokeWidth={7} strokeLinecap="round" />}
+      </g>
+    );
+  };
+  const leg = (side: -1 | 1) => {
+    const hip: P = [side * 18, -112 + bob];
+    const r = ik(hip, foot(side), 55, 54, walking ? -1 : -side * 0.2);
+    return (
+      <g>
+        <Limb a={hip} b={r.j} c={r.e} w={23} color={L.bottom} />
+        <ellipse cx={r.e[0] + side * 4} cy={r.e[1] + 3} rx={19} ry={9} fill={L.shoe ?? '#33241B'} stroke={LINE} strokeWidth={2.5} />
+      </g>
+    );
+  };
+
+  const blink = (f + Math.round(Math.abs(x))) % 96 < 4;
+  const eyeR = emotion === 'surprised' ? 7 : 5;
+  const brow: Record<Emotion, [number, number]> = { // [outer dy, inner dy]
+    neutral: [0, 0], happy: [-2, -3], sad: [3, -5], angry: [-5, 5], surprised: [-9, -9], worried: [1, -7], thinking: [-7, 0],
+  };
+  const [bo, bi] = brow[emotion];
+  const open = talk > 0.12 ? 3 + Math.min(1, talk) * 11 * (0.65 + 0.35 * Math.abs(Math.sin(f * 1.7))) : 0;
+  const mouthY = 22;
+  const mouth = open ? (
+    <ellipse cx={lookAt * 3} cy={mouthY} rx={9 + (f % 6 < 3 ? 2 : -1)} ry={open / 2 + 1} fill="#5A1F1A" stroke={LINE} strokeWidth={2} />
+  ) : emotion === 'surprised' ? (
+    <circle cy={mouthY} r={6} fill="#5A1F1A" />
+  ) : (
+    <path d={`M-12 ${mouthY} Q0 ${mouthY + (emotion === 'happy' ? 13 : emotion === 'sad' || emotion === 'angry' ? -9 : emotion === 'worried' ? -5 : 3)} 12 ${mouthY}`} fill="none" stroke={LINE} strokeWidth={3} strokeLinecap="round" />
+  );
+
+  const hs = L.hairStyle;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${(flip ? -1 : 1) * k} ${k})`}>
+      <ellipse cy={2} rx={62} ry={9} fill="#000" opacity={0.18} />
+      {leg(-1)}{leg(1)}
+      {/* torso */}
+      <path d={L.female
+        ? `M-34 ${-222 + bob} Q0 ${-234 + bob} 34 ${-222 + bob} L46 ${-92 + bob} Q0 ${-80 + bob} -46 ${-92 + bob} Z`
+        : `M-43 ${-220 + bob} Q0 ${-236 + bob} 43 ${-220 + bob} L32 ${-106 + bob} Q0 ${-98 + bob} -32 ${-106 + bob} Z`}
+        fill={L.top} stroke={LINE} strokeWidth={3} strokeLinejoin="round" />
+      <path d={`M12 ${-220 + bob} Q34 ${-170 + bob} 24 ${-108 + bob} L32 ${-108 + bob} L42 ${-218 + bob} Z`} fill="#000" opacity={0.13} />
+      {/* head */}
+      <g transform={`translate(0 ${-270 + bob}) rotate(${tilt})`}>
+        {hs === 'long' && <path d="M-46 -8 Q-56 56 -38 70 L38 70 Q56 56 46 -8 Z" fill={L.hair} stroke={LINE} strokeWidth={3} />}
+        {hs === 'bun' && <circle cy={-48} r={19} fill={L.hair} stroke={LINE} strokeWidth={3} />}
+        {hs === 'hijab' && <path d="M-52 0 Q-52 -60 0 -60 Q52 -60 52 0 Q52 50 40 70 L-40 70 Q-52 50 -52 0 Z" fill={L.hair} stroke={LINE} strokeWidth={3} />}
+        <rect x={-11} y={30} width={22} height={24} fill={L.skin} opacity={hs === 'hijab' ? 0 : 1} />
+        {hs !== 'hijab' && [-1, 1].map((s) => <circle key={s} cx={s * 39} cy={2} r={9} fill={L.skin} stroke={LINE} strokeWidth={2.5} />)}
+        <path d="M-39 -10 Q-39 -45 0 -45 Q39 -45 39 -10 Q39 42 0 44 Q-39 42 -39 -10 Z" fill={L.skin} stroke={LINE} strokeWidth={3} />
+        <path d="M20 -36 Q40 -8 30 24 Q18 40 2 43 Q34 42 38 6 Q42 -24 20 -36 Z" fill="#000" opacity={0.1} />
+        {(hs === 'short' || hs === 'bun') && <path d="M-41 -8 Q-44 -52 0 -51 Q44 -52 41 -8 Q30 -32 0 -31 Q-30 -32 -41 -8 Z" fill={L.hair} stroke={LINE} strokeWidth={2.5} />}
+        {(hs === 'side' || hs === 'long') && <path d="M-42 -4 Q-48 -56 4 -53 Q46 -52 42 -4 Q36 -26 20 -33 Q0 -14 -34 -20 Z" fill={L.hair} stroke={LINE} strokeWidth={2.5} />}
+        {hs === 'hijab' && <path d="M-39 -14 Q-20 -40 0 -40 Q20 -40 39 -14 Q34 -52 0 -52 Q-34 -52 -39 -14 Z" fill={L.hair} stroke={LINE} strokeWidth={2} />}
+        {L.beard && <path d="M-34 10 Q-18 16 0 12 Q18 16 34 10 Q30 52 0 54 Q-30 52 -34 10 Z" fill={L.beard} stroke={LINE} strokeWidth={2} />}
+        {[-1, 1].map((s) => (
+          <g key={s}>
+            <path d={`M${s * 24} ${-16 + bo} L${s * 8} ${-16 + bi}`} stroke={LINE} strokeWidth={3.5} strokeLinecap="round" />
+            {blink ? <path d={`M${s * 16 - 6} -3 h12`} stroke={LINE} strokeWidth={3} /> : (
+              <g>
+                <ellipse cx={s * 16} cy={-3} rx={eyeR + 3} ry={eyeR + 2} fill="#fff" stroke={LINE} strokeWidth={1.5} />
+                <circle cx={s * 16 + lookAt * 3} cy={-2} r={eyeR - 1} fill="#22140E" />
+                <circle cx={s * 16 + lookAt * 3 + 1.5} cy={-4} r={1.4} fill="#fff" />
+              </g>
+            )}
+            {L.female && <path d={`M${s * 23} -8 l${s * 5} -3`} stroke={LINE} strokeWidth={2} />}
+            {emotion === 'happy' && <ellipse cx={s * 25} cy={11} rx={7} ry={4} fill="#E2645A" opacity={0.35} />}
+          </g>
+        ))}
+        {L.glasses && <g fill="none" stroke={LINE} strokeWidth={2.5}><circle cx={-16} cy={-3} r={12} /><circle cx={16} cy={-3} r={12} /><path d="M-4 -3 h8" /></g>}
+        <path d={`M${lookAt * 3} 0 q5 10 -2 11`} fill="none" stroke={LINE} strokeWidth={2} opacity={0.6} />
+        {L.mustache && <path d="M-15 16 Q0 8 15 16" stroke={L.mustache} strokeWidth={6} fill="none" strokeLinecap="round" />}
+        {mouth}
+      </g>
+      {arm(-1)}{arm(1)}
+    </g>
+  );
+};
+
+
+===== FILE: assets/props.tsx =====
+// Object library. Every prop sits on its own origin (bottom centre) and takes {x,y,s,f}.
+import React from 'react';
+type OP = { x: number; y: number; s?: number; f?: number };
+const O = '#2A1A12';
+const G: React.FC<OP & { children: React.ReactNode }> = ({ x, y, s = 1, children }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`} stroke={O} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round">{children}</g>
+);
+const R = (x: number, y: number, w: number, h: number, fill: string, rx = 4) => <rect x={x} y={y} width={w} height={h} rx={rx} fill={fill} />;
+
+export const Table = (p: OP) => <G {...p}>{R(-70, -62, 10, 62, '#7A4B2B')}{R(60, -62, 10, 62, '#7A4B2B')}{R(-84, -76, 168, 16, '#A5683A')}</G>;
+export const Chair = (p: OP) => <G {...p}>{R(-32, -110, 10, 110, '#8A5732')}{R(-32, -56, 64, 12, '#A5683A')}{R(22, -46, 10, 46, '#8A5732')}</G>;
+export const Bed = (p: OP) => <G {...p}>{R(-110, -100, 16, 100, '#7A4B2B')}{R(-96, -50, 200, 34, '#E9E1D2')}{R(-40, -54, 144, 40, '#5E7FA8')}{R(-88, -66, 46, 18, '#fff', 9)}{R(94, -18, 10, 18, '#7A4B2B')}</G>;
+export const Book = (p: OP) => <G {...p}><path d="M0 -8 Q-24 -22 -46 -12 V-46 Q-24 -56 0 -42 Q24 -56 46 -46 V-12 Q24 -22 0 -8 Z" fill="#FBF5E6" /><path d="M0 -42 V-8" /></G>;
+export const Laptop = (p: OP) => <G {...p}>{R(-44, -66, 88, 56, '#39424E', 6)}{R(-37, -60, 74, 44, '#9FD3F2', 2)}<path d="M-58 0 L-46 -10 H46 L58 0 Z" fill="#C3CAD3" /></G>;
+export const Phone = (p: OP) => <G {...p}>{R(-18, -68, 36, 68, '#222', 8)}{R(-13, -60, 26, 50, (p.f ?? 0) % 30 < 15 ? '#8FE3C0' : '#9FD3F2', 2)}</G>;
+export const TeaCup = (p: OP) => <G {...p}><path d="M-18 -30 H18 L13 0 H-13 Z" fill="#fff" /><path d="M17 -24 q15 2 -3 15" fill="none" />{[-7, 7].map((i) => <path key={i} d={`M${i} -38 q${6 * Math.sin((p.f ?? 0) / 8 + i)} -9 0 -18 t0 -18`} fill="none" stroke="#fff" opacity={0.7} />)}</G>;
+export const Lamp = (p: OP) => <G {...p}>{R(-22, -8, 44, 8, '#555')}<path d="M0 -8 L-14 -52 L12 -78" fill="none" strokeWidth={6} /><path d="M2 -90 L36 -76 L28 -56 L-6 -72 Z" fill="#E4A22E" /></G>;
+export const Clock = (p: OP) => <G {...p}><circle cy={-34} r={34} fill="#fff" /><path d="M0 -34 V-56" transform={`rotate(${(p.f ?? 0) * 6} 0 -34)`} /><path d="M0 -34 H16" transform={`rotate(${(p.f ?? 0) * 0.5} 0 -34)`} /></G>;
+export const Tree = (p: OP) => <G {...p}>{R(-10, -90, 20, 90, '#7A4B2B')}<g transform={`rotate(${Math.sin((p.f ?? 0) / 30) * 2} 0 -90)`}>{[[-34, -106], [34, -108], [0, -140], [0, -100]].map(([a, b], i) => <circle key={i} cx={a} cy={b} r={38} fill={i % 2 ? '#4E8B4A' : '#5E9E55'} />)}</g></G>;
+export const House = (p: OP) => <G {...p}>{R(-80, -100, 160, 100, '#EBD9B4')}<path d="M-98 -96 L0 -166 L98 -96 Z" fill="#B5503A" />{R(-20, -58, 40, 58, '#7A4B2B')}{R(-64, -74, 30, 28, '#9FD3F2')}{R(34, -74, 30, 28, '#9FD3F2')}</G>;
+export const School = (p: OP) => <G {...p}>{R(-120, -100, 240, 100, '#E8C07D')}<path d="M-40 -100 L0 -140 L40 -100 Z" fill="#B5503A" />{[-100, -62, 40, 78].map((a) => <React.Fragment key={a}>{R(a, -76, 24, 30, '#9FD3F2')}</React.Fragment>)}{R(-20, -56, 40, 56, '#7A4B2B')}<path d="M0 -140 V-184" /><path d="M0 -184 h34 v22 h-34 Z" fill="#1F7A4D" /></G>;
+export const TeaStall = (p: OP) => <G {...p}>{R(-96, -150, 8, 150, '#7A4B2B')}{R(88, -150, 8, 150, '#7A4B2B')}<path d="M-118 -146 L-92 -186 H92 L118 -146 Z" fill="#8E9AA3" />{R(-92, -62, 184, 62, '#A5683A')}{[-60, -30, 0].map((a) => <React.Fragment key={a}>{R(a, -84, 20, 22, '#F3D58A')}</React.Fragment>)}<ellipse cx={52} cy={-80} rx={24} ry={18} fill="#C3CAD3" /></G>;
+export const Rickshaw = (p: OP) => { const r = (p.f ?? 0) * 8; return <G {...p}>{[-60, 62].map((c) => <g key={c} transform={`translate(${c} -32)`}><circle r={32} fill="none" strokeWidth={6} /><g transform={`rotate(${r})`}><path d="M-30 0 H30 M0 -30 V30" /></g></g>)}<path d="M-60 -32 L-10 -38 L62 -32 M-10 -38 L30 -86 L62 -32 M30 -86 h24" fill="none" strokeWidth={6} />{R(-92, -84, 62, 28, '#C8451E')}<path d="M-94 -84 Q-96 -150 -36 -142 L-40 -120 Q-74 -122 -72 -84 Z" fill="#2F6F68" /></G>; };
+export const Car = (p: OP) => <G {...p}><path d="M-90 -18 V-46 L-52 -52 L-30 -84 H34 L58 -52 L90 -46 V-18 Z" fill="#C8451E" /><path d="M-40 -54 L-24 -76 H-2 V-54 Z M8 -54 V-76 H30 L46 -54 Z" fill="#9FD3F2" />{[-52, 52].map((c) => <g key={c} transform={`translate(${c} -16) rotate(${(p.f ?? 0) * 8})`}><circle r={17} fill="#222" /><path d="M-8 0 H8" stroke="#ddd" /></g>)}</G>;
+export const Money = (p: OP) => <G {...p}>{[0, 1, 2].map((i) => <g key={i} transform={`translate(${i * 4} ${-i * 9})`}>{R(-36, -20, 72, 20, '#7FBF86')}<circle cy={-10} r={6} fill="#D9F0D9" /></g>)}</G>;
+export const Bag = (p: OP) => <G {...p}><path d="M-16 -58 q16 -26 32 0" fill="none" />{R(-34, -58, 68, 58, '#3F5F8A', 14)}{R(-22, -30, 44, 22, '#56789F')}</G>;
+export const Paper = (p: OP) => <G {...p}>{R(-32, -86, 64, 86, '#fff')}{[-68, -54, -40, -26].map((a) => <path key={a} d={`M-20 ${a} H20`} stroke="#999" />)}</G>;
+export const Trophy = (p: OP) => <G {...p}>{R(-24, -12, 48, 12, '#7A4B2B')}<path d="M0 -12 V-34" strokeWidth={8} /><path d="M-30 -78 H30 Q26 -34 0 -34 Q-26 -34 -30 -78 Z" fill="#F2C14E" /><path d="M-30 -70 q-20 4 2 24 M30 -70 q20 4 -2 24" fill="none" /></G>;
+export const Bulb = (p: OP) => <G {...p}><circle cy={-44} r={40} fill="#FFE27A" opacity={0.25 + 0.15 * Math.sin((p.f ?? 0) / 6)} stroke="none" /><circle cy={-44} r={22} fill="#FFD84D" />{R(-10, -23, 20, 18, '#AAB2BA')}</G>;
+export const Cloud = (p: OP) => <G {...p}><path d="M-52 0 Q-70 -30 -34 -32 Q-22 -62 10 -46 Q44 -58 46 -28 Q72 -22 52 0 Z" fill="#fff" /></G>;
+export const Sun = (p: OP) => <G {...p}><g transform={`rotate(${(p.f ?? 0) * 0.6})`}>{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M0 -42 V-56" transform={`rotate(${a})`} stroke="#E4A22E" strokeWidth={6} />)}</g><circle r={30} fill="#FFCB47" /></G>;
+export const Rain: React.FC<{ f: number }> = ({ f }) => <g stroke="#9FC3E8" strokeWidth={3} opacity={0.7}>{Array.from({ length: 60 }, (_, i) => { const x = (i * 97) % 560, y = (i * 173 + f * 22) % 980; return <path key={i} d={`M${x} ${y} l-5 18`} />; })}</g>;
