@@ -204,8 +204,8 @@
         --kx-surface: #ffffff;
         --kx-surface-alt: #f1f5fa;
         --kx-header-bg: rgba(246, 249, 252, 0.84);
-        --kx-border: rgba(15, 23, 42, 0.1);
-        --kx-border-strong: rgba(2, 132, 199, 0.28);
+        --kx-border: rgba(15, 23, 42, 0.2);
+        --kx-border-strong: rgba(2, 132, 199, 0.42);
         --kx-text: #0f172a;
         --kx-text-muted: #475569;
         --kx-text-subtle: #64748b;
@@ -229,8 +229,8 @@
         --kx-surface: #132042;
         --kx-surface-alt: #0d1730;
         --kx-header-bg: rgba(11, 19, 43, 0.82);
-        --kx-border: rgba(148, 163, 184, 0.16);
-        --kx-border-strong: rgba(0, 210, 255, 0.34);
+        --kx-border: rgba(148, 163, 184, 0.28);
+        --kx-border-strong: rgba(0, 210, 255, 0.46);
         --kx-text: #f1f5f9;
         --kx-text-muted: #cbd5e1;
         --kx-text-subtle: #94a3b8;
@@ -337,7 +337,7 @@
       /* Semantic Dual-Theme Surfaces & Inputs */
       .kx-header {
         background-color: var(--kx-header-bg);
-        border-bottom: 1px solid var(--kx-border);
+        border-bottom: 2px solid var(--kx-border);
       }
 
       .kx-band {
@@ -346,13 +346,13 @@
 
       .kx-card {
         background-color: var(--kx-surface);
-        border: 1px solid var(--kx-border);
+        border: 2px solid var(--kx-border);
         box-shadow: var(--kx-shadow);
       }
 
       .kx-card-alt {
         background-color: var(--kx-surface-alt);
-        border: 1px solid var(--kx-border);
+        border: 1.5px solid var(--kx-border);
       }
 
       .kx-input {
@@ -420,7 +420,7 @@
       .hud-frame {
         position: relative;
         background-color: var(--kx-surface);
-        border: 1px solid var(--kx-border);
+        border: 2px solid var(--kx-border);
         box-shadow: var(--kx-shadow);
       }
 
@@ -760,13 +760,13 @@
                 </span>
               </a>
               <a
-                href="/community"
-                data-nav-sub="community"
+                href="/network"
+                data-nav-sub="network"
                 class="flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-slate-700 transition-colors hover:bg-orange-50 hover:text-orange-700 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#FF5500]"
               >
                 <i data-lucide="users" class="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-[#FF5500]"></i>
                 <span>
-                  <strong class="block text-xs font-bold leading-tight">Community</strong>
+                  <strong class="block text-xs font-bold leading-tight">Network</strong>
                   <span class="mt-0.5 block text-[11px] leading-snug text-slate-500 dark:text-slate-400">Creator &amp; member portfolios</span>
                 </span>
               </a>
@@ -774,6 +774,7 @@
           </div>
           <a href="/certificates" data-nav-view="certificates" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Certificates</a>
           <a href="https://blog.klorixtech.com" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Blog</a>
+          <a href="https://community.klorixtech.com" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-orange-600 dark:hover:text-[#FF5500]">Community</a>
           <a href="/settings" id="nav-link-settings" data-nav-view="settings" class="hidden whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:text-sky-600 dark:hover:text-[#00D2FF]">Settings</a>
         </nav>
 
@@ -864,13 +865,14 @@
               <i data-lucide="shield-check" class="h-4 w-4 text-sky-600 dark:text-[#00D2FF]"></i>
               <span>Official Members</span>
             </a>
-            <a href="/community" class="flex items-center gap-2 rounded-lg px-2 py-2 text-slate-800 hover:bg-orange-50 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#FF5500]">
+            <a href="/network" class="flex items-center gap-2 rounded-lg px-2 py-2 text-slate-800 hover:bg-orange-50 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#FF5500]">
               <i data-lucide="users" class="h-4 w-4 text-orange-600 dark:text-[#FF5500]"></i>
-              <span>Community</span>
+              <span>Network</span>
             </a>
           </div>
           <a href="/certificates" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Certificates</a>
           <a href="https://blog.klorixtech.com" target="_blank" rel="noopener noreferrer" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Blog ↗</a>
+          <a href="https://community.klorixtech.com" target="_blank" rel="noopener noreferrer" class="rounded-lg px-3 py-2.5 text-slate-800 hover:bg-orange-50 hover:text-orange-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#FF5500]">Community ↗</a>
           <a href="/settings" id="mobile-link-settings" class="hidden rounded-lg px-3 py-2.5 text-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#00D2FF]">Settings &amp; Theme</a>
         </div>
       </div>
@@ -928,9 +930,10 @@
             <a href="/tools" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Tools</a>
             <a href="/products" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Digital Products</a>
             <a href="/members" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Official Members</a>
-            <a href="/community" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Community</a>
+            <a href="/network" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Network</a>
             <a href="/certificates" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Certificates</a>
             <a href="https://blog.klorixtech.com" target="_blank" rel="noopener noreferrer" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Blog</a>
+            <a href="https://community.klorixtech.com" target="_blank" rel="noopener noreferrer" class="hover:text-orange-600 dark:hover:text-[#FF5500]">Community</a>
             <a href="/settings" class="hover:text-sky-600 dark:hover:text-[#00D2FF]">Settings</a>
           </div>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -1265,7 +1268,152 @@
       </div>
     </div>
 
+    <!-- AUTH MODAL (Email & Password Sign In / Create Account + Continue with Google) -->
+    <div id="modal-auth" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+      <div class="kx-card relative w-full max-w-md rounded-2xl p-6 shadow-2xl sm:p-7">
+        <button
+          type="button"
+          data-close-modal="modal-auth"
+          aria-label="Close sign in dialog"
+          class="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-lg border kx-border text-sm kx-muted hover:text-sky-600 dark:hover:text-[#00D2FF]"
+        >
+          ×
+        </button>
+
+        <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">KLORIX ACCOUNT</p>
+        <h2 id="auth-modal-title" class="mt-1 font-display text-2xl font-extrabold kx-text">Sign In to KLORIX</h2>
+        <p id="auth-modal-sub" class="mt-1 text-xs kx-muted">Use your email &amp; password or continue with Google.</p>
+
+        <!-- Sign In / Register Mode Switcher -->
+        <div class="mt-5 grid grid-cols-2 gap-1.5 rounded-xl border kx-border kx-card-alt p-1">
+          <button
+            type="button"
+            data-auth-tab="login"
+            class="rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white transition-colors dark:bg-[#00D2FF] dark:text-[#081024]"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            data-auth-tab="register"
+            class="rounded-lg px-3 py-2 text-xs font-bold kx-muted transition-colors hover:kx-text"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <form id="auth-modal-form" class="mt-5 space-y-3.5" novalidate>
+          <div id="auth-field-name" class="hidden">
+            <label for="auth-input-name" class="mb-1 block text-xs font-semibold kx-text">Full Name</label>
+            <input
+              id="auth-input-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              maxlength="80"
+              placeholder="Your full name"
+              class="kx-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="auth-input-email" class="mb-1 block text-xs font-semibold kx-text">Email Address</label>
+            <input
+              id="auth-input-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="kx-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <div class="mb-1 flex items-center justify-between gap-2">
+              <label for="auth-input-password" class="block text-xs font-semibold kx-text">Password</label>
+              <button
+                type="button"
+                id="auth-forgot-btn"
+                class="text-[11px] font-semibold text-sky-600 hover:underline dark:text-[#00D2FF]"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div class="relative">
+              <input
+                id="auth-input-password"
+                name="password"
+                type="password"
+                required
+                minlength="6"
+                autocomplete="current-password"
+                placeholder="At least 6 characters"
+                class="kx-input w-full rounded-xl py-2.5 pr-16 pl-3.5 text-sm"
+              />
+              <button
+                type="button"
+                id="auth-toggle-pass"
+                class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md px-2 py-1 text-[11px] font-semibold kx-muted hover:kx-text"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div id="auth-field-confirm" class="hidden">
+            <label for="auth-input-confirm" class="mb-1 block text-xs font-semibold kx-text">Confirm Password</label>
+            <input
+              id="auth-input-confirm"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Re-enter your password"
+              class="kx-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div
+            id="auth-feedback"
+            class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium leading-relaxed"
+          ></div>
+
+          <button
+            type="submit"
+            id="auth-submit-btn"
+            class="chamfer-btn w-full bg-sky-600 py-2.5 text-sm font-bold text-white transition-colors hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]"
+          >
+            Sign In with Email
+          </button>
+        </form>
+
+        <div class="my-4 flex items-center gap-3">
+          <div class="h-px flex-1 bg-slate-200 dark:bg-white/10"></div>
+          <span class="font-mono text-[10px] font-bold uppercase tracking-widest kx-subtle">OR</span>
+          <div class="h-px flex-1 bg-slate-200 dark:bg-white/10"></div>
+        </div>
+
+        <button
+          type="button"
+          id="auth-btn-google"
+          class="kx-card-alt flex w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-bold kx-text transition-colors hover:border-sky-500"
+        >
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.45a5.52 5.52 0 0 1-2.39 3.62v3.01h3.87c2.26-2.08 3.57-5.15 3.57-8.84Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24Z"/>
+            <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1Z"/>
+            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <p class="mt-4 text-center text-[11px] leading-relaxed kx-subtle">
+          Registered with email &amp; password? You can connect your Google account anytime from <strong>Settings → Account &amp; Security</strong>.
+        </p>
+      </div>
+    </div>
+
     <!-- Modular Zero-Build Entry Script (Root-absolute & cache-busted for clean URLs on Vercel) -->
-    <script type="module" src="/klorix-app.js?v=20261228c"></script>
+    <script type="module" src="/klorix-app.js?v=20261228j"></script>
   </body>
 </html>

@@ -5,6 +5,12 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebas
 import {
   getAuth,
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  updateProfile,
+  linkWithPopup,
   signInWithPopup,
   reauthenticateWithPopup,
   onAuthStateChanged,
@@ -873,7 +879,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'External Premium Tool',
     actionUrl: 'https://panel.klorixtech.com/',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__1__ae54495a.png',
+    imageUrl: '/media/klorix-panel.png',
     featured: true,
     isActive: true,
   },
@@ -889,7 +895,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'External Premium Tool',
     actionUrl: 'https://stock.klorixtech.com/',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__2__ffabf219.png',
+    imageUrl: '/media/klorix-stock.png',
     featured: true,
     isActive: true,
   },
@@ -907,7 +913,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:keyword-research',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e_ce4a402b.jpeg',
+    imageUrl: '/media/keyword-research.jpg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -924,7 +930,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:cv',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_263c5ab92d3ec2f1_8732ac24.jpeg',
+    imageUrl: '/media/cv-maker.jpg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -941,7 +947,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:reels-maker',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__2__4b7fb356.jpeg',
+    imageUrl: '/media/reels-maker.jpg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -958,7 +964,7 @@ export const DEFAULT_CATALOG = [
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:qr',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__1__f4698798.jpeg',
+    imageUrl: '/media/qr-studio.jpg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -1989,9 +1995,66 @@ export async function testFirestoreConnection() {
 }
 
 // ---------- AUTH HELPERS ----------
+export function getAuthProviderFlags(user) {
+  const providers = Array.isArray(user?.providerData) ? user.providerData.map((p) => p?.providerId) : [];
+  const hasGoogle = providers.includes('google.com');
+  const hasPassword = providers.includes('password');
+  return {
+    hasGoogle,
+    hasPassword,
+    primary: hasGoogle ? 'google' : 'password',
+  };
+}
+
 export async function signInWithGoogle() {
   if (!auth || !googleProvider) throw new Error('Firebase Auth unavailable');
   return signInWithPopup(auth, googleProvider);
+}
+
+export async function signUpWithEmailPassword({ name = '', email = '', password = '' }) {
+  if (!auth) throw new Error('Firebase Auth unavailable');
+  const cleanEmail = String(email || '').trim();
+  const cleanName = clamp(name || cleanEmail.split('@')[0] || 'KLORIX User', 80);
+  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+  if (cleanName) {
+    try {
+      await updateProfile(cred.user, { displayName: cleanName });
+    } catch {
+      // non-fatal
+    }
+  }
+  try {
+    await sendEmailVerification(cred.user);
+  } catch (err) {
+    console.warn('sendEmailVerification notice:', err);
+  }
+  return cred;
+}
+
+export async function signInWithEmailPassword({ email = '', password = '' }) {
+  if (!auth) throw new Error('Firebase Auth unavailable');
+  return signInWithEmailAndPassword(auth, String(email || '').trim(), password);
+}
+
+export async function resetPasswordWithEmail(email) {
+  if (!auth) throw new Error('Firebase Auth unavailable');
+  return sendPasswordResetEmail(auth, String(email || '').trim());
+}
+
+export async function resendVerificationEmail() {
+  if (!auth?.currentUser) throw new Error('Sign in required');
+  return sendEmailVerification(auth.currentUser);
+}
+
+export async function connectGoogleToCurrentAccount() {
+  if (!auth?.currentUser || !googleProvider) throw new Error('Sign in required');
+  const result = await linkWithPopup(auth.currentUser, googleProvider);
+  try {
+    await auth.currentUser.reload();
+  } catch {
+    // non-fatal
+  }
+  return result;
 }
 
 export async function signOutUser() {
@@ -2022,6 +2085,7 @@ export async function syncUserAccount(user) {
   const email = clamp(user.email || 'user@klorixtech.com', 160);
   const displayName = clamp(user.displayName || email.split('@')[0] || 'KLORIX User', 80);
   const defaultPhoto = clamp(user.photoURL || '', MAX_IMAGE_DATA_LEN);
+  const { primary: providerKey } = getAuthProviderFlags(user);
   try {
     const snap = await getDoc(ref);
     if (!snap.exists()) {
@@ -2029,7 +2093,7 @@ export async function syncUserAccount(user) {
         uid: user.uid,
         email,
         displayName,
-        authProvider: 'google',
+        authProvider: providerKey,
         photoUrl: defaultPhoto,
         createdAt: serverTimestamp(),
         lastLoginAt: serverTimestamp(),
@@ -2043,22 +2107,23 @@ export async function syncUserAccount(user) {
       displayName: existing.displayName || displayName,
       email,
       photoUrl: preservedPhoto,
-      authProvider: 'google',
+      authProvider: providerKey,
       lastLoginAt: serverTimestamp(),
     });
-    return { ...existing, displayName: existing.displayName || displayName, email, photoUrl: preservedPhoto };
+    return { ...existing, displayName: existing.displayName || displayName, email, photoUrl: preservedPhoto, authProvider: providerKey };
   } catch (err) {
     console.warn('syncUserAccount notice:', err);
-    return { uid: user.uid, email, displayName, photoUrl: defaultPhoto };
+    return { uid: user.uid, email, displayName, photoUrl: defaultPhoto, authProvider: providerKey };
   }
 }
 
 export async function updateUserAccountSettings(user, updates = {}) {
   if (!db || !user) throw new Error('Sign in required');
   const ref = doc(db, 'userAccounts', user.uid);
+  const { primary: providerKey } = getAuthProviderFlags(user);
   const payload = {
     email: clamp(user.email || 'user@klorixtech.com', 160),
-    authProvider: 'google',
+    authProvider: providerKey,
     lastLoginAt: serverTimestamp(),
   };
   if (updates.displayName !== undefined) {
@@ -2250,18 +2315,25 @@ export async function fetchPublicBundle() {
     if (svcSnap && !svcSnap.empty) {
       const defaultById = new Map(DEFAULT_CATALOG.map((d) => [d.id, d]));
       const HOSTED_TOOL_IMAGES = {
-        tool_ext_klorix_panel: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__1__ae54495a.png',
-        tool_ext_klorix_stock: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__2__ffabf219.png',
-        tool_inhouse_keyword_research: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e_ce4a402b.jpeg',
-        tool_inhouse_cv_maker: '/assets/aistudio/Gemini_Generated_Image_263c5ab92d3ec2f1_8732ac24.jpeg',
-        tool_inhouse_reels_maker: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__2__4b7fb356.jpeg',
-        tool_inhouse_qr_studio: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__1__f4698798.jpeg',
+        tool_ext_klorix_panel: '/media/klorix-panel.png',
+        tool_ext_klorix_stock: '/media/klorix-stock.png',
+        tool_inhouse_keyword_research: '/media/keyword-research.jpg',
+        tool_inhouse_cv_maker: '/media/cv-maker.jpg',
+        tool_inhouse_reels_maker: '/media/reels-maker.jpg',
+        tool_inhouse_qr_studio: '/media/qr-studio.jpg',
       };
       const resolveHostedToolImage = (id, currentImg) => {
         const hosted = HOSTED_TOOL_IMAGES[id];
         if (!hosted) return currentImg;
         const cur = String(currentImg || '').trim();
-        if (!cur || cur.startsWith('data:image/') || cur.includes('6035906553364e97_6c621dde')) {
+        if (
+          !cur ||
+          cur.startsWith('data:image/') ||
+          cur.startsWith('/assets/') ||
+          cur.startsWith('/public/assets/') ||
+          cur.includes('googleusercontent.com') ||
+          cur.includes('6035906553364e97_6c621dde')
+        ) {
           return hosted;
         }
         return currentImg;
@@ -2403,8 +2475,44 @@ export async function fetchPublicBundle() {
       }
     }
     if (memSnap && !memSnap.empty) {
+      const HOSTED_MEMBER_IMAGES = [
+        ['tahasin', '/media/tahasin.png'],
+        ['klorixtech@gmail.com', '/media/tahasin.png'],
+        ['easir', '/media/easir.png'],
+        ['jannat', '/media/jannat.png'],
+        ['rakib', '/media/rakib.png'],
+        ['sahnaz', '/media/shanaj.png'],
+        ['shahnaz', '/media/shanaj.png'],
+        ['shanaj', '/media/shanaj.png'],
+        ['umme', '/media/umme-mehezarin.png'],
+        ['mehezarin', '/media/umme-mehezarin.png'],
+        ['mehjarin', '/media/umme-mehezarin.png'],
+        ['sunjin', '/media/umme-mehezarin.png'],
+        ['nowrin', '/media/nowrin.png'],
+      ];
+      const resolveHostedMemberPhoto = (member) => {
+        const hay = `${member.displayName || ''} ${member.portfolioSlug || ''} ${member.email || ''}`.toLowerCase();
+        const hit = HOSTED_MEMBER_IMAGES.find(([key]) => hay.includes(key));
+        if (!hit) return member;
+        const url = hit[1];
+        const curAv = String(member.avatarUrl || '').trim();
+        const curHero = String(member.heroPhotoUrl || '').trim();
+        const shouldUseHosted = (v) =>
+          !v ||
+          v.startsWith('data:image/') ||
+          v.startsWith('/assets/') ||
+          v.startsWith('/public/assets/') ||
+          v.startsWith('./assets/') ||
+          v.includes('googleusercontent.com') ||
+          v.includes('tahasin');
+        return {
+          ...member,
+          avatarUrl: shouldUseHosted(curAv) ? url : curAv,
+          heroPhotoUrl: shouldUseHosted(curHero) ? url : curHero,
+        };
+      };
       result.members = memSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
+        .map((d) => resolveHostedMemberPhoto({ id: d.id, ...d.data() }))
         .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
     }
     if (certSnap && !certSnap.empty) {

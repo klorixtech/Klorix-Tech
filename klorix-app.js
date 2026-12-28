@@ -48,12 +48,14 @@ import {
   buildWhatsAppHref,
   checkIsAdmin,
   compressImageFile,
+  connectGoogleToCurrentAccount,
   deleteOwnAccount,
   extractPaletteFromImage,
   fetchAdminBundle,
   fetchOrInitWallet,
   fetchPublicBundle,
   fetchUserDashboardData,
+  getAuthProviderFlags,
   getOrderCreatedMs,
   isFreeAutoActivatableOrder,
   makeValidDocId,
@@ -64,9 +66,13 @@ import {
   readDeliveryFile,
   recordSiteVisit,
   replyToInquiry,
+  resendVerificationEmail,
+  resetPasswordWithEmail,
   saveOwnPortfolio,
+  signInWithEmailPassword,
   signInWithGoogle,
   signOutUser,
+  signUpWithEmailPassword,
   submitContactInquiry,
   submitRechargeRequest,
   subscribeAuth,
@@ -74,7 +80,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261228c';
+} from './klorix-firebase.js?v=20261228j';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -92,13 +98,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261228c';
+} from './klorix-views-public.js?v=20261228j';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261228c';
+} from './klorix-views-workspace.js?v=20261228j';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261227b';
 import {
@@ -572,6 +578,7 @@ function parseRoute() {
     'products',
     'checkout',
     'members',
+    'network',
     'community',
     'certificates',
     'dashboard',
@@ -746,9 +753,9 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
   } else if (state.view === 'members') {
     pageTitle = `Official Core Team & Portfolios | KLORIX TECH`;
     canonicalUrl = `${originUrl}members`;
-  } else if (state.view === 'community') {
-    pageTitle = `Community Creators & Specialists | KLORIX TECH`;
-    canonicalUrl = `${originUrl}community`;
+  } else if (state.view === 'network' || state.view === 'community') {
+    pageTitle = `KLORIX Network Creators & Portfolios | KLORIX TECH`;
+    canonicalUrl = `${originUrl}network`;
   } else if (state.view === 'certificates') {
     pageTitle = `Verify Official Certificates | KLORIX TECH`;
     canonicalUrl = `${originUrl}certificates`;
@@ -1027,7 +1034,7 @@ function updateNavbarUI() {
       v === state.view ||
       (state.view === 'product' && v === 'products') ||
       (state.view === 'tool' && v === 'tools') ||
-      ((state.view === 'community' || state.view === 'portfolio') && v === 'members');
+      ((state.view === 'network' || state.view === 'community' || state.view === 'portfolio') && v === 'members');
     a.classList.toggle('text-sky-600', active);
     a.classList.toggle('dark:text-[#00D2FF]', active);
     a.classList.toggle('font-semibold', active);
@@ -1039,10 +1046,10 @@ function updateNavbarUI() {
   // Highlight active Team submenu item
   document.querySelectorAll('[data-nav-sub]').forEach((sub) => {
     const subKey = sub.getAttribute('data-nav-sub');
-    const isSubActive = state.view === subKey;
+    const isSubActive = state.view === subKey || (subKey === 'network' && state.view === 'community');
     sub.classList.toggle('bg-sky-50', isSubActive && subKey === 'members');
     sub.classList.toggle('dark:bg-white/10', isSubActive);
-    sub.classList.toggle('bg-orange-50', isSubActive && subKey === 'community');
+    sub.classList.toggle('bg-orange-50', isSubActive && subKey === 'network');
   });
 
   const fy = document.getElementById('footer-year');
@@ -1099,7 +1106,7 @@ function render() {
     root.innerHTML = renderCheckoutPage(state);
   } else if (state.view === 'members') {
     root.innerHTML = renderMembersPage(state, 'core');
-  } else if (state.view === 'community') {
+  } else if (state.view === 'network' || state.view === 'community') {
     root.innerHTML = renderMembersPage(state, 'community');
   } else if (state.view === 'certificates') {
     root.innerHTML = renderCertificatesPage(state);
@@ -1155,7 +1162,7 @@ function render() {
             <p class="mt-2 text-sm kx-muted">The portfolio link <span class="font-mono kx-text">/portfolio/${esc(targetSlug)}</span> may have changed or been removed.</p>
             <div class="mt-6 flex flex-wrap justify-center gap-3">
               <a href="/members" class="rounded-xl bg-sky-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">Official Members</a>
-              <a href="/community" class="kx-card rounded-xl px-5 py-2.5 text-xs font-bold kx-text hover:border-orange-500">Community</a>
+              <a href="/network" class="kx-card rounded-xl px-5 py-2.5 text-xs font-bold kx-text hover:border-orange-500">Network</a>
             </div>
           </div>
         </section>
@@ -1934,12 +1941,92 @@ function showDashToast(msg, isError = false) {
   showToast('dash-toast', msg, isError);
 }
 
-async function handleSignIn() {
-  try {
-    await signInWithGoogle();
-  } catch (err) {
-    console.warn('Sign-in notice:', err);
+let activeAuthMode = 'login';
+
+function setAuthFeedback(msg, isError = false) {
+  const box = document.getElementById('auth-feedback');
+  if (!box) return;
+  if (!msg) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return;
   }
+  box.textContent = msg;
+  box.className = isError
+    ? 'rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-rose-700 dark:text-rose-200'
+    : 'rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-emerald-700 dark:text-emerald-200';
+}
+
+function formatAuthError(err) {
+  const code = String(err?.code || '');
+  if (code === 'auth/email-already-in-use') return 'এই ইমেইল দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে Sign In করুন অথবা Forgot password ব্যবহার করুন।';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়। আবার চেষ্টা করুন।';
+  }
+  if (code === 'auth/invalid-email') return 'সঠিক ইমেইল অ্যাড্রেস লিখুন।';
+  if (code === 'auth/weak-password') return 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।';
+  if (code === 'auth/too-many-requests') return 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+  if (code === 'auth/operation-not-allowed') return 'Firebase Console থেকে Email/Password লগইন চালু করা হয়নি। দয়া করে Authentication → Sign-in method চেক করুন।';
+  if (code === 'auth/popup-closed-by-user') return 'Google লগইন পপআপ বন্ধ করা হয়েছে।';
+  if (code === 'auth/credential-already-in-use') return 'এই Google অ্যাকাউন্টটি ইতিমধ্যেই অন্য একটি অ্যাকাউন্টের সাথে যুক্ত আছে।';
+  if (code === 'auth/provider-already-linked') return 'আপনার অ্যাকাউন্টে Google ইতিমধ্যেই কানেক্ট করা আছে।';
+  return err?.message || 'লগইন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
+}
+
+function switchAuthTab(mode = 'login') {
+  activeAuthMode = mode === 'register' ? 'register' : 'login';
+  const isReg = activeAuthMode === 'register';
+  const titleEl = document.getElementById('auth-modal-title');
+  const subEl = document.getElementById('auth-modal-sub');
+  const nameWrap = document.getElementById('auth-field-name');
+  const confirmWrap = document.getElementById('auth-field-confirm');
+  const forgotBtn = document.getElementById('auth-forgot-btn');
+  const submitBtn = document.getElementById('auth-submit-btn');
+  const passInput = document.getElementById('auth-input-password');
+
+  if (titleEl) titleEl.textContent = isReg ? 'Create KLORIX Account' : 'Sign In to KLORIX';
+  if (subEl) subEl.textContent = isReg ? 'Register with your email & password, or continue with Google.' : 'Use your email & password or continue with Google.';
+  nameWrap?.classList.toggle('hidden', !isReg);
+  confirmWrap?.classList.toggle('hidden', !isReg);
+  forgotBtn?.classList.toggle('hidden', isReg);
+  if (submitBtn) submitBtn.textContent = isReg ? 'Create Account' : 'Sign In with Email';
+  if (passInput) passInput.setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+
+  document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
+    const active = btn.getAttribute('data-auth-tab') === activeAuthMode;
+    btn.className = active
+      ? 'rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white transition-colors dark:bg-[#00D2FF] dark:text-[#081024]'
+      : 'rounded-lg px-3 py-2 text-xs font-bold kx-muted transition-colors hover:kx-text';
+  });
+  setAuthFeedback('');
+}
+
+function openAuthModal(mode = 'login') {
+  const modal = document.getElementById('modal-auth');
+  if (!modal) {
+    // Fallback if modal element is absent
+    void signInWithGoogle();
+    return;
+  }
+  switchAuthTab(mode);
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  setTimeout(() => {
+    const focusEl = mode === 'register' ? document.getElementById('auth-input-name') : document.getElementById('auth-input-email');
+    focusEl?.focus();
+  }, 50);
+}
+
+function closeAuthModal() {
+  const modal = document.getElementById('modal-auth');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  setAuthFeedback('');
+}
+
+function handleSignIn(mode = 'login') {
+  openAuthModal(mode);
 }
 
 // ---------- GLOBAL CLICK DELEGATION ----------
@@ -2013,8 +2100,90 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const authTabBtn = target.closest('[data-auth-tab]');
+  if (authTabBtn) {
+    switchAuthTab(authTabBtn.getAttribute('data-auth-tab') || 'login');
+    return;
+  }
+
+  if (target.closest('#auth-toggle-pass')) {
+    const passEl = document.getElementById('auth-input-password');
+    const toggleBtn = document.getElementById('auth-toggle-pass');
+    if (passEl instanceof HTMLInputElement) {
+      const nextType = passEl.type === 'password' ? 'text' : 'password';
+      passEl.type = nextType;
+      if (toggleBtn) toggleBtn.textContent = nextType === 'password' ? 'Show' : 'Hide';
+    }
+    return;
+  }
+
+  if (target.closest('#auth-forgot-btn')) {
+    const emailEl = document.getElementById('auth-input-email');
+    const emailVal = emailEl instanceof HTMLInputElement ? emailEl.value.trim() : '';
+    if (!emailVal) {
+      setAuthFeedback('পাসওয়ার্ড রিসেট করতে আগে উপরের ঘরে আপনার ইমেইল লিখুন।', true);
+      emailEl?.focus();
+      return;
+    }
+    try {
+      await resetPasswordWithEmail(emailVal);
+      setAuthFeedback('পাসওয়ার্ড রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে (ইনবক্স বা Spam ফোল্ডার চেক করুন)।', false);
+    } catch (err) {
+      setAuthFeedback(formatAuthError(err), true);
+    }
+    return;
+  }
+
+  if (target.closest('#auth-btn-google')) {
+    const gBtn = document.getElementById('auth-btn-google');
+    if (gBtn) gBtn.setAttribute('disabled', 'true');
+    setAuthFeedback('');
+    try {
+      await signInWithGoogle();
+      closeAuthModal();
+    } catch (err) {
+      setAuthFeedback(formatAuthError(err), true);
+    } finally {
+      gBtn?.removeAttribute('disabled');
+    }
+    return;
+  }
+
+  if (target.closest('#btn-link-google')) {
+    const linkBtn = document.getElementById('btn-link-google');
+    if (linkBtn) linkBtn.setAttribute('disabled', 'true');
+    try {
+      const res = await connectGoogleToCurrentAccount();
+      if (res?.user) {
+        state.user = res.user;
+        await syncUserAccount(res.user);
+      }
+      render();
+      showToast('settings-toast', 'Google অ্যাকাউন্ট সফলভাবে কানেক্ট হয়েছে! এখন আপনি Google অথবা Email & Password—দুইভাবেই লগইন করতে পারবেন।');
+    } catch (err) {
+      showToast('settings-toast', formatAuthError(err), true);
+    } finally {
+      linkBtn?.removeAttribute('disabled');
+    }
+    return;
+  }
+
+  if (target.closest('#btn-resend-verify')) {
+    const vBtn = document.getElementById('btn-resend-verify');
+    if (vBtn) vBtn.setAttribute('disabled', 'true');
+    try {
+      await resendVerificationEmail();
+      showToast('settings-toast', 'ভেরিফিকেশন ইমেইল আবার পাঠানো হয়েছে। ইনবক্স বা Spam ফোল্ডার চেক করুন।');
+    } catch (err) {
+      showToast('settings-toast', formatAuthError(err), true);
+    } finally {
+      vBtn?.removeAttribute('disabled');
+    }
+    return;
+  }
+
   if (target.closest('#nav-signin-btn') || target.closest('[data-action="signin"]')) {
-    void handleSignIn();
+    handleSignIn('login');
     return;
   }
 
@@ -2374,7 +2543,7 @@ document.addEventListener('click', async (e) => {
     closeModal(closeBtn.getAttribute('data-close-modal'));
     return;
   }
-  ['modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate', 'modal-order-detail'].forEach((id) => {
+  ['modal-auth', 'modal-cart', 'modal-checkout', 'modal-qr', 'modal-cv', 'modal-certificate', 'modal-order-detail'].forEach((id) => {
     const m = document.getElementById(id);
     if (m && target === m) closeModal(id);
   });
@@ -2882,9 +3051,9 @@ document.addEventListener('click', async (e) => {
             publicEmail: existing?.publicEmail || uEmail,
             memberTier: nextTier,
             roleTitle:
-              existing?.roleTitle || (nextTier === 'community' ? 'Community Creator' : 'KLORIX Specialist'),
+              existing?.roleTitle || (nextTier === 'community' ? 'Network Creator' : 'KLORIX Specialist'),
             department:
-              existing?.department || (nextTier === 'community' ? 'KLORIX Community' : 'KLORIX Core Team'),
+              existing?.department || (nextTier === 'community' ? 'KLORIX Network' : 'KLORIX Core Team'),
             avatarUrl: existing?.avatarUrl || uPhoto,
             sortOrder: existing?.sortOrder ?? 10,
             status: 'approved',
@@ -2896,7 +3065,7 @@ document.addEventListener('click', async (e) => {
         await refreshAdmin();
         showAdminToast(
           nextTier === 'community'
-            ? `${uName} enabled in Community (Portfolio ON · excluded from Home Roster & Hero).`
+            ? `${uName} enabled in Network (Portfolio ON · excluded from Home Roster & Hero).`
             : `${uName} promoted to Official Member (appears in Official Members & Home Roster).`,
         );
       } catch (err) {
@@ -3834,12 +4003,67 @@ document.addEventListener('submit', async (e) => {
   const form = e.target;
   if (!(form instanceof HTMLFormElement)) return;
 
+  // 0. Email & Password Sign In / Registration Modal
+  if (form.id === 'auth-modal-form') {
+    e.preventDefault();
+    const emailEl = document.getElementById('auth-input-email');
+    const passEl = document.getElementById('auth-input-password');
+    const nameEl = document.getElementById('auth-input-name');
+    const confirmEl = document.getElementById('auth-input-confirm');
+    const submitBtn = document.getElementById('auth-submit-btn');
+
+    const email = emailEl instanceof HTMLInputElement ? emailEl.value.trim() : '';
+    const password = passEl instanceof HTMLInputElement ? passEl.value : '';
+    const name = nameEl instanceof HTMLInputElement ? nameEl.value.trim() : '';
+    const confirm = confirmEl instanceof HTMLInputElement ? confirmEl.value : '';
+
+    if (!email || !password) {
+      setAuthFeedback('ইমেইল এবং পাসওয়ার্ড উভয়ই লিখুন।', true);
+      return;
+    }
+    if (activeAuthMode === 'register') {
+      if (password.length < 6) {
+        setAuthFeedback('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।', true);
+        return;
+      }
+      if (confirm !== password) {
+        setAuthFeedback('দুই ঘরের পাসওয়ার্ড মেলেনি। আবার মিলিয়ে লিখুন।', true);
+        return;
+      }
+    }
+
+    if (submitBtn) {
+      submitBtn.setAttribute('disabled', 'true');
+      submitBtn.textContent = activeAuthMode === 'register' ? 'Creating Account...' : 'Signing In...';
+    }
+    setAuthFeedback('');
+
+    try {
+      if (activeAuthMode === 'register') {
+        await signUpWithEmailPassword({ name, email, password });
+        setAuthFeedback('অ্যাকাউন্ট তৈরি হয়েছে! ভেরিফিকেশন ইমেইল পাঠানো হয়েছে (ইনবক্স বা Spam চেক করুন)। চাইলে পরে Settings থেকে Google কানেক্ট করতে পারবেন।', false);
+        setTimeout(() => closeAuthModal(), 1400);
+      } else {
+        await signInWithEmailPassword({ email, password });
+        closeAuthModal();
+      }
+    } catch (err) {
+      setAuthFeedback(formatAuthError(err), true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.removeAttribute('disabled');
+        submitBtn.textContent = activeAuthMode === 'register' ? 'Create Account' : 'Sign In with Email';
+      }
+    }
+    return;
+  }
+
   // 1. Home Bottom Contact Form -> Inbox
   if (form.id === 'home-inquiry-form') {
     e.preventDefault();
     const fb = document.getElementById('inq-feedback');
     if (!state.user) {
-      await handleSignIn();
+      handleSignIn('login');
       return;
     }
     const name = document.getElementById('inq-name')?.value?.trim() || '';
@@ -4334,14 +4558,14 @@ document.addEventListener('submit', async (e) => {
           sortOrder: Number(fd.get('sortOrder') || 10),
           status: 'approved',
           canCustomize,
-          // Community members are NEVER shown in Hero; Official Members preserve existing Hero flag
+          // Network members are NEVER shown in Hero; Official Members preserve existing Hero flag
           featured: memberTier === 'community' ? false : existing ? Boolean(existing.featured === true) : false,
         },
         existing,
       );
       await refreshAdmin();
       showAdminToast(
-        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Community (Portfolio Only)' : 'Official Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}${memberTier === 'community' ? ' · Excluded from Home Roster & Hero' : existing?.featured === true ? '' : ' · Not added to Hero'}).`,
+        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network (Portfolio Only)' : 'Official Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}${memberTier === 'community' ? ' · Excluded from Home Roster & Hero' : existing?.featured === true ? '' : ' · Not added to Hero'}).`,
       );
     } catch (err) {
       showAdminToast(err?.message || 'Could not save member.', true);

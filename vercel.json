@@ -14,6 +14,10 @@
       "destination": "/api/index"
     },
     {
+      "source": "/media/:asset",
+      "destination": "/api/index?mediaAsset=:asset"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

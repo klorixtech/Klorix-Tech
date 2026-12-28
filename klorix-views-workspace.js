@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261228c';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, cleanToolPath, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261228c';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref, getAuthProviderFlags } from './klorix-firebase.js?v=20261228j';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, cleanToolPath, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261228j';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -165,7 +165,7 @@ export function renderSettingsPage(state) {
     : isCoreMember
       ? `Core Member · ${ownMember.roleTitle}`
       : isCommunityMember
-        ? `Network Community · ${ownMember.roleTitle}`
+        ? `KLORIX Network · ${ownMember.roleTitle}`
         : 'Client Account';
 
   const navItem = (id, icon, label, sub, danger = false) => {
@@ -198,9 +198,9 @@ export function renderSettingsPage(state) {
       tabContent = `
         <div class="kx-card rounded-2xl p-8 text-center">
           <h2 class="font-display text-xl font-bold kx-text">Sign In to Edit Your Profile</h2>
-          <p class="mx-auto mt-2 max-w-md text-sm kx-muted">Sign in with Google to update your display name, profile photo, contact info, headline, and bio.</p>
+          <p class="mx-auto mt-2 max-w-md text-sm kx-muted">Sign in with your email &amp; password or Google to update your display name, profile photo, contact info, headline, and bio.</p>
           <button type="button" data-action="signin" class="chamfer-btn mt-5 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-            Sign In with Google
+            Sign In / Create Account
           </button>
         </div>
       `;
@@ -407,12 +407,40 @@ export function renderSettingsPage(state) {
         <div class="kx-card rounded-2xl p-8 text-center">
           <h2 class="font-display text-xl font-bold kx-text">Sign In to View Account &amp; Security</h2>
           <p class="mx-auto mt-2 max-w-md text-sm kx-muted">Access your verified membership tier, export your account data, or manage your session.</p>
-          <button type="button" data-action="signin" class="chamfer-btn mt-5 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Sign In with Google</button>
+          <button type="button" data-action="signin" class="chamfer-btn mt-5 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Sign In / Create Account</button>
         </div>
       `;
     } else {
+      const { hasGoogle, hasPassword } = getAuthProviderFlags(user);
+      const providerLabel =
+        hasGoogle && hasPassword
+          ? 'Google + Email & Password'
+          : hasGoogle
+            ? 'Google Verified'
+            : 'Email & Password';
+      const isEmailVerified = Boolean(user.emailVerified || hasGoogle);
       tabContent = `
         <div class="space-y-6">
+          <div id="settings-toast" class="hidden rounded-xl border px-4 py-3 text-xs font-semibold"></div>
+
+          ${
+            !isEmailVerified
+              ? `<div class="rounded-2xl border border-amber-500/45 bg-amber-500/10 p-5 text-xs leading-relaxed text-amber-900 dark:text-amber-100">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p class="font-display text-sm font-bold">Email Verification Pending</p>
+                      <p class="mt-1 opacity-90">Please check your inbox/spam to verify <strong>${esc(user.email)}</strong>, or connect your Google account below to verify immediately.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" id="btn-resend-verify" class="rounded-lg border border-amber-600/40 bg-white px-3.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50 dark:bg-[#0b132b] dark:text-amber-200">
+                        Resend Verification Email
+                      </button>
+                    </div>
+                  </div>
+                </div>`
+              : ''
+          }
+
           <div class="kx-card rounded-2xl p-6 sm:p-7">
             <h2 class="font-display text-lg font-bold kx-text">Account Identity &amp; Access Summary</h2>
             <div class="mt-5 space-y-3 text-sm">
@@ -421,8 +449,17 @@ export function renderSettingsPage(state) {
                 <span class="font-mono font-semibold kx-text">${esc(user.email)}</span>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 border-b kx-border pb-3">
-                <span class="kx-muted">Authentication Provider</span>
-                <span class="font-semibold text-emerald-600 dark:text-emerald-400">Google Verified</span>
+                <span class="kx-muted">Sign-In Methods</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-semibold ${hasGoogle ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(providerLabel)}</span>
+                  ${
+                    !hasGoogle
+                      ? `<button type="button" id="btn-link-google" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-500/20 dark:text-[#00D2FF]">
+                          Connect Google Account
+                        </button>`
+                      : ''
+                  }
+                </div>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 border-b kx-border pb-3">
                 <span class="kx-muted">Membership Tier</span>
@@ -465,7 +502,7 @@ export function renderSettingsPage(state) {
         <div class="rounded-2xl border border-rose-500/40 bg-rose-500/5 p-6 sm:p-8">
           <h2 class="font-display text-xl font-bold text-rose-600 dark:text-rose-300">Danger Zone · Permanently Delete Account</h2>
           <p class="mt-2 max-w-2xl text-sm leading-relaxed kx-muted">
-            Deleting your account permanently removes your KLORIX profile, wallet record, and any public member or network community portfolio page linked to <strong class="kx-text">${esc(user.email)}</strong>. Clients, Network Community members, and Core Members can delete their own account at any time.
+            Deleting your account permanently removes your KLORIX profile, wallet record, and any public member or network portfolio page linked to <strong class="kx-text">${esc(user.email)}</strong>. Clients, Network members, and Core Members can delete their own account at any time.
           </p>
           ${
             deleteConfirmOpen
@@ -485,7 +522,7 @@ export function renderSettingsPage(state) {
       `
       : `<div class="kx-card rounded-2xl p-8 text-center">
           <p class="text-sm kx-muted">Sign in first to manage account deletion.</p>
-          <button type="button" data-action="signin" class="chamfer-btn mt-4 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Sign In with Google</button>
+          <button type="button" data-action="signin" class="chamfer-btn mt-4 bg-sky-600 px-6 py-2.5 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Sign In / Create Account</button>
         </div>`;
   }
 
@@ -518,7 +555,7 @@ export function renderSettingsPage(state) {
                      <p class="font-display font-bold kx-text">Account Settings Locked</p>
                      <p class="mt-1 leading-relaxed kx-muted">Sign in or create an account to manage your Profile, Wallet, Orders, Security, and Portfolio.</p>
                      <button type="button" data-action="signin" class="chamfer-btn mt-3 w-full bg-sky-600 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-                       Sign In with Google
+                       Sign In / Create Account
                      </button>
                    </div>`
             }
@@ -559,7 +596,7 @@ export function renderDashboardView(state) {
             <h1 class="font-display text-2xl font-bold kx-text">Sign In to Access Your Dashboard</h1>
             <p class="mt-2 text-sm kx-muted">View your wallet balance, active tools, orders, inbox replies, portfolio studio, and account settings.</p>
             <button type="button" data-action="signin" class="chamfer-btn mt-6 bg-sky-600 px-6 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-              Sign In with Google
+              Sign In / Create Account
             </button>
           </div>
         </div>
@@ -645,7 +682,7 @@ export function renderDashboardView(state) {
         <div class="hud-frame mt-6 flex flex-col justify-between gap-4 rounded-2xl p-6 lg:flex-row lg:items-center">
           <div class="min-w-0">
             <p class="text-xs font-bold tracking-[0.18em] text-orange-600 dark:text-[#FF5500]">
-              ${isCommunityMember ? 'KLORIX NETWORK COMMUNITY PORTFOLIO' : isCoreMember ? 'KLORIX CORE MEMBER PORTFOLIO' : 'PORTFOLIO STUDIO ENABLED'}
+              ${isCommunityMember ? 'KLORIX NETWORK PORTFOLIO' : isCoreMember ? 'KLORIX CORE MEMBER PORTFOLIO' : 'PORTFOLIO STUDIO ENABLED'}
             </p>
             <h2 class="mt-1 font-display text-lg font-bold kx-text">
               ${ownMember ? `${esc(ownMember.displayName)} — ${esc(ownMember.roleTitle)}` : 'Build & Publish Your Personal Portfolio'}
@@ -1074,7 +1111,7 @@ export function renderDashboardView(state) {
             <div class="mt-5 space-y-3 text-sm">
               <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Name</span><span class="font-semibold kx-text">${esc(state.userAccount?.displayName || user.displayName || firstName)}</span></div>
               <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Email</span><span class="font-mono kx-text">${esc(user.email)}</span></div>
-              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Account Tier</span><span class="font-semibold text-sky-600 dark:text-[#00D2FF]">${isAdmin ? 'Administrator' : isCoreMember ? 'Official Core Member' : isCommunityMember ? 'KLORIX Network Community' : 'Client Account'}</span></div>
+              <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Account Tier</span><span class="font-semibold text-sky-600 dark:text-[#00D2FF]">${isAdmin ? 'Administrator' : isCoreMember ? 'Official Core Member' : isCommunityMember ? 'KLORIX Network' : 'Client Account'}</span></div>
               <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Assigned Post</span><span class="font-semibold text-orange-600 dark:text-[#FF5500]">${isApprovedMember ? esc(ownMember.roleTitle) : 'Standard Client'}</span></div>
               <div class="flex justify-between border-b kx-border pb-3"><span class="kx-muted">Portfolio Access</span><span class="font-semibold ${canCustomizePortfolio ? 'text-emerald-600 dark:text-emerald-400' : 'kx-subtle'}">${canCustomizePortfolio ? 'Enabled' : 'Not Assigned'}</span></div>
             </div>
@@ -1120,7 +1157,7 @@ export function renderDashboardView(state) {
         <div class="flex flex-col justify-between gap-4 border-b kx-border pb-6 lg:flex-row lg:items-end">
           <div>
             <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">
-              ${isAdmin ? 'ADMIN & CLIENT WORKSPACE' : isCoreMember ? 'CORE MEMBER WORKSPACE' : isCommunityMember ? 'NETWORK COMMUNITY WORKSPACE' : 'CLIENT WORKSPACE'}
+              ${isAdmin ? 'ADMIN & CLIENT WORKSPACE' : isCoreMember ? 'CORE MEMBER WORKSPACE' : isCommunityMember ? 'KLORIX NETWORK WORKSPACE' : 'CLIENT WORKSPACE'}
             </p>
             <h1 class="mt-1 font-display text-3xl font-extrabold kx-text sm:text-4xl">Welcome, ${esc(firstName)}</h1>
             <p class="mt-1 text-xs kx-muted">${esc(user.email)}${isApprovedMember ? ` · ${esc(ownMember.roleTitle)}` : ''}</p>
@@ -1162,7 +1199,7 @@ export function renderStudioView(state) {
             <p class="text-xs font-bold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">PORTFOLIO ACCESS</p>
             <h1 class="mt-2 font-display text-2xl font-bold kx-text">KLORIX Portfolio Studio</h1>
             <p class="mt-2 text-sm kx-muted">
-              Once an Admin approves your account as a <strong>Core Member</strong> or <strong>KLORIX Network Community</strong> member with Portfolio Access enabled, you can build your portfolio here and share your custom link anywhere.
+              Once an Admin approves your account as a <strong>Core Member</strong> or <strong>KLORIX Network</strong> member with Portfolio Access enabled, you can build your portfolio here and share your custom link anywhere.
             </p>
             <a href="/dashboard" class="chamfer-btn mt-6 inline-block bg-sky-600 px-6 py-3 text-xs font-bold text-white dark:bg-[#00D2FF] dark:text-[#081024]">Back to Dashboard</a>
           </div>
@@ -1354,7 +1391,7 @@ export function renderStudioView(state) {
         <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
             <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">
-              ${isEditingOther ? 'ADMIN EDITING MEMBER PROFILE & PORTFOLIO' : isCommunity ? 'NETWORK COMMUNITY PORTFOLIO STUDIO' : 'MEMBER PORTFOLIO STUDIO'}
+              ${isEditingOther ? 'ADMIN EDITING MEMBER PROFILE & PORTFOLIO' : isCommunity ? 'KLORIX NETWORK PORTFOLIO STUDIO' : 'MEMBER PORTFOLIO STUDIO'}
             </p>
             <h1 class="mt-1 font-display text-3xl font-extrabold kx-text">
               ${isEditingOther ? `Edit Profile: ${esc(m.displayName)}` : 'Build &amp; Share Your Portfolio'}
@@ -1614,7 +1651,7 @@ export function renderStudioView(state) {
                 </div>
                 <div class="min-w-0">
                   <span class="font-mono text-[10px] font-bold uppercase tracking-wider ${isCommunity ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">
-                    ${isCommunity ? 'Network Community' : 'Official Core Team'}
+                    ${isCommunity ? 'KLORIX Network' : 'Official Core Team'}
                   </span>
                   <p class="truncate font-display text-base font-bold kx-text">${esc(m.displayName)}</p>
                   <p class="truncate text-xs kx-muted">${esc(m.roleTitle)}</p>
@@ -1764,14 +1801,14 @@ export function renderAdminView(state) {
             const filterChips = [
               { id: 'all', label: `All (${data.users.length})`, activeCls: 'bg-slate-900 text-white dark:bg-white dark:text-[#081024]' },
               { id: 'core', label: `Official Members (${coreCount})`, activeCls: 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]' },
-              { id: 'community', label: `Community (${communityCount})`, activeCls: 'bg-orange-600 text-white dark:bg-[#FF5500] dark:text-white' },
+              { id: 'community', label: `Network (${communityCount})`, activeCls: 'bg-orange-600 text-white dark:bg-[#FF5500] dark:text-white' },
               { id: 'client', label: `Clients (${clientCount})`, activeCls: 'bg-slate-600 text-white dark:bg-slate-300 dark:text-[#081024]' },
             ];
             return `
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Official Members (${coreCount}) · Community (${communityCount})</h2>
-              <p class="mt-1 text-xs kx-muted">Activate a user as <strong>Community</strong> to let them build &amp; share their own portfolio under <strong>Team → Community</strong> — they will <strong>not</strong> appear in the Home Verified Agency Roster or Hero Squad. Only <strong>Official Members</strong> appear in the agency roster.</p>
+              <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Official Members (${coreCount}) · Network (${communityCount})</h2>
+              <p class="mt-1 text-xs kx-muted">Activate a user as <strong>Network</strong> to let them build &amp; share their own portfolio under <strong>Team → Network</strong> — they will <strong>not</strong> appear in the Home Verified Agency Roster or Hero Squad. Only <strong>Official Members</strong> appear in the agency roster.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${filterChips
@@ -1856,7 +1893,7 @@ export function renderAdminView(state) {
                               !mem
                                 ? `
                                   <button type="button" data-admin-quick-tier="community" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">
-                                    + Enable Portfolio (Community)
+                                    + Enable Portfolio (Network)
                                   </button>
                                   <button type="button" data-admin-quick-tier="core" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
                                     + Add as Official Member
@@ -1873,7 +1910,7 @@ export function renderAdminView(state) {
                                   ${
                                     isComm
                                       ? `<button type="button" data-admin-quick-tier="core" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg border border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-500/15 dark:text-[#00D2FF]">Move to Official Members</button>`
-                                      : `<button type="button" data-admin-quick-tier="community" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg border border-orange-500/40 px-3 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-500/15 dark:text-[#FF5500]">Move to Community</button>`
+                                      : `<button type="button" data-admin-quick-tier="community" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}" data-photo="${esc(u.photoUrl || '')}" class="rounded-lg border border-orange-500/40 px-3 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-500/15 dark:text-[#FF5500]">Move to Network</button>`
                                   }
                                 `
                             }
@@ -1907,11 +1944,11 @@ export function renderAdminView(state) {
 
                         <form class="admin-member-form mt-4 grid grid-cols-1 gap-2.5 border-t kx-border pt-3 sm:grid-cols-12" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}">
                           <select name="memberTier" class="kx-input rounded-lg px-2.5 py-2 text-xs font-semibold sm:col-span-3">
-                            <option value="community" ${!mem || isComm ? 'selected' : ''}>Community (Portfolio Only)</option>
+                            <option value="community" ${!mem || isComm ? 'selected' : ''}>Network (Portfolio Only)</option>
                             <option value="core" ${mem && !isComm ? 'selected' : ''}>Official Member (Team Roster)</option>
                           </select>
-                          <input name="roleTitle" type="text" required value="${esc(mem?.roleTitle || 'Community Creator')}" placeholder="Official Post / Title" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
-                          <input name="department" type="text" value="${esc(mem?.department || 'KLORIX Community')}" placeholder="Department / Specialty" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-2" />
+                          <input name="roleTitle" type="text" required value="${esc(mem?.roleTitle || 'Network Creator')}" placeholder="Official Post / Title" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-3" />
+                          <input name="department" type="text" value="${esc(mem?.department || 'KLORIX Network')}" placeholder="Department / Specialty" class="kx-input rounded-lg px-3 py-2 text-xs sm:col-span-2" />
                           <div class="sm:col-span-4">
                             ${renderImageField({ id: fieldId, name: 'avatarUrl', value: mem?.avatarUrl || u.photoUrl || '', placeholder: 'Portfolio Photo URL or Upload', alpha: true, compact: true })}
                           </div>
@@ -3023,7 +3060,7 @@ export function renderAdminView(state) {
           { loc: `https://${previewDomain}/products/blogger-portfolio-theme`, freq: 'monthly', pri: '0.9' },
           { loc: `https://${previewDomain}/products/ai-creative-subscriptions`, freq: 'weekly', pri: '0.85' },
           { loc: `https://${previewDomain}/members`, freq: 'weekly', pri: '0.8' },
-          { loc: `https://${previewDomain}/community`, freq: 'weekly', pri: '0.8' },
+          { loc: `https://${previewDomain}/network`, freq: 'weekly', pri: '0.8' },
           { loc: `https://${previewDomain}/certificates`, freq: 'monthly', pri: '0.7' },
         ];
         const liveMembers = Array.isArray(data.members) && data.members.length ? data.members : state.members || [];
@@ -3869,7 +3906,7 @@ export function renderAdminView(state) {
           <div class="mt-4 flex flex-wrap gap-2 text-[11px] font-bold">
             <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 kx-text">Users: ${(data.users || []).length}</span>
             <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-sky-600 dark:text-[#00D2FF]">Official: ${(data.members || []).filter((mem) => mem.memberTier !== 'community').length}</span>
-            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-orange-600 dark:text-[#FF5500]">Community: ${(data.members || []).filter((mem) => mem.memberTier === 'community').length}</span>
+            <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-orange-600 dark:text-[#FF5500]">Network: ${(data.members || []).filter((mem) => mem.memberTier === 'community').length}</span>
             <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 kx-text">Catalog: ${(data.services || []).length}</span>
             <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-emerald-600 dark:text-emerald-400">Orders: ${(data.orders || []).length}</span>
             <span class="rounded-lg border kx-border kx-card-alt px-2.5 py-1 text-amber-600 dark:text-amber-300">Pending Tx: ${(data.transactions || []).filter((t) => t.type === 'deposit' && t.status === 'pending').length}</span>

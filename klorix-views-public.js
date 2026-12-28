@@ -322,11 +322,15 @@ export function resolveHeroSquadSlots(members = []) {
 }
 
 function buildMemberImgTransform(m) {
-  const scale = Math.max(60, Math.min(140, Number(m.heroScale ?? 100))) / 100;
+  const rawScale = Number(m.heroScale ?? 100);
+  const photo = String(m.heroPhotoUrl || m.avatarUrl || '');
+  const isTahasinHosted = photo.includes('/media/tahasin.png');
+  const effectiveScale = isTahasinHosted ? rawScale * 1.12 : rawScale;
+  const scale = Math.max(60, Math.min(145, effectiveScale)) / 100;
   const offY = Math.max(-40, Math.min(40, Number(m.heroOffsetY ?? 0)));
   const flipX = m.heroFlip ? -1 : 1;
   if (scale === 1 && offY === 0 && flipX === 1) return '';
-  return `transform: translateY(${offY}px) scaleX(${flipX}) scale(${scale}); transform-origin: bottom center;`;
+  return `transform: translateY(${offY}px) scaleX(${flipX}) scale(${scale.toFixed(3)}); transform-origin: bottom center;`;
 }
 
 // Tight, Cohesive Executive-Team Slot Geometry — Keeps Portraits Proportional, Close Together & Never Buries #6+ in the Back!
@@ -717,7 +721,7 @@ export function renderHomeView(state) {
       <div class="klorix-container relative z-10 space-y-16">
         <!-- 1. Services Preview -->
         <div>
-          <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-4">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-sky-300/80 pb-4 dark:border-[#00D2FF]/35">
             <div>
               <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">AGENCY SERVICES</p>
               <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Digital Marketing, Graphic Design &amp; Video Editing</h2>
@@ -731,7 +735,7 @@ export function renderHomeView(state) {
 
         <!-- 2. Tools Preview -->
         <div>
-          <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-4">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-orange-300/80 pb-4 dark:border-orange-500/35">
             <div>
               <p class="text-xs font-semibold tracking-[0.2em] text-orange-600 dark:text-[#FF5500]">KLORIX TOOLS</p>
               <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">External Premium Platforms &amp; In-House Tools</h2>
@@ -745,7 +749,7 @@ export function renderHomeView(state) {
 
         <!-- 3. Digital Products Storefront Preview (5 across on wide desktop!) -->
         <div>
-          <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-4">
+          <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-sky-300/80 pb-4 dark:border-[#00D2FF]/35">
             <div>
               <p class="text-xs font-semibold tracking-[0.2em] text-sky-600 dark:text-[#00D2FF]">DIGITAL PRODUCTS STORE</p>
               <h2 class="mt-1.5 font-display text-2xl font-bold kx-text sm:text-3xl">Canva Pro, AI Pro &amp; Software Licenses</h2>
@@ -781,15 +785,15 @@ export function renderHomeView(state) {
               ${
                 communityCount > 0
                   ? `<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border kx-border px-5 py-3.5 text-xs kx-muted">
-                      <span>Plus <strong class="kx-text">${communityCount}</strong> creator${communityCount > 1 ? 's' : ''} with portfolios in <strong class="text-orange-600 dark:text-[#FF5500]">KLORIX Community</strong> (kept separate from the official agency roster).</span>
-                      <a href="/community" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Explore Community →</a>
+                      <span>Plus <strong class="kx-text">${communityCount}</strong> creator${communityCount > 1 ? 's' : ''} with portfolios in <strong class="text-orange-600 dark:text-[#FF5500]">KLORIX Network</strong> (kept separate from the official agency roster).</span>
+                      <a href="/network" class="font-semibold text-orange-600 hover:underline dark:text-[#FF5500]">Explore Network →</a>
                     </div>`
                   : ''
               }`
             : `<div class="kx-card mt-8 rounded-2xl p-8 text-center">
                 <p class="font-display text-lg font-bold kx-text">Official Members Appear Here Automatically</p>
                 <p class="mx-auto mt-2 max-w-xl text-sm kx-muted">
-                  Only accounts assigned as <strong>Official Member</strong> in the KLORIX Admin Panel appear in this Verified Agency Roster. Community portfolio accounts appear separately under Team → Community.
+                  Only accounts assigned as <strong>Official Member</strong> in the KLORIX Admin Panel appear in this Verified Agency Roster. Network portfolio accounts appear separately under Team → Network.
                 </p>
               </div>`;
         })()}
@@ -1434,7 +1438,7 @@ export function renderMemberCard(m, isAdmin = false) {
             ? 'bg-orange-600/15 text-orange-700 dark:bg-[#FF5500]/20 dark:text-[#FF5500]'
             : 'bg-sky-600/15 text-sky-700 dark:bg-[#00D2FF]/20 dark:text-[#00D2FF]'
         }">
-          ${isCommunity ? 'Community' : 'Official Member'}
+          ${isCommunity ? 'Network' : 'Official Member'}
         </span>
         ${
           isAdmin
@@ -1761,12 +1765,11 @@ function renderToolSquareCard(item, state = null) {
         item.imageUrl && item.imageUrl.trim()
           ? (() => {
               const isLogo = item.id === 'tool_ext_klorix_stock' || item.id === 'tool_ext_klorix_panel' || /Gemini_Generated_Image_p6i9bkp6i9bkp6i9/i.test(String(item.imageUrl || ''));
-              const isDarkToolBanner = /^tool_inhouse_(keyword_research|cv_maker|reels_maker|qr_studio)$/.test(String(item.id || ''));
-              return `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative block h-[37%] w-full shrink-0 overflow-hidden border-b ${visual.divider} ${isLogo ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-3 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : isDarkToolBanner ? 'bg-[#041022] p-1' : ''}">
-                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isLogo || isDarkToolBanner ? 'object-contain' : 'object-cover'} transition-transform duration-300 group-hover:scale-105" />
+              return `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative block h-[45%] w-full shrink-0 overflow-hidden border-b-2 ${visual.divider} ${isLogo ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-3 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : 'bg-[#041022]'}">
+                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isLogo ? 'object-contain' : 'object-cover object-center scale-[1.03]'} transition-transform duration-300 group-hover:scale-110" />
               </a>`;
             })()
-          : `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative flex h-[37%] w-full shrink-0 items-center justify-center overflow-hidden border-b ${visual.divider} ${visual.topBg}">
+          : `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative flex h-[45%] w-full shrink-0 items-center justify-center overflow-hidden border-b-2 ${visual.divider} ${visual.topBg}">
               <div class="flex h-11 w-11 items-center justify-center rounded-xl ${visual.iconBox} transition-transform duration-200 group-hover:scale-105">
                 <i data-lucide="${visual.icon}" class="h-5 w-5"></i>
               </div>
@@ -1876,7 +1879,7 @@ export function renderToolsPage(state) {
               ? `
             <!-- Section 01: External Premium Tools (TOP) -->
             <div class="mt-9">
-              <div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-orange-200/80 pb-3 dark:border-orange-500/25">
+              <div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-orange-400/75 pb-3 dark:border-orange-400/45">
                 <div>
                   <h2 class="font-display text-lg font-bold kx-text sm:text-xl">01. External Premium Tools</h2>
                   <p class="mt-0.5 text-xs kx-muted">Dedicated external platforms with separate account &amp; billing access.</p>
@@ -1900,7 +1903,7 @@ export function renderToolsPage(state) {
               ? `
             <!-- Section 02: KLORIX In-House Tools (BELOW) -->
             <div class="${!isFiltering || externalTools.length > 0 ? 'mt-14' : 'mt-9'}">
-              <div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-sky-200/80 pb-3 dark:border-[#00D2FF]/25">
+              <div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-sky-400/80 pb-3 dark:border-[#00D2FF]/50">
                 <div>
                   <h2 class="font-display text-lg font-bold kx-text sm:text-xl">02. KLORIX In-House Tools</h2>
                   <p class="mt-0.5 text-xs kx-muted">Free tools ready after sign-in, or unlock premium utilities with Wallet / bKash / Nagad.</p>
@@ -2161,27 +2164,27 @@ export function renderMembersPage(state, activeTier = 'core') {
         <div class="flex flex-wrap items-end justify-between gap-4 border-b kx-border pb-6">
           <div>
             <p class="text-xs font-semibold tracking-[0.22em] ${isCommunityView ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">
-              ${isCommunityView ? 'KLORIX COMMUNITY' : 'KLORIX OFFICIAL TEAM'}
+              ${isCommunityView ? 'KLORIX NETWORK' : 'KLORIX OFFICIAL TEAM'}
             </p>
             <h1 class="mt-2 font-display text-3xl font-extrabold kx-text sm:text-5xl">
-              ${isCommunityView ? 'Community Portfolios' : 'Official Members'}
+              ${isCommunityView ? 'Network Portfolios' : 'Official Members'}
             </h1>
             <p class="mt-2 max-w-2xl text-sm kx-muted">
               ${
                 isCommunityView
-                  ? 'Explore registered creators and users whose personal Portfolio Studio has been activated by KLORIX Admin. Community members stay separate from the official agency roster.'
+                  ? 'Explore registered creators and users connected to KLORIX whose personal Portfolio Studio has been activated by Admin. Network members stay separate from the official agency roster.'
                   : 'Meet the official KLORIX TECH agency roster and specialists. Click any card to open their custom shareable portfolio.'
               }
             </p>
           </div>
           ${
             isAdmin
-              ? `<a href="/admin" class="chamfer-btn bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Roster &amp; Community</a>`
+              ? `<a href="/admin" class="chamfer-btn bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500">Manage Roster &amp; Network</a>`
               : ''
           }
         </div>
 
-        <!-- Clean Switcher between Official Members & Community -->
+        <!-- Clean Switcher between Official Members & Network -->
         <div class="flex flex-wrap items-center gap-2">
           <a
             href="/members"
@@ -2195,7 +2198,7 @@ export function renderMembersPage(state, activeTier = 'core') {
             <span>Official Members (${coreMembers.length})</span>
           </a>
           <a
-            href="/community"
+            href="/network"
             class="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-colors ${
               isCommunityView
                 ? 'border-orange-600 bg-orange-600 text-white shadow-sm dark:border-[#FF5500] dark:bg-[#FF5500] dark:text-white'
@@ -2203,7 +2206,7 @@ export function renderMembersPage(state, activeTier = 'core') {
             }"
           >
             <i data-lucide="users" class="h-4 w-4"></i>
-            <span>Community (${communityMembers.length})</span>
+            <span>Network (${communityMembers.length})</span>
           </a>
         </div>
 
@@ -2217,9 +2220,9 @@ export function renderMembersPage(state, activeTier = 'core') {
                     ${communityMembers.map((m) => renderMemberCard(m, state.isAdmin)).join('')}
                   </div>`
                 : `<div class="kx-card rounded-2xl p-10 text-center">
-                    <h2 class="font-display text-lg font-bold kx-text">No Community Portfolios Yet</h2>
+                    <h2 class="font-display text-lg font-bold kx-text">No Network Portfolios Yet</h2>
                     <p class="mx-auto mt-2 max-w-lg text-sm kx-muted">
-                      When Admin activates Portfolio Studio for a registered account as <strong>Community</strong>, their custom portfolio appears here — without entering the Home Verified Agency Roster.
+                      When Admin activates Portfolio Studio for a registered account as <strong>Network</strong>, their custom portfolio appears here without entering the Home Verified Agency Roster.
                     </p>
                   </div>`
             }
@@ -2763,8 +2766,8 @@ export function renderMemberPortfolioView(state, member) {
       <div style="background:${isLight ? 'rgba(255,255,255,0.88)' : 'rgba(18,26,45,0.88)'}; border-bottom:1px solid ${border};" class="sticky top-[64px] z-30 backdrop-blur-xl sm:top-[74px]">
         <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <div class="flex items-center gap-3.5">
-            <a href="${member.memberTier === 'community' ? '/community' : '/members'}" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80">
-              <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> ${member.memberTier === 'community' ? 'Back to Community' : 'Back to Official Members'}
+            <a href="${member.memberTier === 'community' ? '/network' : '/members'}" style="color:${dim};" class="inline-flex items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80">
+              <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> ${member.memberTier === 'community' ? 'Back to Network' : 'Back to Official Members'}
             </a>
             <span style="color:${dim};" class="hidden font-mono text-xs sm:inline">/portfolio/${esc(member.portfolioSlug)}</span>
           </div>
@@ -2800,7 +2803,7 @@ export function renderMemberPortfolioView(state, member) {
             <div class="order-2 lg:order-1 lg:col-span-6">
               <div class="inline-flex items-center gap-2 rounded-lg px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em]" style="background:${softPrimaryBg}; color:${primary}; border:1px solid ${border};">
                 <span class="h-1.5 w-1.5 rounded-full" style="background:${primary};"></span>
-                <span>${member.memberTier === 'community' ? 'KLORIX COMMUNITY' : `KLORIX MEMBER · ${esc(member.department)}`}</span>
+                <span>${member.memberTier === 'community' ? 'KLORIX NETWORK' : `KLORIX MEMBER · ${esc(member.department)}`}</span>
               </div>
 
               <h1 style="font-family:'Syne','Outfit',sans-serif; font-size:clamp(2.5rem, 5.4vw, 4.7rem); line-height:0.96; letter-spacing:-0.03em;" class="mt-4 font-extrabold">
@@ -2812,7 +2815,7 @@ export function renderMemberPortfolioView(state, member) {
               </p>
 
               <p class="mt-5 max-w-lg text-sm leading-relaxed sm:text-base" style="color:${dim}; border-left:3px solid ${primary}; padding-left:16px;">
-                ${esc(member.bio || (member.memberTier === 'community' ? `${member.displayName} is a creator in KLORIX Community.` : `${member.displayName} is an official specialist at KLORIX TECH.`))}
+                ${esc(member.bio || (member.memberTier === 'community' ? `${member.displayName} is a creator in KLORIX Network.` : `${member.displayName} is an official specialist at KLORIX TECH.`))}
               </p>
 
               <!-- Personal Quick Info Strip -->
@@ -3417,9 +3420,9 @@ export function renderCheckoutPage(state) {
           <div class="hud-frame rounded-2xl p-10">
             <p class="text-xs font-semibold tracking-[0.22em] text-sky-600 dark:text-[#00D2FF]">KLORIX CHECKOUT</p>
             <h1 class="mt-2 font-display text-2xl font-bold kx-text">Sign In to Complete Your Order</h1>
-            <p class="mt-2 text-sm kx-muted">Sign in with Google so your order, bKash/Nagad payment verification, and delivered credentials appear safely in your Dashboard.</p>
+            <p class="mt-2 text-sm kx-muted">Sign in with your email &amp; password or Google so your order, bKash/Nagad payment verification, and delivered credentials appear safely in your Dashboard.</p>
             <button type="button" data-action="signin" class="chamfer-btn mt-6 bg-sky-600 px-7 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]">
-              Sign In with Google
+              Sign In / Create Account
             </button>
           </div>
         </div>

@@ -4204,6 +4204,133 @@ app.post('/api/moderate', jsonSmall, async (req, res) => {
   }
 });
 
+// ---------- ALLOWLISTED OWN-DOMAIN MEDIA PROXY (HIDES UPSTREAM CDN URLS) ----------
+const MEDIA_ASSET_MAP: Record<string, { url: string; contentType: string }> = {
+  'tahasin.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhjWdk0XPDxsBG2_7WCfaD252ltRtFbTfjavPYxuuHu3dryOlt6vhQS4rDHdYyLgVpB8XdOqe_edgrngf60VdZzOgbfnGPHVYYFIGBWIX-zuxWAF96-tYtbdDexjE21hiannt3uNSoHbMIOn-igfsTOc24ZkADMnQN3scc6bUP6PaJxyV5cfmu72iBTkUQ/s1200/Tahasin%20Perfect%20png.png',
+    contentType: 'image/png',
+  },
+  'easir.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhcENbbF_XBaumAt5RwX8nVKorvcfH4kwYXo-B_vRSYikv2KVRPVPqrHRowWZ0ibh-m80EuKdLSUuh1lbQjhObxFVrN6xZ4uov7TRwu7vHuIiyaDGbd_Oru70ISeSEH2Ca5o3pF7xL9GwdUBMEc9ghTtCaa-pQ-5FVNZdfD3zVxGd1LrzQsU4Ik0TS7mj4/s1200/Gemini_Generated_Image_13304u13304u1330.png',
+    contentType: 'image/png',
+  },
+  'jannat.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjOt4smYBH2U9ZWHvmInI4QEvZG3Ml3UpG3Xe57mQ68RJSJIAkFzOwpxWouXIY27qcUhnNtLU8l6aRx-CmEmynznmun6iA4oYoF3QK1ueDmc-XI2fajDWtIo39ZZxExPiE5KCz94_Zw3Fa5w8HBvqGmDT5sppbZe6ix8g5QOL5m7EgKRNsKVX4cRXHZJos/s1200/Gemini_Generated_Image_dvdjlgdvdjlgdvdj.png',
+    contentType: 'image/png',
+  },
+  'rakib.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgsv3o8zbs4ypUUn8eRuGoMCO3wq7un47a0zcohcIt7pR1jesLsbga_IprkwEAdvgs92J1UdmK4Orud89k6GZ7AFczY4W1y9jR5qAOp0xz9738rYF2FuWYqp6D5tTOBNsV5Z_79psnZ4HEG-UYXEyViX9fSYebyMfGmHfLnNuhzmkmzoioTTIW9LMNQNwg/s1200/Gemini_Generated_Image_fsu59pfsu59pfsu5.png',
+    contentType: 'image/png',
+  },
+  'shanaj.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEijhsrbzYzJb9Y6ovWGyqRkvDyORxG1c3m3z0HjRMEeKqFgwtiWgQHrktpfVU15Jn2PqsmXzIeMk-O0lXNyhmNWEwKJgelEU7Ll8iSV0UIdcd4Jkcmf6Z2bEQ-_8bf804upM-7JG_5FoFkLK89ImZvlt_DRUsS7K2W9D-6rNVuSnducLH6gtZIoB4om7R4/s1200/Gemini_Generated_Image_fy1acnfy1acnfy1a.png',
+    contentType: 'image/png',
+  },
+  'umme-mehezarin.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh-FR0ZfceNDfKvZAAjEH3P-ew96gvIZaUmGESzHyjnqjBC35MBOaG1PvOtB0XMcI3cgx7kSbuTKwe7eR5ApuUT-3_OFOfZFQh-umspsEhymRJ-DIPgdPY33fQ94QLXSBG2451EmbkENa5rt1yOq5BY57_dAlQ2kWcq0JCJDvvEqAIlnzOjaDlRMnWuZZ0/s1200/Gemini_Generated_Image_jak42cjak42cjak4.png',
+    contentType: 'image/png',
+  },
+  'nowrin.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi1DdMgjFNKvVC2r447CU0mguUklTcNnx719037igX_5a-AK7x6PwYXLHg96vtdYFW_WVRFWQFzKkFDPVmWNUpXLRXv3oiNP__CBNnD3_P9F949H26agj9BsOFP9uMyTqlx6Bqvauz9fAnlTA1T3DrBwZ61EeCeVP3MSxElzWuUelbP5mH5l51y5a3Pd1M/s1200/Gemini_Generated_Image_kiqtw8kiqtw8kiqt.png',
+    contentType: 'image/png',
+  },
+  'klorix-panel.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg8ATaTypXFtoOMhFUR2BbDYG1yNFGVigeeb53gyAt3ugyDkfRdfGo074OdkW6CiBaiQ2J70VkUJEMegPqtchCAqjapp-yirg9b5P_9V5NcxydcsqeV2PWPRkKEJy6PHJFu5pb3IG6bUEOHne1EYHJtClmbn1TrAJn-1t5Taoq4j4sMTmOSc89QHp1Ajr4/s1200/Gemini_Generated_Image_p6i9bkp6i9bkp6i9%20(1).png',
+    contentType: 'image/png',
+  },
+  'klorix-stock.png': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhmJXYmenZfK7Mzypzv4GwdHNN8G6-nnaMA_SQLXAWv67bbPrSripgOW6Eteve6Wezcjvq8Qn0Y7jaGY4UWId9ZhtI33GL7cLVKlHkxnD2M6RvY5Q_6iDXMcbjtMYIBrbMCbptWwPO6evDUhxT4sKSy2xfX9Z6DWmSOL7uxFkV2ZqaehlVy_RDcJXNPGkM/s1200/Gemini_Generated_Image_p6i9bkp6i9bkp6i9%20(2).png',
+    contentType: 'image/png',
+  },
+  'keyword-research.jpg': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEilpzOzf_Ei1kPsxdACBQRQUTUO3ux7z81Z2zYB2silK9WGiX_SzJ9kVtdRfY605XqIuT4k4zfW7Iulb4SJpGNeow27kQdmiDc4lqyWeD83FRNnIKVSZODRVbAS-vq9xMwoVuTt8M7E3-lP25_hBEXDD3DDm0ScpQu2jS3vlZNnTOBGHhrtmKws3KAtiwY/s1200/Gemini_Generated_Image_3d87eca2b0289c6e.jpeg',
+    contentType: 'image/jpeg',
+  },
+  'cv-maker.jpg': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjcHARZlmTTpgWB3x7edKxDdoFO9pKWW6LukjEOEHqNKqSJlxaVZvSgWOwTLAh2lp2i031ucVmPIKi9DuWnu0gYvXy2b-8zyY6i9yM6VHK26IyCuMgtlG4xuasUy4dM3zoHtstD88AfdYJ1ooSmGGTdeEAYHe9png86dUrF88R8mTbMHbDpIntKe0bHU8I/s1200/Gemini_Generated_Image_263c5ab92d3ec2f1.jpeg',
+    contentType: 'image/jpeg',
+  },
+  'reels-maker.jpg': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEifscHGinRz3PIrFvrc65626Kk9SrbDlbqPrTTPjLPtgyOYP8Z0DE-MeluBaglms2Q_sEVUtjMUvmifluY1sud0w0kdoPVxUm-6IRf-taKA69YzIDXG5D495BVrCGw3uPowohxofkeXg29N3EhwismWKzRyO0vvTBaQ_hVaZdF6rtxIpOVVw7jrMJmhgjA/s1200/Gemini_Generated_Image_3d87eca2b0289c6e%20(2).jpeg',
+    contentType: 'image/jpeg',
+  },
+  'qr-studio.jpg': {
+    url: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjkp2WkSFRWblOiGQFGsVQVW_3HTDRw1l2xHl56CJbfXnJ7ZY4h6p5eWwRuK6oX-l66n9k5OfmU3lqtS_rAaIChwrFwDO9vZtK4aZEQE0ROcO8RCU5oQUI-vl6h0c0xmTCI0Y7GS1w063a10SlxJzeNFiCWRSighmrYAPL-wXs8g01y2_XGmnWfHs6qsGA/s1200/Gemini_Generated_Image_3d87eca2b0289c6e%20(1).jpeg',
+    contentType: 'image/jpeg',
+  },
+};
+
+const mediaMemCache = new Map<string, { buf: Buffer; contentType: string; expiresAt: number }>();
+
+async function serveHostedMediaAsset(rawAsset: string, res: express.Response): Promise<void> {
+  const key = String(rawAsset || '').trim().toLowerCase();
+  if (!key || !Object.prototype.hasOwnProperty.call(MEDIA_ASSET_MAP, key)) {
+    res.status(404).end();
+    return;
+  }
+  const entry = MEDIA_ASSET_MAP[key];
+  const now = Date.now();
+  const cached = mediaMemCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    res.setHeader('Content-Type', cached.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `inline; filename="${key}"`);
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400');
+    res.status(200).send(cached.buf);
+    return;
+  }
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    const upstream = await fetch(entry.url, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: ctrl.signal,
+      headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*' },
+    });
+    clearTimeout(timer);
+    if (!upstream.ok) {
+      res.status(502).end();
+      return;
+    }
+    const rawType = String(upstream.headers.get('content-type') || '').toLowerCase();
+    const safeType = /^image\/(png|jpeg|jpg|webp)$/.test(rawType.split(';')[0].trim())
+      ? rawType.split(';')[0].trim()
+      : entry.contentType;
+    const arrBuf = await upstream.arrayBuffer();
+    if (arrBuf.byteLength === 0 || arrBuf.byteLength > 8 * 1024 * 1024) {
+      res.status(502).end();
+      return;
+    }
+    const buf = Buffer.from(arrBuf);
+    mediaMemCache.set(key, { buf, contentType: safeType, expiresAt: now + 24 * 60 * 60 * 1000 });
+    res.setHeader('Content-Type', safeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `inline; filename="${key}"`);
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400');
+    res.status(200).send(buf);
+  } catch {
+    res.status(502).end();
+  }
+}
+
+app.get('/media/:asset', (req, res) => {
+  void serveHostedMediaAsset(String(req.params.asset || ''), res);
+});
+
+app.get('/api/media/:asset', (req, res) => {
+  void serveHostedMediaAsset(String(req.params.asset || ''), res);
+});
+
+app.get('/api/index', (req, res, next) => {
+  const mediaAsset = typeof req.query.mediaAsset === 'string' ? req.query.mediaAsset : '';
+  if (mediaAsset) {
+    void serveHostedMediaAsset(mediaAsset, res);
+    return;
+  }
+  next();
+});
+
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
