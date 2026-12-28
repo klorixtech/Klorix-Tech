@@ -228,6 +228,29 @@ service cloud.firestore {
       data.updatedAt is timestamp;
     }
 
+    function isValidServiceItemUpdate(data) {
+      return data.keys().size() <= 30 &&
+        data.keys().hasAll([
+          'order', 'itemType', 'title', 'category', 'description', 'deliverables',
+          'price', 'billingUnit', 'actionUrl', 'featured', 'isActive', 'updatedAt'
+        ]) &&
+        data.order is number && data.order >= 0 && data.order <= 999 &&
+        data.itemType in ['service', 'tool', 'digital-product'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 420 &&
+        isValidDeliverablesList(data.deliverables) &&
+        data.price is number && data.price >= 0 && data.price <= 10000000 &&
+        data.billingUnit is string && data.billingUnit.size() <= 40 &&
+        data.actionUrl is string && data.actionUrl.size() <= 300 &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
+        (!('toolHtmlCode' in data) || (data.toolHtmlCode is string && data.toolHtmlCode.size() <= 350000)) &&
+        data.featured is bool &&
+        data.isActive is bool &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidCertificate(data) {
       return data.keys().hasAll([
         'certificateCode', 'studentName', 'courseTitle', 'instructorName',
@@ -813,12 +836,12 @@ service cloud.firestore {
       );
       allow list: if resource.data.isActive == true || isAdmin();
       allow create: if isSignedIn() && isValidId(serviceId) && isValidServiceItem(incoming()) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
+        isValidServerTime(incoming().createdAt) &&
+        isValidServerTime(incoming().updatedAt) &&
         isAdmin();
-      allow update: if isSignedIn() && isValidId(serviceId) && isValidServiceItem(incoming()) &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
+      allow update: if isSignedIn() && isValidId(serviceId) && isValidServiceItemUpdate(incoming()) &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+        isValidServerTime(incoming().updatedAt) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'order', 'itemType', 'title', 'category', 'description', 'deliverables',
           'price', 'billingUnit', 'actionUrl', 'imageUrl', 'toolHtmlCode', 'featured', 'isActive', 'updatedAt'
