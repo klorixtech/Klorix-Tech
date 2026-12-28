@@ -1941,14 +1941,18 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const mobileDrawer = document.getElementById('nav-mobile-drawer');
+  if (mobileDrawer && !mobileDrawer.classList.contains('hidden') && !target.closest('#nav-mobile-drawer') && !target.closest('#nav-mobile-btn')) {
+    mobileDrawer.classList.add('hidden');
+  }
+
   if (target.closest('#nav-mobile-btn')) {
-    document.getElementById('nav-mobile-drawer')?.classList.toggle('hidden');
+    mobileDrawer?.classList.toggle('hidden');
     return;
   }
 
   if (target.closest('#nav-mobile-drawer a')) {
-    document.getElementById('nav-mobile-drawer')?.classList.add('hidden');
-    return;
+    mobileDrawer?.classList.add('hidden');
   }
 
   if (target.closest('#nav-signin-btn') || target.closest('[data-action="signin"]')) {

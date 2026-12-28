@@ -27,7 +27,7 @@ const PAGES = [
       'Use KLORIX Free Keyword Research Tool, CV & Resume Maker, Animated Reels Maker Studio, QR Code Studio, KLORIX Panel, and KLORIX Stock — built for creators, marketers, and freelancers in Bangladesh & worldwide.',
     keywords: 'KLORIX Tools, Free Keyword Research Tool, Free CV Maker Bangladesh, Animated Reels Maker, Free QR Code Generator, KLORIX Panel, KLORIX Stock, ক্লোরিক্স টুলস',
     ctaLabel: 'Open All Tools Hub →',
-    ctaUrl: `${DOMAIN}/#/tools`,
+    ctaUrl: `${DOMAIN}/tools`,
     highlights: [
       'KLORIX Free Keyword Research Tool — Live Google, YouTube, Shopping & News data with CSV export',
       'KLORIX CV & Resume Maker — 12 ATS templates, photo upload, AI Auto-Fill & PDF export',
@@ -51,7 +51,7 @@ const PAGES = [
       'Professional Digital Marketing (Meta & Google Ads from ৳1,000 + ৳40/ad), SEO, Graphic Design, Video Editing, Websites, School/College/University Management Systems, and Mobile/Desktop Apps.',
     keywords: 'KLORIX Services, Meta Ads Bangladesh, Google Ads Bangladesh, SEO Service BD, Graphic Design, Video Editing, Web Development, School Management System, App Development',
     ctaLabel: 'Explore & Order Services →',
-    ctaUrl: `${DOMAIN}/#/services`,
+    ctaUrl: `${DOMAIN}/services`,
     highlights: [
       'Digital Marketing: Meta Ads, Google Ads (min ৳1,000 + ৳40/ad), Technical SEO & Social Management',
       'Graphic Design: Logo & Brand Kit, YouTube Thumbnails, Banners, Mockups & Print Signage',
@@ -76,7 +76,7 @@ const PAGES = [
       'Download free Blogger portfolio themes with instant 1-click XML download and order verified Canva Pro, CapCut Pro, Gemini Pro, Adobe Creative Cloud, Figma Pro, and AI tools.',
     keywords: 'KLORIX Store, Free Blogger Portfolio Theme, Canva Pro BD, CapCut Pro, Gemini Pro, Adobe Creative Cloud, Figma Pro, AI Tools Bangladesh',
     ctaLabel: 'Browse Digital Store →',
-    ctaUrl: `${DOMAIN}/#/products`,
+    ctaUrl: `${DOMAIN}/products`,
     highlights: [
       'Dark Tech Portfolio — Free Blogger XML Theme (1-click instant download)',
       'AI Pro Subscriptions: Muse AI, Gemini Pro, Claude API passes',
@@ -100,7 +100,7 @@ const PAGES = [
       'Meet the verified specialists, AI engineers, designers, video editors, marketers, and developers behind KLORIX TECH.',
     keywords: 'KLORIX Team, Tahasin Ahammed, KLORIX Members, Digital Agency Team Bangladesh',
     ctaLabel: 'View Official Team →',
-    ctaUrl: `${DOMAIN}/#/members`,
+    ctaUrl: `${DOMAIN}/members`,
     highlights: [
       'Verified KLORIX specialist portfolios with live project showcases',
       'Direct contact & project assignment through the KLORIX Desk',
@@ -118,7 +118,7 @@ const PAGES = [
       'Discover independent creators, freelancers, designers, and engineers who built their public portfolios on KLORIX TECH.',
     keywords: 'KLORIX Community, Freelancer Portfolio Bangladesh, Creator Network',
     ctaLabel: 'Open Community →',
-    ctaUrl: `${DOMAIN}/#/community`,
+    ctaUrl: `${DOMAIN}/community`,
     highlights: [
       'Public member portfolios built and customized live in KLORIX Studio',
       'Approved profiles automatically listed for client discovery',
@@ -136,7 +136,7 @@ const PAGES = [
       'Instantly verify authentic course and training certificates issued by KLORIX TECH using the unique certificate ID.',
     keywords: 'KLORIX Certificate Verify, Course Certificate Verification Bangladesh',
     ctaLabel: 'Verify a Certificate →',
-    ctaUrl: `${DOMAIN}/#/certificates`,
+    ctaUrl: `${DOMAIN}/certificates`,
     highlights: [
       'Instant authenticity check by unique certificate code',
       'Printable official verification view for recruiters & employers',
@@ -156,7 +156,7 @@ const PAGES = [
       'Discover real live keywords from Google Web, YouTube, Shopping & News with 12-month trend data, Search Intent, Keyword Difficulty (KD), CPC estimates, Topic Clusters, and 1-click CSV export — 100% Free with zero API keys.',
     keywords: 'Free Keyword Research Tool, KLORIX Keyword Research, Google Keyword Tool Free, YouTube Keyword Research, SEO Keyword Finder Bangladesh, ফ্রি কিওয়ার্ড রিসার্চ টুল, ক্লোরিক্স কিওয়ার্ড রিসার্চ',
     ctaLabel: 'Launch Keyword Research Tool →',
-    ctaUrl: `${DOMAIN}/#/tool/tool_inhouse_keyword_research`,
+    ctaUrl: `${DOMAIN}/tools/keyword-research`,
     highlights: [
       'Real-time multi-engine suggestions: Google Web, YouTube, Shopping & News',
       '12-month trend signals, LSI variations & Topic Cluster grouping',
@@ -187,7 +187,7 @@ const PAGES = [
       'Create a crisp 1-page A4 CV or Resume online with 12 modern & ATS-friendly templates, live photo cropping, Gemini AI Auto-Fill (3 free uses), and instant PNG & PDF export — 100% Free.',
     keywords: 'Free CV Maker Online, ATS Resume Builder Bangladesh, KLORIX CV Maker, PDF CV Generator, Free Resume Maker BD, সিভি মেকার, ফ্রি সিভি বানানোর ওয়েবসাইট',
     ctaLabel: 'Launch CV & Resume Maker →',
-    ctaUrl: `${DOMAIN}/#/tool/tool_inhouse_cv_maker`,
+    ctaUrl: `${DOMAIN}/tools/cv-maker`,
     highlights: [
       '12 modern, executive & ATS-friendly 1-page A4 CV templates',
       'Interactive photo crop & face-position adjuster',
@@ -218,7 +218,7 @@ const PAGES = [
       'Generate viral Bangla Story or Comparison Reels scripts with AI, upload your voiceover audio, auto-sync animated characters & word-highlighted captions, and export crisp 1080×1920 MP4 videos free.',
     keywords: 'KLORIX Reels Maker, Animated Reels Generator, Bangla Reels Maker, Voice to Animated Video, Word Highlight Captions, রিলস মেকার স্টুডিও, ক্লোরিক্স রিলস মেকার',
     ctaLabel: 'Launch Reels Maker Studio →',
-    ctaUrl: `${DOMAIN}/#/tool/tool_inhouse_reels_maker`,
+    ctaUrl: `${DOMAIN}/tools/reels-maker`,
     highlights: [
       'Story & Comparison animated vertical video modes (9:16)',
       'Auto-synced animated characters & word-highlighted captions',
@@ -248,7 +248,7 @@ const PAGES = [
       'Create free direct QR codes for URLs, text, WhatsApp, Wi-Fi, or Full Contact Cards (vCard) with custom logo, colors, frames, HD PNG/SVG export — plus optional dynamic tracking QR codes.',
     keywords: 'Free QR Code Generator, QR Code with Logo, vCard Contact QR Code, Dynamic QR Code Bangladesh, KLORIX QR Code Studio, ফ্রি কিউআর কোড জেনারেটর',
     ctaLabel: 'Launch QR Code Studio →',
-    ctaUrl: `${DOMAIN}/#/tool/tool_inhouse_qr_studio`,
+    ctaUrl: `${DOMAIN}/tools/qr-code-studio`,
     highlights: [
       'Simple Direct Mode: permanent scannable QR codes with zero forced redirect URLs',
       'Full Contact Card (vCard): save name, phone, email, company, address & website in one scan',
@@ -281,7 +281,7 @@ const PAGES = [
     ctaLabel: 'Open KLORIX Panel →',
     ctaUrl: 'https://panel.klorixtech.com/',
     secondaryLabel: 'View on KLORIX Tools',
-    secondaryUrl: `${DOMAIN}/#/tool/tool_ext_klorix_panel`,
+    secondaryUrl: `${DOMAIN}/tools/klorix-panel`,
     highlights: [
       'Multi-platform packages for Facebook, YouTube, Instagram & TikTok',
       'Live order tracking inside a dedicated external portal',
@@ -306,7 +306,7 @@ const PAGES = [
     ctaLabel: 'Open KLORIX Stock →',
     ctaUrl: 'https://stock.klorixtech.com/',
     secondaryLabel: 'View on KLORIX Tools',
-    secondaryUrl: `${DOMAIN}/#/tool/tool_ext_klorix_stock`,
+    secondaryUrl: `${DOMAIN}/tools/klorix-stock`,
     highlights: [
       'Streamlined image & video preparation for Adobe Stock',
       'Contributor metadata & submission-ready workflow',
@@ -330,7 +330,7 @@ const PAGES = [
       'Scale your business with KLORIX TECH Meta (Facebook) Ads & Google Ads starting from ৳1,000 minimum spend (+ ৳40/ad), Technical SEO sprints, and monthly social media management.',
     keywords: 'Facebook Ads Service Bangladesh, Meta Ads BD, Google Ads Campaign BD, Technical SEO Service, Social Media Management Bangladesh',
     ctaLabel: 'Order Digital Marketing →',
-    ctaUrl: `${DOMAIN}/#/services`,
+    ctaUrl: `${DOMAIN}/services`,
     highlights: [
       'Facebook & Meta Ads Campaign Setup — min ৳1,000 + ৳40/ad',
       'Google Ads (Search & YouTube) Campaign — min ৳1,000 + ৳40/ad',
@@ -350,7 +350,7 @@ const PAGES = [
       'Custom Logo & Brand Identity Kits, YouTube Thumbnails, Social Post Packs, Banners, Posters, Product Mockups, Packaging, and Billboard/Print Signage by KLORIX TECH.',
     keywords: 'Graphic Design Bangladesh, Logo Design BD, YouTube Thumbnail Designer, Product Packaging Design, Banner Poster Design',
     ctaLabel: 'Order Graphic Design →',
-    ctaUrl: `${DOMAIN}/#/services`,
+    ctaUrl: `${DOMAIN}/services`,
     highlights: [
       'Logo Design & Brand Identity Kit — ৳1,500 per brand kit',
       'YouTube Thumbnail & Social Post Pack — ৳350 per design',
@@ -370,7 +370,7 @@ const PAGES = [
       'High-retention editing for Instagram Reels, YouTube Shorts, TikTok, standard YouTube promos, vlogs, documentaries, podcasts, and motion graphic ad commercials.',
     keywords: 'Video Editing Service Bangladesh, Reels Editing BD, YouTube Video Editor, Motion Graphics Commercial',
     ctaLabel: 'Order Video Editing →',
-    ctaUrl: `${DOMAIN}/#/services`,
+    ctaUrl: `${DOMAIN}/services`,
     highlights: [
       'Reels, Shorts & TikTok Editing — ৳600 per reel',
       'Standard YouTube & Promo Video Editing — ৳1,800 per video',
@@ -390,7 +390,7 @@ const PAGES = [
       'Build static & full-stack websites, e-commerce online stores, and complete School, College, University, Hospital & Custom Business Management Systems.',
     keywords: 'Web Development Bangladesh, E-Commerce Website BD, School Management System, College Management System, University ERP',
     ctaLabel: 'Order Web / System Project →',
-    ctaUrl: `${DOMAIN}/#/services`,
+    ctaUrl: `${DOMAIN}/services`,
     highlights: [
       'Static Portfolio & Business Website — ৳6,000',
       'Dynamic Full-Stack Website & Admin Panel — ৳15,000',
@@ -410,7 +410,7 @@ const PAGES = [
       'Custom Android & iOS mobile applications and Windows desktop PC software tailored for businesses, agencies, and institutions.',
     keywords: 'Mobile App Development Bangladesh, Android iOS App BD, Windows Desktop Software Development',
     ctaLabel: 'Order App Development →',
-    ctaUrl: `${DOMAIN}/#/services`,
+    ctaUrl: `${DOMAIN}/services`,
     highlights: [
       'Android & iOS Mobile App Development — ৳35,000 per app',
       'Windows / Desktop PC Application Development — ৳25,000 per software',
@@ -430,7 +430,7 @@ const PAGES = [
       'Free modern Dark & Light mode Blogger XML portfolio theme for developers, AI engineers, designers & freelancers. Instant 1-click download with hero showcase, typing headline, skill bars & projects.',
     keywords: 'Free Blogger Portfolio Theme, Dark Tech Blogger Template, Portfolio XML Theme Free, ফ্রি ব্লগার পোর্টফোলিও থিম',
     ctaLabel: 'Get Free Blogger Theme →',
-    ctaUrl: `${DOMAIN}/#/product/prod_blogger_portfolio_theme_free`,
+    ctaUrl: `${DOMAIN}/products/blogger-portfolio-theme`,
     highlights: [
       '100% Free Blogger XML Theme with instant 1-click download',
       'Dark & Light mode toggle with modern responsive layout',
@@ -455,7 +455,7 @@ const PAGES = [
       'Verified Canva Pro, CapCut Pro, Gemini Pro, Figma Pro Edu, Adobe Creative Cloud, Muse AI, and Claude API passes delivered securely by KLORIX TECH.',
     keywords: 'Canva Pro Bangladesh, CapCut Pro BD, Gemini Pro, Figma Pro Edu, Adobe Creative Cloud, Claude API',
     ctaLabel: 'Browse Subscriptions →',
-    ctaUrl: `${DOMAIN}/#/products`,
+    ctaUrl: `${DOMAIN}/products`,
     highlights: [
       'Canva Pro, CapCut Pro, Figma Pro Edu & Adobe Creative Cloud',
       'Muse AI 1M token, Gemini Pro & Claude API passes',
@@ -476,7 +476,7 @@ const PAGES = [
       'Official portfolio of Tahasin Ahammed — AI Engineer, Data Scientist, Robotics Specialist & Founder of Tiger Tronix at KLORIX TECH. Projects, skills, experience & contact.',
     keywords: 'Tahasin Ahammed, AI Engineer Bangladesh, Data Scientist, Robotics Specialist, KLORIX TECH, Tiger Tronix',
     ctaLabel: 'Open Interactive Portfolio →',
-    ctaUrl: `${DOMAIN}/#/portfolio/tahasin-ahammed`,
+    ctaUrl: `${DOMAIN}/portfolio/tahasin-ahammed`,
     highlights: [
       'AI Engineering, Machine Learning, Deep Learning & Data Science',
       'Robotics & Hardware Automation — Founder of Tiger Tronix',
