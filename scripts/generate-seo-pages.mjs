@@ -273,8 +273,8 @@ const PAGES = [
     freq: 'weekly',
     pri: '0.9',
     badge: 'EXTERNAL PLATFORM',
-    title: 'KLORIX Panel — SMM Panel for Facebook, YouTube, Instagram & TikTok',
-    h1: 'KLORIX Panel — SMM Panel',
+    title: 'KLORIX Panel - SMM Panel for Facebook, YouTube, Instagram & TikTok',
+    h1: 'KLORIX Panel - SMM Panel',
     description:
       'Dedicated social media marketing (SMM) panel by KLORIX TECH for followers, views, likes, and engagement packages across Facebook, YouTube, Instagram, and TikTok.',
     keywords: 'KLORIX Panel, SMM Panel Bangladesh, Social Media Marketing Panel BD, YouTube Views, Facebook Followers',
@@ -289,7 +289,7 @@ const PAGES = [
     ],
     schema: {
       '@type': 'WebApplication',
-      name: 'KLORIX Panel — SMM Panel',
+      name: 'KLORIX Panel - SMM Panel',
       url: `${DOMAIN}/tools/klorix-panel/`,
     },
   },
@@ -298,10 +298,10 @@ const PAGES = [
     freq: 'weekly',
     pri: '0.9',
     badge: 'EXTERNAL PLATFORM',
-    title: 'KLORIX Stock — Adobe Stock Contributor Prep Studio',
-    h1: 'KLORIX Stock — Adobe Stock Prep',
+    title: 'KLORIX Stock - Adobe Stock Contributor Prep Studio',
+    h1: 'KLORIX Stock - Adobe Stock Prep',
     description:
-      'Dedicated creative preparation studio for Adobe Stock contributors — optimize, organize, and prepare images and videos faster for Adobe Stock submission.',
+      'Dedicated creative preparation studio for Adobe Stock contributors to optimize, organize, and prepare images and videos faster for Adobe Stock submission.',
     keywords: 'KLORIX Stock, Adobe Stock Prep Tool, Stock Contributor Workflow, Metadata Optimization',
     ctaLabel: 'Open KLORIX Stock →',
     ctaUrl: 'https://stock.klorixtech.com/',
@@ -313,7 +313,7 @@ const PAGES = [
     ],
     schema: {
       '@type': 'WebApplication',
-      name: 'KLORIX Stock — Adobe Stock Prep',
+      name: 'KLORIX Stock - Adobe Stock Prep',
       url: `${DOMAIN}/tools/klorix-stock/`,
     },
   },

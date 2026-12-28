@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261227b';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, cleanToolPath, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261227b';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref } from './klorix-firebase.js?v=20261228c';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, cleanToolPath, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261228c';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -25,19 +25,62 @@ function statusTone(st) {
   return 'text-orange-600 dark:text-[#FF5500]';
 }
 
-// Reusable Dual-Mode Image Input (Paste URL OR Upload Image File Directly!)
-function renderImageField({ id = '', name = '', value = '', placeholder = 'Paste image URL or upload file', alpha = false, compact = false }) {
+function slugImageName(label = '', ext = 'webp') {
+  const clean = String(label || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return `${clean || 'klorix-image'}.${ext}`;
+}
+
+function describeDataImage(dataUrl = '', label = '') {
+  const raw = String(dataUrl || '');
+  const mimeMatch = raw.match(/^data:image\/([a-z0-9+.-]+);base64,/i);
+  const rawExt = (mimeMatch?.[1] || 'webp').toLowerCase();
+  const ext = rawExt === 'jpeg' ? 'jpg' : rawExt.replace(/[^a-z0-9]/g, '') || 'webp';
+  const b64Len = raw.includes(',') ? raw.length - raw.indexOf(',') - 1 : raw.length;
+  const kb = Math.max(1, Math.round((b64Len * 0.75) / 1024));
+  return { name: slugImageName(label, ext), kb, ext };
+}
+
+// Reusable Dual-Mode Image Input (Paste URL OR Upload Image File Directly — hides ugly base64 behind clean preview chip!)
+function renderImageField({ id = '', name = '', value = '', placeholder = 'Paste image URL or upload file', alpha = false, compact = false, label = '' }) {
   const inputId = id || `img_${Math.random().toString(36).slice(2, 9)}`;
+  const val = String(value || '');
+  const isDataUrl = /^data:image\//i.test(val);
+  const meta = isDataUrl ? describeDataImage(val, label || id || 'klorix-image') : null;
   return `
-    <div class="flex items-center gap-1.5">
+    <div class="flex items-center gap-1.5" data-img-field-wrap="${esc(inputId)}" data-img-label="${esc(label || '')}">
       <input
-        ${id ? `id="${esc(id)}"` : `id="${inputId}"`}
+        id="${esc(inputId)}"
         ${name ? `name="${esc(name)}"` : ''}
         type="text"
-        value="${esc(value || '')}"
+        value="${esc(val)}"
         placeholder="${esc(placeholder)}"
-        class="kx-input w-full min-w-0 rounded-lg ${compact ? 'px-2.5 py-2 text-xs' : 'px-3 py-2 text-xs'}"
+        class="kx-input w-full min-w-0 rounded-lg ${compact ? 'px-2.5 py-2 text-xs' : 'px-3 py-2 text-xs'} ${isDataUrl ? 'hidden' : ''}"
       />
+      <div
+        data-img-preview="${esc(inputId)}"
+        class="${isDataUrl ? 'flex' : 'hidden'} min-w-0 flex-1 items-center gap-2 rounded-lg border kx-border bg-white px-2 py-1 dark:bg-[#0D162B]"
+      >
+        <img
+          data-img-thumb
+          src="${isDataUrl ? esc(val) : ''}"
+          alt="${esc(meta?.name || 'Uploaded image')}"
+          class="${compact ? 'h-6 w-6' : 'h-7 w-7'} shrink-0 rounded border kx-border bg-slate-100 object-cover dark:bg-slate-900"
+        />
+        <div class="min-w-0 flex-1 leading-tight">
+          <p data-img-name class="truncate font-mono text-[11px] font-semibold kx-text">${meta ? esc(meta.name) : ''}</p>
+          <p data-img-meta class="truncate text-[10px] kx-subtle">${meta ? `${meta.kb} KB · Uploaded` : ''}</p>
+        </div>
+        <button
+          type="button"
+          data-img-clear="${esc(inputId)}"
+          title="Remove uploaded image or switch to URL"
+          class="shrink-0 rounded-md px-1.5 py-1 text-xs font-bold text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15"
+        >×</button>
+      </div>
       <label
         class="kx-card-alt inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-2 text-[11px] font-semibold text-sky-600 transition-colors hover:border-sky-500 dark:text-[#00D2FF]"
         title="Upload image from device"
@@ -47,7 +90,7 @@ function renderImageField({ id = '', name = '', value = '', placeholder = 'Paste
         <input
           type="file"
           accept="image/*"
-          data-upload-target="${esc(id || inputId)}"
+          data-upload-target="${esc(inputId)}"
           data-upload-alpha="${alpha ? '1' : '0'}"
           class="hidden"
         />
@@ -2217,7 +2260,7 @@ export function renderAdminView(state) {
             <input id="cat-url" type="text" value="${esc(editItem?.actionUrl || '')}" placeholder="External URL or Google Drive share link (auto-converts to direct 1-click download)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6" />
             <div class="md:col-span-6">
               <label class="mb-1 block text-[11px] kx-subtle">Tool Banner / Product Thumbnail Image (Upload File OR Paste URL — Optional)</label>
-              ${renderImageField({ id: 'cat-img', value: editItem?.imageUrl || '', placeholder: 'https://.../tool-banner.jpg or click Upload', alpha: false })}
+              ${renderImageField({ id: 'cat-img', value: editItem?.imageUrl || '', placeholder: 'https://.../tool-banner.jpg or click Upload', alpha: false, label: editItem?.title || 'klorix-tool-banner' })}
             </div>
             <input id="cat-deliv" type="text" value="${esc(Array.isArray(editItem?.deliverables) ? editItem.deliverables.join(', ') : '')}" placeholder="Deliverables / Features (comma separated, max 6)" class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6" />
             <textarea id="cat-desc" rows="2" required placeholder="Short description of what this tool, service, or product does..." class="kx-input rounded-lg px-3 py-2.5 text-xs md:col-span-6">${esc(editItem?.description || '')}</textarea>
@@ -3179,8 +3222,162 @@ export function renderAdminView(state) {
       return ev.dayKey || '—';
     };
 
+    // Zero-extra-read Firestore payload footprint & daily quota estimate
+    // (Firestore Enterprise resets daily at midnight America/Los_Angeles and bills 1 read unit per 4 KiB)
+    const byteSizeOf = (val) => {
+      try {
+        return new TextEncoder().encode(JSON.stringify(val || '')).length;
+      } catch {
+        return String(JSON.stringify(val || '')).length;
+      }
+    };
+    const toPacificDayKey = (ms) => {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Los_Angeles',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date(ms));
+      } catch {
+        return new Date(ms).toISOString().slice(0, 10);
+      }
+    };
+    const pacificTodayKey = toPacificDayKey(Date.now());
+    const todayPacificVisits = events.filter((e) => {
+      if (e.createdAt?.seconds) {
+        return toPacificDayKey(e.createdAt.seconds * 1000) === pacificTodayKey;
+      }
+      return e.dayKey === curDay;
+    }).length;
+
+    const memBytes = byteSizeOf(state.members);
+    const catBytes = byteSizeOf(state.catalog);
+    const otherBytes = byteSizeOf(state.heroSlides) + byteSizeOf(state.posts) + byteSizeOf(state.siteConfig);
+    const totalPayloadBytes = memBytes + catBytes + otherBytes;
+    const totalPayloadKB = Math.round(totalPayloadBytes / 1024);
+    const estUnitsPerDocLoad =
+      Math.max(1, Math.ceil(memBytes / 4096)) +
+      Math.max(1, Math.ceil(catBytes / 4096)) +
+      Math.max(1, Math.ceil(otherBytes / 4096));
+    const DAILY_READ_LIMIT = 50000;
+    const DAILY_WRITE_LIMIT = 40000;
+    const estVisitsPerDay = Math.max(1, Math.floor(DAILY_READ_LIMIT / Math.max(1, estUnitsPerDocLoad)));
+    const estReadsUsedToday = todayPacificVisits * estUnitsPerDocLoad;
+    const estReadsRemaining = Math.max(0, DAILY_READ_LIMIT - estReadsUsedToday);
+    const estReadPct = Math.min(100, Math.round((estReadsUsedToday * 100) / DAILY_READ_LIMIT));
+    const estRemainingVisits = Math.floor(estReadsRemaining / Math.max(1, estUnitsPerDocLoad));
+    const estWritesUsedToday = todayPacificVisits;
+    const estWritesRemaining = Math.max(0, DAILY_WRITE_LIMIT - estWritesUsedToday);
+    const estWritePct = Math.min(100, Math.round((estWritesUsedToday * 100) / DAILY_WRITE_LIMIT));
+    const memKB = Math.round(memBytes / 1024);
+    const catKB = Math.round(catBytes / 1024);
+    const quotaAlert = Boolean(state.firestoreQuotaExceeded);
+    const readBarTone =
+      quotaAlert || estReadPct >= 90
+        ? 'bg-red-500'
+        : estReadPct >= 60
+          ? 'bg-orange-500'
+          : 'bg-sky-600 dark:bg-[#00D2FF]';
+
     panelHtml = `
       <div class="space-y-6">
+        <div class="kx-card rounded-2xl p-6 ${quotaAlert ? 'border-red-500/60' : ''}">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] ${quotaAlert ? 'text-red-600 dark:text-red-400' : 'text-sky-600 dark:text-[#00D2FF]'}">
+                ${quotaAlert ? 'FIRESTORE QUOTA EXCEEDED (429)' : 'FIRESTORE DAILY QUOTA ESTIMATE (NO EXTRA READS)'}
+              </p>
+              <h2 class="mt-0.5 font-display text-xl font-bold kx-text">Database Quota Meter (Used vs Remaining)</h2>
+              <p class="mt-1 text-xs kx-muted">
+                ${
+                  quotaAlert
+                    ? 'আজকের ৫০,০০০ ফ্রি Read Units শেষ হয়ে গেছে। প্রতিদিন বাংলাদেশ সময় দুপুর ~২:০০ PM (মধ্যরাত Pacific সময়) কোটা রিসেট হয়।'
+                    : 'Google Cloud নিরাপত্তার কারণে অফিসিয়াল সার্ভার কোটা কাউন্টার সরাসরি ব্রাউজারে আসে না; তাই এখানে আজকের ট্র্যাক করা ভিজিট (Pacific সময়: ' + esc(pacificTodayKey) + ') ও প্রতি পেজ লোডের ডাটা সাইজ হিসাব করে <strong>আনুমানিক কোটা খরচ</strong> দেখানো হয়েছে।'
+                }
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a
+                href="https://console.firebase.google.com/project/klorix-tech/settings/usage"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024]"
+              >Official Firebase Usage →</a>
+              <a
+                href="https://console.firebase.google.com/project/klorix-tech/firestore/databases/ai-studio-5d16b6b5-c9c7-4063-9e97-75fec0416d6b/data?openUpgradeDialog=true"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="kx-card-alt rounded-lg px-3.5 py-2 text-xs font-semibold kx-text hover:border-sky-500"
+              >Open Database →</a>
+            </div>
+          </div>
+
+          <!-- Daily Read & Write Progress Bars -->
+          <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="kx-card-alt rounded-xl p-4">
+              <div class="flex items-baseline justify-between gap-2">
+                <p class="text-xs font-bold kx-text">Estimated Read Units Today</p>
+                <span class="font-mono text-xs font-extrabold tabular-nums ${quotaAlert || estReadPct >= 90 ? 'text-red-600 dark:text-red-400' : 'text-sky-600 dark:text-[#00D2FF]'}">
+                  ${quotaAlert ? '50,000+ / 50,000 (100%)' : `${estReadsUsedToday.toLocaleString()} / 50,000 (${estReadPct}%)`}
+                </span>
+              </div>
+              <div class="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                <div class="h-full rounded-full transition-all duration-500 ${readBarTone}" style="width:${quotaAlert ? 100 : Math.max(estReadsUsedToday > 0 ? 2 : 0, estReadPct)}%"></div>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] kx-muted">
+                <span>বাকি আছে (আনুমানিক): <strong class="font-mono kx-text">${(quotaAlert ? 0 : estReadsRemaining).toLocaleString()}</strong> units</span>
+                <span>আরও ~<strong class="font-mono kx-text">${(quotaAlert ? 0 : estRemainingVisits).toLocaleString()}</strong>টি ফ্রেশ ভিজিট</span>
+              </div>
+            </div>
+
+            <div class="kx-card-alt rounded-xl p-4">
+              <div class="flex items-baseline justify-between gap-2">
+                <p class="text-xs font-bold kx-text">Tracked Analytics Writes Today</p>
+                <span class="font-mono text-xs font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  ${estWritesUsedToday.toLocaleString()} / 40,000 (${estWritePct}%)
+                </span>
+              </div>
+              <div class="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width:${Math.max(estWritesUsedToday > 0 ? 2 : 0, estWritePct)}%"></div>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] kx-muted">
+                <span>বাকি আছে (আনুমানিক): <strong class="font-mono kx-text">${estWritesRemaining.toLocaleString()}</strong> writes</span>
+                <span>আজকের ভিজিট (Pacific): <strong class="font-mono kx-text">${todayPacificVisits.toLocaleString()}</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="kx-card-alt rounded-xl p-3.5">
+              <p class="text-[11px] font-semibold kx-subtle">Stored Data Limit</p>
+              <p class="mt-0.5 font-mono text-lg font-extrabold kx-text">1 GiB</p>
+              <p class="text-[10px] kx-subtle">Free tier (Spark)</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-3.5">
+              <p class="text-[11px] font-semibold kx-subtle">Read Units / Visit</p>
+              <p class="mt-0.5 font-mono text-lg font-extrabold text-orange-600 dark:text-[#FF5500]">~${estUnitsPerDocLoad.toLocaleString()}</p>
+              <p class="text-[10px] kx-subtle">~${totalPayloadKB.toLocaleString()} KB payload (4 KiB/unit)</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-3.5">
+              <p class="text-[11px] font-semibold kx-subtle">Daily Full-Load Capacity</p>
+              <p class="mt-0.5 font-mono text-lg font-extrabold text-sky-600 dark:text-[#00D2FF]">~${estVisitsPerDay.toLocaleString()}</p>
+              <p class="text-[10px] kx-subtle">visits / day before 50k cap</p>
+            </div>
+            <div class="kx-card-alt rounded-xl p-3.5">
+              <p class="text-[11px] font-semibold kx-subtle">Real-time Updates / Day</p>
+              <p class="mt-0.5 font-mono text-lg font-extrabold kx-text">50,000</p>
+              <p class="text-[10px] kx-subtle">Resets 2:00 PM BST</p>
+            </div>
+          </div>
+
+          <p class="mt-3 text-[11px] leading-relaxed kx-muted">
+            Team photos: <span class="font-mono font-semibold kx-text">${memKB.toLocaleString()} KB</span> ·
+            Tools/Products: <span class="font-mono font-semibold kx-text">${catKB.toLocaleString()} KB</span> ·
+            নোট: অ্যাডমিন প্যানেল, বট বা রিফ্রেশের রিড এতে সবসময় ধরা পড়ে না, তাই আসল অফিসিয়াল কাউন্টার দেখতে ওপরের <strong>Official Firebase Usage →</strong> বাটনে ক্লিক করুন। বিস্তারিত: <a href="https://firebase.google.com/pricing#cloud-firestore" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-600 underline dark:text-[#00D2FF]">Firestore Pricing &amp; Quotas</a>।
+          </p>
+        </div>
+
         <div class="kx-card rounded-2xl p-6">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>

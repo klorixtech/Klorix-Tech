@@ -12,8 +12,8 @@ Facebook: https://www.facebook.com/KlorixTech
 - [KLORIX CV & Resume Maker](https://www.klorixtech.com/tools/cv-maker): Full-screen A4 CV & Resume studio with 12 modern & ATS templates, photo crop, AI Auto-Fill, and instant PNG/PDF export.
 - [KLORIX Reels Maker Studio](https://www.klorixtech.com/tools/reels-maker): Animated 1080x1920 MP4 Reels & Shorts maker with Bangla AI script generation and word-highlighted captions.
 - [KLORIX QR Code Studio](https://www.klorixtech.com/tools/qr-code-studio): Direct offline QR code generator with custom logo, colors, Full Contact Card (vCard), HD PNG/SVG export, and optional dynamic scan tracking.
-- [KLORIX Panel — SMM Panel](https://panel.klorixtech.com/): Multi-platform social media marketing orders and tracking.
-- [KLORIX Stock — Adobe Stock Prep](https://stock.klorixtech.com/): Contributor preparation workflow for Adobe Stock images and videos.
+- [KLORIX Panel - SMM Panel](https://panel.klorixtech.com/): Multi-platform social media marketing orders and tracking.
+- [KLORIX Stock - Adobe Stock Prep](https://stock.klorixtech.com/): Contributor preparation workflow for Adobe Stock images and videos.
 
 ## Digital Agency Services
 - [Digital Marketing, Meta & Google Ads, SEO](https://www.klorixtech.com/services/digital-marketing): Meta & Google Ads starting from ৳1,000 (+ ৳40/ad), Technical SEO, and monthly social media management.
@@ -23,11 +23,11 @@ Facebook: https://www.facebook.com/KlorixTech
 - [Mobile & Desktop App Development](https://www.klorixtech.com/services/app-development): Android/iOS mobile apps and Windows desktop software.
 
 ## Digital Products & Free Templates
-- [Dark Tech Portfolio — Free Blogger XML Theme](https://www.klorixtech.com/products/blogger-portfolio-theme): Free Dark & Light mode Blogger portfolio template with 1-click download.
+- [Dark Tech Portfolio - Free Blogger XML Theme](https://www.klorixtech.com/products/blogger-portfolio-theme): Free Dark & Light mode Blogger portfolio template with 1-click download.
 - [AI Pro & Creative Subscriptions](https://www.klorixtech.com/products/ai-creative-subscriptions): Canva Pro, CapCut Pro, Gemini Pro, Figma Pro Edu, Adobe Creative Cloud, Muse AI, and Claude API.
 
 ## People & Verification
-- [Tahasin Ahammed — Portfolio](https://www.klorixtech.com/portfolio/tahasin-ahammed): AI Engineer, Data Scientist & Robotics Specialist at KLORIX TECH.
+- [Tahasin Ahammed - Portfolio](https://www.klorixtech.com/portfolio/tahasin-ahammed): AI Engineer, Data Scientist & Robotics Specialist at KLORIX TECH.
 - [Official Members](https://www.klorixtech.com/members)
 - [Community Creators](https://www.klorixtech.com/community)
 - [Verify Certificates](https://www.klorixtech.com/certificates)

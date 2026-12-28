@@ -933,7 +933,7 @@ export function renderHomeView(state) {
               </div>
               <div id="inq-feedback" class="mt-4 hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
               <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <span class="text-xs kx-subtle">${user ? 'Signed in — track replies in Dashboard → Inbox.' : 'Sign in with Google to submit directly to KLORIX Inbox.'}</span>
+                <span class="text-xs kx-subtle">${user ? 'Signed in. Track replies in Dashboard → Inbox.' : 'Sign in with Google to submit directly to KLORIX Inbox.'}</span>
                 <button type="submit" class="chamfer-btn bg-sky-600 px-6 py-3 text-sm font-bold text-white hover:bg-sky-500 dark:bg-[#00D2FF] dark:text-[#081024] dark:hover:bg-[#38DDFF]">
                   ${user ? 'Submit Message' : 'Sign In & Submit'}
                 </button>
@@ -1069,15 +1069,16 @@ export function renderOfferingCard(item, state = null) {
   }
   const hasPreview = Boolean(item.imageUrl && item.imageUrl.trim());
   const isBloggerTpl = String(item.category || '').toLowerCase().includes('blogger');
+  const isLogoBanner = item.id === 'tool_ext_klorix_stock' || item.id === 'tool_ext_klorix_panel' || /Gemini_Generated_Image_p6i9bkp6i9bkp6i9/i.test(String(item.imageUrl || ''));
   const cardBrand = !hasPreview && isFreeDigital ? getProductBrandVisual(item) : null;
   return `
     <article class="hud-frame flex h-full flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
       <div>
         ${
           hasPreview
-            ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border ${isBloggerTpl ? 'bg-[#080808]' : ''}">
-                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isBloggerTpl ? 'object-cover object-top' : 'object-cover'} transition-transform duration-300 group-hover/img:scale-105" />
-                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/35 to-transparent"></div>
+            ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border ${isBloggerTpl ? 'bg-[#080808]' : isLogoBanner ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-4 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : ''}">
+                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isBloggerTpl ? 'object-cover object-top' : isLogoBanner ? 'object-contain drop-shadow-sm' : 'object-cover'} transition-transform duration-300 group-hover/img:scale-105" />
+                ${isLogoBanner ? '' : '<div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/35 to-transparent"></div>'}
                 ${
                   isFreeInHouse || isFreeDigital
                     ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">FREE</span>`
@@ -1758,9 +1759,13 @@ function renderToolSquareCard(item, state = null) {
     <article class="group mx-auto flex aspect-square w-full max-w-[320px] flex-col overflow-hidden rounded-2xl bg-white transition-all duration-200 hover:-translate-y-1 dark:bg-[#0d162b] sm:max-w-none ${visual.cardFrame}">
       ${
         item.imageUrl && item.imageUrl.trim()
-          ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative block h-[37%] w-full shrink-0 overflow-hidden border-b ${visual.divider}">
-              <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
-            </a>`
+          ? (() => {
+              const isLogo = item.id === 'tool_ext_klorix_stock' || item.id === 'tool_ext_klorix_panel' || /Gemini_Generated_Image_p6i9bkp6i9bkp6i9/i.test(String(item.imageUrl || ''));
+              const isDarkToolBanner = /^tool_inhouse_(keyword_research|cv_maker|reels_maker|qr_studio)$/.test(String(item.id || ''));
+              return `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative block h-[37%] w-full shrink-0 overflow-hidden border-b ${visual.divider} ${isLogo ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-3 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : isDarkToolBanner ? 'bg-[#041022] p-1' : ''}">
+                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isLogo || isDarkToolBanner ? 'object-contain' : 'object-cover'} transition-transform duration-300 group-hover:scale-105" />
+              </a>`;
+            })()
           : `<a href="${cardTargetHref}" ${cardTargetAttrs} class="relative flex h-[37%] w-full shrink-0 items-center justify-center overflow-hidden border-b ${visual.divider} ${visual.topBg}">
               <div class="flex h-11 w-11 items-center justify-center rounded-xl ${visual.iconBox} transition-transform duration-200 group-hover:scale-105">
                 <i data-lucide="${visual.icon}" class="h-5 w-5"></i>
@@ -2117,9 +2122,9 @@ export function renderProductDetailPage(state, item) {
               <p class="mt-5 text-xs kx-subtle">
                 ${
                   directDl
-                    ? '100% Free — click Get Free / Download Free to get the .xml template file instantly (no checkout or wait needed). Upload via Blogger Dashboard → Theme → Restore.'
+                    ? '100% Free: click Get Free / Download Free to get the .xml template file instantly (no checkout or wait needed). Upload via Blogger Dashboard → Theme → Restore.'
                     : isFreeProduct
-                      ? '100% Free with any KLORIX account — no money charged and no TrxID needed! After placing your order, it stays Pending for ~1–2 minutes and then activates automatically inside Dashboard → My Orders with the downloadable .xml template file.'
+                      ? '100% Free with any KLORIX account (no money charged and no TrxID needed). After placing your order, it stays Pending for ~1–2 minutes and then activates automatically inside Dashboard → My Orders with the downloadable .xml template file.'
                       : `Pay securely with your KLORIX Wallet balance or direct bKash (${esc(state.siteConfig?.bkashNumber || '+880 1838 403958')}) / Nagad (${esc(state.siteConfig?.nagadNumber || '+880 1838 403958')}) with Transaction ID. Track live status inside Dashboard → My Orders.`
                 }
               </p>
@@ -3286,7 +3291,7 @@ export function renderMemberPortfolioView(state, member) {
               >
                 <h3 class="font-display text-lg font-bold" style="color:${text};">Send a Direct Message</h3>
                 <p class="mt-1 text-xs" style="color:${dim};">
-                  ${user ? 'Your message goes to KLORIX Desk Inbox and you can also open WhatsApp or Email instantly.' : 'Send directly via Email or WhatsApp — or sign in to message via KLORIX Desk Inbox.'}
+                  ${user ? 'Your message goes to KLORIX Desk Inbox and you can also open WhatsApp or Email instantly.' : 'Send directly via Email or WhatsApp, or sign in to message via KLORIX Desk Inbox.'}
                 </p>
 
                 <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -3555,7 +3560,7 @@ export function renderCheckoutPage(state) {
               ${
                 total === 0
                   ? `<h2 class="font-display text-xl font-bold kx-text">Confirm Your Free Order (৳0)</h2>
-                     <p class="mt-1 text-xs kx-muted">No payment required — just confirm to add this free Blogger template to your Dashboard Orders.</p>
+                     <p class="mt-1 text-xs kx-muted">No payment required. Just confirm to add this free Blogger template to your Dashboard Orders.</p>
                      <div class="mt-5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-xs text-emerald-800 dark:text-emerald-200">
                        <p class="font-bold">Total Payable: FREE (৳0)</p>
                        <p class="mt-1 leading-relaxed opacity-90">Your order will show as <strong>Pending</strong> for about <strong>1–2 minutes</strong> in Dashboard → My Orders, then become <strong>Active</strong> automatically with your <strong>.xml template download link</strong>.</p>
@@ -3677,9 +3682,12 @@ export function renderToolWorkspacePage(state, tool) {
           <div class="hud-frame mt-5 overflow-hidden rounded-2xl">
             ${
               tool.imageUrl
-                ? `<div class="relative h-52 w-full overflow-hidden border-b kx-border bg-slate-100 dark:bg-[#081024]">
-                     <img src="${esc(tool.imageUrl)}" alt="${esc(tool.title)}" class="h-full w-full object-cover" />
-                   </div>`
+                ? (() => {
+                    const isLogo = tool.id === 'tool_ext_klorix_stock' || tool.id === 'tool_ext_klorix_panel' || /Gemini_Generated_Image_p6i9bkp6i9bkp6i9/i.test(String(tool.imageUrl || ''));
+                    return `<div class="relative h-52 w-full overflow-hidden border-b kx-border ${isLogo ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-6 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : 'bg-slate-100 dark:bg-[#081024]'}">
+                              <img src="${esc(tool.imageUrl)}" alt="${esc(tool.title)}" class="h-full w-full ${isLogo ? 'object-contain' : 'object-cover'}" />
+                            </div>`;
+                  })()
                 : ''
             }
             <div class="p-7 text-center sm:p-10">
@@ -3696,7 +3704,7 @@ export function renderToolWorkspacePage(state, tool) {
               <p class="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed kx-muted">${esc(tool.description)}</p>
 
               <div class="kx-card-alt mx-auto mt-6 max-w-md rounded-xl p-4 text-left text-xs">
-                <p class="font-bold kx-text">${isFree ? '100% Free Forever — Just Sign In to Unlock' : 'Sign In First to Unlock & Activate'}</p>
+                <p class="font-bold kx-text">${isFree ? '100% Free Forever, Just Sign In to Unlock' : 'Sign In First to Unlock & Activate'}</p>
                 <p class="mt-1 leading-relaxed kx-muted">
                   ${
                     isFree
@@ -3740,9 +3748,12 @@ export function renderToolWorkspacePage(state, tool) {
           <div class="hud-frame mt-5 overflow-hidden rounded-2xl">
             ${
               tool.imageUrl
-                ? `<div class="relative h-56 w-full overflow-hidden border-b kx-border bg-slate-100 dark:bg-[#081024]">
-                     <img src="${esc(tool.imageUrl)}" alt="${esc(tool.title)}" class="h-full w-full object-cover" />
-                   </div>`
+                ? (() => {
+                    const isLogo = tool.id === 'tool_ext_klorix_stock' || tool.id === 'tool_ext_klorix_panel' || /Gemini_Generated_Image_p6i9bkp6i9bkp6i9/i.test(String(tool.imageUrl || ''));
+                    return `<div class="relative h-56 w-full overflow-hidden border-b kx-border ${isLogo ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-6 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : 'bg-slate-100 dark:bg-[#081024]'}">
+                              <img src="${esc(tool.imageUrl)}" alt="${esc(tool.title)}" class="h-full w-full ${isLogo ? 'object-contain' : 'object-cover'}" />
+                            </div>`;
+                  })()
                 : ''
             }
             <div class="p-7 sm:p-10">

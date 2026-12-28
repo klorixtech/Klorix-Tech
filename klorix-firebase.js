@@ -865,15 +865,15 @@ export const DEFAULT_CATALOG = [
     id: 'tool_ext_klorix_panel',
     order: 30,
     itemType: 'tool',
-    title: 'KLORIX Panel — SMM Panel',
+    title: 'KLORIX Panel - SMM Panel',
     category: 'External Premium',
     description:
-      'Dedicated external SMM Panel platform where you can order social media marketing services — followers, views, likes, and engagement packages across Facebook, YouTube, Instagram, and TikTok.',
+      'Dedicated external SMM Panel platform where you can order social media marketing services, including followers, views, likes, and engagement packages across Facebook, YouTube, Instagram, and TikTok.',
     deliverables: ['SMM Service Orders', 'Multi-Platform Growth', 'Live Order Tracking', 'External Portal'],
     price: 0,
     billingUnit: 'External Premium Tool',
     actionUrl: 'https://panel.klorixtech.com/',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__1__ae54495a.png',
     featured: true,
     isActive: true,
   },
@@ -881,15 +881,15 @@ export const DEFAULT_CATALOG = [
     id: 'tool_ext_klorix_stock',
     order: 31,
     itemType: 'tool',
-    title: 'KLORIX Stock — Adobe Stock Prep',
+    title: 'KLORIX Stock - Adobe Stock Prep',
     category: 'External Premium',
     description:
-      'Dedicated external creative preparation studio built for Adobe Stock contributors — prepare, optimize, and get images and videos ready for Adobe Stock submission.',
+      'Dedicated external creative preparation studio built for Adobe Stock contributors to prepare, optimize, and get images and videos ready for Adobe Stock submission.',
     deliverables: ['Adobe Stock Ready', 'Image & Video Prep', 'Metadata & Workflow', 'External Portal'],
     price: 0,
     billingUnit: 'External Premium Tool',
     actionUrl: 'https://stock.klorixtech.com/',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__2__ffabf219.png',
     featured: true,
     isActive: true,
   },
@@ -902,12 +902,12 @@ export const DEFAULT_CATALOG = [
     title: 'KLORIX Free Keyword Research Tool',
     category: 'In-House Tool',
     description:
-      'Discover real present-time keywords live from Google Web, YouTube, Shopping & News with 12-month Wikimedia trend data, Search Intent, Difficulty (KD), CPC estimates, Topic Clusters, and 1-click CSV export — 100% Free with zero API keys.',
+      'Discover real present-time keywords live from Google Web, YouTube, Shopping & News with 12-month Wikimedia trend data, Search Intent, Difficulty (KD), CPC estimates, Topic Clusters, and 1-click CSV export. 100% Free with zero API keys.',
     deliverables: ['Live Multi-Engine Data', '12-Month Trend & LSI', 'KD, CPC & Quick Wins', 'Deep A–Z & CSV Export'],
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:keyword-research',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e_ce4a402b.jpeg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -919,12 +919,12 @@ export const DEFAULT_CATALOG = [
     title: 'KLORIX CV & Resume Maker',
     category: 'In-House Tool',
     description:
-      'Full-screen A4 CV & Resume Studio with 12 modern & ATS templates, complete A-to-Z live customization, photo upload, Gemini AI Auto-Fill (3 free uses per Gmail), and instant PNG & PDF export — 100% Free for KLORIX account holders.',
+      'Full-screen A4 CV & Resume Studio with 12 modern & ATS templates, complete A-to-Z live customization, photo upload, Gemini AI Auto-Fill (3 free uses per Gmail), and instant PNG & PDF export. 100% Free for KLORIX account holders.',
     deliverables: ['12 Pro & ATS Templates', 'AI Auto-Fill (3 Free)', 'Full-Screen A4 Preview', 'Instant PNG & PDF'],
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:cv',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/Gemini_Generated_Image_263c5ab92d3ec2f1_8732ac24.jpeg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -936,12 +936,12 @@ export const DEFAULT_CATALOG = [
     title: 'KLORIX Reels Maker Studio',
     category: 'In-House Tool',
     description:
-      'Full-screen 1-screen Animated Reels Studio — generate viral Bangla Story or Comparison voiceover scripts with Free Gemini AI, upload your voiceover audio, auto-sync animated characters & word-highlighted captions, and export crisp 1080×1920 MP4 Reels completely Free.',
+      'Full-screen 1-screen Animated Reels Studio to generate viral Bangla Story or Comparison voiceover scripts with Free Gemini AI, upload your voiceover audio, auto-sync animated characters & word-highlighted captions, and export crisp 1080×1920 MP4 Reels completely Free.',
     deliverables: ['Free Gemini AI Scripts', 'Story & Comparison Modes', 'Voice-to-Animated Reels', '1080×1920 MP4 Export'],
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:reels-maker',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__2__4b7fb356.jpeg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -953,12 +953,12 @@ export const DEFAULT_CATALOG = [
     title: 'KLORIX QR Code Studio',
     category: 'In-House Tool',
     description:
-      'Clean & Dynamic 100% Free QR Code Studio — start with a crisp classic QR code with your name/brand label, or switch to modern gradients, shapes, and center logos. Save QR codes to KLORIX to update destinations anytime.',
+      'Clean & Dynamic 100% Free QR Code Studio: start with a crisp classic QR code with your name/brand label, or switch to modern gradients, shapes, and center logos. Save QR codes to KLORIX to update destinations anytime.',
     deliverables: ['Classic & Name Card QR', 'Pro Themes & Shapes', 'Dynamic Site Redirect', 'HD PNG & SVG Export'],
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:qr',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__1__f4698798.jpeg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -969,10 +969,10 @@ export const DEFAULT_CATALOG = [
     id: 'prod_blogger_portfolio_theme_free',
     order: 29,
     itemType: 'digital-product',
-    title: 'Dark Tech Portfolio — Blogger Template',
+    title: 'Dark Tech Portfolio - Blogger Template',
     category: 'Blogger Template',
     description:
-      'Modern Dark & Light mode Blogger XML portfolio theme for developers, AI engineers, designers & freelancers. Includes hero portrait showcase, typing headline, animated skill bars, filterable projects, career timeline, online presence links, blog & contact form — 100% Free with instant 1-click download.',
+      'Modern Dark & Light mode Blogger XML portfolio theme for developers, AI engineers, designers & freelancers. Includes hero portrait showcase, typing headline, animated skill bars, filterable projects, career timeline, online presence links, blog & contact form. 100% Free with instant 1-click download.',
     deliverables: ['Blogger XML Theme', 'Dark & Light Mode', 'Mobile Responsive', 'Easy Layout Editor'],
     price: 0,
     billingUnit: 'Free Template',
@@ -2162,6 +2162,20 @@ export function normalizeDirectDownloadUrl(rawUrl) {
   return s;
 }
 
+// Clean long AI-style em-dashes in display text so titles & descriptions read naturally
+function cleanEmDashText(val, isTitle = false) {
+  const s = String(val ?? '');
+  if (!s.includes('—')) return s;
+  return isTitle
+    ? s.replace(/\s*—\s*/g, ' - ')
+    : s.replace(/\s*—\s*/g, ', ');
+}
+
+function isQuotaError(err) {
+  const msg = String(err?.message || err?.code || '');
+  return /resource-exhausted|quota/i.test(msg);
+}
+
 // ---------- PUBLIC DATA READS ----------
 export async function fetchPublicBundle() {
   const result = {
@@ -2173,18 +2187,39 @@ export async function fetchPublicBundle() {
     members: [], // ONLY real Admin-approved members!
     certificates: [...DEFAULT_CERTIFICATES],
     posts: [],
+    _meta: {
+      cfgOk: false,
+      slidesOk: false,
+      svcOk: false,
+      memOk: false,
+      certOk: false,
+      postOk: false,
+      quotaExceeded: false,
+    },
   };
   if (!db) return result;
 
+  const trackQuota = (err) => {
+    if (isQuotaError(err)) result._meta.quotaExceeded = true;
+    return null;
+  };
+
   try {
     const [cfgSnap, slideSnap, svcSnap, memSnap, certSnap, postSnap] = await Promise.all([
-      getDoc(doc(db, 'siteConfig', 'main')).catch(() => null),
-      getDocs(query(collection(db, 'heroSlides'), where('isActive', '==', true), limit(20))).catch(() => null),
-      getDocs(query(collection(db, 'services'), where('isActive', '==', true), limit(150))).catch(() => null),
-      getDocs(query(collection(db, 'publicMembers'), where('status', '==', 'approved'), limit(50))).catch(() => null),
-      getDocs(query(collection(db, 'certificates'), where('isActive', '==', true), limit(100))).catch(() => null),
-      getDocs(query(collection(db, 'posts'), where('published', '==', true), limit(20))).catch(() => null),
+      getDoc(doc(db, 'siteConfig', 'main')).catch(trackQuota),
+      getDocs(query(collection(db, 'heroSlides'), where('isActive', '==', true), limit(20))).catch(trackQuota),
+      getDocs(query(collection(db, 'services'), where('isActive', '==', true), limit(150))).catch(trackQuota),
+      getDocs(query(collection(db, 'publicMembers'), where('status', '==', 'approved'), limit(50))).catch(trackQuota),
+      getDocs(query(collection(db, 'certificates'), where('isActive', '==', true), limit(100))).catch(trackQuota),
+      getDocs(query(collection(db, 'posts'), where('published', '==', true), limit(20))).catch(trackQuota),
     ]);
+
+    result._meta.cfgOk = Boolean(cfgSnap);
+    result._meta.slidesOk = Boolean(slideSnap);
+    result._meta.svcOk = Boolean(svcSnap);
+    result._meta.memOk = Boolean(memSnap);
+    result._meta.certOk = Boolean(certSnap);
+    result._meta.postOk = Boolean(postSnap);
 
     if (cfgSnap && cfgSnap.exists()) {
       const rawCfg = cfgSnap.data() || {};
@@ -2214,8 +2249,26 @@ export async function fetchPublicBundle() {
     }
     if (svcSnap && !svcSnap.empty) {
       const defaultById = new Map(DEFAULT_CATALOG.map((d) => [d.id, d]));
+      const HOSTED_TOOL_IMAGES = {
+        tool_ext_klorix_panel: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__1__ae54495a.png',
+        tool_ext_klorix_stock: '/assets/aistudio/Gemini_Generated_Image_p6i9bkp6i9bkp6i9__2__ffabf219.png',
+        tool_inhouse_keyword_research: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e_ce4a402b.jpeg',
+        tool_inhouse_cv_maker: '/assets/aistudio/Gemini_Generated_Image_263c5ab92d3ec2f1_8732ac24.jpeg',
+        tool_inhouse_reels_maker: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__2__4b7fb356.jpeg',
+        tool_inhouse_qr_studio: '/assets/aistudio/Gemini_Generated_Image_3d87eca2b0289c6e__1__f4698798.jpeg',
+      };
+      const resolveHostedToolImage = (id, currentImg) => {
+        const hosted = HOSTED_TOOL_IMAGES[id];
+        if (!hosted) return currentImg;
+        const cur = String(currentImg || '').trim();
+        if (!cur || cur.startsWith('data:image/') || cur.includes('6035906553364e97_6c621dde')) {
+          return hosted;
+        }
+        return currentImg;
+      };
       const fsItems = svcSnap.docs.map((d) => {
         const raw = { id: d.id, ...d.data() };
+        const hostedImg = resolveHostedToolImage(raw.id, raw.imageUrl);
         // Auto-upgrade legacy placeholder URLs for KLORIX Panel & KLORIX Stock if not manually customized yet
         const normalizedActionUrl = String(raw.actionUrl || '').replace(/\/+$/, '');
         if (
@@ -2233,8 +2286,18 @@ export async function fetchPublicBundle() {
               deliverables: def.deliverables,
               billingUnit: def.billingUnit,
               actionUrl: def.actionUrl,
+              imageUrl: hostedImg,
             };
           }
+        }
+        // Apply official hosted static image for KLORIX tools (zero Firestore base64 read cost)
+        if (HOSTED_TOOL_IMAGES[raw.id] && hostedImg !== raw.imageUrl) {
+          return {
+            ...raw,
+            title: cleanEmDashText(raw.title, true),
+            description: cleanEmDashText(raw.description, false),
+            imageUrl: hostedImg,
+          };
         }
         // Auto-upgrade legacy CV Maker stub to Free full-screen AI CV Maker Studio if still on legacy stub copy
         if (
@@ -2251,6 +2314,7 @@ export async function fetchPublicBundle() {
               deliverables: def.deliverables,
               price: 0,
               billingUnit: def.billingUnit,
+              imageUrl: hostedImg,
             };
           }
         }
@@ -2269,6 +2333,7 @@ export async function fetchPublicBundle() {
               deliverables: def.deliverables,
               price: 0,
               billingUnit: def.billingUnit,
+              imageUrl: hostedImg,
             };
           }
         }
@@ -2285,9 +2350,13 @@ export async function fetchPublicBundle() {
               : def?.actionUrl || 'https://drive.usercontent.google.com/download?id=1uoVDOhyzFXHxX4jzOCc37KO7rO_JVFC8&export=download&confirm=t';
           return {
             ...raw,
-            description: String(raw.description || '').includes('100% Free with any KLORIX account')
-              ? def?.description || raw.description
-              : raw.description,
+            title: cleanEmDashText(raw.title, true),
+            description: cleanEmDashText(
+              String(raw.description || '').includes('100% Free with any KLORIX account')
+                ? def?.description || raw.description
+                : raw.description,
+              false,
+            ),
             imageUrl: hasLegacyScreenshot ? '' : raw.imageUrl,
             actionUrl: safeAction,
           };
@@ -2296,10 +2365,16 @@ export async function fetchPublicBundle() {
           const def = defaultById.get('svc_digital_marketing');
           if (def) return { ...raw, ...def };
         }
-        if (raw.itemType === 'digital-product' && /drive\.google\.com|drive\.usercontent\.google\.com/i.test(String(raw.actionUrl || ''))) {
-          return { ...raw, actionUrl: normalizeDirectDownloadUrl(raw.actionUrl) };
+        const cleaned = {
+          ...raw,
+          title: cleanEmDashText(raw.title, true),
+          description: cleanEmDashText(raw.description, false),
+          imageUrl: hostedImg,
+        };
+        if (cleaned.itemType === 'digital-product' && /drive\.google\.com|drive\.usercontent\.google\.com/i.test(String(cleaned.actionUrl || ''))) {
+          return { ...cleaned, actionUrl: normalizeDirectDownloadUrl(cleaned.actionUrl) };
         }
-        return raw;
+        return cleaned;
       }).filter(
         (item) =>
           item.id !== 'tool_inhouse_seo_kit' &&
@@ -2341,6 +2416,7 @@ export async function fetchPublicBundle() {
         .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     }
   } catch (err) {
+    trackQuota(err);
     console.warn('Public fetch fallback:', err);
   }
   return result;

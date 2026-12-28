@@ -74,7 +74,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261227b';
+} from './klorix-firebase.js?v=20261228c';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -92,13 +92,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261227b';
+} from './klorix-views-public.js?v=20261228c';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261227b';
+} from './klorix-views-workspace.js?v=20261228c';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261227b';
 import {
@@ -287,6 +287,7 @@ const state = {
   catalog: [...DEFAULT_CATALOG],
   members: loadCachedHeroMembers(),
   publicMembersLoaded: false,
+  firestoreQuotaExceeded: false,
   certificates: [...DEFAULT_CERTIFICATES],
   posts: [],
   adminData: null,
@@ -1261,20 +1262,60 @@ function renderCartDrawer() {
   refreshIcons();
 }
 
+const CATALOG_IMG_CACHE_KEY = 'klorix_catalog_img_cache_v1';
+
+function loadCatalogImageCache() {
+  try {
+    const raw = localStorage.getItem(CATALOG_IMG_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function persistCatalogImageCache(catalog) {
+  try {
+    const map = {};
+    (catalog || []).forEach((item) => {
+      if (item && item.id && item.imageUrl && String(item.imageUrl).trim()) {
+        map[item.id] = item.imageUrl;
+      }
+    });
+    localStorage.setItem(CATALOG_IMG_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota limits gracefully
+  }
+}
+
 // ---------- DATA LOADERS ----------
 async function loadPublic() {
   const bundle = await fetchPublicBundle();
-  state.siteConfig = bundle.siteConfig;
-  state.heroSlides = bundle.heroSlides;
-  state.heroSlide = bundle.heroSlide;
-  if (state.heroSlideIndex >= state.heroSlides.length) state.heroSlideIndex = 0;
-  state.toolsBanner = bundle.toolsBanner;
-  state.catalog = bundle.catalog;
-  state.members = bundle.members;
+  const meta = bundle._meta || {};
+  if (meta.cfgOk !== false) state.siteConfig = bundle.siteConfig;
+  if (meta.slidesOk !== false) {
+    state.heroSlides = bundle.heroSlides;
+    state.heroSlide = bundle.heroSlide;
+    if (state.heroSlideIndex >= state.heroSlides.length) state.heroSlideIndex = 0;
+    state.toolsBanner = bundle.toolsBanner;
+  }
+  if (meta.svcOk !== false) {
+    state.catalog = bundle.catalog;
+    persistCatalogImageCache(bundle.catalog);
+  } else {
+    const cachedImgs = loadCatalogImageCache();
+    state.catalog = bundle.catalog.map((item) =>
+      !item.imageUrl && cachedImgs[item.id] ? { ...item, imageUrl: cachedImgs[item.id] } : item,
+    );
+  }
+  if (meta.memOk !== false) {
+    state.members = bundle.members;
+    persistHeroMembersCache(bundle.members);
+  }
   state.publicMembersLoaded = true;
-  persistHeroMembersCache(bundle.members);
-  state.certificates = bundle.certificates;
-  state.posts = bundle.posts;
+  state.firestoreQuotaExceeded = Boolean(meta.quotaExceeded);
+  if (meta.certOk !== false) state.certificates = bundle.certificates;
+  if (meta.postOk !== false) state.posts = bundle.posts;
   render();
 }
 
@@ -1953,6 +1994,23 @@ document.addEventListener('click', async (e) => {
 
   if (target.closest('#nav-mobile-drawer a')) {
     mobileDrawer?.classList.add('hidden');
+  }
+
+  const imgClearBtn = target.closest('[data-img-clear]');
+  if (imgClearBtn) {
+    const fieldId = imgClearBtn.getAttribute('data-img-clear');
+    const urlInput = fieldId ? document.getElementById(fieldId) : null;
+    const previewEl = fieldId ? document.querySelector(`[data-img-preview="${fieldId}"]`) : null;
+    if (urlInput) {
+      urlInput.value = '';
+      urlInput.classList.remove('hidden');
+      urlInput.focus();
+    }
+    if (previewEl) {
+      previewEl.classList.add('hidden');
+      previewEl.classList.remove('flex');
+    }
+    return;
   }
 
   if (target.closest('#nav-signin-btn') || target.closest('[data-action="signin"]')) {
@@ -3554,6 +3612,38 @@ document.addEventListener('change', async (e) => {
       });
       urlInput.value = dataUrl;
       urlInput.placeholder = prevPlaceholder;
+      // Show sleek preview chip with clean tool/file name instead of giant raw base64 string
+      const wrap = targetId ? document.querySelector(`[data-img-field-wrap="${targetId}"]`) : null;
+      const previewEl = targetId ? document.querySelector(`[data-img-preview="${targetId}"]`) : null;
+      const mimeMatch = dataUrl.match(/^data:image\/([a-z0-9+.-]+);base64,/i);
+      const rawExt = (mimeMatch?.[1] || 'webp').toLowerCase();
+      const ext = rawExt === 'jpeg' ? 'jpg' : rawExt.replace(/[^a-z0-9]/g, '') || 'webp';
+      const contextTitle =
+        (targetId === 'cat-img' && document.getElementById('cat-title')?.value) ||
+        (targetId === 'ps-img' && document.getElementById('ps-title')?.value) ||
+        wrap?.getAttribute('data-img-label') ||
+        String(file.name || 'klorix-image').replace(/\.[^.]+$/, '');
+      const cleanSlug = String(contextTitle || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48) || 'klorix-image';
+      const friendlyName = `${cleanSlug}.${ext}`;
+      const kbSize = Math.max(1, Math.round(((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75) / 1024));
+      if (previewEl) {
+        urlInput.classList.add('hidden');
+        previewEl.classList.remove('hidden');
+        previewEl.classList.add('flex');
+        const thumb = previewEl.querySelector('[data-img-thumb]');
+        if (thumb instanceof HTMLImageElement) {
+          thumb.src = dataUrl;
+          thumb.alt = friendlyName;
+        }
+        const nameEl = previewEl.querySelector('[data-img-name]');
+        if (nameEl) nameEl.textContent = friendlyName;
+        const metaEl = previewEl.querySelector('[data-img-meta]');
+        if (metaEl) metaEl.textContent = `${kbSize} KB · Ready to save`;
+      }
       if (targetId === 'st-avatar') {
         const previewImg = document.getElementById('st-avatar-preview');
         if (previewImg instanceof HTMLImageElement) {
@@ -3579,9 +3669,9 @@ document.addEventListener('change', async (e) => {
         }
       }
       if (state.view === 'admin') {
-        showAdminToast(`Uploaded "${file.name}" (${Math.round(dataUrl.length / 1024)} KB) — click Save to publish!`);
+        showAdminToast(`Uploaded "${friendlyName}" (${kbSize} KB) — click Save to publish!`);
       } else if (state.view === 'dashboard') {
-        showDashToast(`Uploaded "${file.name}" — click Save!`);
+        showDashToast(`Uploaded "${friendlyName}" — click Save!`);
       }
     } catch (err) {
       urlInput.placeholder = prevPlaceholder;
