@@ -46,6 +46,24 @@ export default defineConfig(() => {
                 fs.copyFileSync(srcFile, path.resolve(distDir, f));
               }
             }
+            // Ensure stale static SEO stub folders (if left behind in GitHub/public) never shadow the live SPA routes on Vercel
+            const legacyStubDirs = [
+              'tools',
+              'services',
+              'products',
+              'members',
+              'community',
+              'certificates',
+              'portfolio',
+              'privacy',
+              'terms',
+            ];
+            for (const dirName of legacyStubDirs) {
+              const targetDir = path.resolve(distDir, dirName);
+              if (fs.existsSync(targetDir)) {
+                fs.rmSync(targetDir, { recursive: true, force: true });
+              }
+            }
           }
         },
       },

@@ -2362,19 +2362,10 @@ export async function fetchPublicBundle() {
             };
           }
         }
-        // Apply official hosted static image for KLORIX tools (zero Firestore base64 read cost)
-        if (HOSTED_TOOL_IMAGES[raw.id] && hostedImg !== raw.imageUrl) {
-          return {
-            ...raw,
-            title: cleanEmDashText(raw.title, true),
-            description: cleanEmDashText(raw.description, false),
-            imageUrl: hostedImg,
-          };
-        }
         // Auto-upgrade legacy CV Maker stub to Free full-screen AI CV Maker Studio if still on legacy stub copy
         if (
           raw.id === 'tool_inhouse_cv_maker' &&
-          raw.actionUrl === 'builtin:cv' &&
+          (raw.actionUrl === 'builtin:cv' || !raw.actionUrl) &&
           String(raw.description || '').includes('using your wallet pass')
         ) {
           const def = defaultById.get('tool_inhouse_cv_maker');
@@ -2386,14 +2377,14 @@ export async function fetchPublicBundle() {
               deliverables: def.deliverables,
               price: 0,
               billingUnit: def.billingUnit,
+              actionUrl: def.actionUrl,
               imageUrl: hostedImg,
             };
           }
         }
-        // Auto-upgrade legacy QR Studio stub to Free full-screen Dynamic Artistic QR Studio if still on legacy stub copy
+        // Auto-upgrade legacy QR Studio stub to Free full-screen Dynamic Artistic QR Studio if still on legacy stub copy or old ৳100 seed price
         if (
           raw.id === 'tool_inhouse_qr_studio' &&
-          raw.actionUrl === 'builtin:qr' &&
           (Number(raw.price || 0) === 100 || String(raw.description || '').includes('payment links right inside your browser'))
         ) {
           const def = defaultById.get('tool_inhouse_qr_studio');
@@ -2405,6 +2396,7 @@ export async function fetchPublicBundle() {
               deliverables: def.deliverables,
               price: 0,
               billingUnit: def.billingUnit,
+              actionUrl: def.actionUrl,
               imageUrl: hostedImg,
             };
           }
@@ -2475,36 +2467,91 @@ export async function fetchPublicBundle() {
       }
     }
     if (memSnap && !memSnap.empty) {
-      const HOSTED_MEMBER_IMAGES = [
-        ['tahasin', '/media/tahasin.png'],
-        ['klorixtech@gmail.com', '/media/tahasin.png'],
-        ['easir', '/media/easir.png'],
-        ['jannat', '/media/jannat.png'],
-        ['rakib', '/media/rakib.png'],
-        ['sahnaz', '/media/shanaj.png'],
-        ['shahnaz', '/media/shanaj.png'],
-        ['shanaj', '/media/shanaj.png'],
-        ['umme', '/media/umme-mehezarin.png'],
-        ['mehezarin', '/media/umme-mehezarin.png'],
-        ['mehjarin', '/media/umme-mehezarin.png'],
-        ['sunjin', '/media/umme-mehezarin.png'],
-        ['nowrin', '/media/nowrin.png'],
+      const normalizeIdentity = (v) =>
+        String(v || '')
+          .toLowerCase()
+          .replace(/[._-]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      const HOSTED_OFFICIAL_MEMBER_MEDIA = [
+        {
+          url: '/media/tahasin.png',
+          names: ['tahasin ahammed', 'tahasin ahmed'],
+          slugs: ['tahasin-ahammed', 'tahasin'],
+          emails: ['klorixtech@gmail.com'],
+        },
+        {
+          url: '/media/easir.png',
+          names: ['ammar ibn easir', 'ammar ibn yasir'],
+          slugs: ['ammar-ibn-easir', 'easir'],
+          emails: [],
+        },
+        {
+          url: '/media/jannat.png',
+          names: ['jannat fardous', 'jannatul ferdous', 'jannat ferdous'],
+          slugs: ['jannat-fardous', 'jannatul-ferdous', 'jannat'],
+          emails: [],
+        },
+        {
+          url: '/media/rakib.png',
+          names: ['md rakib hasan onto', 'rakib hasan onto', 'rakib hasan'],
+          slugs: ['md-rakib-hasan-onto', 'rakib-hasan-onto', 'rakib'],
+          emails: [],
+        },
+        {
+          url: '/media/shanaj.png',
+          names: ['shanaj parvin', 'sahnaz parvin', 'shahnaz parvin'],
+          slugs: ['shanaj-parvin', 'sahnaz-parvin', 'shahnaz-parvin', 'shanaj', 'sahnaz'],
+          emails: [],
+        },
+        {
+          url: '/media/umme-mehezarin.png',
+          names: ['umme mehezarin', 'umme mehjarin sunjin', 'umme mehjarin'],
+          slugs: ['umme-mehezarin', 'umme-mehjarin-sunjin', 'umme-mehjarin'],
+          emails: [],
+        },
+        {
+          url: '/media/nowrin.png',
+          names: ['nowrin akter'],
+          slugs: ['nowrin-akter', 'nowrin'],
+          emails: [],
+        },
       ];
       const resolveHostedMemberPhoto = (member) => {
-        const hay = `${member.displayName || ''} ${member.portfolioSlug || ''} ${member.email || ''}`.toLowerCase();
-        const hit = HOSTED_MEMBER_IMAGES.find(([key]) => hay.includes(key));
-        if (!hit) return member;
-        const url = hit[1];
+        // Strictly never apply Official Team portraits to Network/community members
+        if (!member || member.memberTier === 'community') return member;
+        const normName = normalizeIdentity(member.displayName);
+        const rawSlug = String(member.portfolioSlug || '').toLowerCase().trim();
+        const normEmail = String(member.email || member.publicEmail || '').toLowerCase().trim();
         const curAv = String(member.avatarUrl || '').trim();
         const curHero = String(member.heroPhotoUrl || '').trim();
+        const isExistingOfficialAsset =
+          member.featured === true ||
+          curAv.includes('blogger.googleusercontent.com') ||
+          curHero.includes('blogger.googleusercontent.com') ||
+          curAv.startsWith('/media/') ||
+          curHero.startsWith('/media/') ||
+          curAv.startsWith('/assets/') ||
+          curHero.startsWith('/assets/');
+        const hit = HOSTED_OFFICIAL_MEMBER_MEDIA.find((entry) => {
+          const emailMatch = normEmail && entry.emails.includes(normEmail);
+          if (emailMatch) return true;
+          if (!isExistingOfficialAsset) return false;
+          return (
+            (normName && entry.names.includes(normName)) ||
+            (rawSlug && entry.slugs.includes(rawSlug))
+          );
+        });
+        if (!hit) return member;
+        const url = hit.url;
         const shouldUseHosted = (v) =>
           !v ||
           v.startsWith('data:image/') ||
           v.startsWith('/assets/') ||
           v.startsWith('/public/assets/') ||
           v.startsWith('./assets/') ||
-          v.includes('googleusercontent.com') ||
-          v.includes('tahasin');
+          v.includes('blogger.googleusercontent.com') ||
+          (url === '/media/tahasin.png' && v.toLowerCase().includes('tahasin'));
         return {
           ...member,
           avatarUrl: shouldUseHosted(curAv) ? url : curAv,

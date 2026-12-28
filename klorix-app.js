@@ -80,7 +80,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261228j';
+} from './klorix-firebase.js?v=20261228l';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -98,13 +98,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261228j';
+} from './klorix-views-public.js?v=20261228l';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261228j';
+} from './klorix-views-workspace.js?v=20261228l';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261227b';
 import {
@@ -269,6 +269,7 @@ const state = {
   dashTab: 'overview',
   adminTab: 'users',
   adminUserFilter: 'all',
+  adminUserSearch: '',
   adminEditCatalogId: null,
   adminCatalogSearch: '',
   adminCatalogFilter: 'all',
@@ -3033,6 +3034,13 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  const clearUserSearchBtn = target.closest('[data-admin-clear-user-search]');
+  if (clearUserSearchBtn && state.isAdmin) {
+    state.adminUserSearch = '';
+    render();
+    return;
+  }
+
   const quickTierBtn = target.closest('[data-admin-quick-tier]');
   if (quickTierBtn && state.isAdmin) {
     const uid = quickTierBtn.getAttribute('data-uid') || '';
@@ -4565,7 +4573,9 @@ document.addEventListener('submit', async (e) => {
       );
       await refreshAdmin();
       showAdminToast(
-        `Saved ${form.getAttribute('data-name')} as ${memberTier === 'community' ? 'Network (Portfolio Only)' : 'Official Member'} (Portfolio ${canCustomize ? 'ON' : 'OFF'}${memberTier === 'community' ? ' · Excluded from Home Roster & Hero' : existing?.featured === true ? '' : ' · Not added to Hero'}).`,
+        memberTier === 'community'
+          ? `Saved ${form.getAttribute('data-name')} as Network (Portfolio ${canCustomize ? 'ON' : 'OFF'} · Excluded from Home Roster & Hero).`
+          : `Saved ${form.getAttribute('data-name')} as Official Member${existing?.featured === true ? '' : ' (Not added to Hero)'}.`,
       );
     } catch (err) {
       showAdminToast(err?.message || 'Could not save member.', true);
@@ -5400,7 +5410,8 @@ document.addEventListener('input', (e) => {
     target.id === 'products-search-input' ||
     target.id === 'services-search-input' ||
     target.id === 'tools-search-input' ||
-    target.id === 'admin-catalog-search'
+    target.id === 'admin-catalog-search' ||
+    target.id === 'admin-user-search'
   ) {
     const id = target.id;
     const pos = target.selectionStart ?? target.value.length;
@@ -5414,6 +5425,8 @@ document.addEventListener('input', (e) => {
       state.toolsSearch = target.value;
     } else if (id === 'admin-catalog-search') {
       state.adminCatalogSearch = target.value;
+    } else if (id === 'admin-user-search') {
+      state.adminUserSearch = target.value;
     }
     render();
     const fresh = document.getElementById(id);
