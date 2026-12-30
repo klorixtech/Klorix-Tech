@@ -7,7 +7,7 @@ import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
 import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230e';
 import { renderVideoEditorWorkspaceHtml } from './klorix-video-editor.js?v=20261230n';
 import { renderCaptionStudioWorkspaceHtml } from './klorix-caption-studio.js?v=20261230p';
-import { renderLeadStudioWorkspaceHtml } from './klorix-lead-studio.js?v=20261230q';
+import { renderLeadStudioWorkspaceHtml } from './klorix-lead-studio.js?v=20261230r';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261230e';
 

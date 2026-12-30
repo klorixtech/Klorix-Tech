@@ -4331,6 +4331,266 @@ app.get('/api/index', (req, res, next) => {
   next();
 });
 
+// ---------- FREE LEADIX GEOCODE & WEBSITE CONTACT ENRICHMENT (SSRF-SAFE, ZERO PAID KEYS) ----------
+const leadixRateMap = new Map<string, number[]>();
+function allowLeadixRate(ip: string, maxReq = 25, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const prev = (leadixRateMap.get(ip) || []).filter((ts) => now - ts < windowMs);
+  if (prev.length >= maxReq) {
+    leadixRateMap.set(ip, prev);
+    return false;
+  }
+  prev.push(now);
+  leadixRateMap.set(ip, prev);
+  return true;
+}
+
+function isBlockedLeadixHostname(hostname: string): boolean {
+  const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal')) return true;
+  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(h)) return true;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(h)) return true;
+  if (h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')) return true;
+  if (/^\d+$/.test(h)) return true;
+  return false;
+}
+
+function safePublicHttpUrl(raw: string): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const withProto = /^https?:\/\//i.test(s) ? s : (s.includes('.') && !s.includes(' ') ? `https://${s}` : '');
+  if (!withProto) return '';
+  try {
+    const u = new URL(withProto);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    if (isBlockedLeadixHostname(u.hostname)) return '';
+    return u.toString();
+  } catch {
+    return '';
+  }
+}
+
+function extractContactsFromHtml(html: string) {
+  const phones = new Set<string>();
+  const whatsapps = new Set<string>();
+  const emails = new Set<string>();
+  const social: Record<string, string> = {};
+
+  const pushPhone = (raw: string) => {
+    const clean = String(raw || '').replace(/[^\d+\-\s()]/g, '').replace(/\s+/g, ' ').trim();
+    const digits = clean.replace(/\D/g, '');
+    if (digits.length >= 9 && digits.length <= 15 && !/^(\d)\1{6,}$/.test(digits)) {
+      if (digits.startsWith('8801') || digits.startsWith('01') || digits.startsWith('8802') || (digits.length >= 10 && digits.length <= 14)) {
+        phones.add(clean);
+      }
+    }
+  };
+
+  // tel: links (highest confidence)
+  for (const m of html.matchAll(/href\s*=\s*["']tel:([^"']{6,30})["']/gi)) {
+    pushPhone(decodeURIComponent(m[1] || ''));
+  }
+  // BD mobile & landline patterns from visible text
+  const stripped = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ');
+  for (const m of stripped.matchAll(/(?:\+?880[-\s]?1[3-9]\d{2}[-\s]?\d{6}|\b01[3-9]\d{2}[-\s]?\d{6}|\b01[3-9]\d{8}|\+880[-\s]?2[-\s]?\d{7,8})/g)) {
+    pushPhone(m[0] || '');
+    if (phones.size >= 4) break;
+  }
+
+  // WhatsApp links
+  for (const m of html.matchAll(/(?:wa\.me\/|api\.whatsapp\.com\/send\?[^"']*phone=)(\+?\d{9,15})/gi)) {
+    const digits = String(m[1] || '').replace(/\D/g, '');
+    if (digits.length >= 9 && digits.length <= 15) whatsapps.add(`+${digits}`);
+  }
+
+  // mailto: + regex emails
+  const badEmailRe = /(example\.|sentry\.|wixpress\.|schema\.org|noreply|no-reply|domain\.|email\.com|yourname|@2x|\.(png|jpg|jpeg|webp|svg|gif|css|js)$)/i;
+  for (const m of html.matchAll(/href\s*=\s*["']mailto:([^"'?]{4,120})/gi)) {
+    const e = decodeURIComponent(m[1] || '').trim().toLowerCase();
+    if (/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/.test(e) && !badEmailRe.test(e)) emails.add(e);
+  }
+  if (emails.size < 2) {
+    for (const m of stripped.matchAll(/\b([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})\b/g)) {
+      const e = String(m[1] || '').trim().toLowerCase();
+      if (!badEmailRe.test(e)) emails.add(e);
+      if (emails.size >= 3) break;
+    }
+  }
+
+  // Social links from anchors
+  const setSocial = (key: string, url: string) => {
+    if (social[key]) return;
+    const clean = url.replace(/[)"'<>\\]+$/g, '').split('&amp;')[0].trim();
+    if (/\/(sharer|share|intent|dialog|plugins|login|signup|home|watch\?|hashtag|explore|policy|privacy|terms|help)(\/|$|\?)/i.test(clean)) return;
+    social[key] = clean;
+  };
+  for (const m of html.matchAll(/href\s*=\s*["'](https?:\/\/(?:www\.|m\.|web\.)?(?:facebook|fb|instagram|linkedin|youtube|tiktok|twitter|x)\.com\/[^"'\s>]{2,180})["']/gi)) {
+    const u = m[1] || '';
+    if (/facebook\.com|fb\.com/i.test(u) && !/facebook\.com\/(tr\?|profile\.php$|pages$)/i.test(u)) setSocial('facebook', u);
+    else if (/instagram\.com/i.test(u)) setSocial('instagram', u);
+    else if (/linkedin\.com\/(company|in|school)\//i.test(u)) setSocial('linkedin', u);
+    else if (/youtube\.com\/(@|channel\/|c\/|user\/)/i.test(u)) setSocial('youtube', u);
+    else if (/tiktok\.com\/@/i.test(u)) setSocial('tiktok', u);
+    else if (/(twitter|x)\.com\/[A-Za-z0-9_]{2,}/i.test(u)) setSocial('twitter', u);
+  }
+
+  return {
+    phone: Array.from(phones)[0] || '',
+    phones: Array.from(phones).slice(0, 3),
+    whatsapp: Array.from(whatsapps)[0] || '',
+    email: Array.from(emails)[0] || '',
+    emails: Array.from(emails).slice(0, 2),
+    facebook: social.facebook || '',
+    instagram: social.instagram || '',
+    linkedin: social.linkedin || '',
+    youtube: social.youtube || '',
+    tiktok: social.tiktok || '',
+    twitter: social.twitter || '',
+  };
+}
+
+async function fetchPublicHtmlLimited(url: string, timeoutMs = 4500, maxBytes = 420_000): Promise<string> {
+  const safe = safePublicHttpUrl(url);
+  if (!safe) return '';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(safe, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: ctrl.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; KlorixLeadixBot/1.0; +https://www.klorixtech.com)',
+        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
+        'Accept-Language': 'en-US,en;q=0.9,bn;q=0.8',
+      },
+    });
+    if (!r.ok || (r.url && !safePublicHttpUrl(r.url))) return '';
+    const ct = String(r.headers.get('content-type') || '').toLowerCase();
+    if (ct && !ct.includes('text/html') && !ct.includes('xhtml') && !ct.includes('text/plain')) return '';
+    const ab = await r.arrayBuffer();
+    const slice = ab.byteLength > maxBytes ? ab.slice(0, maxBytes) : ab;
+    return Buffer.from(slice).toString('utf8');
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get('/api/leadix/geocode', async (req, res) => {
+  const ip = String(req.ip || 'anon');
+  if (!allowLeadixRate(ip, 45, 60_000)) {
+    res.status(429).json({ error: 'Too many geocode requests. Please wait a few seconds.' });
+    return;
+  }
+  const q = cleanStr(req.query.q, 180);
+  const country = cleanStr(req.query.country, 8).toLowerCase();
+  if (!q || q.length < 2) {
+    res.json({ results: [] });
+    return;
+  }
+  const limit = Math.max(1, Math.min(8, Number(req.query.limit) || 5));
+  try {
+    const params = new URLSearchParams({
+      format: 'json',
+      limit: String(limit),
+      addressdetails: '1',
+      q,
+    });
+    if (/^[a-z]{2}$/.test(country)) params.set('countrycodes', country);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    const upstream = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+      signal: ctrl.signal,
+      headers: {
+        'User-Agent': 'KlorixLeadix/1.0 (+https://www.klorixtech.com)',
+        Accept: 'application/json',
+        'Accept-Language': 'en,bn',
+      },
+    });
+    clearTimeout(timer);
+    if (!upstream.ok) {
+      res.status(502).json({ results: [], error: `Geocode HTTP ${upstream.status}` });
+      return;
+    }
+    const raw = (await upstream.json()) as any[];
+    const results = (Array.isArray(raw) ? raw : []).map((x) => ({
+      displayName: String(x?.display_name || ''),
+      name: String(x?.name || ''),
+      lat: Number(x?.lat || 0),
+      lon: Number(x?.lon || 0),
+      boundingbox: Array.isArray(x?.boundingbox) ? x.boundingbox.map(Number) : null,
+      type: String(x?.type || ''),
+      address: x?.address || {},
+    }));
+    res.json({ results });
+  } catch {
+    res.status(502).json({ results: [], error: 'Geocode lookup failed.' });
+  }
+});
+
+app.post('/api/leadix/enrich', jsonSmall, async (req, res) => {
+  const ip = String(req.ip || 'anon');
+  if (!allowLeadixRate(ip, 16, 60_000)) {
+    res.status(429).json({ error: 'Rate limit reached. Please retry in a minute.' });
+    return;
+  }
+  const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 28) : [];
+  if (!items.length) {
+    res.json({ enriched: [] });
+    return;
+  }
+
+  const results: Array<Record<string, unknown>> = [];
+  const batchSize = 6;
+  for (let i = 0; i < items.length; i += batchSize) {
+    const chunk = items.slice(i, i + batchSize);
+    const chunkOut = await Promise.all(
+      chunk.map(async (item: any) => {
+        const id = cleanStr(item?.id, 80);
+        const website = safePublicHttpUrl(String(item?.website || ''));
+        if (!id || !website) return { id, ok: false };
+        const html = await fetchPublicHtmlLimited(website);
+        if (!html) return { id, ok: false };
+        const found = extractContactsFromHtml(html);
+        // If homepage didn't list phone/email, try one /contact page guess quickly
+        if (!found.phone && !found.email && !found.whatsapp) {
+          try {
+            const contactUrl = new URL('/contact', website).toString();
+            const cHtml = await fetchPublicHtmlLimited(contactUrl, 3200, 260_000);
+            if (cHtml) {
+              const cFound = extractContactsFromHtml(cHtml);
+              return {
+                id,
+                ok: true,
+                phone: found.phone || cFound.phone,
+                whatsapp: found.whatsapp || cFound.whatsapp,
+                email: found.email || cFound.email,
+                facebook: found.facebook || cFound.facebook,
+                instagram: found.instagram || cFound.instagram,
+                linkedin: found.linkedin || cFound.linkedin,
+                youtube: found.youtube || cFound.youtube,
+                tiktok: found.tiktok || cFound.tiktok,
+                twitter: found.twitter || cFound.twitter,
+              };
+            }
+          } catch {
+            // ignore contact fallback errors
+          }
+        }
+        return { id, ok: true, ...found };
+      }),
+    );
+    results.push(...chunkOut);
+  }
+  res.json({ enriched: results });
+});
+
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
