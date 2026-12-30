@@ -986,6 +986,23 @@ export const DEFAULT_CATALOG = [
     featured: true,
     isActive: true,
   },
+  {
+    id: 'tool_inhouse_video_editor',
+    order: 37,
+    itemType: 'tool',
+    title: 'KLORIX Cutix',
+    category: 'In-House Tool',
+    description:
+      '100% Free AI Video Editor Studio: upload videos, images & audio, speak your editing instructions via live mic, generate Gemini AI scripts & voiceover (BYOK), auto-sync word-highlighted captions, fetch free online visuals, pick 9:16/16:9/1:1/4:5 shape, and export crisp edited video right in your browser.',
+    deliverables: ['Voice Dictation Brief', 'AI Script & Voiceover', 'Word-Highlight Captions', '9:16 / 16:9 / 1:1 Export'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
+    actionUrl: 'builtin:video-editor',
+    imageUrl: '/src/assets/images/klorix_cutix_banner_1798640822550.jpg',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
 
   // === DIGITAL PRODUCTS STORE (Complete KLORIX Digital Catalog + Free Templates) ===
   {
@@ -2339,6 +2356,7 @@ export async function fetchPublicBundle() {
         tool_inhouse_reels_maker: '/media/reels-maker.jpg',
         tool_inhouse_qr_studio: '/media/qr-studio.jpg',
         tool_inhouse_pdf_studio: '/src/assets/images/klorix_pdfix_banner_1798637355108.jpg',
+        tool_inhouse_video_editor: '/src/assets/images/klorix_cutix_banner_1798640822550.jpg',
         // Service Banners (auto-applied to Firestore records that have empty imageUrl)
         svc_digital_marketing: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',
         svc_google_ads: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',
