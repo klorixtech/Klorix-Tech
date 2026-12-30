@@ -325,6 +325,8 @@
       return Number.isFinite(saved) && saved >= 0 ? saved : 33;
     })(),
     accent: B.lsGet('rms_qd_accent') || 'gold',
+    targetDuration: B.lsGet('rms_qd_duration') || 'auto',
+    bgStyle: B.lsGet('rms_qd_bgstyle') || 'black',
     voice: 'Charon',
     pauseBetween: 0.42,
     showRef: true,
@@ -680,6 +682,11 @@
       ? `Specific user request/topic: "${customTopic}"`
       : (catDescMap[cat] || catDescMap.any);
 
+    const durGoalSec = QD.targetDuration && QD.targetDuration !== 'auto' ? parseInt(QD.targetDuration, 10) : 0;
+    const durHint = durGoalSec > 0
+      ? `TARGET VIDEO DURATION: around ${durGoalSec} seconds total. Adjust the concise length/number of segments so natural recitation fits comfortably in ~${durGoalSec}s.`
+      : '';
+
     QD.busy = true;
     updateButtons();
     const btn = $('btnQdGenPack');
@@ -690,6 +697,7 @@
       ? `You are a qualified Islamic scholar and minimalist Islamic Reels creator.
 Generate ${duaCount} distinct, 100% authentic, separate Islamic Dua(s) (each Dua completely independent from the next).
 Topic focus: ${focusDesc}.
+${durHint}
 ${recent.length ? `IMPORTANT: Do NOT repeat these recently generated items if possible: ${recent.slice(0, 14).join(' | ')}.` : ''}
 
 STRICT RULES:
@@ -716,6 +724,7 @@ Return strictly valid JSON ONLY:
       : `You are a qualified Quran scholar and minimalist Islamic Reels creator.
 Prepare a sequential verse-by-verse (or phrase-by-phrase) Quranic recitation reel (3 to 6 segments in order).
 Focus: ${focusDesc}.
+${durHint}
 ${recent.length ? `Try to pick a fresh Surah/Ayah different from these recently used ones unless explicitly requested: ${recent.slice(0, 12).join(' | ')}.` : ''}
 
 STRICT RULES:
@@ -1060,7 +1069,15 @@ Return strictly valid JSON ONLY:
       };
       const clip = voiceBuffers ? voiceBuffers[sIdx] : null;
       const wordCount = Math.max(1, item.arabic.split(/\s+/).filter(Boolean).length);
-      const fallbackDur = Math.max(1.8, wordCount * 0.48);
+      const targetSec = QD.targetDuration && QD.targetDuration !== 'auto' ? parseInt(QD.targetDuration, 10) : 0;
+      const rawFallbackDur = Math.max(1.8, wordCount * 0.48);
+      const totalLoopsEst = Math.max(1, reps);
+      let fallbackDur = rawFallbackDur;
+      if(!clip && targetSec > 0 && validItems.length > 0){
+        const perSecBudget = (targetSec - 1.2) / validItems.length;
+        const gapEst = Math.max(0.24, Math.min(0.65, QD.pauseBetween));
+        fallbackDur = Math.max(1.1, (perSecBudget - gapEst * Math.max(0, totalLoopsEst - 1) - 0.5) / totalLoopsEst);
+      }
       const clipDur = clip ? clip.duration : fallbackDur;
       const wordIntervals = computeWordIntervals(item.arabic, clip, clipDur);
 
@@ -1406,9 +1423,48 @@ Return strictly valid JSON ONLY:
     const accent = ACCENTS[QD.accent] || ACCENTS.gold;
     const item = sec.item;
 
-    // 1. Pure Deep Minimal Black Background (with ultra-subtle breath halo behind text)
-    g.fillStyle = '#030304';
-    g.fillRect(0, 0, W, H);
+    // 1. Theme Background (keeps 'black' 100% identical to original minimal black)
+    const bgStyle = QD.bgStyle || 'black';
+    if(bgStyle === 'emerald'){
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#021512');
+      bg.addColorStop(0.55, '#042a22');
+      bg.addColorStop(1, '#010d0b');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+      const rim = g.createRadialGradient(W / 2, 760, 40, W / 2, 760, 680);
+      rim.addColorStop(0, 'rgba(16, 185, 129, 0.18)');
+      rim.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = rim;
+      g.fillRect(0, 0, W, H);
+    } else if(bgStyle === 'midnight_gold'){
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#09070e');
+      bg.addColorStop(0.55, '#191309');
+      bg.addColorStop(1, '#050406');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+      const rim = g.createRadialGradient(W / 2, 820, 30, W / 2, 820, 660);
+      rim.addColorStop(0, 'rgba(234, 179, 8, 0.20)');
+      rim.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = rim;
+      g.fillRect(0, 0, W, H);
+    } else if(bgStyle === 'sapphire'){
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#03081a');
+      bg.addColorStop(0.55, '#081b3a');
+      bg.addColorStop(1, '#02050f');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+      const rim = g.createRadialGradient(W / 2, 800, 30, W / 2, 800, 680);
+      rim.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+      rim.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = rim;
+      g.fillRect(0, 0, W, H);
+    } else {
+      g.fillStyle = '#030304';
+      g.fillRect(0, 0, W, H);
+    }
 
     const halo = g.createRadialGradient(W / 2, 860, 20, W / 2, 860, 620);
     halo.addColorStop(0, accent.ambientHalo);
@@ -1983,6 +2039,22 @@ Return strictly valid JSON ONLY:
     }
     if($('qdPause')){
       $('qdPause').onchange = e => { QD.pauseBetween = parseFloat(e.target.value) || 0.42; };
+    }
+    if($('qdDuration')){
+      $('qdDuration').value = QD.targetDuration;
+      $('qdDuration').onchange = e => {
+        QD.targetDuration = e.target.value || 'auto';
+        B.lsSet('rms_qd_duration', QD.targetDuration);
+        invalidateBuiltReel();
+      };
+    }
+    if($('qdBgStyle')){
+      $('qdBgStyle').value = QD.bgStyle;
+      $('qdBgStyle').onchange = e => {
+        QD.bgStyle = e.target.value || 'black';
+        B.lsSet('rms_qd_bgstyle', QD.bgStyle);
+        renderPreviewNow();
+      };
     }
 
     if($('qdShowBrand')){

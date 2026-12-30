@@ -1,8 +1,8 @@
 // KLORIX TECH — Client Dashboard (Orders Breakdown, Active Tools, Live Inbox, Member Work Desk),
 // Dedicated Settings Page (Light/Dark Theme + Profile Photo + Delete Account), Portfolio Studio & Full Admin Panel
 
-import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref, getAuthProviderFlags } from './klorix-firebase.js?v=20261228l';
-import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, cleanToolPath, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261228l';
+import { DEFAULT_CATALOG, PRIMARY_ADMIN_EMAIL, buildWhatsAppHref, getAuthProviderFlags } from './klorix-firebase.js?v=20261230c';
+import { HERO_STAGE_SLOTS, TAHASIN_PORTFOLIO_PRESET, cleanToolPath, esc, initialsOf, isInteractiveInHouseTool, isTahasinProfile, resolveHeroSquadSlots } from './klorix-views-public.js?v=20261230c';
 
 function formatOrderStatusLabel(st) {
   const s = String(st || 'pending').toLowerCase();
@@ -1778,51 +1778,83 @@ export function renderAdminView(state) {
           }
         </div>
 
-        <div class="kx-card rounded-2xl p-6">
-          ${(() => {
-            const userByUid = new Map(data.users.map((x) => [x.uid, x]));
-            const standaloneProfiles = [...data.members]
-              .filter((m) => !userByUid.has(m.uid) && m.memberTier !== 'community')
-              .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-            const coreCount = data.users.filter((u) => {
-              const m = memberByUid.get(u.uid);
-              return m && m.memberTier !== 'community';
-            }).length;
-            const communityCount = data.users.filter((u) => memberByUid.get(u.uid)?.memberTier === 'community').length;
-            const clientCount = data.users.filter((u) => !memberByUid.get(u.uid)).length;
-            const activeUserFilter = ['all', 'core', 'community', 'client'].includes(state.adminUserFilter)
-              ? state.adminUserFilter
-              : 'all';
-            const userQuery = String(state.adminUserSearch || '').trim().toLowerCase();
-            const matchesUserQuery = (u, m) => {
-              if (!userQuery) return true;
-              const hay = `${u?.displayName || ''} ${u?.email || ''} ${m?.displayName || ''} ${m?.publicEmail || ''} ${m?.roleTitle || ''} ${m?.department || ''} ${m?.portfolioSlug || ''}`.toLowerCase();
-              return hay.includes(userQuery);
-            };
-            const filteredUsers = data.users.filter((u) => {
-              const m = memberByUid.get(u.uid);
-              if (activeUserFilter === 'core' && !(m && m.memberTier !== 'community')) return false;
-              if (activeUserFilter === 'community' && !(m && m.memberTier === 'community')) return false;
-              if (activeUserFilter === 'client' && m) return false;
-              return matchesUserQuery(u, m);
-            });
-            const showStandaloneInTab = activeUserFilter === 'all' || activeUserFilter === 'core';
-            const standaloneFiltered = standaloneProfiles.filter((pm) => matchesUserQuery(null, pm));
-            const filterChips = [
-              { id: 'all', label: `All (${data.users.length})`, activeCls: 'bg-slate-900 text-white dark:bg-white dark:text-[#081024]' },
-              {
-                id: 'core',
-                label: `Official Members (${coreCount}${standaloneProfiles.length ? ` + ${standaloneProfiles.length} unlinked` : ''})`,
-                activeCls: 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]',
-              },
-              { id: 'community', label: `Network (${communityCount})`, activeCls: 'bg-orange-600 text-white dark:bg-[#FF5500] dark:text-white' },
-              { id: 'client', label: `Clients (${clientCount})`, activeCls: 'bg-slate-600 text-white dark:bg-slate-300 dark:text-[#081024]' },
-            ];
-            return `
-          <div class="flex flex-wrap items-start justify-between gap-4">
+        ${(() => {
+          const toUserTs = (val) => {
+            if (!val) return 0;
+            if (typeof val === 'number' && Number.isFinite(val)) return val;
+            if (typeof val?.toMillis === 'function') {
+              try {
+                return Number(val.toMillis()) || 0;
+              } catch {
+                return 0;
+              }
+            }
+            if (typeof val?.seconds === 'number') return val.seconds * 1000 + Math.floor((val.nanoseconds || 0) / 1e6);
+            if (typeof val === 'string') {
+              const parsed = Date.parse(val);
+              return Number.isFinite(parsed) ? parsed : 0;
+            }
+            return 0;
+          };
+          const formatShortDate = (ms) => {
+            if (!ms) return '';
+            try {
+              return new Date(ms).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            } catch {
+              return '';
+            }
+          };
+          const NEW_USER_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+          const nowMs = Date.now();
+          const sortedUsers = [...data.users].sort((a, b) => {
+            const ta = toUserTs(a.createdAt) || toUserTs(a.lastLoginAt);
+            const tb = toUserTs(b.createdAt) || toUserTs(b.lastLoginAt);
+            return tb - ta;
+          });
+          const userByUid = new Map(sortedUsers.map((x) => [x.uid, x]));
+          const standaloneProfiles = [...data.members]
+            .filter((m) => !userByUid.has(m.uid) && m.memberTier !== 'community')
+            .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+          const coreCount = sortedUsers.filter((u) => {
+            const m = memberByUid.get(u.uid);
+            return m && m.memberTier !== 'community';
+          }).length;
+          const communityCount = sortedUsers.filter((u) => memberByUid.get(u.uid)?.memberTier === 'community').length;
+          const clientCount = sortedUsers.filter((u) => !memberByUid.get(u.uid)).length;
+          const activeUserFilter = ['all', 'core', 'community', 'client'].includes(state.adminUserFilter)
+            ? state.adminUserFilter
+            : 'all';
+          const userQuery = String(state.adminUserSearch || '').trim().toLowerCase();
+          const matchesUserQuery = (u, m) => {
+            if (!userQuery) return true;
+            const hay = `${u?.displayName || ''} ${u?.email || ''} ${m?.displayName || ''} ${m?.publicEmail || ''} ${m?.roleTitle || ''} ${m?.department || ''} ${m?.portfolioSlug || ''}`.toLowerCase();
+            return hay.includes(userQuery);
+          };
+          const filteredUsers = sortedUsers.filter((u) => {
+            const m = memberByUid.get(u.uid);
+            if (activeUserFilter === 'core' && !(m && m.memberTier !== 'community')) return false;
+            if (activeUserFilter === 'community' && !(m && m.memberTier === 'community')) return false;
+            if (activeUserFilter === 'client' && m) return false;
+            return matchesUserQuery(u, m);
+          });
+          const showStandaloneInTab = activeUserFilter === 'all' || activeUserFilter === 'core';
+          const standaloneFiltered = standaloneProfiles.filter((pm) => matchesUserQuery(null, pm));
+          const filterChips = [
+            { id: 'all', label: `All (${sortedUsers.length})`, activeCls: 'bg-slate-900 text-white dark:bg-white dark:text-[#081024]' },
+            {
+              id: 'core',
+              label: `Official Members (${coreCount}${standaloneProfiles.length ? ` + ${standaloneProfiles.length} unlinked` : ''})`,
+              activeCls: 'bg-sky-600 text-white dark:bg-[#00D2FF] dark:text-[#081024]',
+            },
+            { id: 'community', label: `Network (${communityCount})`, activeCls: 'bg-orange-600 text-white dark:bg-[#FF5500] dark:text-white' },
+            { id: 'client', label: `Clients (${clientCount})`, activeCls: 'bg-slate-600 text-white dark:bg-slate-300 dark:text-[#081024]' },
+          ];
+          return `
+        <div class="kx-admin-section-box rounded-2xl p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-300 pb-4 dark:border-slate-600">
             <div>
-              <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${data.users.length}) · Official Members (${coreCount}) · Network (${communityCount})</h2>
-              <p class="mt-1 text-xs kx-muted">Accounts are <strong>never</strong> auto-linked by name. Link a registered account manually using <strong>Connect Profile</strong>, or click <strong>+ Add to Network</strong> to let them create a portfolio under <strong>Team → Network</strong>.</p>
+              <h2 class="font-display text-xl font-bold kx-text">Registered Accounts (${sortedUsers.length}) · Official Members (${coreCount}) · Network (${communityCount})</h2>
+              <p class="mt-1 text-xs kx-muted">Newest accounts appear at the <strong>top</strong>. Accounts are <strong>never</strong> auto-linked by name. Link a registered account manually using <strong>Connect Profile</strong>, or click <strong>+ Add to Network</strong>.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${filterChips
@@ -1831,10 +1863,10 @@ export function renderAdminView(state) {
                 <button
                   type="button"
                   data-admin-user-filter="${fc.id}"
-                  class="rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                  class="rounded-lg border-2 px-3 py-1.5 text-[11px] font-bold transition-colors ${
                     activeUserFilter === fc.id
                       ? `border-transparent ${fc.activeCls}`
-                      : 'kx-card kx-muted hover:border-sky-500/60 hover:kx-text'
+                      : 'border-slate-300 bg-transparent kx-muted hover:border-sky-500 hover:kx-text dark:border-slate-600'
                   }"
                 >
                   ${fc.label}
@@ -1852,7 +1884,7 @@ export function renderAdminView(state) {
                 type="search"
                 value="${esc(state.adminUserSearch || '')}"
                 placeholder="Search members or accounts by name, email, role, or slug..."
-                class="kx-input w-full rounded-xl px-4 py-2.5 text-sm"
+                class="kx-input w-full rounded-xl border-2 px-4 py-2.5 text-sm"
               />
             </div>
             ${
@@ -1864,14 +1896,14 @@ export function renderAdminView(state) {
 
           ${
             activeUserFilter === 'core'
-              ? `<div class="mt-5 flex items-center justify-between border-b-2 border-sky-400/70 pb-2 dark:border-[#00D2FF]/45">
-                  <h3 class="font-display text-sm font-bold uppercase tracking-wide text-sky-700 dark:text-[#00D2FF]">Connected Official Members (${filteredUsers.length})</h3>
-                  <span class="text-[11px] kx-muted">Linked to a registered account</span>
+              ? `<div class="mt-5 flex items-center justify-between rounded-xl border-2 border-sky-500/70 bg-sky-500/10 px-4 py-2.5 dark:border-[#00D2FF]/60 dark:bg-[#00D2FF]/10">
+                  <h3 class="font-display text-sm font-bold uppercase tracking-wide text-sky-800 dark:text-[#00D2FF]">Connected Official Members (${filteredUsers.length})</h3>
+                  <span class="text-[11px] font-semibold text-sky-700 dark:text-sky-200">Linked to a registered account</span>
                 </div>`
               : ''
           }
 
-          <div class="mt-4 space-y-4">
+          <div class="mt-5 space-y-5">
             ${
               filteredUsers.length
                 ? filteredUsers
@@ -1889,11 +1921,26 @@ export function renderAdminView(state) {
                       const canPf = mem ? mem.canCustomize !== false : true;
                       const isInHero = isOfficial && mem?.featured === true;
                       const previewPic = mem?.avatarUrl || mem?.heroPhotoUrl || u.photoUrl || '';
+                      const createdMs = toUserTs(u.createdAt);
+                      const lastLoginMs = toUserTs(u.lastLoginAt);
+                      const isNewUser = createdMs > 0 && nowMs - createdMs <= NEW_USER_WINDOW_MS;
+                      const dateLabel = createdMs
+                        ? `Joined ${formatShortDate(createdMs)}`
+                        : lastLoginMs
+                          ? `Active ${formatShortDate(lastLoginMs)}`
+                          : '';
+                      const cardToneClass = isOfficial
+                        ? 'is-official'
+                        : isComm
+                          ? 'is-network'
+                          : isNewUser
+                            ? 'is-new'
+                            : '';
                       return `
-                      <div class="kx-card-alt rounded-xl p-4 ${isOfficial ? 'border-sky-500/45 dark:border-[#00D2FF]/35' : ''}">
+                      <div class="kx-admin-user-card ${cardToneClass} rounded-xl p-4 sm:p-5">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                           <div class="flex items-center gap-3">
-                            <div class="kx-card flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border kx-border">
+                            <div class="kx-card flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 kx-border">
                               ${
                                 previewPic
                                   ? `<img src="${esc(previewPic)}" alt="${esc(u.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" />`
@@ -1903,6 +1950,7 @@ export function renderAdminView(state) {
                             <div>
                               <p class="flex flex-wrap items-center gap-1.5 font-display text-base font-bold kx-text">
                                 <span>${esc(u.displayName)}</span>
+                                ${isNewUser ? '<span class="rounded bg-emerald-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">NEW</span>' : ''}
                                 ${isPrim ? '<span class="rounded bg-orange-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-orange-600 dark:text-[#FF5500]">PRIMARY ADMIN</span>' : isDelAdmin ? '<span class="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-600 dark:text-[#00D2FF]">ADMIN</span>' : ''}
                                 ${
                                   mem
@@ -1926,7 +1974,7 @@ export function renderAdminView(state) {
                                     : ''
                                 }
                               </p>
-                              <p class="mt-0.5 text-xs kx-muted">${esc(u.email)} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span> · AI CV: <span class="font-mono font-semibold ${isPrim ? 'text-emerald-600 dark:text-emerald-400' : aiUsed >= aiMax ? 'text-rose-600 dark:text-rose-400' : 'kx-text'}">${isPrim ? 'Unlimited' : `${aiUsed}/${aiMax}`}</span>${mem ? ` · Slug: <span class="font-mono">${esc(mem.portfolioSlug)}</span>` : ''}</p>
+                              <p class="mt-0.5 text-xs kx-muted">${esc(u.email)}${dateLabel ? ` · <span class="font-semibold text-emerald-700 dark:text-emerald-400">${esc(dateLabel)}</span>` : ''} · Wallet: <span class="font-mono font-semibold kx-text">৳${Number(wal?.balance || 0).toLocaleString()}</span> · AI CV: <span class="font-mono font-semibold ${isPrim ? 'text-emerald-600 dark:text-emerald-400' : aiUsed >= aiMax ? 'text-rose-600 dark:text-rose-400' : 'kx-text'}">${isPrim ? 'Unlimited' : `${aiUsed}/${aiMax}`}</span>${mem ? ` · Slug: <span class="font-mono">${esc(mem.portfolioSlug)}</span>` : ''}</p>
                             </div>
                           </div>
                           <div class="flex flex-wrap gap-2">
@@ -1981,7 +2029,7 @@ export function renderAdminView(state) {
                           </div>
                         </div>
 
-                        <form class="admin-member-form mt-4 grid grid-cols-1 gap-2.5 border-t kx-border pt-3 sm:grid-cols-12" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}">
+                        <form class="admin-member-form mt-4 grid grid-cols-1 gap-2.5 border-t-2 border-slate-300 pt-3.5 sm:grid-cols-12 dark:border-slate-600/80" data-uid="${esc(u.uid)}" data-name="${esc(u.displayName)}" data-email="${esc(u.email)}">
                           ${
                             isOfficial
                               ? `<input type="hidden" name="memberTier" value="core" />
@@ -2024,9 +2072,9 @@ export function renderAdminView(state) {
                         ${
                           !isOfficial && standaloneProfiles.length
                             ? `
-                          <form class="admin-link-profile-form mt-3 flex flex-col gap-2 rounded-lg border border-orange-500/30 bg-orange-500/5 p-3 sm:flex-row sm:items-center" data-target-uid="${esc(u.uid)}" data-user-name="${esc(u.displayName)}" data-user-email="${esc(u.email)}" data-user-photo="${esc(u.photoUrl || '')}">
+                          <form class="admin-link-profile-form mt-3.5 flex flex-col gap-2 rounded-lg border-2 border-orange-500/60 bg-orange-500/10 p-3 sm:flex-row sm:items-center" data-target-uid="${esc(u.uid)}" data-user-name="${esc(u.displayName)}" data-user-email="${esc(u.email)}" data-user-photo="${esc(u.photoUrl || '')}">
                             <div class="min-w-0 flex-1">
-                              <p class="text-[11px] font-bold text-orange-600 dark:text-[#FF5500]">Connect Existing Official Member Profile (Manual Link Only)</p>
+                              <p class="text-[11px] font-bold text-orange-700 dark:text-[#FF5500]">Connect Existing Official Member Profile (Manual Link Only)</p>
                               <p class="text-[11px] kx-muted">Manually link this account to an unconnected Official Member profile so they can edit it from their dashboard.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
@@ -2051,60 +2099,61 @@ export function renderAdminView(state) {
                     `;
                     })
                     .join('')
-                : `<p class="rounded-xl border border-dashed kx-border p-6 text-center text-sm kx-muted">No accounts match${userQuery ? ` "<strong>${esc(userQuery)}</strong>"` : ` the <strong>${esc(activeUserFilter)}</strong> filter`}.</p>`
+                : `<p class="rounded-xl border-2 border-dashed kx-border p-6 text-center text-sm kx-muted">No accounts match${userQuery ? ` "<strong>${esc(userQuery)}</strong>"` : ` the <strong>${esc(activeUserFilter)}</strong> filter`}.</p>`
             }
           </div>
+        </div>
 
-          ${
-            showStandaloneInTab && standaloneFiltered.length
-              ? `
-            <div class="mt-8 border-t-2 border-orange-400/60 pt-5 dark:border-orange-500/40">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="font-display text-lg font-bold kx-text">Unconnected Official Member Profiles (${standaloneFiltered.length})</h3>
-                  <p class="mt-0.5 text-xs kx-muted">Not linked to any registered account yet. When they sign up, choose their profile in <strong>Connect Profile</strong> on their account card above.</p>
-                </div>
+        ${
+          showStandaloneInTab && standaloneFiltered.length
+            ? `
+          <div class="kx-admin-section-box is-unlinked-section rounded-2xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-500/60 pb-3 dark:border-amber-400/50">
+              <div>
+                <h3 class="font-display text-lg font-bold text-amber-800 dark:text-amber-300">Unconnected Official Member Profiles (${standaloneFiltered.length})</h3>
+                <p class="mt-0.5 text-xs kx-muted">Not linked to any registered account yet. When they sign up, choose their profile in <strong>Connect Profile</strong> on their account card above.</p>
               </div>
-              <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                ${standaloneFiltered
-                  .map((pm) => {
-                    const pic = pm.avatarUrl || pm.heroPhotoUrl || '';
-                    return `
-                      <div class="kx-card-alt flex flex-wrap items-center justify-between gap-3 rounded-xl border-orange-400/40 p-3.5">
-                        <div class="flex min-w-0 items-center gap-3">
-                          <div class="kx-card flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-xl border kx-border">
-                            ${
-                              pic
-                                ? `<img src="${esc(pic)}" alt="${esc(pm.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
-                                : `<span class="mb-3 font-display text-xs font-bold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(pm.displayName))}</span>`
-                            }
-                          </div>
-                          <div class="min-w-0">
-                            <p class="truncate font-display text-sm font-bold kx-text">
-                              #${esc(pm.sortOrder ?? 10)} ${esc(pm.displayName)}
-                              ${pm.featured === true ? '<span class="ml-1.5 rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-700 dark:text-[#00D2FF]">IN HERO</span>' : ''}
-                              <span class="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-700 dark:text-amber-300">UNLINKED</span>
-                            </p>
-                            <p class="truncate text-xs kx-muted">${esc(pm.roleTitle)} · <span class="font-mono text-[11px]">/${esc(pm.portfolioSlug)}</span></p>
-                          </div>
+              <span class="rounded-lg border-2 border-amber-500/60 bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-bold text-amber-800 dark:text-amber-300">SEPARATE SECTION</span>
+            </div>
+            <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              ${standaloneFiltered
+                .map((pm) => {
+                  const pic = pm.avatarUrl || pm.heroPhotoUrl || '';
+                  return `
+                    <div class="kx-admin-user-card is-unlinked flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
+                      <div class="flex min-w-0 items-center gap-3">
+                        <div class="kx-card flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-xl border-2 border-amber-500/50">
+                          ${
+                            pic
+                              ? `<img src="${esc(pic)}" alt="${esc(pm.displayName)}" referrerpolicy="no-referrer" class="h-full w-full object-contain object-bottom" />`
+                              : `<span class="mb-3 font-display text-xs font-bold text-sky-600 dark:text-[#00D2FF]">${esc(initialsOf(pm.displayName))}</span>`
+                          }
                         </div>
-                        <div class="flex flex-wrap items-center gap-1.5">
-                          <button type="button" data-admin-edit-member="${esc(pm.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">Edit Profile</button>
-                          <a href="/portfolio/${esc(pm.portfolioSlug)}" class="kx-card rounded-lg px-2.5 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View ↗</a>
-                          <button type="button" data-admin-remove-member="${esc(pm.uid)}" class="rounded-lg border border-rose-500/40 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Delete Profile</button>
+                        <div class="min-w-0">
+                          <p class="truncate font-display text-sm font-bold kx-text">
+                            #${esc(pm.sortOrder ?? 10)} ${esc(pm.displayName)}
+                            ${pm.featured === true ? '<span class="ml-1.5 rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-700 dark:text-[#00D2FF]">IN HERO</span>' : ''}
+                            <span class="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-800 dark:text-amber-300">UNLINKED</span>
+                          </p>
+                          <p class="truncate text-xs kx-muted">${esc(pm.roleTitle)} · <span class="font-mono text-[11px]">/${esc(pm.portfolioSlug)}</span></p>
                         </div>
                       </div>
-                    `;
-                  })
-                  .join('')}
-              </div>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" data-admin-edit-member="${esc(pm.uid)}" class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500">Edit Profile</button>
+                        <a href="/portfolio/${esc(pm.portfolioSlug)}" class="kx-card rounded-lg px-2.5 py-1.5 text-xs font-semibold kx-text hover:border-sky-500">View ↗</a>
+                        <button type="button" data-admin-remove-member="${esc(pm.uid)}" class="rounded-lg border border-rose-500/40 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/15 dark:text-rose-300">Delete Profile</button>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
             </div>
-          `
-              : ''
-          }
-          `;
-          })()}
-        </div>
+          </div>
+        `
+            : ''
+        }
+        `;
+        })()}
       </div>
     `;
   } else if (tab === 'wallets') {

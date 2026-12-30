@@ -116,8 +116,9 @@
               { "@type": "ListItem", "position": 2, "url": "https://www.klorixtech.com/tools/cv-maker", "name": "KLORIX CV & Resume Maker" },
               { "@type": "ListItem", "position": 3, "url": "https://www.klorixtech.com/tools/reels-maker", "name": "KLORIX Reels Maker Studio" },
               { "@type": "ListItem", "position": 4, "url": "https://www.klorixtech.com/tools/qr-code-studio", "name": "KLORIX QR Code Studio" },
-              { "@type": "ListItem", "position": 5, "url": "https://www.klorixtech.com/tools/klorix-panel", "name": "KLORIX Panel - SMM Panel" },
-              { "@type": "ListItem", "position": 6, "url": "https://www.klorixtech.com/tools/klorix-stock", "name": "KLORIX Stock - Adobe Stock Prep" }
+              { "@type": "ListItem", "position": 5, "url": "https://www.klorixtech.com/tools/pdf-studio", "name": "KLORIX PDF Studio" },
+              { "@type": "ListItem", "position": 6, "url": "https://www.klorixtech.com/tools/klorix-panel", "name": "KLORIX Panel - SMM Panel" },
+              { "@type": "ListItem", "position": 7, "url": "https://www.klorixtech.com/tools/klorix-stock", "name": "KLORIX Stock - Adobe Stock Prep" }
             ]
           },
           {
@@ -353,6 +354,66 @@
       .kx-card-alt {
         background-color: var(--kx-surface-alt);
         border: 1.5px solid var(--kx-border);
+      }
+
+      .kx-admin-user-card {
+        background-color: var(--kx-surface-alt);
+        border: 2px solid #94a3b8;
+        border-left: 5px solid #475569;
+        box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.22);
+      }
+      html.dark .kx-admin-user-card {
+        border-color: rgba(148, 163, 184, 0.48);
+        border-left-color: #94a3b8;
+        box-shadow: 0 8px 22px -10px rgba(2, 6, 23, 0.72);
+      }
+      .kx-admin-user-card.is-official {
+        border-color: rgba(2, 132, 199, 0.72);
+        border-left-color: #0284c7;
+      }
+      html.dark .kx-admin-user-card.is-official {
+        border-color: rgba(0, 210, 255, 0.58);
+        border-left-color: #00d2ff;
+      }
+      .kx-admin-user-card.is-network {
+        border-color: rgba(234, 88, 12, 0.68);
+        border-left-color: #ea580c;
+      }
+      html.dark .kx-admin-user-card.is-network {
+        border-color: rgba(255, 85, 0, 0.58);
+        border-left-color: #ff5500;
+      }
+      .kx-admin-user-card.is-new {
+        border-color: rgba(16, 185, 129, 0.78);
+        border-left-color: #059669;
+      }
+      html.dark .kx-admin-user-card.is-new {
+        border-color: rgba(52, 211, 153, 0.72);
+        border-left-color: #34d399;
+      }
+      .kx-admin-user-card.is-unlinked {
+        border-color: rgba(217, 119, 6, 0.78);
+        border-left-color: #d97706;
+      }
+      html.dark .kx-admin-user-card.is-unlinked {
+        border-color: rgba(251, 191, 36, 0.62);
+        border-left-color: #fbbf24;
+      }
+      .kx-admin-section-box {
+        background-color: var(--kx-surface);
+        border: 2px solid #94a3b8;
+        box-shadow: var(--kx-shadow);
+      }
+      html.dark .kx-admin-section-box {
+        border-color: rgba(148, 163, 184, 0.45);
+      }
+      .kx-admin-section-box.is-unlinked-section {
+        border-color: rgba(217, 119, 6, 0.8);
+        background-color: rgba(245, 158, 11, 0.045);
+      }
+      html.dark .kx-admin-section-box.is-unlinked-section {
+        border-color: rgba(251, 191, 36, 0.6);
+        background-color: rgba(245, 158, 11, 0.065);
       }
 
       .kx-input {
@@ -894,6 +955,7 @@
             <a href="/tools/cv-maker">CV &amp; Resume Maker</a>
             <a href="/tools/reels-maker">Reels Maker Studio</a>
             <a href="/tools/qr-code-studio">QR Code Studio</a>
+            <a href="/tools/pdf-studio">KLORIX PDF Studio</a>
             <a href="/tools/klorix-panel">KLORIX Panel</a>
             <a href="/tools/klorix-stock">KLORIX Stock</a>
             <a href="/services/digital-marketing">Digital Marketing</a>
@@ -1414,6 +1476,6 @@
     </div>
 
     <!-- Modular Zero-Build Entry Script (Root-absolute & cache-busted for clean URLs on Vercel) -->
-    <script type="module" src="/klorix-app.js?v=20261228l"></script>
+    <script type="module" src="/klorix-app.js?v=20261230c"></script>
   </body>
 </html>

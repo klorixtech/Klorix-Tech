@@ -483,6 +483,164 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
   .time{min-width:68px;font-size:11.5px}
 }
 
+/* Upgraded Reels Maker: Animation Style Picker, Story Ideas Drawer, Storyboard Strip */
+.anim-style-box{
+  margin-bottom:10px;
+  padding:10px;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.anim-style-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:8px;
+}
+.anim-style-head span{
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+}
+.anim-style-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.anim-style-btn{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:2px;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1.5px solid var(--line);
+  background:var(--panel);
+  color:var(--text);
+  font-family:inherit;
+  text-align:left;
+  cursor:pointer;
+  transition:.15s;
+}
+.anim-style-btn:hover{border-color:var(--brand)}
+.anim-style-btn.on{
+  border-color:var(--brand);
+  background:rgba(14,165,233,.12);
+  box-shadow:0 0 0 1px rgba(14,165,233,.22) inset;
+}
+.anim-style-btn strong{font-size:12px;font-weight:700;line-height:1.25}
+.anim-style-btn small{font-size:10.5px;color:var(--muted);line-height:1.2}
+.anim-style-btn.span-2{grid-column:1 / -1}
+.ideas-wrap{
+  display:none;
+  margin-bottom:10px;
+  padding:10px;
+  border:1px solid var(--line-strong);
+  background:var(--panel2);
+  border-radius:10px;
+}
+.ideas-wrap.show{display:block}
+.ideas-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:8px;
+  font-size:12.5px;
+  font-weight:700;
+}
+.ideas-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  max-height:260px;
+  overflow-y:auto;
+  padding-right:2px;
+}
+.idea-card{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--panel);
+  text-align:left;
+  font-family:inherit;
+  color:var(--text);
+  cursor:pointer;
+  transition:.15s;
+}
+.idea-card:hover{border-color:var(--brand);background:rgba(14,165,233,.08)}
+.idea-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.idea-card-top strong{font-size:12.5px;font-weight:700}
+.idea-badge{
+  font-size:10px;
+  font-weight:700;
+  padding:2px 6px;
+  border-radius:5px;
+  white-space:nowrap;
+  background:rgba(245,158,11,.16);
+  color:#b45309;
+}
+html.dark .idea-badge{color:#fcd34d;background:rgba(245,158,11,.2)}
+.idea-badge.is-fact{background:rgba(16,185,129,.16);color:#047857}
+html.dark .idea-badge.is-fact{color:#6ee7b7}
+.idea-badge.is-legend{background:rgba(139,92,246,.16);color:#6d28d9}
+html.dark .idea-badge.is-legend{color:#c4b5fd}
+.idea-card small{font-size:11px;color:var(--muted);line-height:1.35}
+.storyboard-wrap{
+  display:none;
+  width:100%;
+  max-width:360px;
+  margin-top:8px;
+  padding:7px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:var(--panel2);
+}
+.storyboard-wrap.show{display:block}
+.storyboard-label{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between}
+.storyboard-strip{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  padding-bottom:3px;
+  -webkit-overflow-scrolling:touch;
+}
+.sb-item{
+  flex:0 0 54px;
+  border:1.5px solid var(--line);
+  border-radius:7px;
+  padding:0;
+  overflow:hidden;
+  background:#0f172a;
+  cursor:pointer;
+  position:relative;
+}
+.sb-item:hover,.sb-item.on{border-color:var(--brand)}
+.sb-item img{display:block;width:54px;height:96px;object-fit:cover}
+.sb-item span{
+  position:absolute;
+  bottom:2px;
+  left:2px;
+  right:2px;
+  font-size:9px;
+  font-weight:800;
+  color:#fff;
+  background:rgba(15,23,42,.78);
+  border-radius:4px;
+  text-align:center;
+  padding:1px 0;
+}
+@media(max-width:640px){
+  .anim-style-grid{grid-template-columns:1fr 1fr}
+  .storyboard-wrap{max-width:100%}
+  .lang-bar{justify-content:flex-start}
+  #langSeg button{padding:5px 9px;font-size:11.5px}
+}
+
 /* Any Topic Custom Vector Scene List */
 .vt-scenes-list{
   display:flex;
@@ -841,120 +999,117 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
 </header>
 
 <main class="studio" id="studioStory" data-studio="story">
-  <!-- COLUMN 1: VOICEOVER SCRIPT -->
+  <!-- COLUMN 1: AI SCRIPT -->
   <section class="pane scroll-y">
     <div class="sec-head">
-      <h2><span class="step">১</span>ভয়েস ওভার স্ক্রিপ্ট</h2>
+      <h2><span class="step">1</span>AI Script</h2>
       <div class="seg" id="modeSeg">
-        <button data-mode="story" class="on">গল্প</button>
-        <button data-mode="compare">তফাৎ (তুলনা)</button>
+        <button data-mode="story" class="on">Story</button>
+        <button data-mode="compare">Compare</button>
       </div>
     </div>
 
-    <div class="lang-bar">
-      <span class="lang-bar-label">ভাষা (Language):</span>
-      <div class="seg" id="langSeg">
-        <button data-lang="bn" class="on">বাংলা</button>
-        <button data-lang="en">English</button>
-        <button data-lang="other">অন্য ভাষা</button>
-      </div>
-    </div>
-    <div class="other-lang-row" id="otherLangRow">
-      <select id="otherLangSelect">
-        <option value="Hindi">Hindi (हिन्दी)</option>
-        <option value="Urdu">Urdu (اردو)</option>
-        <option value="Arabic">Arabic (العربية)</option>
-        <option value="Spanish">Spanish (Español)</option>
-        <option value="French">French (Français)</option>
-        <option value="German">German (Deutsch)</option>
-        <option value="Indonesian">Indonesian (Bahasa Indonesia)</option>
-        <option value="Turkish">Turkish (Türkçe)</option>
-        <option value="Portuguese">Portuguese (Português)</option>
-        <option value="Japanese">Japanese (日本語)</option>
-        <option value="Korean">Korean (한국어)</option>
-        <option value="custom">নিজে লিখুন (Custom)...</option>
-      </select>
-      <input type="text" id="customLangInput" placeholder="ভাষার নাম (যেমন: Italian, Russian)" style="display:none">
-    </div>
-
-    <div class="meta-grid">
+    <div class="meta-grid" style="margin-bottom:9px">
       <div>
-        <label for="topic">টপিক (খালি রাখলে AI বেছে নেবে)</label>
-        <input type="text" id="topic" placeholder="যেমন: সততার পুরস্কার / ভাইরাস বনাম ব্যাকটেরিয়া">
+        <label for="langSelect">Language</label>
+        <select id="langSelect">
+          <option value="bn" selected>বাংলা (Bangla)</option>
+          <option value="en">English</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+          <option value="Urdu">Urdu (اردو)</option>
+          <option value="Arabic">Arabic (العربية)</option>
+          <option value="Spanish">Spanish (Español)</option>
+          <option value="French">French (Français)</option>
+          <option value="German">German (Deutsch)</option>
+          <option value="Indonesian">Indonesian (Bahasa)</option>
+          <option value="Turkish">Turkish (Türkçe)</option>
+          <option value="Portuguese">Portuguese (Português)</option>
+          <option value="Japanese">Japanese (日本語)</option>
+          <option value="Korean">Korean (한국어)</option>
+          <option value="custom">Custom Language...</option>
+        </select>
       </div>
       <div>
-        <label for="duration">দৈর্ঘ্য</label>
+        <label for="duration">Duration</label>
         <select id="duration">
-          <option value="30">৩০ সেকেন্ড</option>
-          <option value="40" selected>৪০ সেকেন্ড</option>
-          <option value="50">৫০ সেকেন্ড</option>
-          <option value="60">৬০ সেকেন্ড</option>
+          <option value="30">30 sec</option>
+          <option value="40" selected>40 sec</option>
+          <option value="50">50 sec</option>
+          <option value="60">60 sec</option>
         </select>
       </div>
     </div>
+    <div class="other-lang-row" id="otherLangRow">
+      <input type="text" id="customLangInput" placeholder="Enter language name (e.g. Italian, Russian)">
+    </div>
+
+    <div style="margin-bottom:9px">
+      <label for="topic">Topic (leave blank for AI to pick)</label>
+      <input type="text" id="topic" placeholder="e.g. Honesty Reward / Virus vs Bacteria">
+    </div>
 
     <div class="row" style="flex:none">
-      <button class="btn blue" id="btnScript" disabled>ভয়েস ওভার তৈরি করো</button>
-      <button class="btn sm" id="btnCopyScript" style="flex:none;height:36px;padding:0 14px">কপি</button>
+      <button class="btn blue" id="btnScript" disabled>Generate Script with AI</button>
+      <button class="btn sm" id="btnCopyScript" style="flex:none;height:36px;padding:0 12px">Copy</button>
     </div>
 
     <div class="script-wrap">
       <div class="mini-head">
-        <span>স্ক্রিপ্ট (প্রতি লাইনে একটি বাক্য — চাইলে নিজে লিখতে বা বদলাতে পারেন)</span>
+        <span>Script (one sentence per line — edit freely)</span>
         <span id="scriptStats" style="font-size:11px;font-weight:700;color:var(--accent)"></span>
       </div>
-      <textarea id="script" placeholder="এখানে ভয়েস ওভার আসবে। নিজের স্ক্রিপ্টও পেস্ট করতে পারেন।"></textarea>
+      <textarea id="script" placeholder="Your generated voiceover script will appear here. You can also paste your own."></textarea>
     </div>
 
     <div class="seo-pack-wrap" id="seoHead" style="display:none">
       <div class="seo-pack-head">
-        <span>ফেসবুক / ইউটিউব টাইটেল, ডেসক্রিপশন ও হ্যাশট্যাগ</span>
-        <button class="btn sm" id="btnCopySeo" type="button">কপি করুন</button>
+        <span>Facebook / YouTube Title, Description &amp; Hashtags</span>
+        <button class="btn sm" id="btnCopySeo" type="button">Copy</button>
       </div>
       <div class="outbox" id="seoBox"></div>
     </div>
-    <p class="hint">টিপস: লাইনগুলোর মাঝে আধা সেকেন্ড বিরতি দিয়ে ভয়েস বানালে অটো-টাইমিং সবচেয়ে নিখুঁত হয়।</p>
+    <p class="hint">Tip: Short pauses between lines give the most accurate auto-timing.</p>
   </section>
 
   <!-- COLUMN 2: AUDIO UPLOAD & VIDEO GENERATION -->
   <section class="pane scroll-y">
     <div class="sec-head">
-      <h2><span class="step">২</span>ভয়েস ওভার অডিও</h2>
+      <h2><span class="step">2</span>AI Voiceover Audio</h2>
     </div>
     <div class="tts-card">
       <div class="tts-head">
-        <strong>AI ভয়েস ওভার অডিও তৈরি</strong>
+        <strong>Generate Voiceover Audio</strong>
       </div>
       <div class="tts-grid">
         <div>
-          <label for="ttsVoice">কণ্ঠস্বর</label>
+          <label for="ttsVoice">Voice</label>
           <select id="ttsVoice">
-            <option value="Puck" selected>পুরুষ - প্রাণবন্ত ও আকর্ষণীয়</option>
-            <option value="Charon">পুরুষ - গম্ভীর ও গল্পবলার সেরা</option>
-            <option value="Fenrir">পুরুষ - দৃঢ় ও তথ্যবহুল</option>
-            <option value="Kore">নারী - স্পষ্ট ও প্রাণবন্ত</option>
-            <option value="Zephyr">নারী - কোমল ও আবেগময়</option>
+            <option value="Puck" selected>Male — Energetic &amp; Clear</option>
+            <option value="Charon">Male — Deep Storytelling</option>
+            <option value="Fenrir">Male — Firm &amp; Informative</option>
+            <option value="Kore">Female — Clear &amp; Bright</option>
+            <option value="Zephyr">Female — Soft &amp; Emotional</option>
           </select>
         </div>
         <div>
-          <label for="ttsStyle">ভয়েস স্টাইল</label>
+          <label for="ttsStyle">Voice Style</label>
           <select id="ttsStyle">
-            <option value="reels" selected>প্রাণবন্ত Reels / তফাৎ</option>
-            <option value="story">গল্পবলা (আবেগময় ও স্বাভাবিক)</option>
-            <option value="dramatic">গম্ভীর ও নাটকীয়</option>
+            <option value="reels" selected>Energetic Reels / Compare</option>
+            <option value="story">Expressive Storytelling</option>
+            <option value="dramatic">Deep &amp; Dramatic</option>
           </select>
         </div>
       </div>
       <div class="row">
-        <button class="btn blue" id="btnGenAudio" disabled>AI দিয়ে অডিও তৈরি করো</button>
+        <button class="btn blue" id="btnGenAudio" disabled>Generate Audio with AI</button>
         <button class="btn sm" id="btnDownloadAudio" style="display:none;flex:none;height:36px;padding:0 12px">⬇ WAV</button>
       </div>
       <audio id="ttsPlayer" class="tts-player" controls></audio>
       <p class="tts-status" id="ttsStatus"></p>
     </div>
 
-    <div class="or-sep">অথবা নিজের অডিও আপলোড করুন</div>
-    <div class="drop" id="drop">অডিও ফাইল এখানে ছেড়ে দিন বা ক্লিক করে বেছে নিন<small>MP3 · WAV · M4A · OGG</small></div>
+    <div class="or-sep">or upload your own audio</div>
+    <div class="drop" id="drop">Drop audio file here or click to browse<small>MP3 · WAV · M4A · OGG</small></div>
     <input type="file" id="audioFile" accept="audio/*" hidden>
     <canvas id="wave" width="1000" height="140"></canvas>
     <p class="hint" id="audioInfo"></p>
@@ -962,14 +1117,31 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
     <hr class="divider">
 
     <div class="sec-head">
-      <h2><span class="step">৩</span>ভিডিও তৈরি ও সেটিংস</h2>
+      <h2><span class="step">3</span>Video &amp; Style</h2>
     </div>
+
+    <div class="anim-style-box">
+      <label for="animStyleSelect" style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">Character &amp; Animation Style</label>
+      <div class="row" style="gap:8px;align-items:center">
+        <select id="animStyleSelect" style="flex:1;min-width:0">
+          <option value="default" selected>Default Vector (Classic)</option>
+          <option value="stick_toon">Stick-Toon Viral (White Head &amp; Bean Body)</option>
+          <option value="magical_cartoon">Magical Bean-Head (Storybook World)</option>
+          <option value="chibi_neon">Chibi Anime Glow (Big Eyes &amp; Bokeh)</option>
+          <option value="noir_mystery">Noir Silhouette (Spotlight &amp; Rain)</option>
+        </select>
+        <button type="button" class="btn sm" id="btnShuffleSeed" style="flex:none;height:36px;padding:0 12px" title="Shuffle new character outfit, hat, pose &amp; scene">New Mix ↻</button>
+      </div>
+      <p class="hint" id="animStyleHint" style="margin:6px 0 0;font-size:11.5px">Classic flat vector characters and scenes.</p>
+    </div>
+
     <div class="check-row">
-      <label class="check"><input type="checkbox" id="optFace" checked> চরিত্রের চোখ-মুখ দেখাও</label>
-      <label class="check"><input type="checkbox" id="optCaption" checked> শব্দ ধরে হাইলাইট ক্যাপশন</label>
+      <label class="check"><input type="checkbox" id="optFace" checked> Show character face</label>
+      <label class="check"><input type="checkbox" id="optCaption" checked> Highlighted captions</label>
+      <label class="check" id="optBgMusicWrap" style="display:none"><input type="checkbox" id="optBgMusic" checked> Background music &amp; SFX</label>
     </div>
     <div class="row">
-      <button class="btn primary" id="btnGenerate" disabled>ভিডিও তৈরি করো</button>
+      <button class="btn primary" id="btnGenerate" disabled>Create Video</button>
     </div>
 
     <div class="log" id="log"></div>
@@ -1019,9 +1191,18 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       </div>
       <div class="row" style="margin-top:8px">
         <button class="btn primary" id="btnExport" style="height:38px" disabled>⬇ এক্সপোর্ট ও ডাউনলোড</button>
+        <button class="btn sm" id="btnThumbDl" type="button" style="flex:none;height:38px;padding:0 11px" disabled title="1080×1920 থাম্বনেইল PNG ডাউনলোড">⬇ থাম্বনেইল</button>
       </div>
       <div class="bar" id="exportBar"><i></i></div>
       <p class="hint" id="exportInfo">ফেসবুক, ইনস্টাগ্রাম ও টিকটক রেডি। এক্সপোর্ট চলার সময় ট্যাব খোলা রাখুন।</p>
+    </div>
+
+    <div class="storyboard-wrap" id="storyboardWrap">
+      <div class="storyboard-label">
+        <span>স্টোরিবোর্ড দৃশ্য (ক্লিক করে দেখুন)</span>
+        <span id="storyboardCount"></span>
+      </div>
+      <div class="storyboard-strip" id="storyboardStrip"></div>
     </div>
   </section>
 </main>
@@ -1256,6 +1437,28 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <div id="qdCustomRepsWrap" style="display:none;grid-column:1 / -1">
         <label for="qdCustomReps">কাস্টম তাসবিহ সংখ্যা (১ – ৩০০)</label>
         <input type="number" id="qdCustomReps" min="1" max="300" value="33">
+      </div>
+
+      <div>
+        <label for="qdDuration">ভিডিওর সময় / দৈর্ঘ্য</label>
+        <select id="qdDuration">
+          <option value="auto" selected>স্বাভাবিক (Auto)</option>
+          <option value="15">১৫ সেকেন্ড</option>
+          <option value="20">২০ সেকেন্ড</option>
+          <option value="30">৩০ সেকেন্ড</option>
+          <option value="45">৪৫ সেকেন্ড</option>
+          <option value="60">৬০ সেকেন্ড</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="qdBgStyle">ভিডিওর থিম / ব্যাকগ্রাউন্ড</label>
+        <select id="qdBgStyle">
+          <option value="black" selected>মিনিমাল ব্ল্যাক</option>
+          <option value="emerald">রয়েল এমারেল্ড নাইট</option>
+          <option value="midnight_gold">মিডনাইট গোল্ড</option>
+          <option value="sapphire">ডিপ সাফায়ার গ্লো</option>
+        </select>
       </div>
     </div>
 
@@ -1575,7 +1778,9 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
 const S = {
   key:'', model:'', models:[], directorModels:[], fastModel:'', directorModel:'',
   ttsModel:'', ttsModels:[], ttsBlobUrl:'', mode:'story',
-  lang:'bn', otherLang:'Hindi', customLang:'',
+  lang:'bn', otherLang:'Urdu', customLang:'',
+  animStyle:'default', storySeed: Math.floor(Math.random() * 900000 + 100000),
+  storyboard:null, mixedAudioBuf:null,
   audioBuf:null, audioFile:null, dur:0,
   env:null, plan:null, T:null, playing:false, playStart:0, playOffset:0, ac:null, src:null,
   scriptMeta:null, ready:false,
@@ -1585,14 +1790,17 @@ const hasAiAccess = () => Boolean(S.managedReady || (S.allowUserKey !== false &&
 const usingManagedAi = () => Boolean(S.managedReady && (S.allowUserKey === false || !S.key));
 function getLangConfig(){
   if(S.lang === 'en'){
-    return { code:'en', name:'English', nativeName:'English', isBn:false, isEn:true, isOther:false, vsWord:'vs', wps:2.45, endPunct:'.', defaultTitle:'Today’s Story', defaultLeft:'Option A', defaultRight:'Option B' };
+    return { code:'en', name:'English', nativeName:'English', isBn:false, isEn:true, isHi:false, isOther:false, vsWord:'vs', wps:2.45, endPunct:'.', defaultTitle:'Today’s Story', defaultLeft:'Option A', defaultRight:'Option B' };
+  }
+  if(S.lang === 'hi'){
+    return { code:'hi', name:'Hindi', nativeName:'हिन्दी', isBn:false, isEn:false, isHi:true, isOther:false, isSouthAsian:true, vsWord:'बनाम', wps:2.25, endPunct:'।', defaultTitle:'आज की कहानी', defaultLeft:'पहला', defaultRight:'दूसरा' };
   }
   if(S.lang === 'other'){
-    const raw = (S.otherLang === 'custom' ? (S.customLang || '').trim() : S.otherLang) || 'Hindi';
+    const raw = (S.otherLang === 'custom' ? (S.customLang || '').trim() : S.otherLang) || 'Urdu';
     const isSouthAsian = /hindi|urdu|nepali|assamese|bengali|bangla/i.test(raw);
-    return { code:'other', name:raw, nativeName:raw, isBn:false, isEn:false, isOther:true, isSouthAsian, vsWord:'vs', wps:2.3, endPunct:'.', defaultTitle:'Story', defaultLeft:'Option A', defaultRight:'Option B' };
+    return { code:'other', name:raw, nativeName:raw, isBn:false, isEn:false, isHi:false, isOther:true, isSouthAsian, vsWord:'vs', wps:2.3, endPunct:'.', defaultTitle:'Story', defaultLeft:'Option A', defaultRight:'Option B' };
   }
-  return { code:'bn', name:'Bangla', nativeName:'বাংলা', isBn:true, isEn:false, isOther:false, isSouthAsian:true, vsWord:'বনাম', wps:2.15, endPunct:'।', defaultTitle:'আজকের গল্প', defaultLeft:'প্রথমটি', defaultRight:'দ্বিতীয়টি' };
+  return { code:'bn', name:'Bangla', nativeName:'বাংলা', isBn:true, isEn:false, isHi:false, isOther:false, isSouthAsian:true, vsWord:'বনাম', wps:2.15, endPunct:'।', defaultTitle:'আজকের গল্প', defaultLeft:'প্রথমটি', defaultRight:'দ্বিতীয়টি' };
 }
 function updateTopicPlaceholder(){
   const inp = $('topic');
@@ -2395,7 +2603,7 @@ async function genScript(){
   const minWords = Math.max(32, targetWords - 8);
   const maxWords = targetWords + 8;
   const topic = $('topic').value.trim();
-  const btn = $('btnScript'); btn.disabled = true; btn.textContent = 'লেখা হচ্ছে...';
+  const btn = $('btnScript'); btn.disabled = true; btn.textContent = 'Writing...';
   S.scriptMeta = null;
 
   const recentUsed = loadRecentTopics(S.mode);
@@ -2510,8 +2718,8 @@ Return JSON only:
     $('seoBox').textContent = seoParts.join('\n\n').trim();
     $('seoBox').style.display = 'block';
     $('seoHead').style.display = 'block';
-  }catch(e){ alert('স্ক্রিপ্ট তৈরি হয়নি: '+e.message); }
-  btn.disabled = false; btn.textContent = 'ভয়েস ওভার তৈরি করো';
+  }catch(e){ alert('Script generation failed: '+e.message); }
+  btn.disabled = false; btn.textContent = 'Generate Script with AI';
   updateButtons();
 }
 
@@ -5454,6 +5662,32 @@ function renderFrame(t){
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
   if(!S.T){ drawIdle(); return; }
   const i=lineIndexAt(t), L=S.T.lines[i];
+  const isMagical = S.animStyle && S.animStyle !== 'default' && window.MAGICAL_STORY && typeof window.MAGICAL_STORY.renderMagicalFrame === 'function';
+  if(isMagical && S.storyboard && Array.isArray(S.storyboard.scenes) && S.storyboard.scenes.length){
+    const scIdx = Math.min(i, S.storyboard.scenes.length - 1);
+    const sc = S.storyboard.scenes[scIdx];
+    const isCmp = S.plan?.mode === 'compare';
+    window.MAGICAL_STORY.renderMagicalFrame(ctx, {
+      t,
+      sceneIndex: scIdx,
+      scene: sc,
+      sceneStart: L.a,
+      sceneEnd: L.b,
+      styleId: S.animStyle,
+      seed: S.storySeed,
+      title: S.plan?.title || S.scriptMeta?.title || '',
+      showCaption: Boolean($('optCaption')?.checked) && L.scene !== 'endcard',
+      captionWords: L.words || [],
+      isCompare: isCmp,
+      leftLabel: S.plan?.compare?.left || S.scriptMeta?.left || '',
+      rightLabel: S.plan?.compare?.right || S.scriptMeta?.right || '',
+      font: FONT,
+    });
+    if(window.STORY_EXTRA_PROPS && typeof window.STORY_EXTRA_PROPS.drawOverlays === 'function'){
+      window.STORY_EXTRA_PROPS.drawOverlays(ctx, t, W, H);
+    }
+    return;
+  }
   const draw=(k,tt)=>{ const LL=S.T.lines[k]; if(LL.scene==='endcard') renderEndcard(k,tt); else if(S.plan.mode==='compare') renderCompare(k,tt); else renderStoryLine(k,tt); };
   draw(i,t);
   // Spec 07: 0.25 s crossfade when scene changes using offscreen buffer
@@ -5524,9 +5758,30 @@ function drawCaption(t){
 }
 
 function drawIdle(){
-  ctx.fillStyle=grad(0,0,0,H,[[0,'#162033'],[1,'#243554']]); ctx.fillRect(0,0,W,H);
   const t=performance.now()/1000;
   const lang = getLangConfig();
+  if(S.animStyle && S.animStyle !== 'default' && window.MAGICAL_STORY && typeof window.MAGICAL_STORY.renderMagicalFrame === 'function'){
+    const previewScene = window.MAGICAL_STORY.buildAutoStoryboard(['আজকের গল্পের প্রিভিউ'], { seed: S.storySeed, style: S.animStyle }).scenes[0];
+    previewScene.camera = 'static_creep';
+    window.MAGICAL_STORY.renderMagicalFrame(ctx, {
+      t: t % 6,
+      sceneIndex: 0,
+      scene: previewScene,
+      sceneStart: 0,
+      sceneEnd: 6,
+      styleId: S.animStyle,
+      seed: S.storySeed,
+      title: 'Reels Maker Studio',
+      showCaption: false,
+      font: FONT,
+    });
+    const idleSub = lang.isEn
+      ? 'Generate script & audio, then click Create Video'
+      : (lang.isHi ? 'स्क्रिप्ट और ऑडियो बनाकर वीडियो बनाएं' : 'স্ক্রিপ্ট আর অডিও দিয়ে "ভিডিও তৈরি করো" চাপুন');
+    txt(idleSub, 540, 250, 34, '#fef3c7', 'center', 700);
+    return;
+  }
+  ctx.fillStyle=grad(0,0,0,H,[[0,'#162033'],[1,'#243554']]); ctx.fillRect(0,0,W,H);
   const baseIdleLook = (!lang.isBn && !lang.isSouthAsian) ? CF.LOOKS.en_man : CF.LOOKS.man;
   const lk=Object.assign({}, baseIdleLook, {seed:1.3, faceless:!$('optFace').checked});
   const pose={
@@ -5543,7 +5798,7 @@ function drawIdle(){
   txt('Reels Maker Studio', 540, 198, 60, '#ffd54a');
   const idleSub = lang.isEn
     ? 'Generate a script & voiceover, then click Create Video'
-    : (lang.isOther ? `${lang.name} Mode — Create your script, audio & Reel` : 'স্ক্রিপ্ট আর অডিও দিয়ে "ভিডিও তৈরি করো" চাপুন');
+    : (lang.isHi ? 'स्क्रिप्ट और ऑडियो बनाकर वीडियो बनाएं' : (lang.isOther ? `${lang.name} Mode — Create your script, audio & Reel` : 'স্ক্রিপ্ট আর অডিও দিয়ে "ভিডিও তৈরি করো" চাপুন'));
   txt(idleSub, 540, 310, 34, '#e2e8f0', 'center', 600);
 }
 
@@ -5551,6 +5806,120 @@ function drawIdle(){
    GENERATE
 ===================================================================== */
 function getLines(){ return $('script').value.split('\n').map(s=>s.trim()).filter(Boolean); }
+function renderStoryboardStrip(lines){
+  const wrap = $('storyboardWrap');
+  const strip = $('storyboardStrip');
+  const count = $('storyboardCount');
+  if(!wrap || !strip) return;
+  const isMagical = S.animStyle && S.animStyle !== 'default' && window.MAGICAL_STORY && S.storyboard?.scenes?.length;
+  if(!isMagical){
+    wrap.classList.remove('show');
+    strip.innerHTML = '';
+    return;
+  }
+  wrap.classList.add('show');
+  if(count) count.textContent = `${S.storyboard.scenes.length}টি দৃশ্য`;
+  strip.innerHTML = '';
+  S.storyboard.scenes.forEach((sc, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sb-item' + (idx === 0 ? ' on' : '');
+    const img = document.createElement('img');
+    try{
+      img.src = window.MAGICAL_STORY.renderSceneThumbDataUrl(sc, S.animStyle, S.storySeed, idx, 108, 192);
+    }catch(_){}
+    img.alt = `Scene ${idx + 1}`;
+    const tag = document.createElement('span');
+    tag.textContent = sc.isTwist ? `#${idx + 1} ★` : `#${idx + 1}`;
+    btn.appendChild(img);
+    btn.appendChild(tag);
+    btn.onclick = () => {
+      strip.querySelectorAll('.sb-item').forEach(el => el.classList.remove('on'));
+      btn.classList.add('on');
+      const targetT = S.T?.lines?.[idx]?.a ?? S.times?.[idx]?.s ?? 0;
+      stopPlay();
+      S.playOffset = targetT;
+      renderFrame(targetT);
+      updateTime(targetT);
+    };
+    strip.appendChild(btn);
+  });
+}
+
+async function rebuildMagicalAssets(lines){
+  if(!window.MAGICAL_STORY || !S.animStyle || S.animStyle === 'default'){
+    S.mixedAudioBuf = null;
+    renderStoryboardStrip(lines);
+    return;
+  }
+  S.storyboard = window.MAGICAL_STORY.buildAutoStoryboard(lines, {
+    seed: S.storySeed,
+    style: S.animStyle,
+    topic: $('topic')?.value?.trim() || '',
+  });
+  if($('optBgMusic')?.checked && S.audioBuf && S.times){
+    try{
+      S.mixedAudioBuf = await window.MAGICAL_STORY.mixVoiceWithMusicAndSfx(S.audioBuf, S.times, S.storyboard);
+    }catch(_){
+      S.mixedAudioBuf = null;
+    }
+  } else {
+    S.mixedAudioBuf = null;
+  }
+  renderStoryboardStrip(lines);
+}
+
+function getActivePlaybackBuffer(){
+  return (S.animStyle && S.animStyle !== 'default' && $('optBgMusic')?.checked && S.mixedAudioBuf)
+    ? S.mixedAudioBuf
+    : S.audioBuf;
+}
+
+function downloadStoryThumbnail(){
+  const titleText = (S.plan?.title || S.scriptMeta?.title || $('topic')?.value || 'অবাক করা গল্প!').trim();
+  if(S.animStyle && S.animStyle !== 'default' && window.MAGICAL_STORY && S.storyboard?.scenes?.length){
+    window.MAGICAL_STORY.downloadMagicalThumbnail({
+      scene: S.storyboard.scenes[0],
+      styleId: S.animStyle,
+      seed: S.storySeed,
+      hookText: titleText,
+      title: titleText,
+      font: FONT,
+    });
+    return;
+  }
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  renderFrame(S.T ? Math.min(0.6, S.dur * 0.1) : 0);
+  g.drawImage(stage, 0, 0, W, H);
+  // Keep bottom 22% & right 14% free of text
+  g.save();
+  g.font = `800 88px ${FONT}`;
+  g.textAlign = 'left';
+  g.textBaseline = 'top';
+  g.lineJoin = 'round';
+  g.lineWidth = 20;
+  g.strokeStyle = '#181020';
+  const words = titleText.split(/\s+/).slice(0, 4);
+  let line = '', y = 120;
+  for(const wd of words){
+    const test = line ? line + ' ' + wd : wd;
+    if(line && g.measureText(test).width > W * 0.80){
+      g.strokeText(line, 64, y);
+      g.fillStyle = '#fde047';
+      g.fillText(line, 64, y);
+      line = wd; y += 104;
+    } else line = test;
+  }
+  if(line){ g.strokeText(line, 64, y); g.fillStyle = '#fde047'; g.fillText(line, 64, y); }
+  g.restore();
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = `klorix-reel-thumbnail-${Date.now()}.png`;
+  a.click();
+}
+
 async function generate(){
   if(!S.audioBuf){ alert('আগে অডিও দিন'); return; }
   stopPlay(); clearLog(); const btn=$('btnGenerate'); btn.disabled=true; btn.textContent='তৈরি হচ্ছে...';
@@ -5572,6 +5941,7 @@ async function generate(){
       try{ plan=await makePlan(lines); }catch(_){}
     }
     S.plan=sanitizePlan(plan||autoPlan(lines), lines);
+    await rebuildMagicalAssets(lines);
     rebuild(lines);
     clearLog();
     log('✓ ভিডিও প্রস্তুত। প্রিভিউ দেখুন, তারপর এক্সপোর্ট করুন।','ok');
@@ -5588,7 +5958,8 @@ function rebuild(lines){
   for(const id in S.T.chars) S.T.chars[id].faceless=!$('optFace').checked;
   fillTimingTable(lines);
   if($('timingBox')) $('timingBox').style.display='block';
-  ['btnPlay','seek','btnExport'].forEach(id=>$(id).disabled=false);
+  ['btnPlay','seek','btnExport','btnThumbDl'].forEach(id=>{ if($(id)) $(id).disabled=false; });
+  renderStoryboardStrip(lines);
   S.playOffset=0; renderFrame(0); updateTime(0);
 }
 function fillTimingTable(lines){
@@ -5608,7 +5979,7 @@ function startPlay(){
   if(!S.ac) S.ac=new (window.AudioContext||window.webkitAudioContext)();
   S.ac.resume();
   if(S.playOffset>=S.dur-0.05) S.playOffset=0;
-  S.src=S.ac.createBufferSource(); S.src.buffer=S.audioBuf; S.src.connect(S.ac.destination);
+  S.src=S.ac.createBufferSource(); S.src.buffer=getActivePlaybackBuffer(); S.src.connect(S.ac.destination);
   S.playStart=S.ac.currentTime+0.05; S.src.start(S.playStart, S.playOffset); S.playing=true; $('btnPlay').textContent='❚❚ থামাও';
   const loop=()=>{ if(!S.playing) return; const t=curTime(); renderFrame(Math.max(0,t)); updateTime(t);
     if(t>=S.dur){ stopPlay(); S.playOffset=0; return; } requestAnimationFrame(loop); };
@@ -5635,7 +6006,7 @@ async function renderVideoBlobForAutomation(onProgress){
   await ac.resume().catch(()=>{});
   const dest=ac.createMediaStreamDestination();
   const src=ac.createBufferSource();
-  src.buffer=S.audioBuf;
+  src.buffer=getActivePlaybackBuffer();
   src.connect(dest);
   // Silent anchor keeps AudioContext clock advancing reliably even if tab momentarily throttles
   const muteGain=ac.createGain();
@@ -5707,7 +6078,7 @@ async function exportVideo(){
   const mime=pickMime(); if(!mime){ alert('এই ব্রাউজারে ভিডিও রেকর্ড করা যায় না। Chrome ব্যবহার করুন।'); return; }
   const btn=$('btnExport'); btn.disabled=true; $('btnPlay').disabled=true; $('exportBar').style.display='block';
   const ac=new (window.AudioContext||window.webkitAudioContext)(); await ac.resume();
-  const dest=ac.createMediaStreamDestination(); const src=ac.createBufferSource(); src.buffer=S.audioBuf; src.connect(dest); src.connect(ac.destination);
+  const dest=ac.createMediaStreamDestination(); const src=ac.createBufferSource(); src.buffer=getActivePlaybackBuffer(); src.connect(dest); src.connect(ac.destination);
   const vstream=stage.captureStream(FPS); const stream=new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:12000000, audioBitsPerSecond:192000});
   const chunks=[]; rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
@@ -5758,28 +6129,32 @@ $('modeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   updateTopicPlaceholder();
 });
 function applyLangUI(){
-  $('langSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.lang === S.lang));
+  const sel = $('langSelect');
+  if(sel){
+    const targetVal = S.lang === 'other' ? (S.otherLang || 'Urdu') : S.lang;
+    const hasOpt = Array.from(sel.options).some(o => o.value === targetVal);
+    sel.value = hasOpt ? targetVal : 'custom';
+  }
   const row = $('otherLangRow');
-  if(row) row.classList.toggle('show', S.lang === 'other');
-  const sel = $('otherLangSelect');
-  const inp = $('customLangInput');
-  if(sel && sel.value !== S.otherLang) sel.value = S.otherLang;
-  if(inp) inp.style.display = (S.lang === 'other' && S.otherLang === 'custom') ? 'block' : 'none';
+  const isCustom = S.lang === 'other' && S.otherLang === 'custom';
+  if(row) row.classList.toggle('show', isCustom);
   updateTopicPlaceholder();
   updateScriptStats();
   if(!S.T) renderFrame(0);
 }
-$('langSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-  S.lang = b.dataset.lang || 'bn';
-  lsSet('rms_lang', S.lang);
-  applyLangUI();
-});
-if($('otherLangSelect')){
-  $('otherLangSelect').onchange = e => {
-    S.otherLang = e.target.value || 'Hindi';
-    lsSet('rms_other_lang', S.otherLang);
+if($('langSelect')){
+  $('langSelect').onchange = e => {
+    const v = e.target.value || 'bn';
+    if(['bn','en','hi'].includes(v)){
+      S.lang = v;
+    } else {
+      S.lang = 'other';
+      S.otherLang = v;
+      lsSet('rms_other_lang', S.otherLang);
+    }
+    lsSet('rms_lang', S.lang);
     applyLangUI();
-    if(S.otherLang === 'custom' && $('customLangInput')) $('customLangInput').focus();
+    if(v === 'custom' && $('customLangInput')) $('customLangInput').focus();
   };
 }
 if($('customLangInput')){
@@ -5789,6 +6164,53 @@ if($('customLangInput')){
     updateTopicPlaceholder();
   };
 }
+const STYLE_HINTS = {
+  default: 'Classic flat vector characters and scenes.',
+  stick_toon: 'Viral big white oval head, glossy bean torso & stick limbs — unique outfits per mix!',
+  magical_cartoon: 'Thick plum-outlined Bean-Head storybook cast with painted parallax worlds.',
+  chibi_neon: 'Cute oversized sparkling-eye chibi anime characters with glowing bokeh worlds.',
+  noir_mystery: 'High-contrast trench coat silhouettes, glowing eyes, rain & dramatic spotlights.',
+};
+function applyAnimStyleUI(){
+  const valid = ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery'];
+  if(!valid.includes(S.animStyle)) S.animStyle = 'default';
+  if($('animStyleSelect')) $('animStyleSelect').value = S.animStyle;
+  if($('animStyleHint')) $('animStyleHint').textContent = STYLE_HINTS[S.animStyle] || STYLE_HINTS.default;
+  if($('optBgMusicWrap')) $('optBgMusicWrap').style.display = S.animStyle === 'default' ? 'none' : '';
+  if(!S.T) renderFrame(0);
+}
+if($('animStyleSelect')){
+  $('animStyleSelect').onchange = async e => {
+    S.animStyle = e.target.value || 'default';
+    lsSet('rms_anim_style', S.animStyle);
+    applyAnimStyleUI();
+    if(S.T){
+      await rebuildMagicalAssets(getLines());
+      renderFrame(curTime());
+    }
+  };
+}
+if($('btnShuffleSeed')){
+  $('btnShuffleSeed').onclick = async () => {
+    S.storySeed = Math.floor(Math.random() * 900000 + 100000);
+    if(S.animStyle === 'default'){
+      S.animStyle = 'stick_toon';
+      lsSet('rms_anim_style', S.animStyle);
+      applyAnimStyleUI();
+    }
+    if(S.T){
+      await rebuildMagicalAssets(getLines());
+      renderFrame(curTime());
+    } else {
+      renderFrame(0);
+    }
+  };
+}
+if($('btnThumbDl')) $('btnThumbDl').onclick = downloadStoryThumbnail;
+if($('optBgMusic')) $('optBgMusic').onchange = async () => {
+  if(S.T && S.animStyle !== 'default') await rebuildMagicalAssets(getLines());
+};
+
 $('btnScript').onclick=genScript;
 $('btnGenAudio').onclick=generateTtsAudio;
 $('script').oninput=()=>{
@@ -5823,7 +6245,7 @@ async function runFlowrixAutomationJob(d){
   try{
     switchStudio('story');
     S.mode = d.mode === 'compare' ? 'compare' : 'story';
-    S.lang = ['bn','en','other'].includes(d.lang) ? d.lang : 'bn';
+    S.lang = ['bn','en','hi','other'].includes(d.lang) ? d.lang : 'bn';
     applyLangUI();
 
     if(d.aiConfig){
@@ -5944,12 +6366,15 @@ async function runFlowrixAutomationJob(d){
     }catch(_){}
   }
   const savedLang = lsGet('rms_lang');
-  if(!IS_FLOWRIX_EMBED && savedLang && ['bn','en','other'].includes(savedLang)) S.lang = savedLang;
+  if(!IS_FLOWRIX_EMBED && savedLang && ['bn','en','hi','other'].includes(savedLang)) S.lang = savedLang;
+  const savedStyle = lsGet('rms_anim_style');
+  if(!IS_FLOWRIX_EMBED && savedStyle && ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery'].includes(savedStyle)) S.animStyle = savedStyle;
   const savedOther = lsGet('rms_other_lang');
   if(savedOther) S.otherLang = savedOther;
   const savedCustom = lsGet('rms_custom_lang');
   if(savedCustom){ S.customLang = savedCustom; if($('customLangInput')) $('customLangInput').value = savedCustom; }
   applyLangUI();
+  applyAnimStyleUI();
   const k=lsGet('rms_key'); if(!IS_FLOWRIX_EMBED && k){ $('apiKey').value=k; }
   syncManagedToolbar();
   updateButtons();
@@ -6033,11 +6458,12 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./tasbih_reels_engine.js?v=20261227e"></script>
-<script src="./topic_vector_reels_engine.js?v=20261227e"></script>
-<script src="./quran_dua_reels_engine.js?v=20261227e"></script>
-<script src="./bangla_2d_anim_lib.js?v=20261227e"></script>
-<script src="./studio2d.js?v=20261227e"></script>
-<script src="./story_extra_props.js?v=20261227e"></script>
+<script src="./tasbih_reels_engine.js?v=20261230c"></script>
+<script src="./topic_vector_reels_engine.js?v=20261230c"></script>
+<script src="./quran_dua_reels_engine.js?v=20261230c"></script>
+<script src="./bangla_2d_anim_lib.js?v=20261230c"></script>
+<script src="./studio2d.js?v=20261230c"></script>
+<script src="./story_extra_props.js?v=20261230c"></script>
+<script type="module" src="./magical_story_engine.js?v=20261230c"></script>
 </body>
 </html>

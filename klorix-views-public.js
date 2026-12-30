@@ -2,8 +2,9 @@
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
 import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261227b';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261227b';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261230c';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
+import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230c';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261227b';
 
@@ -28,6 +29,7 @@ const CLEAN_TOOL_SLUGS = {
   tool_inhouse_cv_maker: 'cv-maker',
   tool_inhouse_reels_maker: 'reels-maker',
   tool_inhouse_qr_studio: 'qr-code-studio',
+  tool_inhouse_pdf_studio: 'pdf-studio',
   tool_inhouse_flowrix: 'flowrix',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
@@ -3670,6 +3672,7 @@ export function renderToolWorkspacePage(state, tool) {
   const isCvMakerTool = tool.actionUrl === 'builtin:cv' || tool.id === 'tool_inhouse_cv_maker';
   const isReelsMakerTool = tool.actionUrl === 'builtin:reels-maker' || tool.id === 'tool_inhouse_reels_maker';
   const isQrMakerTool = tool.actionUrl === 'builtin:qr' || tool.id === 'tool_inhouse_qr_studio';
+  const isPdfStudioTool = tool.actionUrl === 'builtin:pdf-studio' || tool.id === 'tool_inhouse_pdf_studio';
   const isFlowrixTool = tool.actionUrl === 'builtin:flowrix' || tool.id === 'tool_inhouse_flowrix';
   const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
 
@@ -3827,6 +3830,11 @@ export function renderToolWorkspacePage(state, tool) {
   // 3B-2. BUILT-IN FULL-SCREEN DYNAMIC ARTISTIC KLORIX QR CODE STUDIO
   if (isQrMakerTool) {
     return renderQrMakerWorkspaceHtml(state, tool);
+  }
+
+  // 3B-2b. BUILT-IN ALL-IN-ONE PRIVATE BROWSER KLORIX PDF STUDIO
+  if (isPdfStudioTool) {
+    return renderPdfStudioWorkspaceHtml(state, tool);
   }
 
   // 3B-3. BUILT-IN n8n-STYLE FLOWRIX MOTION AI REELS AUTOMATION STUDIO

@@ -80,7 +80,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261228l';
+} from './klorix-firebase.js?v=20261230c';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -98,15 +98,15 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261228l';
+} from './klorix-views-public.js?v=20261230c';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261228l';
+} from './klorix-views-workspace.js?v=20261230c';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
-import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261227b';
+import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261230c';
 import {
   mountQrGatewayPage,
   mountQrMakerStudio,
@@ -114,6 +114,7 @@ import {
   unmountQrGatewayPage,
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261227b';
+import { mountPdfStudio, unmountPdfStudio } from './klorix-pdf-studio.js?v=20261230c';
 import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261227b';
 import {
   mountKeywordResearchStudio,
@@ -427,6 +428,7 @@ const TOOL_ID_TO_SLUG = {
   tool_inhouse_cv_maker: 'cv-maker',
   tool_inhouse_reels_maker: 'reels-maker',
   tool_inhouse_qr_studio: 'qr-code-studio',
+  tool_inhouse_pdf_studio: 'pdf-studio',
   tool_inhouse_flowrix: 'flowrix',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
@@ -651,6 +653,7 @@ const STATIC_TOOL_SEO_PATHS = {
   tool_inhouse_cv_maker: 'tools/cv-maker',
   tool_inhouse_reels_maker: 'tools/reels-maker',
   tool_inhouse_qr_studio: 'tools/qr-code-studio',
+  tool_inhouse_pdf_studio: 'tools/pdf-studio',
   tool_inhouse_flowrix: 'tools/flowrix',
   tool_ext_klorix_panel: 'tools/klorix-panel',
   tool_ext_klorix_stock: 'tools/klorix-stock',
@@ -1080,6 +1083,7 @@ function render() {
   unmountReelsMakerStudio();
   unmountQrMakerStudio();
   unmountQrGatewayPage();
+  unmountPdfStudio();
   unmountFlowrixStudio();
   unmountKeywordResearchStudio();
   updateNavbarUI();
@@ -1177,6 +1181,7 @@ function render() {
     const isCvMakerTool = activeTool.actionUrl === 'builtin:cv' || activeTool.id === 'tool_inhouse_cv_maker';
     const isReelsMakerTool = activeTool.actionUrl === 'builtin:reels-maker' || activeTool.id === 'tool_inhouse_reels_maker';
     const isQrMakerTool = activeTool.actionUrl === 'builtin:qr' || activeTool.id === 'tool_inhouse_qr_studio';
+    const isPdfStudioTool = activeTool.actionUrl === 'builtin:pdf-studio' || activeTool.id === 'tool_inhouse_pdf_studio';
     const isFlowrixTool = activeTool.actionUrl === 'builtin:flowrix' || activeTool.id === 'tool_inhouse_flowrix';
     const isKeywordTool =
       activeTool.actionUrl === 'builtin:keyword-research' || activeTool.id === 'tool_inhouse_keyword_research';
@@ -1186,6 +1191,8 @@ function render() {
       mountReelsMakerStudio(state);
     } else if (isQrMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountQrMakerStudio(state);
+    } else if (isPdfStudioTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountPdfStudio(state);
     } else if (isFlowrixTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountFlowrixStudio(state);
     } else if (isKeywordTool && state.user && hasUnlockedToolAccess(state, activeTool)) {

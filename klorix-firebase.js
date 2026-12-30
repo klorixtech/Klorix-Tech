@@ -969,6 +969,23 @@ export const DEFAULT_CATALOG = [
     featured: true,
     isActive: true,
   },
+  {
+    id: 'tool_inhouse_pdf_studio',
+    order: 36,
+    itemType: 'tool',
+    title: 'KLORIX PDF Studio',
+    category: 'In-House Tool',
+    description:
+      'All-in-one private browser PDF editor & converter: turn multiple images into crisp serial PDFs, extract PDF pages to PNG/JPG/WEBP or ZIP, merge, split, rotate, reorder, compress, lock with real password encryption, unlock, convert Bangla/English text to PDF, and add text, signatures & watermarks.',
+    deliverables: ['Images ↔ PDF (HD & ZIP)', 'Merge, Split & Rotate', 'Compress & Password Lock', 'Unicode Text & PDF Editor'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
+    actionUrl: 'builtin:pdf-studio',
+    imageUrl: '/src/assets/images/klorix_pdf_studio_banner_1798635291554.jpg',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
 
   // === DIGITAL PRODUCTS STORE (Complete KLORIX Digital Catalog + Free Templates) ===
   {
@@ -2321,6 +2338,7 @@ export async function fetchPublicBundle() {
         tool_inhouse_cv_maker: '/media/cv-maker.jpg',
         tool_inhouse_reels_maker: '/media/reels-maker.jpg',
         tool_inhouse_qr_studio: '/media/qr-studio.jpg',
+        tool_inhouse_pdf_studio: '/src/assets/images/klorix_pdf_studio_banner_1798635291554.jpg',
       };
       const resolveHostedToolImage = (id, currentImg) => {
         const hosted = HOSTED_TOOL_IMAGES[id];
@@ -2988,7 +3006,7 @@ export async function fetchAdminBundle() {
     aiModConfigSnap,
     modTrashSnap,
   ] = await Promise.all([
-    getDocs(query(collection(db, 'userAccounts'), limit(100))).catch(() => null),
+    getDocs(query(collection(db, 'userAccounts'), limit(250))).catch(() => null),
     getDocs(query(collection(db, 'admins'), limit(50))).catch(() => null),
     getDocs(query(collection(db, 'publicMembers'), limit(100))).catch(() => null),
     getDocs(query(collection(db, 'wallets'), limit(100))).catch(() => null),
@@ -3008,9 +3026,30 @@ export async function fetchAdminBundle() {
   ]);
 
   const toArr = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : []);
+  const toTimeMs = (val) => {
+    if (!val) return 0;
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (typeof val?.toMillis === 'function') {
+      try {
+        return Number(val.toMillis()) || 0;
+      } catch {
+        return 0;
+      }
+    }
+    if (typeof val?.seconds === 'number') return val.seconds * 1000 + Math.floor((val.nanoseconds || 0) / 1e6);
+    if (typeof val === 'string') {
+      const parsed = Date.parse(val);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+    return 0;
+  };
   const modCfgRaw = aiModConfigSnap && aiModConfigSnap.exists() ? aiModConfigSnap.data() : null;
   return {
-    users: toArr(usersSnap),
+    users: toArr(usersSnap).sort((a, b) => {
+      const ta = toTimeMs(a.createdAt) || toTimeMs(a.lastLoginAt);
+      const tb = toTimeMs(b.createdAt) || toTimeMs(b.lastLoginAt);
+      return tb - ta;
+    }),
     admins: toArr(adminsSnap),
     members: toArr(membersSnap).sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)),
     wallets: toArr(walletsSnap),
