@@ -80,7 +80,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261230c';
+} from './klorix-firebase.js?v=20261230e';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -98,13 +98,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261230d';
+} from './klorix-views-public.js?v=20261230e';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261230c';
+} from './klorix-views-workspace.js?v=20261230e';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261230c';
 import {
@@ -114,12 +114,12 @@ import {
   unmountQrGatewayPage,
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261227b';
-import { mountPdfStudio, unmountPdfStudio } from './klorix-pdf-studio.js?v=20261230c';
+import { mountPdfStudio, unmountPdfStudio } from './klorix-pdf-studio.js?v=20261230e';
 import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261227b';
 import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
-} from './klorix-keyword-research.js?v=20261227b';
+} from './klorix-keyword-research.js?v=20261230e';
 
 function getInitialTheme() {
   try {
@@ -434,9 +434,10 @@ const TOOL_ID_TO_SLUG = {
   tool_ext_klorix_stock: 'klorix-stock',
 };
 
-const TOOL_SLUG_TO_ID = Object.fromEntries(
-  Object.entries(TOOL_ID_TO_SLUG).map(([id, slug]) => [slug, id]),
-);
+const TOOL_SLUG_TO_ID = {
+  ...Object.fromEntries(Object.entries(TOOL_ID_TO_SLUG).map(([id, slug]) => [slug, id])),
+  pdfix: 'tool_inhouse_pdf_studio',
+};
 
 const PRODUCT_ID_TO_SLUG = {
   prod_blogger_portfolio_theme_free: 'blogger-portfolio-theme',

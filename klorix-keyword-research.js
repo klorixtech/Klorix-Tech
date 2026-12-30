@@ -57,6 +57,7 @@ let studioState = {
   intentFilter: 'All',
   kdFilter: 'All',
   sourceFilter: 'All',
+  wordFilter: 'All', // 'All' | '1' | '2' | '3' | '4+'
   searchFilter: '',
   sortBy: 'oppScore', // 'oppScore' | 'volume' | 'kd' | 'cpc' | 'relevance' | 'words' | 'keyword'
   sortDir: 'desc',
@@ -636,6 +637,7 @@ async function runLiveResearch(seedOverride = null, { appendSecondHop = false } 
     studioState.activeTab = 'all';
     studioState.intentFilter = 'All';
     studioState.kdFilter = 'All';
+    studioState.wordFilter = 'All';
     studioState.sourceFilter = 'All';
     studioState.searchFilter = '';
   }
@@ -734,6 +736,63 @@ async function runLiveResearch(seedOverride = null, { appendSecondHop = false } 
   const [wikiTrend, lsiTerms] = await Promise.all([wikiPromise, lsiPromise]);
   if (studioState.abortId !== runId) return;
 
+  // Also ensure Single-Word (1w) & Short-Tail (2w) keywords are always surfaced!
+  const seedKey = seed.toLowerCase();
+  if (!kwMap.has(seedKey)) {
+    kwMap.set(seedKey, {
+      keyword: seed,
+      maxRelevance: 1200,
+      bestRank: 1,
+      hits: 3,
+      sources: new Set([studioState.platform === 'all' ? 'google' : studioState.platform]),
+    });
+  }
+  const singleWords = new Set();
+  seed.split(/\s+/).map((w) => w.replace(/[^a-zA-Z0-9\u0980-\u09FF-]/g, '').trim()).filter((w) => w.length >= 2).forEach((w) => singleWords.add(w));
+  (lsiTerms || []).forEach((l) => {
+    const t = String(l.term || '').trim();
+    if (t && t.length >= 2) {
+      const k = t.toLowerCase();
+      if (!kwMap.has(k)) {
+        kwMap.set(k, {
+          keyword: t,
+          maxRelevance: Math.max(540, Math.min(920, Math.round(560 + Math.min(340, (l.score || 1000) / 180)))),
+          bestRank: 4,
+          hits: 1,
+          sources: new Set(['semantic']),
+        });
+      }
+    }
+  });
+  // Extract frequent single root/modifier words from live Google suggestions
+  const wordFreq = new Map();
+  const stopWords = new Set(['the', 'and', 'for', 'with', 'how', 'what', 'why', 'who', 'can', 'does', 'are', 'from', 'that', 'this', 'your', 'into', 'near', 'free', 'best', 'top']);
+  kwMap.forEach((v) => {
+    v.keyword.split(/\s+/).forEach((rw) => {
+      const cw = rw.replace(/[^a-zA-Z0-9\u0980-\u09FF]/g, '').toLowerCase();
+      if (cw.length >= 3 && !stopWords.has(cw) && !/^\d+$/.test(cw)) {
+        wordFreq.set(cw, (wordFreq.get(cw) || 0) + 1);
+      }
+    });
+  });
+  Array.from(wordFreq.entries())
+    .filter(([, cnt]) => cnt >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .forEach(([w]) => singleWords.add(w));
+  singleWords.forEach((w) => {
+    const k = w.toLowerCase();
+    if (!kwMap.has(k)) {
+      kwMap.set(k, {
+        keyword: w,
+        maxRelevance: Math.min(980, 620 + (wordFreq.get(k) || 1) * 18),
+        bestRank: 3,
+        hits: wordFreq.get(k) || 1,
+        sources: new Set([studioState.platform === 'all' ? 'google' : studioState.platform]),
+      });
+    }
+  });
+
   const wikiBaseline = wikiTrend?.avgMonthly || 0;
   const prevCount = studioState.results.length;
 
@@ -797,7 +856,7 @@ function showToast(msg) {
 // ============================================================================
 
 function getFilteredResults() {
-  const { results, activeTab, intentFilter, kdFilter, sourceFilter, searchFilter, sortBy, sortDir, selectedSet } = studioState;
+  const { results, activeTab, intentFilter, kdFilter, sourceFilter, wordFilter, searchFilter, sortBy, sortDir, selectedSet } = studioState;
   const q = String(searchFilter || '').trim().toLowerCase();
 
   let list = results.filter((r) => {
@@ -811,6 +870,10 @@ function getFilteredResults() {
     if (kdFilter === 'medium' && (r.kd <= 30 || r.kd > 60)) return false;
     if (kdFilter === 'hard' && r.kd <= 60) return false;
     if (sourceFilter !== 'All' && !r.sources.includes(sourceFilter)) return false;
+    if (wordFilter === '1' && r.words !== 1) return false;
+    if (wordFilter === '2' && r.words !== 2) return false;
+    if (wordFilter === '3' && r.words !== 3) return false;
+    if (wordFilter === '4+' && r.words < 4) return false;
 
     if (q && !r.keyword.toLowerCase().includes(q) && !r.cluster.toLowerCase().includes(q)) return false;
     return true;
@@ -1579,6 +1642,17 @@ function renderStudioInnerHtml() {
                   <option value="youtube" ${s.sourceFilter === 'youtube' ? 'selected' : ''}>YouTube</option>
                   <option value="shopping" ${s.sourceFilter === 'shopping' ? 'selected' : ''}>Shopping</option>
                   <option value="news" ${s.sourceFilter === 'news' ? 'selected' : ''}>News</option>
+                  <option value="semantic" ${s.sourceFilter === 'semantic' ? 'selected' : ''}>Related / LSI</option>
+                </select>
+                <select
+                  id="kxkw-filter-words"
+                  class="rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs font-bold text-sky-800 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200"
+                >
+                  <option value="All" ${s.wordFilter === 'All' ? 'selected' : ''}>All Lengths (${all.length})</option>
+                  <option value="1" ${s.wordFilter === '1' ? 'selected' : ''}>Single · 1 Word (${all.filter((r) => r.words === 1).length})</option>
+                  <option value="2" ${s.wordFilter === '2' ? 'selected' : ''}>Short-Tail · 2 Words (${all.filter((r) => r.words === 2).length})</option>
+                  <option value="3" ${s.wordFilter === '3' ? 'selected' : ''}>Medium · 3 Words (${all.filter((r) => r.words === 3).length})</option>
+                  <option value="4+" ${s.wordFilter === '4+' ? 'selected' : ''}>Long-Tail · 4+ Words (${all.filter((r) => r.words >= 4).length})</option>
                 </select>
               </div>
             `
@@ -1884,6 +1958,11 @@ export function mountKeywordResearchStudio() {
     }
     if (target.id === 'kxkw-filter-source') {
       studioState.sourceFilter = target.value;
+      renderStudio();
+      return;
+    }
+    if (target.id === 'kxkw-filter-words') {
+      studioState.wordFilter = target.value;
       renderStudio();
       return;
     }

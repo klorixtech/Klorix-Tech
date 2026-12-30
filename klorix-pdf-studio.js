@@ -142,15 +142,17 @@ function renderRotatedImageToCanvas(img, rotDeg, maxSide = 0, bgWhite = true) {
 }
 
 const PDF_TABS = [
+  { id: 'edit', label: 'Edit PDF', icon: 'mouse-pointer-click' },
   { id: 'images', label: 'Images → PDF', icon: 'image' },
   { id: 'pdf2img', label: 'PDF → Images', icon: 'images' },
   { id: 'merge', label: 'Merge PDFs', icon: 'layers' },
   { id: 'split', label: 'Split / Organize', icon: 'scissors' },
   { id: 'compress', label: 'Compress', icon: 'minimize-2' },
+  { id: 'watermark', label: 'Watermark & Pages', icon: 'stamp' },
   { id: 'protect', label: 'Lock / Password', icon: 'lock' },
   { id: 'unlock', label: 'Unlock PDF', icon: 'unlock' },
   { id: 'text2pdf', label: 'Text → PDF', icon: 'file-text' },
-  { id: 'edit', label: 'Edit / Watermark', icon: 'edit-3' },
+  { id: 'extract', label: 'Extract Text & Info', icon: 'file-search' },
 ];
 
 export function renderPdfStudioWorkspaceHtml(state, tool) {
@@ -158,27 +160,36 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
     <section class="kpdf-shell pt-24 pb-20">
       <div class="klorix-container space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <a href="/tools" class="kx-card-alt inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold kx-text hover:border-sky-500">
+          <div class="flex min-w-0 items-center gap-3">
+            <a href="/tools" class="kx-card-alt inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold kx-text hover:border-red-500">
               ← Tools
             </a>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-600 to-rose-700 text-[10px] font-black tracking-wider text-white shadow-md shadow-red-600/25">
+              .PDF
+            </div>
             <div class="min-w-0">
-              <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-sky-600 dark:text-[#00D2FF]">KLORIX IN-HOUSE TOOL · 100% PRIVATE</p>
-              <h1 class="truncate font-display text-xl font-extrabold kx-text sm:text-2xl">${esc(tool?.title || 'KLORIX PDF Studio')}</h1>
+              <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-red-600 dark:text-red-400">KLORIX IN-HOUSE · ALL-IN-ONE RED PDF SUITE</p>
+              <h1 class="truncate font-display text-xl font-extrabold kx-text sm:text-2xl">${esc(tool?.title || 'KLORIX PDFix')}</h1>
             </div>
           </div>
-          <div class="inline-flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-            <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
-            <span>Processed Locally · Never Uploaded</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              <i data-lucide="shield-check" class="h-3.5 w-3.5"></i>
+              <span>100% Local · No API Needed</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-[11px] font-bold text-red-700 dark:text-red-300">
+              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+              <span>11 Free PDF Tools</span>
+            </div>
           </div>
         </div>
 
-        <div id="klorix-pdf-studio-root" class="kpdf-card overflow-hidden rounded-2xl border kx-border bg-white shadow-sm dark:bg-[#0f172a]">
-          <div class="kpdf-tabs border-b kx-border bg-slate-50/90 px-3 py-2.5 dark:bg-[#0b1222]">
+        <div id="klorix-pdf-studio-root" class="kpdf-card overflow-hidden rounded-2xl border-2 border-red-500/25 bg-white shadow-sm dark:border-red-500/30 dark:bg-[#0f172a]">
+          <div class="kpdf-tabs border-b border-red-500/15 bg-gradient-to-r from-red-50/75 via-slate-50 to-slate-50 px-3 py-2.5 dark:from-[#210d14] dark:via-[#0b1222] dark:to-[#0b1222]">
             <div class="flex gap-1.5 overflow-x-auto pb-0.5" id="kpdf-tab-bar">
               ${PDF_TABS.map(
-                (t, idx) => `
-                <button type="button" data-kpdf-tab="${t.id}" class="kpdf-tab-btn ${idx === 0 ? 'is-active' : ''}">
+                (t) => `
+                <button type="button" data-kpdf-tab="${t.id}" class="kpdf-tab-btn ${t.id === 'edit' ? 'is-active' : ''}">
                   <i data-lucide="${t.icon}" class="h-3.5 w-3.5 shrink-0"></i>
                   <span>${esc(t.label)}</span>
                 </button>`,
@@ -186,17 +197,17 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
             </div>
           </div>
 
-          <div id="kpdf-status-bar" class="hidden border-b kx-border bg-sky-50/80 px-5 py-2.5 text-xs font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+          <div id="kpdf-status-bar" class="hidden border-b kx-border bg-red-50/80 px-5 py-2.5 text-xs font-semibold text-red-800 dark:bg-red-950/40 dark:text-red-200">
             <div class="flex items-center justify-between gap-3">
               <span id="kpdf-status-text">Working...</span>
               <span id="kpdf-status-pct" class="font-mono font-bold"></span>
             </div>
-            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sky-200/60 dark:bg-sky-900/60">
-              <div id="kpdf-progress-fill" class="h-full w-0 rounded-full bg-sky-600 transition-all duration-150 dark:bg-[#00D2FF]"></div>
+            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-red-200/70 dark:bg-red-900/60">
+              <div id="kpdf-progress-fill" class="h-full w-0 rounded-full bg-red-600 transition-all duration-150 dark:bg-red-500"></div>
             </div>
           </div>
 
-          <div id="kpdf-panel-host" class="p-5 sm:p-6"></div>
+          <div id="kpdf-panel-host" class="p-4 sm:p-6"></div>
         </div>
       </div>
     </section>
@@ -206,30 +217,36 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 13px;
+        padding: 8px 12px;
         border-radius: 10px;
         border: 1px solid transparent;
         font-size: 12px;
         font-weight: 700;
         white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
         color: var(--kx-muted, #475569);
         background: transparent;
         transition: all 0.15s ease;
       }
       .kpdf-tab-btn:hover {
-        color: var(--kx-text, #0f172a);
-        background: rgba(14, 165, 233, 0.08);
+        color: #b91c1c;
+        background: rgba(220, 38, 38, 0.08);
+      }
+      html.dark .kpdf-tab-btn:hover {
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.14);
       }
       .kpdf-tab-btn.is-active {
         color: #ffffff;
-        background: #0284c7;
-        border-color: #0284c7;
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        border-color: #b91c1c;
+        box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.35);
       }
       html.dark .kpdf-tab-btn.is-active {
-        background: #00D2FF;
-        border-color: #00D2FF;
-        color: #081024;
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        border-color: #ef4444;
+        color: #ffffff;
       }
       .kpdf-drop {
         display: flex;
@@ -237,26 +254,26 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
         align-items: center;
         justify-content: center;
         gap: 6px;
-        min-height: 148px;
+        min-height: 142px;
         padding: 20px;
-        border: 2px dashed #94a3b8;
+        border: 2px dashed rgba(220, 38, 38, 0.38);
         border-radius: 14px;
-        background: rgba(248, 250, 252, 0.8);
+        background: rgba(254, 242, 242, 0.45);
         text-align: center;
         cursor: pointer;
         transition: all 0.15s ease;
       }
       html.dark .kpdf-drop {
-        border-color: #334155;
-        background: rgba(15, 23, 42, 0.65);
+        border-color: rgba(239, 68, 68, 0.35);
+        background: rgba(30, 14, 22, 0.55);
       }
       .kpdf-drop:hover, .kpdf-drop.is-over {
-        border-color: #0284c7;
-        background: rgba(14, 165, 233, 0.07);
+        border-color: #dc2626;
+        background: rgba(220, 38, 38, 0.08);
       }
       html.dark .kpdf-drop:hover, html.dark .kpdf-drop.is-over {
-        border-color: #00D2FF;
-        background: rgba(0, 210, 255, 0.08);
+        border-color: #ef4444;
+        background: rgba(239, 68, 68, 0.12);
       }
       .kpdf-input, .kpdf-select, .kpdf-textarea {
         width: 100%;
@@ -275,7 +292,7 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
         color: #f1f5f9;
       }
       .kpdf-input:focus, .kpdf-select:focus, .kpdf-textarea:focus {
-        border-color: #0284c7;
+        border-color: #dc2626;
       }
       .kpdf-label {
         display: block;
@@ -290,19 +307,20 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
         justify-content: center;
         gap: 7px;
         border-radius: 10px;
-        background: #0284c7;
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
         color: #ffffff;
         padding: 10px 18px;
         font-size: 13px;
         font-weight: 700;
         border: 0;
         cursor: pointer;
+        box-shadow: 0 4px 12px -3px rgba(220, 38, 38, 0.35);
         transition: all 0.15s ease;
       }
-      .kpdf-btn-primary:hover:not(:disabled) { background: #0369a1; }
-      html.dark .kpdf-btn-primary { background: #00D2FF; color: #081024; }
-      html.dark .kpdf-btn-primary:hover:not(:disabled) { background: #38bdf8; }
-      .kpdf-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+      .kpdf-btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%); }
+      html.dark .kpdf-btn-primary { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: #ffffff; }
+      html.dark .kpdf-btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #f87171 0%, #ef4444 100%); }
+      .kpdf-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
       .kpdf-btn-sec {
         display: inline-flex;
         align-items: center;
@@ -316,17 +334,26 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
+        transition: all 0.14s ease;
       }
       html.dark .kpdf-btn-sec {
         border-color: #334155;
         background: #131e36;
         color: #e2e8f0;
       }
-      .kpdf-btn-sec:hover:not(:disabled) { border-color: #0284c7; }
+      .kpdf-btn-sec:hover:not(:disabled) { border-color: #dc2626; color: #b91c1c; }
+      html.dark .kpdf-btn-sec:hover:not(:disabled) { border-color: #ef4444; color: #fca5a5; }
+      .kpdf-btn-sec:disabled { opacity: 0.38; cursor: not-allowed; }
       .kpdf-thumb-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
         gap: 12px;
+      }
+      @media (max-width: 480px) {
+        .kpdf-thumb-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
       }
       .kpdf-thumb-card {
         border: 1.5px solid #cbd5e1;
@@ -335,18 +362,90 @@ export function renderPdfStudioWorkspaceHtml(state, tool) {
         background: #f8fafc;
         display: flex;
         flex-direction: column;
+        min-width: 0;
       }
       html.dark .kpdf-thumb-card {
         border-color: #334155;
         background: #0b1222;
       }
       .kpdf-thumb-card.is-selected {
-        border-color: #0284c7;
-        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+        border-color: #dc2626;
+        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
       }
       html.dark .kpdf-thumb-card.is-selected {
-        border-color: #00D2FF;
-        box-shadow: 0 0 0 2px rgba(0, 210, 255, 0.25);
+        border-color: #ef4444;
+        box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+      }
+      .kpdf-thumb-actions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        padding: 6px;
+        background: rgba(241, 245, 249, 0.8);
+        border-top: 1px solid #e2e8f0;
+      }
+      html.dark .kpdf-thumb-actions {
+        background: rgba(15, 23, 42, 0.85);
+        border-top-color: #1e293b;
+      }
+      .kpdf-thumb-act-btn {
+        min-width: 0;
+        width: 100%;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.12s ease;
+      }
+      html.dark .kpdf-thumb-act-btn {
+        border-color: #334155;
+        background: #131e36;
+        color: #e2e8f0;
+      }
+      .kpdf-thumb-act-btn:hover:not(:disabled) { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
+      html.dark .kpdf-thumb-act-btn:hover:not(:disabled) { border-color: #ef4444; color: #fca5a5; background: rgba(239, 68, 68, 0.15); }
+      .kpdf-thumb-act-btn.is-del { color: #dc2626; border-color: rgba(220, 38, 38, 0.35); background: #fef2f2; }
+      html.dark .kpdf-thumb-act-btn.is-del { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
+      .kpdf-thumb-act-btn.is-del:hover { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+      .kpdf-thumb-act-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+      .kpdf-ed-tool-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 8px 8px;
+        border-radius: 9px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.12s ease;
+      }
+      html.dark .kpdf-ed-tool-btn {
+        border-color: #334155;
+        background: #131e36;
+        color: #e2e8f0;
+      }
+      .kpdf-ed-tool-btn.is-active {
+        border-color: #dc2626;
+        background: rgba(220, 38, 38, 0.1);
+        color: #b91c1c;
+      }
+      html.dark .kpdf-ed-tool-btn.is-active {
+        border-color: #ef4444;
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
       }
     </style>
   `;
@@ -357,7 +456,7 @@ let studioState = null;
 
 function createInitialState() {
   return {
-    tab: 'images',
+    tab: 'edit',
     images: [], // { id, name, url, img, size, rot }
     mergeFiles: [], // { id, name, bytes, pageCount, size }
     pdf2img: { file: null, name: '', bytes: null, pageCount: 0, outputs: [] },
@@ -365,7 +464,29 @@ function createInitialState() {
     compress: { file: null, name: '', bytes: null, size: 0, pageCount: 0, result: null },
     protect: { file: null, name: '', bytes: null, pageCount: 0 },
     unlock: { file: null, name: '', bytes: null },
-    edit: { file: null, name: '', bytes: null, pageCount: 0, curPage: 1, overlays: {}, strokes: {}, watermark: '', wmOpacity: 0.22, wmColor: '#dc2626', addPageNums: false, mode: 'text', drawColor: '#0284c7', drawWidth: 4, textValue: 'Approved', textSize: 32, textColor: '#0f172a' },
+    watermark: {
+      file: null, name: '', bytes: null, pageCount: 0,
+      text: 'CONFIDENTIAL', color: '#dc2626', opacity: 0.22, angle: -35, size: 68,
+      tiled: false, pageNums: true, numPos: 'bottom-center',
+    },
+    extract: {
+      file: null, name: '', bytes: null, pageCount: 0, text: '',
+      title: '', author: '', subject: '', keywords: '',
+    },
+    edit: {
+      file: null, name: '', bytes: null, pageCount: 0, curPage: 1, zoom: 1.0,
+      mode: 'text', // 'select' | 'text' | 'whiteout' | 'image' | 'draw' | 'highlight' | 'box'
+      items: {}, // pageNum -> [{ id, type, x, y, w, h, text, size, bold, color, bg, src, img, opacity, strokeColor, lineWidth }]
+      strokes: {}, // pageNum -> [{ color, width, pts }]
+      selectedId: null,
+      textValue: 'Your Text Here', textSize: 28, textBold: true, textColor: '#0f172a', textBg: '',
+      whiteoutColor: '#ffffff',
+      highlightColor: '#facc15',
+      boxColor: '#dc2626',
+      drawColor: '#dc2626', drawWidth: 4,
+      pendingImage: null, // { dataUrl, img, natW, natH }
+      cachedPages: {}, // pageNum -> HTMLCanvasElement
+    },
   };
 }
 
@@ -447,14 +568,14 @@ function renderImagesPanel(host) {
                   <img src="${it.url}" alt="${esc(it.name)}" class="max-h-full max-w-full object-contain transition-transform" style="transform:rotate(${it.rot}deg)" />
                   <span class="absolute left-1.5 top-1.5 rounded bg-slate-900/85 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">#${idx + 1}</span>
                 </div>
-                <div class="space-y-1.5 p-2">
+                <div class="p-2 pb-1">
                   <p class="truncate text-[11px] font-semibold kx-text" title="${esc(it.name)}">${esc(it.name)}</p>
-                  <div class="flex items-center justify-between gap-1">
-                    <button type="button" data-img-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="kpdf-btn-sec px-1.5 py-1 text-[10px]" title="Move earlier">←</button>
-                    <button type="button" data-img-act="down" data-idx="${idx}" ${idx === s.images.length - 1 ? 'disabled' : ''} class="kpdf-btn-sec px-1.5 py-1 text-[10px]" title="Move later">→</button>
-                    <button type="button" data-img-act="rot" data-idx="${idx}" class="kpdf-btn-sec px-1.5 py-1 text-[10px]" title="Rotate 90°">↻</button>
-                    <button type="button" data-img-act="del" data-idx="${idx}" class="kpdf-btn-sec px-1.5 py-1 text-[10px] text-rose-600" title="Remove">✕</button>
-                  </div>
+                </div>
+                <div class="kpdf-thumb-actions">
+                  <button type="button" data-img-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="kpdf-thumb-act-btn" title="Move left">←</button>
+                  <button type="button" data-img-act="down" data-idx="${idx}" ${idx === s.images.length - 1 ? 'disabled' : ''} class="kpdf-thumb-act-btn" title="Move right">→</button>
+                  <button type="button" data-img-act="rot" data-idx="${idx}" class="kpdf-thumb-act-btn" title="Rotate 90°">↻</button>
+                  <button type="button" data-img-act="del" data-idx="${idx}" class="kpdf-thumb-act-btn is-del" title="Delete">✕</button>
                 </div>
               </div>`,
               )
@@ -906,13 +1027,13 @@ function renderSplitPanel(host) {
               <button type="button" data-spl-toggle="${idx}" class="relative flex h-36 w-full items-center justify-center overflow-hidden bg-slate-200/70 p-1.5 dark:bg-slate-900">
                 <img src="${pg.thumb}" alt="Page ${pg.num}" class="max-h-full max-w-full object-contain transition-transform" style="transform:rotate(${pg.rot}deg)" />
                 <span class="absolute left-1.5 top-1.5 rounded bg-slate-900/85 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">P${pg.num}</span>
-                ${pg.selected ? '<span class="absolute right-1.5 top-1.5 rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white">✓</span>' : ''}
+                ${pg.selected ? '<span class="absolute right-1.5 top-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">✓</span>' : ''}
               </button>
-              <div class="flex items-center justify-between gap-1 p-2">
-                <button type="button" data-spl-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="kpdf-btn-sec px-1.5 py-1 text-[10px]">←</button>
-                <button type="button" data-spl-act="down" data-idx="${idx}" ${idx === st.pages.length - 1 ? 'disabled' : ''} class="kpdf-btn-sec px-1.5 py-1 text-[10px]">→</button>
-                <button type="button" data-spl-act="rot" data-idx="${idx}" class="kpdf-btn-sec px-1.5 py-1 text-[10px]">↻</button>
-                <button type="button" data-spl-act="del" data-idx="${idx}" class="kpdf-btn-sec px-1.5 py-1 text-[10px] text-rose-600">✕</button>
+              <div class="kpdf-thumb-actions">
+                <button type="button" data-spl-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} class="kpdf-thumb-act-btn" title="Move left">←</button>
+                <button type="button" data-spl-act="down" data-idx="${idx}" ${idx === st.pages.length - 1 ? 'disabled' : ''} class="kpdf-thumb-act-btn" title="Move right">→</button>
+                <button type="button" data-spl-act="rot" data-idx="${idx}" class="kpdf-thumb-act-btn" title="Rotate 90°">↻</button>
+                <button type="button" data-spl-act="del" data-idx="${idx}" class="kpdf-thumb-act-btn is-del" title="Delete page">✕</button>
               </div>
             </div>`,
             )
@@ -1407,7 +1528,7 @@ function renderText2PdfPanel(host) {
           pctx.fillStyle = '#0f172a';
           pctx.fillText(row.text, margin, y + Math.round(fontSize * 1.2));
           y += Math.round(fontSize * 1.9);
-          pctx.fillStyle = '#0284c7';
+          pctx.fillStyle = '#dc2626';
           pctx.fillRect(margin, y, maxW, 4);
           y += Math.round(fontSize * 1.1);
         } else if (row.type === 'blank') {
@@ -1430,65 +1551,155 @@ function renderText2PdfPanel(host) {
 }
 
 // ============================================================================
-// PANEL 9: EDIT / ANNOTATE / WATERMARK / SIGN PDF
+// PANEL 9: INTERACTIVE VISUAL PDF EDITOR (No API Required!)
+// Click/drag anywhere to add Text, Whiteout/Replace, Images/Logos, Draw/Sign, Highlight & Boxes
 // ============================================================================
 function renderEditPanel(host) {
   const st = studioState.edit;
+  const pageItems = st.items[st.curPage] || [];
+  const selectedItem = pageItems.find((it) => it.id === st.selectedId) || null;
+
   host.innerHTML = `
-    <div class="grid gap-5 lg:grid-cols-[1fr_300px]">
-      <div class="space-y-3">
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
+      <div class="min-w-0 space-y-3">
         ${
           !st.bytes
             ? `
-          <div id="kpdf-ed-drop" class="kpdf-drop min-h-[260px]">
-            <i data-lucide="edit-3" class="h-8 w-8 text-sky-600 dark:text-[#00D2FF]"></i>
-            <p class="text-sm font-bold kx-text">Drop a PDF to Edit, Add Text, Sign, or Watermark</p>
-            <p class="text-xs kx-muted">Click on the page to place Bangla/English text or draw your signature</p>
+          <div id="kpdf-ed-drop" class="kpdf-drop min-h-[300px]">
+            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-600 text-sm font-black tracking-wider text-white shadow-lg shadow-red-600/25">.PDF</div>
+            <p class="mt-2 text-base font-extrabold kx-text">Upload Any PDF to Edit Visually</p>
+            <p class="max-w-md text-xs kx-muted">Click anywhere to add Bangla/English text, whiteout &amp; replace mistakes, insert photos/logos/stamps, draw signatures, or highlight — <strong>100% Free, No API Needed!</strong></p>
             <input id="kpdf-ed-input" type="file" accept="application/pdf" hidden />
           </div>`
             : `
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border kx-border bg-slate-50 px-3 py-2 dark:bg-[#0b1222]">
-            <div class="flex items-center gap-2">
-              <button type="button" id="kpdf-ed-prev" class="kpdf-btn-sec px-2 py-1" ${st.curPage <= 1 ? 'disabled' : ''}>←</button>
-              <span class="font-mono text-xs font-bold kx-text">Page ${st.curPage} / ${st.pageCount}</span>
-              <button type="button" id="kpdf-ed-next" class="kpdf-btn-sec px-2 py-1" ${st.curPage >= st.pageCount ? 'disabled' : ''}>→</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/20 bg-slate-50 px-3 py-2 dark:bg-[#0b1222]">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="kpdf-ed-prev" class="kpdf-btn-sec px-2.5 py-1 text-xs" ${st.curPage <= 1 ? 'disabled' : ''}>←</button>
+              <span class="px-1 font-mono text-xs font-bold kx-text">Page ${st.curPage} / ${st.pageCount}</span>
+              <button type="button" id="kpdf-ed-next" class="kpdf-btn-sec px-2.5 py-1 text-xs" ${st.curPage >= st.pageCount ? 'disabled' : ''}>→</button>
             </div>
-            <div class="flex gap-2">
-              <button type="button" id="kpdf-ed-undo" class="kpdf-btn-sec py-1 text-xs">Clear Page Edits</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="kpdf-ed-zout" class="kpdf-btn-sec px-2 py-1 text-xs" title="Zoom out">−</button>
+              <span class="font-mono text-[11px] font-bold kx-muted">${Math.round(st.zoom * 100)}%</span>
+              <button type="button" id="kpdf-ed-zin" class="kpdf-btn-sec px-2 py-1 text-xs" title="Zoom in">+</button>
+              <button type="button" id="kpdf-ed-undo" class="kpdf-btn-sec py-1 text-xs" title="Undo last action">Undo</button>
+              <button type="button" id="kpdf-ed-clear" class="kpdf-btn-sec py-1 text-xs text-red-600 dark:text-red-400">Clear Page</button>
               <button type="button" id="kpdf-ed-replace" class="kpdf-btn-sec py-1 text-xs">New PDF</button>
             </div>
           </div>
-          <div class="overflow-auto rounded-xl border kx-border bg-slate-200/70 p-3 text-center dark:bg-slate-900">
-            <canvas id="kpdf-ed-canvas" class="mx-auto max-w-full cursor-crosshair rounded bg-white shadow-md"></canvas>
-          </div>`
+          <div class="max-h-[70vh] overflow-auto rounded-xl border kx-border bg-slate-200/80 p-3 text-center dark:bg-slate-900">
+            <canvas id="kpdf-ed-canvas" class="mx-auto max-w-none rounded bg-white shadow-lg" style="touch-action:none; cursor:${st.mode === 'select' ? 'move' : 'crosshair'};"></canvas>
+          </div>
+          <p class="text-[11px] kx-subtle">
+            ${
+              st.mode === 'select'
+                ? 'Drag any placed text, image, or box to move it. Drag the red corner square to resize.'
+                : st.mode === 'text'
+                  ? 'Click anywhere on the PDF page to place your text. Switch to Select/Move to drag or edit it.'
+                  : st.mode === 'whiteout'
+                    ? 'Click and drag over old text or typos to cover them cleanly with a solid box.'
+                    : st.mode === 'image'
+                      ? (st.pendingImage ? 'Click anywhere on the PDF page to place your uploaded image/logo.' : 'Upload an image/logo/signature on the right panel first.')
+                      : st.mode === 'highlight' || st.mode === 'box'
+                        ? 'Click and drag on the PDF page to draw the highlight / rectangle.'
+                        : 'Draw freely anywhere on the PDF page to sign or annotate.'
+            }
+          </p>`
         }
       </div>
 
-      <div class="space-y-3 rounded-xl border kx-border bg-slate-50/70 p-4 dark:bg-[#0b1222]">
-        <h3 class="text-sm font-extrabold kx-text">Edit Tools</h3>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" data-ed-mode="text" class="kpdf-btn-sec ${st.mode === 'text' ? 'border-sky-600 bg-sky-600/10 text-sky-700 dark:text-[#00D2FF]' : ''}">+ Add Text</button>
-          <button type="button" data-ed-mode="draw" class="kpdf-btn-sec ${st.mode === 'draw' ? 'border-sky-600 bg-sky-600/10 text-sky-700 dark:text-[#00D2FF]' : ''}">✎ Draw / Sign</button>
+      <div class="space-y-3 rounded-xl border border-red-500/20 bg-slate-50/75 p-4 dark:bg-[#0b1222]">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold kx-text">Visual Editor Tools</h3>
+          <span class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">No API</span>
         </div>
 
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-ed-mode="select" class="kpdf-ed-tool-btn ${st.mode === 'select' ? 'is-active' : ''}">↖ Select / Move</button>
+          <button type="button" data-ed-mode="text" class="kpdf-ed-tool-btn ${st.mode === 'text' ? 'is-active' : ''}">T+ Add Text</button>
+          <button type="button" data-ed-mode="whiteout" class="kpdf-ed-tool-btn ${st.mode === 'whiteout' ? 'is-active' : ''}">▭ Whiteout Cover</button>
+          <button type="button" data-ed-mode="image" class="kpdf-ed-tool-btn ${st.mode === 'image' ? 'is-active' : ''}">🖼 Add Image</button>
+          <button type="button" data-ed-mode="draw" class="kpdf-ed-tool-btn ${st.mode === 'draw' ? 'is-active' : ''}">✎ Draw / Sign</button>
+          <button type="button" data-ed-mode="highlight" class="kpdf-ed-tool-btn ${st.mode === 'highlight' ? 'is-active' : ''}">▰ Highlight</button>
+          <button type="button" data-ed-mode="box" class="kpdf-ed-tool-btn col-span-2 ${st.mode === 'box' ? 'is-active' : ''}">□ Border Rectangle Box</button>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
         ${
-          st.mode === 'text'
+          st.mode === 'text' || (st.mode === 'select' && selectedItem?.type === 'text')
             ? `
-          <div>
-            <label class="kpdf-label">Text to Place (Click on PDF)</label>
-            <input id="kpdf-ed-txt" type="text" class="kpdf-input" value="${esc(st.textValue)}" />
-          </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-2.5">
             <div>
-              <label class="kpdf-label">Size</label>
-              <input id="kpdf-ed-tsize" type="number" min="12" max="120" value="${st.textSize}" class="kpdf-input" />
+              <label class="kpdf-label">${selectedItem?.type === 'text' && st.mode === 'select' ? 'Edit Selected Text' : 'New Text (Bangla / English)'}</label>
+              <textarea id="kpdf-ed-txt" rows="2" class="kpdf-textarea">${esc(selectedItem?.type === 'text' && st.mode === 'select' ? selectedItem.text : st.textValue)}</textarea>
             </div>
-            <div>
-              <label class="kpdf-label">Color</label>
-              <input id="kpdf-ed-tcol" type="color" value="${st.textColor}" class="h-[38px] w-full cursor-pointer rounded-lg border kx-border" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="kpdf-label">Font Size</label>
+                <input id="kpdf-ed-tsize" type="number" min="10" max="140" value="${selectedItem?.type === 'text' && st.mode === 'select' ? selectedItem.size : st.textSize}" class="kpdf-input" />
+              </div>
+              <div>
+                <label class="kpdf-label">Text Color</label>
+                <input id="kpdf-ed-tcol" type="color" value="${selectedItem?.type === 'text' && st.mode === 'select' ? selectedItem.color : st.textColor}" class="h-[38px] w-full cursor-pointer rounded-lg border kx-border" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 items-end">
+              <label class="flex h-[38px] items-center gap-2 rounded-lg border kx-border bg-white px-2.5 text-xs font-semibold kx-text dark:bg-slate-900">
+                <input id="kpdf-ed-tbold" type="checkbox" ${(selectedItem?.type === 'text' && st.mode === 'select' ? selectedItem.bold : st.textBold) ? 'checked' : ''} /> Bold
+              </label>
+              <label class="flex h-[38px] items-center gap-2 rounded-lg border kx-border bg-white px-2.5 text-xs font-semibold kx-text dark:bg-slate-900">
+                <input id="kpdf-ed-tbg" type="checkbox" ${(selectedItem?.type === 'text' && st.mode === 'select' ? selectedItem.bg : st.textBg) ? 'checked' : ''} /> White BG
+              </label>
             </div>
           </div>`
-            : `
+            : ''
+        }
+
+        ${
+          st.mode === 'image'
+            ? `
+          <div class="space-y-2">
+            <label class="kpdf-label">Upload Image / Logo / Scanned Sign</label>
+            <input id="kpdf-ed-imgfile" type="file" accept="image/*" class="block w-full text-xs kx-muted file:mr-2 file:rounded-lg file:border-0 file:bg-red-600 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-red-700" />
+            ${st.pendingImage ? `<div class="rounded-lg border kx-border bg-white p-2 text-center dark:bg-slate-900"><img src="${st.pendingImage.dataUrl}" class="mx-auto max-h-20 object-contain" /><p class="mt-1 text-[10px] font-semibold text-emerald-600">Ready — click anywhere on the PDF!</p></div>` : ''}
+          </div>`
+            : ''
+        }
+
+        ${
+          st.mode === 'whiteout'
+            ? `
+          <div>
+            <label class="kpdf-label">Cover Color (Whiteout)</label>
+            <input id="kpdf-ed-wcol" type="color" value="${st.whiteoutColor}" class="h-[38px] w-full cursor-pointer rounded-lg border kx-border" />
+          </div>`
+            : ''
+        }
+
+        ${
+          st.mode === 'highlight'
+            ? `
+          <div>
+            <label class="kpdf-label">Highlight Color</label>
+            <input id="kpdf-ed-hcol" type="color" value="${st.highlightColor}" class="h-[38px] w-full cursor-pointer rounded-lg border kx-border" />
+          </div>`
+            : ''
+        }
+
+        ${
+          st.mode === 'box'
+            ? `
+          <div>
+            <label class="kpdf-label">Border Color</label>
+            <input id="kpdf-ed-bcol" type="color" value="${st.boxColor}" class="h-[38px] w-full cursor-pointer rounded-lg border kx-border" />
+          </div>`
+            : ''
+        }
+
+        ${
+          st.mode === 'draw'
+            ? `
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="kpdf-label">Pen Color</label>
@@ -1499,16 +1710,21 @@ function renderEditPanel(host) {
               <input id="kpdf-ed-dw" type="number" min="1" max="24" value="${st.drawWidth}" class="kpdf-input" />
             </div>
           </div>`
+            : ''
         }
 
-        <hr class="border-slate-200 dark:border-slate-800" />
-        <div>
-          <label class="kpdf-label">Diagonal Watermark (All Pages)</label>
-          <input id="kpdf-ed-wm" type="text" class="kpdf-input" placeholder="e.g. CONFIDENTIAL / KLORIX" value="${esc(st.watermark)}" />
+        ${
+          selectedItem
+            ? `
+          <button type="button" id="kpdf-ed-del-item" class="kpdf-btn-sec w-full border-red-400 text-red-600 dark:text-red-400">
+            Delete Selected Item
+          </button>`
+            : ''
+        }
+
+        <div class="rounded-lg border kx-border bg-white/80 px-3 py-2 text-[11px] kx-muted dark:bg-slate-900/70">
+          Page ${st.curPage}: <strong>${pageItems.length}</strong> overlay(s), <strong>${(st.strokes[st.curPage] || []).length}</strong> drawing(s)
         </div>
-        <label class="flex items-center gap-2 text-xs font-semibold kx-text">
-          <input id="kpdf-ed-pnum" type="checkbox" ${st.addPageNums ? 'checked' : ''} /> Add Page Numbers (1 / N)
-        </label>
 
         <button type="button" id="kpdf-ed-save" class="kpdf-btn-primary w-full" ${st.bytes ? '' : 'disabled'}>
           <i data-lucide="download" class="h-4 w-4"></i>
@@ -1527,7 +1743,7 @@ function renderEditPanel(host) {
         const bytes = new Uint8Array(await f.arrayBuffer());
         const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
         st.file = f; st.name = f.name; st.bytes = bytes; st.pageCount = doc.numPages; st.curPage = 1;
-        st.overlays = {}; st.strokes = {};
+        st.items = {}; st.strokes = {}; st.selectedId = null; st.cachedPages = {}; st.zoom = 1.0;
         setStatus('');
         renderEditPanel(host);
         refreshIconsSafe();
@@ -1538,80 +1754,278 @@ function renderEditPanel(host) {
     return;
   }
 
+  const getBasePageCanvas = async (pageNum, scale = 1.5) => {
+    if (scale === 1.5 && st.cachedPages[pageNum]) return st.cachedPages[pageNum];
+    const { pdfjsLib } = await ensurePdfLibs();
+    const doc = await pdfjsLib.getDocument({ data: st.bytes.slice() }).promise;
+    const page = await doc.getPage(pageNum);
+    const vp = page.getViewport({ scale });
+    const c = document.createElement('canvas');
+    c.width = Math.round(vp.width);
+    c.height = Math.round(vp.height);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    if (scale === 1.5) st.cachedPages[pageNum] = c;
+    return c;
+  };
+
+  let curDraft = null;
   const paintEdCanvas = async () => {
     const canvas = document.getElementById('kpdf-ed-canvas');
     if (!canvas) return;
-    const { pdfjsLib } = await ensurePdfLibs();
-    const doc = await pdfjsLib.getDocument({ data: st.bytes.slice() }).promise;
-    const page = await doc.getPage(st.curPage);
-    const vp = page.getViewport({ scale: 1.5 });
-    canvas.width = Math.round(vp.width);
-    canvas.height = Math.round(vp.height);
+    const base = await getBasePageCanvas(st.curPage, 1.5);
+    canvas.width = base.width;
+    canvas.height = base.height;
+    const wrapW = Math.max(300, (canvas.parentElement?.clientWidth || 720) - 28);
+    canvas.style.width = `${Math.round(Math.min(wrapW, base.width * 0.9) * st.zoom)}px`;
     const ctx = canvas.getContext('2d');
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    drawEdAnnotations(ctx, canvas.width, canvas.height, st.curPage, st);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(base, 0, 0);
+    drawVisualEdLayers(ctx, canvas.width, canvas.height, st.curPage, st, { showSelection: true, draft: curDraft });
   };
   void paintEdCanvas();
 
   host.querySelectorAll('[data-ed-mode]').forEach((b) => {
-    b.onclick = () => { st.mode = b.dataset.edMode; renderEditPanel(host); refreshIconsSafe(); };
+    b.onclick = () => {
+      st.mode = b.dataset.edMode;
+      renderEditPanel(host);
+      refreshIconsSafe();
+    };
   });
-  document.getElementById('kpdf-ed-txt')?.addEventListener('input', (e) => { st.textValue = e.target.value; });
-  document.getElementById('kpdf-ed-tsize')?.addEventListener('input', (e) => { st.textSize = Number(e.target.value || 32); });
-  document.getElementById('kpdf-ed-tcol')?.addEventListener('input', (e) => { st.textColor = e.target.value; });
+
+  const applySelectedTextEdit = (patch) => {
+    const cur = (st.items[st.curPage] || []).find((it) => it.id === st.selectedId && it.type === 'text');
+    if (cur && st.mode === 'select') {
+      Object.assign(cur, patch);
+      void paintEdCanvas();
+    }
+  };
+  document.getElementById('kpdf-ed-txt')?.addEventListener('input', (e) => {
+    st.textValue = e.target.value;
+    applySelectedTextEdit({ text: e.target.value });
+  });
+  document.getElementById('kpdf-ed-tsize')?.addEventListener('input', (e) => {
+    const v = Math.max(10, Math.min(140, Number(e.target.value || 28)));
+    st.textSize = v;
+    applySelectedTextEdit({ size: v });
+  });
+  document.getElementById('kpdf-ed-tcol')?.addEventListener('input', (e) => {
+    st.textColor = e.target.value;
+    applySelectedTextEdit({ color: e.target.value });
+  });
+  document.getElementById('kpdf-ed-tbold')?.addEventListener('change', (e) => {
+    st.textBold = e.target.checked;
+    applySelectedTextEdit({ bold: e.target.checked });
+  });
+  document.getElementById('kpdf-ed-tbg')?.addEventListener('change', (e) => {
+    const bg = e.target.checked ? '#ffffff' : '';
+    st.textBg = bg;
+    applySelectedTextEdit({ bg });
+  });
+  document.getElementById('kpdf-ed-wcol')?.addEventListener('input', (e) => { st.whiteoutColor = e.target.value; });
+  document.getElementById('kpdf-ed-hcol')?.addEventListener('input', (e) => { st.highlightColor = e.target.value; });
+  document.getElementById('kpdf-ed-bcol')?.addEventListener('input', (e) => { st.boxColor = e.target.value; });
   document.getElementById('kpdf-ed-dcol')?.addEventListener('input', (e) => { st.drawColor = e.target.value; });
   document.getElementById('kpdf-ed-dw')?.addEventListener('input', (e) => { st.drawWidth = Number(e.target.value || 4); });
-  document.getElementById('kpdf-ed-wm')?.addEventListener('input', (e) => { st.watermark = e.target.value; void paintEdCanvas(); });
-  document.getElementById('kpdf-ed-pnum')?.addEventListener('change', (e) => { st.addPageNums = e.target.checked; void paintEdCanvas(); });
 
-  document.getElementById('kpdf-ed-prev')?.addEventListener('click', () => { if (st.curPage > 1) { st.curPage--; renderEditPanel(host); refreshIconsSafe(); } });
-  document.getElementById('kpdf-ed-next')?.addEventListener('click', () => { if (st.curPage < st.pageCount) { st.curPage++; renderEditPanel(host); refreshIconsSafe(); } });
-  document.getElementById('kpdf-ed-undo')?.addEventListener('click', () => { delete st.overlays[st.curPage]; delete st.strokes[st.curPage]; void paintEdCanvas(); });
-  document.getElementById('kpdf-ed-replace')?.addEventListener('click', () => { st.bytes = null; st.name = ''; renderEditPanel(host); refreshIconsSafe(); });
+  document.getElementById('kpdf-ed-imgfile')?.addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = String(reader.result || '');
+      const img = await loadImageEl(dataUrl);
+      st.pendingImage = { dataUrl, img, natW: img.naturalWidth, natH: img.naturalHeight };
+      renderEditPanel(host);
+      refreshIconsSafe();
+    };
+    reader.readAsDataURL(f);
+  });
+
+  document.getElementById('kpdf-ed-del-item')?.addEventListener('click', () => {
+    if (!st.selectedId) return;
+    st.items[st.curPage] = (st.items[st.curPage] || []).filter((it) => it.id !== st.selectedId);
+    st.selectedId = null;
+    renderEditPanel(host);
+    refreshIconsSafe();
+  });
+
+  document.getElementById('kpdf-ed-prev')?.addEventListener('click', () => { if (st.curPage > 1) { st.curPage--; st.selectedId = null; renderEditPanel(host); refreshIconsSafe(); } });
+  document.getElementById('kpdf-ed-next')?.addEventListener('click', () => { if (st.curPage < st.pageCount) { st.curPage++; st.selectedId = null; renderEditPanel(host); refreshIconsSafe(); } });
+  document.getElementById('kpdf-ed-zout')?.addEventListener('click', () => { st.zoom = Math.max(0.5, Number((st.zoom - 0.15).toFixed(2))); renderEditPanel(host); refreshIconsSafe(); });
+  document.getElementById('kpdf-ed-zin')?.addEventListener('click', () => { st.zoom = Math.min(2.2, Number((st.zoom + 0.15).toFixed(2))); renderEditPanel(host); refreshIconsSafe(); });
+  document.getElementById('kpdf-ed-undo')?.addEventListener('click', () => {
+    const arr = st.items[st.curPage] || [];
+    const str = st.strokes[st.curPage] || [];
+    if (st.mode === 'draw' && str.length) str.pop();
+    else if (arr.length) arr.pop();
+    else if (str.length) str.pop();
+    st.selectedId = null;
+    renderEditPanel(host);
+    refreshIconsSafe();
+  });
+  document.getElementById('kpdf-ed-clear')?.addEventListener('click', () => {
+    delete st.items[st.curPage];
+    delete st.strokes[st.curPage];
+    st.selectedId = null;
+    renderEditPanel(host);
+    refreshIconsSafe();
+  });
+  document.getElementById('kpdf-ed-replace')?.addEventListener('click', () => {
+    st.bytes = null; st.name = ''; st.cachedPages = {}; st.selectedId = null;
+    renderEditPanel(host);
+    refreshIconsSafe();
+  });
 
   const canvas = document.getElementById('kpdf-ed-canvas');
   if (canvas) {
-    let drawing = false;
-    let curStroke = null;
-    const getPos = (e) => {
+    let dragState = null;
+    const getNorm = (e) => {
       const r = canvas.getBoundingClientRect();
-      const sx = canvas.width / r.width;
-      const sy = canvas.height / r.height;
-      const cx = e.touches ? e.touches[0].clientX : e.clientX;
-      const cy = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: (cx - r.left) * sx, y: (cy - r.top) * sy };
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+      };
     };
+    const hitItem = (pt) => {
+      const list = st.items[st.curPage] || [];
+      const ctx = canvas.getContext('2d');
+      for (let i = list.length - 1; i >= 0; i--) {
+        const it = list[i];
+        const b = measureVisualItemBox(ctx, canvas.width, canvas.height, it);
+        const nx = b.x / canvas.width;
+        const ny = b.y / canvas.height;
+        const nw = b.w / canvas.width;
+        const nh = b.h / canvas.height;
+        const hSizeX = 18 / canvas.getBoundingClientRect().width;
+        const hSizeY = 18 / canvas.getBoundingClientRect().height;
+        if (Math.abs(pt.x - (nx + nw)) <= hSizeX && Math.abs(pt.y - (ny + nh)) <= hSizeY) {
+          return { item: it, kind: 'resize' };
+        }
+        if (pt.x >= nx && pt.x <= nx + nw && pt.y >= ny && pt.y <= ny + nh) {
+          return { item: it, kind: 'move' };
+        }
+      }
+      return null;
+    };
+
     canvas.onpointerdown = (e) => {
-      const pt = getPos(e);
+      canvas.setPointerCapture?.(e.pointerId);
+      const pt = getNorm(e);
+      st.items[st.curPage] = st.items[st.curPage] || [];
+      if (st.mode === 'select') {
+        const hit = hitItem(pt);
+        if (hit) {
+          st.selectedId = hit.item.id;
+          dragState = {
+            kind: hit.kind,
+            item: hit.item,
+            startX: pt.x, startY: pt.y,
+            origX: hit.item.x, origY: hit.item.y,
+            origW: hit.item.w || 0.2, origH: hit.item.h || 0.08,
+            origSize: hit.item.size || 28,
+          };
+        } else {
+          st.selectedId = null;
+        }
+        void paintEdCanvas();
+        return;
+      }
       if (st.mode === 'text') {
         if (!st.textValue.trim()) return;
-        st.overlays[st.curPage] = st.overlays[st.curPage] || [];
-        st.overlays[st.curPage].push({ x: pt.x / canvas.width, y: pt.y / canvas.height, text: st.textValue, size: st.textSize, color: st.textColor });
+        const it = {
+          id: `ed_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          type: 'text', x: pt.x, y: pt.y,
+          text: st.textValue, size: st.textSize, bold: st.textBold,
+          color: st.textColor, bg: st.textBg,
+        };
+        st.items[st.curPage].push(it);
+        st.selectedId = it.id;
         void paintEdCanvas();
-      } else {
-        drawing = true;
-        curStroke = { color: st.drawColor, width: st.drawWidth, pts: [{ x: pt.x / canvas.width, y: pt.y / canvas.height }] };
+        return;
+      }
+      if (st.mode === 'image') {
+        if (!st.pendingImage) {
+          setStatus('Upload an image/logo/signature on the right panel first.', null, 'err');
+          return;
+        }
+        const ratio = st.pendingImage.natH / Math.max(1, st.pendingImage.natW);
+        const w = 0.22;
+        const h = w * ratio * (canvas.width / canvas.height);
+        const it = {
+          id: `ed_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          type: 'image', x: Math.max(0, pt.x - w / 2), y: Math.max(0, pt.y - h / 2),
+          w, h, src: st.pendingImage.dataUrl, img: st.pendingImage.img,
+        };
+        st.items[st.curPage].push(it);
+        st.selectedId = it.id;
+        st.mode = 'select';
+        renderEditPanel(host);
+        refreshIconsSafe();
+        return;
+      }
+      if (st.mode === 'whiteout' || st.mode === 'highlight' || st.mode === 'box') {
+        curDraft = {
+          type: st.mode,
+          x: pt.x, y: pt.y, w: 0, h: 0,
+          color: st.mode === 'whiteout' ? st.whiteoutColor : st.mode === 'highlight' ? st.highlightColor : st.boxColor,
+        };
+        dragState = { kind: 'draft', startX: pt.x, startY: pt.y };
+        return;
+      }
+      if (st.mode === 'draw') {
+        const stroke = { color: st.drawColor, width: st.drawWidth, pts: [pt] };
         st.strokes[st.curPage] = st.strokes[st.curPage] || [];
-        st.strokes[st.curPage].push(curStroke);
+        st.strokes[st.curPage].push(stroke);
+        dragState = { kind: 'draw', stroke };
       }
     };
+
     canvas.onpointermove = (e) => {
-      if (!drawing || !curStroke) return;
-      const pt = getPos(e);
-      curStroke.pts.push({ x: pt.x / canvas.width, y: pt.y / canvas.height });
-      const ctx = canvas.getContext('2d');
-      ctx.strokeStyle = curStroke.color;
-      ctx.lineWidth = curStroke.width * (canvas.width / 800);
-      ctx.lineCap = 'round';
-      const n = curStroke.pts.length;
-      if (n >= 2) {
-        ctx.beginPath();
-        ctx.moveTo(curStroke.pts[n - 2].x * canvas.width, curStroke.pts[n - 2].y * canvas.height);
-        ctx.lineTo(curStroke.pts[n - 1].x * canvas.width, curStroke.pts[n - 1].y * canvas.height);
-        ctx.stroke();
+      if (!dragState) return;
+      const pt = getNorm(e);
+      if (dragState.kind === 'move') {
+        dragState.item.x = Math.max(0, Math.min(0.96, dragState.origX + (pt.x - dragState.startX)));
+        dragState.item.y = Math.max(0, Math.min(0.96, dragState.origY + (pt.y - dragState.startY)));
+        void paintEdCanvas();
+      } else if (dragState.kind === 'resize') {
+        if (dragState.item.type === 'text') {
+          const delta = (pt.x - dragState.startX) * 140;
+          dragState.item.size = Math.max(10, Math.min(140, Math.round(dragState.origSize + delta)));
+        } else {
+          dragState.item.w = Math.max(0.03, dragState.origW + (pt.x - dragState.startX));
+          dragState.item.h = Math.max(0.02, dragState.origH + (pt.y - dragState.startY));
+        }
+        void paintEdCanvas();
+      } else if (dragState.kind === 'draft' && curDraft) {
+        curDraft.x = Math.min(dragState.startX, pt.x);
+        curDraft.y = Math.min(dragState.startY, pt.y);
+        curDraft.w = Math.abs(pt.x - dragState.startX);
+        curDraft.h = Math.abs(pt.y - dragState.startY);
+        void paintEdCanvas();
+      } else if (dragState.kind === 'draw' && dragState.stroke) {
+        dragState.stroke.pts.push(pt);
+        void paintEdCanvas();
       }
     };
-    window.addEventListener('pointerup', () => { drawing = false; curStroke = null; });
+
+    canvas.onpointerup = () => {
+      if (dragState?.kind === 'draft' && curDraft && curDraft.w > 0.01 && curDraft.h > 0.01) {
+        const it = { id: `ed_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...curDraft };
+        st.items[st.curPage] = st.items[st.curPage] || [];
+        st.items[st.curPage].push(it);
+        st.selectedId = it.id;
+      }
+      const needReRender = dragState?.kind === 'move' || dragState?.kind === 'resize' || dragState?.kind === 'draft';
+      curDraft = null;
+      dragState = null;
+      if (needReRender) {
+        renderEditPanel(host);
+        refreshIconsSafe();
+      }
+    };
   }
 
   document.getElementById('kpdf-ed-save')?.addEventListener('click', async () => {
@@ -1620,7 +2034,7 @@ function renderEditPanel(host) {
       const pdf = await pdfjsLib.getDocument({ data: st.bytes.slice() }).promise;
       let doc = null;
       for (let i = 1; i <= pdf.numPages; i++) {
-        setStatus(`Flattening page ${i}/${pdf.numPages}...`, (i / pdf.numPages) * 95);
+        setStatus(`Exporting edited page ${i}/${pdf.numPages}...`, (i / pdf.numPages) * 95);
         const page = await pdf.getPage(i);
         const vp = page.getViewport({ scale: 2.0 });
         const c = document.createElement('canvas');
@@ -1630,7 +2044,7 @@ function renderEditPanel(host) {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, c.width, c.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        drawEdAnnotations(ctx, c.width, c.height, i, st);
+        drawVisualEdLayers(ctx, c.width, c.height, i, st, { showSelection: false });
         const wMm = (vp.width / 2.0) * 0.352778;
         const hMm = (vp.height / 2.0) * 0.352778;
         const orient = wMm > hMm ? 'l' : 'p';
@@ -1639,36 +2053,70 @@ function renderEditPanel(host) {
         doc.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, wMm, hMm);
       }
       downloadBlob(doc.output('blob'), `${st.name.replace(/\.pdf$/i, '')}-edited.pdf`);
-      setStatus('✓ Edited PDF downloaded!', 100, 'ok');
+      setStatus('✓ Edited PDF downloaded cleanly!', 100, 'ok');
     } catch (err) {
       setStatus(`✕ ${err?.message || 'Export failed.'}`, null, 'err');
     }
   });
 }
 
-function drawEdAnnotations(ctx, w, h, pageNum, st) {
-  ctx.save();
-  if (st.watermark && st.watermark.trim()) {
-    ctx.save();
-    ctx.translate(w / 2, h / 2);
-    ctx.rotate(-Math.PI / 5);
-    ctx.font = `800 ${Math.round(w * 0.085)}px 'Plus Jakarta Sans','Hind Siliguri',sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(220,38,38,0.20)';
-    ctx.fillText(st.watermark.trim(), 0, 0);
-    ctx.restore();
+function measureVisualItemBox(ctx, w, h, it) {
+  if (it.type === 'text') {
+    const px = Math.round((it.size || 28) * (w / 800));
+    ctx.font = `${it.bold ? 700 : 500} ${px}px 'Hind Siliguri','Plus Jakarta Sans',sans-serif`;
+    const lines = String(it.text || '').split('\n');
+    const maxLineW = Math.max(40, ...lines.map((l) => ctx.measureText(l).width));
+    const lh = px * 1.3;
+    return { x: it.x * w, y: it.y * h, w: maxLineW + (it.bg ? 14 : 4), h: lines.length * lh + (it.bg ? 8 : 2), px, lh, lines };
   }
-  const ovs = st.overlays[pageNum] || [];
-  for (const o of ovs) {
-    ctx.font = `700 ${Math.round(o.size * (w / 800))}px 'Hind Siliguri','Plus Jakarta Sans',sans-serif`;
-    ctx.fillStyle = o.color || '#0f172a';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(o.text, o.x * w, o.y * h);
+  return { x: it.x * w, y: it.y * h, w: (it.w || 0.2) * w, h: (it.h || 0.1) * h };
+}
+
+function drawVisualEdLayers(ctx, w, h, pageNum, st, { showSelection = false, draft = null } = {}) {
+  const list = st.items[pageNum] || [];
+  const all = draft ? [...list, draft] : list;
+  for (const it of all) {
+    ctx.save();
+    if (it.type === 'whiteout') {
+      ctx.fillStyle = it.color || '#ffffff';
+      ctx.fillRect(it.x * w, it.y * h, it.w * w, it.h * h);
+    } else if (it.type === 'highlight') {
+      ctx.globalAlpha = 0.36;
+      ctx.fillStyle = it.color || '#facc15';
+      ctx.fillRect(it.x * w, it.y * h, it.w * w, it.h * h);
+    } else if (it.type === 'box') {
+      ctx.strokeStyle = it.color || '#dc2626';
+      ctx.lineWidth = Math.max(2, Math.round(3 * (w / 800)));
+      ctx.strokeRect(it.x * w, it.y * h, it.w * w, it.h * h);
+    } else if (it.type === 'image' && it.img) {
+      ctx.drawImage(it.img, it.x * w, it.y * h, it.w * w, it.h * h);
+    } else if (it.type === 'text') {
+      const m = measureVisualItemBox(ctx, w, h, it);
+      if (it.bg) {
+        ctx.fillStyle = it.bg;
+        ctx.fillRect(m.x - 4, m.y - 2, m.w, m.h);
+      }
+      ctx.font = `${it.bold ? 700 : 500} ${m.px}px 'Hind Siliguri','Plus Jakarta Sans',sans-serif`;
+      ctx.fillStyle = it.color || '#0f172a';
+      ctx.textBaseline = 'top';
+      m.lines.forEach((line, idx) => ctx.fillText(line, m.x + (it.bg ? 3 : 0), m.y + idx * m.lh + (it.bg ? 2 : 0)));
+    }
+    if (showSelection && it.id && it.id === st.selectedId) {
+      const m = measureVisualItemBox(ctx, w, h, it);
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(m.x - 4, m.y - 4, m.w + 8, m.h + 8);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(m.x + m.w - 3, m.y + m.h - 3, 12, 12);
+    }
+    ctx.restore();
   }
   const strs = st.strokes[pageNum] || [];
   for (const s of strs) {
     if (s.pts.length < 2) continue;
+    ctx.save();
     ctx.strokeStyle = s.color;
     ctx.lineWidth = s.width * (w / 800);
     ctx.lineCap = 'round';
@@ -1677,14 +2125,269 @@ function drawEdAnnotations(ctx, w, h, pageNum, st) {
     ctx.moveTo(s.pts[0].x * w, s.pts[0].y * h);
     for (let k = 1; k < s.pts.length; k++) ctx.lineTo(s.pts[k].x * w, s.pts[k].y * h);
     ctx.stroke();
+    ctx.restore();
   }
-  if (st.addPageNums) {
-    ctx.font = `700 ${Math.round(w * 0.022)}px 'Plus Jakarta Sans',sans-serif`;
-    ctx.fillStyle = '#475569';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${pageNum} / ${st.pageCount}`, w / 2, h - Math.round(h * 0.028));
-  }
-  ctx.restore();
+}
+
+// ============================================================================
+// PANEL 10: DEDICATED WATERMARK & PAGE NUMBERS
+// ============================================================================
+function renderWatermarkPanel(host) {
+  const st = studioState.watermark;
+  host.innerHTML = `
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="space-y-4">
+        <div id="kpdf-wm-drop" class="kpdf-drop">
+          <i data-lucide="stamp" class="h-8 w-8 text-red-600 dark:text-red-400"></i>
+          <p class="text-sm font-bold kx-text">${st.name ? esc(st.name) : 'Drop a PDF to Stamp Watermark & Page Numbers'}</p>
+          <p class="text-xs kx-muted">${st.pageCount ? `${st.pageCount} page(s) loaded` : 'Supports Bangla, English, diagonal or tiled pattern watermarks'}</p>
+          <input id="kpdf-wm-input" type="file" accept="application/pdf" hidden />
+        </div>
+        <div class="rounded-xl border kx-border bg-slate-50/70 p-4 text-xs kx-muted dark:bg-[#0b1222]">
+          <p class="font-bold kx-text">Tip</p>
+          <p class="mt-1">Add a single bold diagonal watermark like <strong>CONFIDENTIAL</strong> or turn on <strong>Tiled Pattern</strong> to protect invoices, certificates, or proposals across every page.</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 rounded-xl border border-red-500/20 bg-slate-50/75 p-4 dark:bg-[#0b1222]">
+        <h3 class="text-sm font-extrabold kx-text">Watermark &amp; Numbering</h3>
+        <div>
+          <label class="kpdf-label">Watermark Text (Optional)</label>
+          <input id="kpdf-wm-text" type="text" class="kpdf-input" value="${esc(st.text)}" placeholder="CONFIDENTIAL / KLORIX" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="kpdf-label">Color</label>
+            <input id="kpdf-wm-col" type="color" value="${st.color}" class="h-[38px] w-full cursor-pointer rounded-lg border kx-border" />
+          </div>
+          <div>
+            <label class="kpdf-label">Font Size</label>
+            <input id="kpdf-wm-size" type="number" min="18" max="160" value="${st.size}" class="kpdf-input" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="kpdf-label">Opacity (${Math.round(st.opacity * 100)}%)</label>
+            <input id="kpdf-wm-op" type="range" min="0.06" max="0.8" step="0.02" value="${st.opacity}" class="w-full accent-red-600" />
+          </div>
+          <div>
+            <label class="kpdf-label">Angle (${st.angle}°)</label>
+            <input id="kpdf-wm-ang" type="range" min="-60" max="60" step="5" value="${st.angle}" class="w-full accent-red-600" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold kx-text">
+          <input id="kpdf-wm-tile" type="checkbox" ${st.tiled ? 'checked' : ''} /> Tiled repeating watermark
+        </label>
+        <hr class="border-slate-200 dark:border-slate-800" />
+        <label class="flex items-center gap-2 text-xs font-semibold kx-text">
+          <input id="kpdf-wm-pnum" type="checkbox" ${st.pageNums ? 'checked' : ''} /> Add Page Numbers (1 / N)
+        </label>
+        <select id="kpdf-wm-pos" class="kpdf-select">
+          <option value="bottom-center" ${st.numPos === 'bottom-center' ? 'selected' : ''}>Bottom Center</option>
+          <option value="bottom-right" ${st.numPos === 'bottom-right' ? 'selected' : ''}>Bottom Right</option>
+          <option value="top-right" ${st.numPos === 'top-right' ? 'selected' : ''}>Top Right</option>
+        </select>
+        <button type="button" id="kpdf-wm-go" class="kpdf-btn-primary w-full" ${st.bytes ? '' : 'disabled'}>Apply &amp; Download PDF</button>
+      </div>
+    </div>
+  `;
+
+  wireDropZone(document.getElementById('kpdf-wm-drop'), document.getElementById('kpdf-wm-input'), async (files) => {
+    const f = files[0]; if (!f) return;
+    try {
+      const { pdfjsLib } = await ensurePdfLibs();
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      st.file = f; st.name = f.name; st.bytes = bytes; st.pageCount = doc.numPages;
+      setStatus(`✓ Loaded ${doc.numPages} page(s).`, 100, 'ok');
+      renderWatermarkPanel(host);
+      refreshIconsSafe();
+    } catch (err) {
+      setStatus(`✕ ${err?.message || 'Could not load PDF.'}`, null, 'err');
+    }
+  });
+
+  document.getElementById('kpdf-wm-text')?.addEventListener('input', (e) => { st.text = e.target.value; });
+  document.getElementById('kpdf-wm-col')?.addEventListener('input', (e) => { st.color = e.target.value; });
+  document.getElementById('kpdf-wm-size')?.addEventListener('input', (e) => { st.size = Number(e.target.value || 68); });
+  document.getElementById('kpdf-wm-op')?.addEventListener('input', (e) => { st.opacity = Number(e.target.value); });
+  document.getElementById('kpdf-wm-ang')?.addEventListener('input', (e) => { st.angle = Number(e.target.value); });
+  document.getElementById('kpdf-wm-tile')?.addEventListener('change', (e) => { st.tiled = e.target.checked; });
+  document.getElementById('kpdf-wm-pnum')?.addEventListener('change', (e) => { st.pageNums = e.target.checked; });
+  document.getElementById('kpdf-wm-pos')?.addEventListener('change', (e) => { st.numPos = e.target.value; });
+
+  document.getElementById('kpdf-wm-go')?.addEventListener('click', async () => {
+    try {
+      const { pdfjsLib, jsPDF } = await ensurePdfLibs();
+      const pdf = await pdfjsLib.getDocument({ data: st.bytes.slice() }).promise;
+      let doc = null;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        setStatus(`Stamping page ${i}/${pdf.numPages}...`, (i / pdf.numPages) * 95);
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 2.0 });
+        const c = document.createElement('canvas');
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+        if (st.text.trim()) {
+          ctx.save();
+          ctx.globalAlpha = st.opacity;
+          ctx.fillStyle = st.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const px = Math.round(st.size * (c.width / 800));
+          ctx.font = `800 ${px}px 'Hind Siliguri','Plus Jakarta Sans',sans-serif`;
+          if (st.tiled) {
+            for (let y = 0; y < c.height + 240; y += Math.max(260, px * 3.8)) {
+              for (let x = 0; x < c.width + 240; x += Math.max(360, px * 5.2)) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate((st.angle * Math.PI) / 180);
+                ctx.fillText(st.text.trim(), 0, 0);
+                ctx.restore();
+              }
+            }
+          } else {
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate((st.angle * Math.PI) / 180);
+            ctx.fillText(st.text.trim(), 0, 0);
+          }
+          ctx.restore();
+        }
+        if (st.pageNums) {
+          ctx.save();
+          ctx.font = `700 ${Math.round(c.width * 0.02)}px 'Plus Jakarta Sans',sans-serif`;
+          ctx.fillStyle = '#334155';
+          const label = `Page ${i} of ${pdf.numPages}`;
+          if (st.numPos === 'bottom-right') { ctx.textAlign = 'right'; ctx.fillText(label, c.width - 44, c.height - 32); }
+          else if (st.numPos === 'top-right') { ctx.textAlign = 'right'; ctx.fillText(label, c.width - 44, 42); }
+          else { ctx.textAlign = 'center'; ctx.fillText(label, c.width / 2, c.height - 32); }
+          ctx.restore();
+        }
+        const wMm = (vp.width / 2.0) * 0.352778;
+        const hMm = (vp.height / 2.0) * 0.352778;
+        const orient = wMm > hMm ? 'l' : 'p';
+        if (!doc) doc = new jsPDF({ orientation: orient, unit: 'mm', format: [wMm, hMm], compress: true });
+        else doc.addPage([wMm, hMm], orient);
+        doc.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, wMm, hMm);
+      }
+      downloadBlob(doc.output('blob'), `${st.name.replace(/\.pdf$/i, '')}-watermarked.pdf`);
+      setStatus('✓ Watermarked PDF ready!', 100, 'ok');
+    } catch (err) {
+      setStatus(`✕ ${err?.message || 'Failed.'}`, null, 'err');
+    }
+  });
+}
+
+// ============================================================================
+// PANEL 11: EXTRACT TEXT (PDF → TXT) & EDIT PDF METADATA
+// ============================================================================
+function renderExtractPanel(host) {
+  const st = studioState.extract;
+  host.innerHTML = `
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="space-y-4">
+        <div id="kpdf-ext-drop" class="kpdf-drop">
+          <i data-lucide="file-search" class="h-8 w-8 text-red-600 dark:text-red-400"></i>
+          <p class="text-sm font-bold kx-text">${st.name ? esc(st.name) : 'Drop a PDF to Extract Text & Edit Properties'}</p>
+          <p class="text-xs kx-muted">${st.pageCount ? `${st.pageCount} page(s) · Text extracted locally` : 'Copy all selectable text or download as a clean .txt file'}</p>
+          <input id="kpdf-ext-input" type="file" accept="application/pdf" hidden />
+        </div>
+        <div>
+          <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <label class="kpdf-label mb-0">Extracted Text</label>
+            <div class="flex gap-2">
+              <button type="button" id="kpdf-ext-copy" class="kpdf-btn-sec py-1 text-xs" ${st.text ? '' : 'disabled'}>Copy Text</button>
+              <button type="button" id="kpdf-ext-dl" class="kpdf-btn-sec py-1 text-xs" ${st.text ? '' : 'disabled'}>Download .TXT</button>
+            </div>
+          </div>
+          <textarea id="kpdf-ext-area" class="kpdf-textarea min-h-[260px] font-mono text-xs" placeholder="Upload a PDF above to extract all selectable text...">${esc(st.text)}</textarea>
+        </div>
+      </div>
+
+      <div class="space-y-3 rounded-xl border border-red-500/20 bg-slate-50/75 p-4 dark:bg-[#0b1222]">
+        <h3 class="text-sm font-extrabold kx-text">PDF Metadata Editor</h3>
+        <div>
+          <label class="kpdf-label">Title</label>
+          <input id="kpdf-meta-title" type="text" class="kpdf-input" value="${esc(st.title)}" placeholder="Document Title" />
+        </div>
+        <div>
+          <label class="kpdf-label">Author</label>
+          <input id="kpdf-meta-author" type="text" class="kpdf-input" value="${esc(st.author)}" placeholder="Author Name" />
+        </div>
+        <div>
+          <label class="kpdf-label">Subject</label>
+          <input id="kpdf-meta-subj" type="text" class="kpdf-input" value="${esc(st.subject)}" placeholder="Subject / Topic" />
+        </div>
+        <div>
+          <label class="kpdf-label">Keywords (comma separated)</label>
+          <input id="kpdf-meta-kw" type="text" class="kpdf-input" value="${esc(st.keywords)}" placeholder="pdf, invoice, klorix" />
+        </div>
+        <button type="button" id="kpdf-meta-save" class="kpdf-btn-primary w-full" ${st.bytes ? '' : 'disabled'}>Save Metadata &amp; Export PDF</button>
+      </div>
+    </div>
+  `;
+
+  wireDropZone(document.getElementById('kpdf-ext-drop'), document.getElementById('kpdf-ext-input'), async (files) => {
+    const f = files[0]; if (!f) return;
+    try {
+      setStatus('Extracting text & metadata...', 25);
+      const { pdfjsLib, PDFLib } = await ensurePdfLibs();
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      let out = '';
+      for (let i = 1; i <= doc.numPages; i++) {
+        setStatus(`Reading page ${i}/${doc.numPages}...`, 25 + (i / doc.numPages) * 65);
+        const pg = await doc.getPage(i);
+        const tc = await pg.getTextContent();
+        out += `--- Page ${i} ---\n` + tc.items.map((it) => it.str).join(' ') + '\n\n';
+      }
+      const pdoc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+      st.file = f; st.name = f.name; st.bytes = bytes; st.pageCount = doc.numPages;
+      st.text = out.trim();
+      st.title = pdoc.getTitle() || '';
+      st.author = pdoc.getAuthor() || '';
+      st.subject = pdoc.getSubject() || '';
+      st.keywords = pdoc.getKeywords() || '';
+      setStatus(`✓ Extracted text from ${doc.numPages} page(s).`, 100, 'ok');
+      renderExtractPanel(host);
+      refreshIconsSafe();
+    } catch (err) {
+      setStatus(`✕ ${err?.message || 'Could not read PDF.'}`, null, 'err');
+    }
+  });
+
+  document.getElementById('kpdf-ext-copy')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(st.text);
+      setStatus('✓ Copied extracted text to clipboard!', 100, 'ok');
+    } catch {
+      setStatus('Select the text box and press Ctrl+C.', null, 'err');
+    }
+  });
+  document.getElementById('kpdf-ext-dl')?.addEventListener('click', () => {
+    downloadBlob(new Blob([st.text], { type: 'text/plain;charset=utf-8' }), `${st.name.replace(/\.pdf$/i, '')}.txt`);
+  });
+  document.getElementById('kpdf-meta-save')?.addEventListener('click', async () => {
+    try {
+      const { PDFLib } = await ensurePdfLibs();
+      const pdoc = await PDFLib.PDFDocument.load(st.bytes);
+      pdoc.setTitle(document.getElementById('kpdf-meta-title')?.value || '');
+      pdoc.setAuthor(document.getElementById('kpdf-meta-author')?.value || '');
+      pdoc.setSubject(document.getElementById('kpdf-meta-subj')?.value || '');
+      const kw = (document.getElementById('kpdf-meta-kw')?.value || '').split(',').map((s) => s.trim()).filter(Boolean);
+      pdoc.setKeywords(kw);
+      const saved = await pdoc.save();
+      downloadBlob(new Blob([saved], { type: 'application/pdf' }), `${st.name.replace(/\.pdf$/i, '')}-updated.pdf`);
+      setStatus('✓ Updated PDF metadata & downloaded!', 100, 'ok');
+    } catch (err) {
+      setStatus(`✕ ${err?.message || 'Metadata save failed.'}`, null, 'err');
+    }
+  });
 }
 
 function renderActiveTab() {
@@ -1695,16 +2398,18 @@ function renderActiveTab() {
     b.classList.toggle('is-active', b.dataset.kpdfTab === studioState.tab);
   });
   switch (studioState.tab) {
+    case 'edit': renderEditPanel(host); break;
     case 'images': renderImagesPanel(host); break;
     case 'pdf2img': renderPdf2ImgPanel(host); break;
     case 'merge': renderMergePanel(host); break;
     case 'split': renderSplitPanel(host); break;
     case 'compress': renderCompressPanel(host); break;
+    case 'watermark': renderWatermarkPanel(host); break;
     case 'protect': renderProtectPanel(host); break;
     case 'unlock': renderUnlockPanel(host); break;
     case 'text2pdf': renderText2PdfPanel(host); break;
-    case 'edit': renderEditPanel(host); break;
-    default: renderImagesPanel(host);
+    case 'extract': renderExtractPanel(host); break;
+    default: renderEditPanel(host);
   }
   refreshIconsSafe();
 }
@@ -1715,7 +2420,7 @@ export function mountPdfStudio() {
   if (!studioState) studioState = createInitialState();
   document.querySelectorAll('#kpdf-tab-bar .kpdf-tab-btn').forEach((btn) => {
     btn.onclick = () => {
-      studioState.tab = btn.dataset.kpdfTab || 'images';
+      studioState.tab = btn.dataset.kpdfTab || 'edit';
       renderActiveTab();
     };
   });

@@ -4,9 +4,9 @@
 import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261227b';
 import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261230c';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
-import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230c';
+import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230e';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
-import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261227b';
+import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261230e';
 
 export function esc(val) {
   return String(val ?? '')
@@ -1652,6 +1652,17 @@ function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
       iconBox: 'border border-orange-300 bg-white text-orange-600 shadow-sm dark:border-orange-400/50 dark:bg-orange-500/15 dark:text-[#FF7A33]',
       accentText: 'text-orange-600 dark:text-[#FF7A33]',
       divider: 'border-orange-200/75 dark:border-orange-500/20',
+    };
+  }
+  if (text.includes('pdf') || text.includes('pdfix')) {
+    return {
+      icon: 'file-text',
+      cardFrame:
+        'border-2 border-red-500/85 shadow-[0_6px_18px_-4px_rgba(220,38,38,0.22)] hover:border-red-600 hover:shadow-[0_14px_28px_-4px_rgba(220,38,38,0.32)] dark:border-red-500/80 dark:shadow-[0_6px_20px_-4px_rgba(239,68,68,0.26)] dark:hover:border-red-400',
+      topBg: 'bg-gradient-to-br from-red-50 via-rose-50/70 to-white dark:from-[#260d14] dark:via-[#1b1224] dark:to-[#0f172a]',
+      iconBox: 'border border-red-300 bg-white text-red-600 shadow-sm dark:border-red-400/50 dark:bg-red-500/15 dark:text-red-400',
+      accentText: 'text-red-600 dark:text-red-400',
+      divider: 'border-red-200/80 dark:border-red-500/25',
     };
   }
   if (isFreeInHouse) {

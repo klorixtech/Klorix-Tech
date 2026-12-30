@@ -973,15 +973,15 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_pdf_studio',
     order: 36,
     itemType: 'tool',
-    title: 'KLORIX PDF Studio',
+    title: 'KLORIX PDFix',
     category: 'In-House Tool',
     description:
-      'All-in-one private browser PDF editor & converter: turn multiple images into crisp serial PDFs, extract PDF pages to PNG/JPG/WEBP or ZIP, merge, split, rotate, reorder, compress, lock with real password encryption, unlock, convert Bangla/English text to PDF, and add text, signatures & watermarks.',
-    deliverables: ['Images ↔ PDF (HD & ZIP)', 'Merge, Split & Rotate', 'Compress & Password Lock', 'Unicode Text & PDF Editor'],
+      'All-in-one private browser PDF editor & converter: visually edit PDFs with text, whiteout & images, turn multiple images into crisp serial PDFs, extract PDF pages to PNG/JPG/WEBP/ZIP, merge, split, rotate, compress, lock/unlock, add watermarks & page numbers, convert Bangla/English text to PDF, and extract text & metadata.',
+    deliverables: ['Visual PDF Editor (No API)', 'Images ↔ PDF & ZIP', 'Merge, Split & Rotate', 'Compress, Lock & Text'],
     price: 0,
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:pdf-studio',
-    imageUrl: '/src/assets/images/klorix_pdf_studio_banner_1798635291554.jpg',
+    imageUrl: '/src/assets/images/klorix_pdfix_banner_1798637355108.jpg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -2338,7 +2338,7 @@ export async function fetchPublicBundle() {
         tool_inhouse_cv_maker: '/media/cv-maker.jpg',
         tool_inhouse_reels_maker: '/media/reels-maker.jpg',
         tool_inhouse_qr_studio: '/media/qr-studio.jpg',
-        tool_inhouse_pdf_studio: '/src/assets/images/klorix_pdf_studio_banner_1798635291554.jpg',
+        tool_inhouse_pdf_studio: '/src/assets/images/klorix_pdfix_banner_1798637355108.jpg',
       };
       const resolveHostedToolImage = (id, currentImg) => {
         const hosted = HOSTED_TOOL_IMAGES[id];
