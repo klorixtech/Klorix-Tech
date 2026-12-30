@@ -199,43 +199,75 @@ function fileToBase64(fileOrBlob) {
   });
 }
 
-// Capture a small JPEG thumbnail from an uploaded image/video so Gemini Vision can scan what's inside!
-async function sampleMediaThumbnailBase64(mediaItem) {
-  const maxDim = 384;
-  return new Promise((resolve) => {
-    const drawResized = (el, sw, sh) => {
-      if (!sw || !sh) return resolve('');
-      const scale = Math.min(1, maxDim / Math.max(sw, sh));
-      const c = document.createElement('canvas');
-      c.width = Math.max(32, Math.round(sw * scale));
-      c.height = Math.max(32, Math.round(sh * scale));
-      const cx = c.getContext('2d');
-      cx.drawImage(el, 0, 0, c.width, c.height);
-      const dataUrl = c.toDataURL('image/jpeg', 0.7);
-      const idx = dataUrl.indexOf(',');
-      resolve(idx >= 0 ? dataUrl.slice(idx + 1) : '');
-    };
-    if (mediaItem.kind === 'image') {
+// Capture multiple sharp JPEG keyframes from each uploaded video (or 1 sharp frame per image)
+// so Gemini Vision genuinely understands every scene inside the user's footage!
+async function sampleMediaFramesBase64(mediaItem, maxVideoFrames = 3) {
+  const maxDim = mediaItem.kind === 'image' ? 512 : 448;
+  const quality = mediaItem.kind === 'image' ? 0.8 : 0.75;
+  const captureEl = (el, sw, sh) => {
+    if (!sw || !sh) return '';
+    const scale = Math.min(1, maxDim / Math.max(sw, sh));
+    const c = document.createElement('canvas');
+    c.width = Math.max(32, Math.round(sw * scale));
+    c.height = Math.max(32, Math.round(sh * scale));
+    const cx = c.getContext('2d');
+    cx.drawImage(el, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL('image/jpeg', quality);
+    const idx = dataUrl.indexOf(',');
+    return idx >= 0 ? dataUrl.slice(idx + 1) : '';
+  };
+
+  if (mediaItem.kind === 'image') {
+    const b64 = await new Promise((resolve) => {
       const img = new Image();
-      img.onload = () => drawResized(img, img.naturalWidth, img.naturalHeight);
+      img.onload = () => resolve(captureEl(img, img.naturalWidth, img.naturalHeight));
       img.onerror = () => resolve('');
       img.src = mediaItem.url;
-    } else if (mediaItem.kind === 'video') {
+    });
+    return b64 ? [{ timeSec: 0, b64 }] : [];
+  }
+
+  if (mediaItem.kind === 'video') {
+    return new Promise((resolve) => {
       const v = document.createElement('video');
       v.muted = true; v.playsInline = true; v.preload = 'auto';
-      let done = false;
-      const finish = () => { if (!done) { done = true; drawResized(v, v.videoWidth, v.videoHeight); } };
-      v.onseeked = finish;
-      v.onloadeddata = () => {
-        try { v.currentTime = Math.min(1, (v.duration || 0) * 0.25); } catch { finish(); }
+      let settled = false;
+      const done = (frames) => {
+        if (settled) return;
+        settled = true;
+        try { v.removeAttribute('src'); v.load(); } catch {}
+        resolve(frames);
       };
-      v.onerror = () => { if (!done) { done = true; resolve(''); } };
-      setTimeout(() => { if (!done) { done = true; resolve(''); } }, 2200);
+      const timer = setTimeout(() => done([]), 6500);
+      v.onerror = () => { clearTimeout(timer); done([]); };
+      v.onloadedmetadata = async () => {
+        const dur = Number(v.duration || 0);
+        const ratios = dur > 5 && maxVideoFrames >= 3
+          ? [0.15, 0.5, 0.85]
+          : dur > 1.8 && maxVideoFrames >= 2
+            ? [0.22, 0.72]
+            : [0.3];
+        const frames = [];
+        for (const r of ratios) {
+          const targetT = dur > 0 ? Math.min(Math.max(0.05, dur * r), Math.max(0.05, dur - 0.1)) : 0;
+          await new Promise((resSeek) => {
+            let fired = false;
+            const fin = () => { if (!fired) { fired = true; resSeek(); } };
+            v.onseeked = fin;
+            setTimeout(fin, 1800);
+            try { v.currentTime = targetT; } catch { fin(); }
+          });
+          const b64 = captureEl(v, v.videoWidth, v.videoHeight);
+          if (b64) frames.push({ timeSec: Number(targetT.toFixed(1)), b64 });
+        }
+        clearTimeout(timer);
+        done(frames);
+      };
       v.src = mediaItem.url;
-    } else {
-      resolve('');
-    }
-  });
+    });
+  }
+
+  return [];
 }
 
 // ---------- MODULE STATE ----------
@@ -465,15 +497,32 @@ async function callGeminiText(parts, jsonMode = false) {
   throw lastErr || new Error('Gemini API call failed.');
 }
 
-async function callGeminiTts(text, voiceName, stylePrompt) {
+// Strip any speaker labels, markdown, or bracketed cues so Gemini TTS ONLY speaks the pure script text!
+function cleanScriptForTts(raw) {
+  return String(raw || '')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*(?:pause|music|sfx|tone|voice|narrator|accent|laugh|whisper|smile|beat)[^)]*\)/gi, ' ')
+    .replace(/^(?:narrator|voice\s*over|voiceover|speaker(?:\s*\d+)?|vo|host|ন্যারেটর|ভয়েস\s*ওভার|বক্তা)\s*[:\-–—]\s*/gim, '')
+    .replace(/^(?:language\s*accent|accent|voice\s*mood|mood|style|read\s+this[^\n:]*|instruction)\s*:.*$/gim, '')
+    .replace(/[*_`#>~]+/g, '')
+    .replace(/^["'“”‘’]+|["'“”‘’]+$/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function callGeminiTts(text, voiceName) {
   await ensureModelsDiscovered();
+  const cleanText = cleanScriptForTts(text);
+  if (!cleanText) throw new Error('Voiceover script is empty after cleaning.');
   let lastErr = null;
-  const prompt = `${stylePrompt}\n\nRead this exact script naturally aloud without extra commentary:\n\n${text}`;
   for (const modelName of ctxState.ttsModels) {
     try {
       const cleanModel = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
+      // IMPORTANT: Send ONLY the pure spoken script in parts[].text — NEVER prepend English instructions
+      // like "Language accent:" or "Narrator:" because Gemini TTS reads prompt text aloud verbatim!
       const body = {
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: 'user', parts: [{ text: cleanText }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Puck' } } },
@@ -540,10 +589,25 @@ async function fetchOnlineStockImages(query, limit = 8) {
 // ---------- TIMING & WORD HIGHLIGHT SYNC ----------
 function splitWords(text) { return String(text || '').trim().split(/\s+/).filter(Boolean); }
 
-function recomputeTimings(totalAudioDur = 0) {
+function recomputeTimings(totalAudioDur = 0, preserveExact = null) {
   if (!ctxState?.scenes?.length) return;
   const scenes = ctxState.scenes;
-  if (totalAudioDur > 0.5) {
+  const wantExact = preserveExact === null
+    ? scenes.some((s) => s.hasExactTiming)
+    : Boolean(preserveExact);
+  const hasLocked = wantExact && scenes.every((s) => Number.isFinite(s.endSec) && s.endSec > s.startSec);
+  if (hasLocked) {
+    if (totalAudioDur > 0.5) {
+      const lastEnd = scenes[scenes.length - 1].endSec || totalAudioDur;
+      if (Math.abs(lastEnd - totalAudioDur) > 0.6) {
+        const scale = totalAudioDur / Math.max(0.5, lastEnd);
+        scenes.forEach((sc, i) => {
+          sc.startSec = Number((sc.startSec * scale).toFixed(3));
+          sc.endSec = i === scenes.length - 1 ? totalAudioDur : Number((sc.endSec * scale).toFixed(3));
+        });
+      }
+    }
+  } else if (totalAudioDur > 0.5) {
     const weights = scenes.map((sc) => {
       const txt = String(sc.text || '').trim();
       return Math.max(8, txt.replace(/\s+/g, '').length + splitWords(txt).length * 2.2);
@@ -926,7 +990,8 @@ function syncVideoElements(t, playing) {
   ctxState.videoCache.forEach((v, url) => {
     if (url === activeUrl) {
       v.muted = ctxState.muteVideoAudio;
-      const localT = Math.max(0, t - (activeSc?.startSec || 0));
+      const offset = Math.max(0, Number(activeSc?.clipStartSec || 0));
+      const localT = offset + Math.max(0, t - (activeSc?.startSec || 0));
       const desired = v.duration > 0 ? localT % v.duration : localT;
       if (Math.abs((v.currentTime || 0) - desired) > 0.35) { try { v.currentTime = desired; } catch {} }
       if (playing && v.paused) v.play().catch(() => {});
@@ -1296,7 +1361,52 @@ function setProjectAudio(url, blob, duration, source) {
   recomputeTimings(ctxState.audioDuration || 0);
 }
 
-// ---------- ONE-CLICK SMART AUTO-EDIT (Scans Uploaded Media with Vision + Plans + Generates Voice + Syncs Captions!) ----------
+// Listen deeply to user's uploaded voiceover audio so Auto-Edit matches every spoken phrase & timestamp!
+async function analyzeUploadedAudioBlob(audioFile, langObj) {
+  if (!audioFile) return null;
+  if (audioFile.size > 14 * 1024 * 1024) {
+    throw new Error('Uploaded audio is over 14 MB for AI listening. Compress or trim it, or type your brief instead.');
+  }
+  const b64 = await fileToBase64(audioFile);
+  const durHint = ctxState?.audioDuration > 0 ? `${ctxState.audioDuration.toFixed(1)} seconds` : 'unknown length';
+  const { text } = await callGeminiText([
+    { inlineData: { mimeType: audioFile.type || 'audio/mp3', data: b64 } },
+    {
+      text: `Listen carefully to this voiceover audio (duration: ${durHint}).
+Transcribe EVERY spoken word accurately in ${langObj.label} (or its actual spoken language if clearly different), and split it into natural subtitle/scene segments matching the exact timing of the speech.
+
+Return STRICT JSON:
+{
+  "detectedLanguage": "language name",
+  "summary": "1-sentence English summary of the message/topic",
+  "fullTranscript": "exact complete spoken words",
+  "segments": [
+    { "startSec": 0.0, "endSec": 3.2, "text": "spoken caption phrase (4–12 words)", "searchQuery": "clean English 2-4 word visual search query matching what is being said" }
+  ]
+}
+Rules:
+- Do NOT invent words not spoken in the audio.
+- Keep startSec/endSec strictly ascending and covering the spoken audio smoothly.
+- NO speaker labels like "Narrator:" inside text or fullTranscript.`,
+    },
+  ], true);
+  const parsed = parseJsonSafe(text);
+  const segs = Array.isArray(parsed?.segments) ? parsed.segments.filter((x) => String(x?.text || '').trim()) : [];
+  if (!segs.length && !String(parsed?.fullTranscript || '').trim()) return null;
+  return {
+    detectedLanguage: String(parsed?.detectedLanguage || langObj.label),
+    summary: String(parsed?.summary || ''),
+    fullTranscript: cleanScriptForTts(parsed?.fullTranscript || segs.map((x) => x.text).join(' ')),
+    segments: segs.map((sg) => ({
+      startSec: Math.max(0, Number(sg.startSec || 0)),
+      endSec: Math.max(0.5, Number(sg.endSec || 0)),
+      text: cleanScriptForTts(sg.text),
+      searchQuery: String(sg.searchQuery || '').trim(),
+    })),
+  };
+}
+
+// ---------- ONE-CLICK SMART AUTO-EDIT (Scans Uploaded Videos/Images Multi-Frame + Listens to Uploaded Voiceover!) ----------
 async function handleAutoEditFullVideo() {
   if (!ctxState) return;
   if (!ctxState.apiKey) {
@@ -1310,62 +1420,102 @@ async function handleAutoEditFullVideo() {
     return showToast('Speak or type what video you want (or upload clips first).', 'err');
   }
 
-  await runBusy('1/3 Scanning your uploaded clips & planning scenes...', async () => {
+  await runBusy('1/3 Analyzing your video, images & voiceover...', async () => {
     const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
     const preset = ASPECT_PRESETS[ctxState.aspect] || ASPECT_PRESETS['9:16'];
     const styleObj = EDIT_STYLES.find((s) => s.id === ctxState.editStyle) || EDIT_STYLES[0];
+    const voiceStyleObj = VOICE_STYLES.find((s) => s.id === ctxState.voiceStyle) || VOICE_STYLES[0];
 
-    // If user uploaded their own audio and no script yet, transcribe it first so scenes match their exact spoken words!
-    if (ctxState.audioSource === 'upload' && ctxState.audioBlob && !brief) {
-      ctxState.busyLabel = '1/2 Transcribing your uploaded audio...';
+    // Step A: ALWAYS listen carefully to the user's uploaded voiceover audio so edits match their real speech!
+    let uploadedTranscript = null;
+    if (ctxState.audioSource === 'upload' && ctxState.audioBlob) {
+      ctxState.busyLabel = '1/3 Listening to your uploaded voiceover...';
       renderUi();
+      try {
+        uploadedTranscript = await analyzeUploadedAudioBlob(ctxState.audioBlob, langObj);
+      } catch (err) {
+        showToast(`Voiceover listen skipped: ${err?.message || err}`, 'info');
+      }
     }
 
-    // Sample thumbnails of up to 6 uploaded visuals so Gemini Vision actually SEES each clip/photo
+    // Step B: Deeply scan EVERY uploaded visual (multiple keyframes per video, sharp frame per image)
+    ctxState.busyLabel = uploadedTranscript
+      ? '2/3 Scanning your images & video frames to match your voice...'
+      : '1/3 Scanning every uploaded image & video frame...';
+    renderUi();
+
     const parts = [];
     const scannedMeta = [];
-    for (let i = 0; i < Math.min(6, visuals.length); i += 1) {
+    const maxVisualsToScan = Math.min(10, visuals.length);
+    let frameBudget = 18;
+    for (let i = 0; i < maxVisualsToScan; i += 1) {
       const m = visuals[i];
-      const b64 = await sampleMediaThumbnailBase64(m);
-      if (b64) {
-        parts.push({ text: `Uploaded Visual #${i}: ${m.kind.toUpperCase()} "${m.name}"${m.duration ? ` (${m.duration.toFixed(1)}s)` : ''}` });
-        parts.push({ inlineData: { mimeType: 'image/jpeg', data: b64 } });
+      if (frameBudget > 0) {
+        const framesPerVideo = maxVisualsToScan <= 4 ? 3 : 2;
+        const frames = await sampleMediaFramesBase64(m, Math.min(framesPerVideo, frameBudget));
+        if (frames.length) {
+          frames.forEach((fr, fIdx) => {
+            if (frameBudget <= 0) return;
+            const timeLabel = m.kind === 'video' ? ` @ ${fr.timeSec}s` : '';
+            parts.push({
+              text: `Visual #${i} (${m.kind.toUpperCase()} "${m.name}"${m.duration ? `, total ${m.duration.toFixed(1)}s` : ''}) — frame ${fIdx + 1}/${frames.length}${timeLabel}:`,
+            });
+            parts.push({ inlineData: { mimeType: 'image/jpeg', data: fr.b64 } });
+            frameBudget -= 1;
+          });
+        }
+        scannedMeta.push(`index ${i}: ${m.kind.toUpperCase()} "${m.name}"${m.duration ? ` (${m.duration.toFixed(1)}s, ${frames.length} keyframe(s) scanned)` : ' (scanned)'}`);
+      } else {
+        scannedMeta.push(`index ${i}: ${m.kind.toUpperCase()} "${m.name}"${m.duration ? ` (${m.duration.toFixed(1)}s)` : ''}`);
       }
-      scannedMeta.push(`index ${i}: ${m.kind.toUpperCase()} "${m.name}"${m.duration ? ` (${m.duration.toFixed(1)}s)` : ''}`);
     }
-    for (let i = 6; i < visuals.length; i += 1) {
+    for (let i = maxVisualsToScan; i < visuals.length; i += 1) {
       const m = visuals[i];
       scannedMeta.push(`index ${i}: ${m.kind.toUpperCase()} "${m.name}"`);
     }
 
-    const targetScenes = Math.max(2, Math.min(14, Math.round(ctxState.targetDuration / 4)));
+    const effectiveDur = uploadedTranscript && ctxState.audioDuration > 1
+      ? ctxState.audioDuration
+      : ctxState.targetDuration;
+    const targetScenes = uploadedTranscript?.segments?.length
+      ? uploadedTranscript.segments.length
+      : Math.max(2, Math.min(14, Math.round(effectiveDur / 4)));
+
+    const audioContextBlock = uploadedTranscript
+      ? `\nUPLOADED VOICEOVER TRANSCRIPT (MATCH EVERY CUT, VISUAL & CAPTION TO THIS EXACT SPEECH!):\n- Detected Language: ${uploadedTranscript.detectedLanguage}\n- Summary: ${uploadedTranscript.summary}\n- Full Spoken Words: """${uploadedTranscript.fullTranscript}"""\n- Timed Segments:\n${uploadedTranscript.segments.map((sg, idx) => `  ${idx + 1}. [${sg.startSec.toFixed(1)}s → ${sg.endSec.toFixed(1)}s] "${sg.text}"`).join('\n')}\n`
+      : '';
+
     parts.push({
-      text: `You are Cutix, a senior commercial video editor. Carefully examine the attached visual frames from the user's uploaded clips/photos (if any), understand the product/subject/story, and build a polished, high-retention video edit plan in strict JSON.
+      text: `You are Cutix, a senior commercial video editor. Carefully examine ALL attached keyframes from the user's uploaded images/videos${uploadedTranscript ? ' AND the exact uploaded voiceover transcript below' : ''}, understand precisely what is shown on screen and what the user wants, and build a cohesive, high-retention video edit plan in strict JSON.
 
 SETTINGS:
 - Shape: ${preset.label}
 - Language for voiceoverScript & scene captions: ${langObj.label}
 - Purpose: ${ctxState.purpose}
 - Style: ${styleObj.label}
-- Target Total Duration: ~${ctxState.targetDuration} seconds (~${targetScenes} crisp scenes)
+- Script Writing Tone: ${voiceStyleObj.label} (${voiceStyleObj.prompt})
+- Target Total Duration: ~${effectiveDur.toFixed(1)} seconds (~${targetScenes} crisp scenes)
 - Uploaded Visuals List:
 ${scannedMeta.length ? scannedMeta.join('\n') : 'None yet — provide English stock image searchQuery for every scene.'}
 - Allow free stock photos if clips missing: ${ctxState.autoOnlineVisuals ? 'YES' : 'NO'}
-
+${audioContextBlock}
 USER INSTRUCTIONS:
 """
-${brief || `Create a crisp, engaging ${ctxState.purpose} video highlighting the uploaded visuals with smooth transitions and a clear ending CTA.`}
+${brief || (uploadedTranscript ? 'Match the uploaded images/video frames accurately to every spoken segment of the uploaded voiceover audio with clean, natural cuts and transitions.' : `Create a crisp, engaging ${ctxState.purpose} video highlighting what is actually visible in the uploaded visuals with smooth transitions and a clear ending CTA.`)}
 """
 
 RETURN STRICT JSON:
 {
   "title": "Short project title",
-  "voiceoverScript": "Full natural spoken script in ${langObj.label}, matching all scene texts smoothly.",
+  "voiceoverScript": "PURE spoken script ONLY in ${langObj.label} (no labels like Narrator:, no [pause], no markdown, no English notes!). If uploaded voiceover exists, return its exact transcript.",
   "scenes": [
     {
       "text": "Short punchy spoken caption for this scene in ${langObj.label} (4–12 words)",
+      "startSec": 0.0,
+      "endSec": 3.5,
       "durationSec": 3.5,
       "mediaIndex": 0,
+      "clipStartSec": 0.0,
       "searchQuery": "clean English 2-4 word visual photo query if mediaIndex is -1",
       "motion": "zoom-in",
       "transition": "fade"
@@ -1373,8 +1523,11 @@ RETURN STRICT JSON:
   ]
 }
 
-Rules:
-- Match mediaIndex intelligently based on WHAT YOU SAW in each frame! Spread visuals nicely across scenes. Use -1 only if requesting a stock photo for a scene with no suitable upload.
+STRICT RULES:
+- Ground every scene in what you ACTUALLY SAW in the scanned frames and heard in the voiceover! Never hallucinate unrelated objects.
+- If a video has multiple moments (different @ Xs timestamps), set "clipStartSec" to the exact timestamp where the matching shot begins.
+- Match "mediaIndex" intelligently so each spoken line displays the most relevant photo/video clip. Use -1 only if requesting a stock photo when no uploaded visual fits.
+- "voiceoverScript" MUST contain ONLY the exact words the voice actor should speak out loud in ${langObj.label}. NEVER include "Narrator:", "Accent:", "Language:", "[pause]", "(music)", quotes, or markdown!
 - "motion": zoom-in | zoom-out | pan-left | pan-right | static
 - "transition": fade | slide-left | slide-up | zoom | flash | cut (vary transitions professionally!)`,
     });
@@ -1384,15 +1537,22 @@ Rules:
     const rawScenes = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
     if (!rawScenes.length) throw new Error('AI could not generate scenes. Please try again.');
 
+    const useExactUploadTiming = Boolean(uploadedTranscript?.segments?.length);
     ctxState.projectTitle = String(parsed.title || ctxState.projectTitle).slice(0, 70);
     const nextScenes = rawScenes.slice(0, 18).map((rs, i) => {
       const mIdx = Number.isInteger(rs.mediaIndex) ? rs.mediaIndex : -1;
       const picked = mIdx >= 0 && mIdx < visuals.length ? visuals[mIdx] : null;
+      const sStart = Math.max(0, Number(rs.startSec) || 0);
+      const sDur = Math.max(1.2, Math.min(14, Number(rs.durationSec) || (Number(rs.endSec) - sStart) || 3.8));
+      const sEnd = useExactUploadTiming && Number(rs.endSec) > sStart ? Number(rs.endSec) : sStart + sDur;
+      const maxClipOffset = picked?.kind === 'video' && picked.duration > 1.5 ? Math.max(0, picked.duration - 1.2) : 0;
       return {
         id: `sc_${Date.now()}_${i}`,
-        text: String(rs.text || '').trim(),
-        startSec: 0,
-        endSec: Math.max(1.5, Math.min(12, Number(rs.durationSec) || 3.8)),
+        text: cleanScriptForTts(rs.text || ''),
+        startSec: sStart,
+        endSec: sEnd,
+        hasExactTiming: useExactUploadTiming && Number(rs.endSec) > sStart,
+        clipStartSec: Math.min(maxClipOffset, Math.max(0, Number(rs.clipStartSec) || 0)),
         mediaId: picked ? picked.id : '',
         onlineUrl: '',
         onlineLabel: '',
@@ -1405,7 +1565,9 @@ Rules:
     });
 
     ctxState.scenes = nextScenes;
-    ctxState.voiceoverScript = String(parsed.voiceoverScript || nextScenes.map((s) => s.text).join(' ')).trim();
+    ctxState.voiceoverScript = cleanScriptForTts(
+      uploadedTranscript?.fullTranscript || parsed.voiceoverScript || nextScenes.map((s) => s.text).join(' '),
+    );
     ctxState.selectedSceneIdx = 0;
     ctxState.currentTime = 0;
 
@@ -1424,12 +1586,11 @@ Rules:
       }
     }
 
-    // Auto-generate AI Voiceover (unless user uploaded their own audio track!)
+    // Auto-generate CLEAN AI Voiceover (pure spoken script ONLY — zero spoken prompt instructions!)
     if (ctxState.audioSource !== 'upload' && ctxState.voiceoverScript.trim()) {
-      ctxState.busyLabel = `3/3 Generating ${ctxState.voiceName} AI voiceover & syncing captions...`;
+      ctxState.busyLabel = `3/3 Generating clean ${ctxState.voiceName} AI voiceover...`;
       renderUi();
-      const styleObjV = VOICE_STYLES.find((s) => s.id === ctxState.voiceStyle) || VOICE_STYLES[0];
-      const { blob } = await callGeminiTts(ctxState.voiceoverScript, ctxState.voiceName, `Language accent: ${langObj.label}. ${styleObjV.prompt}`);
+      const { blob } = await callGeminiTts(ctxState.voiceoverScript, ctxState.voiceName);
       const url = URL.createObjectURL(blob);
       const dur = await new Promise((resolve) => {
         const a = new Audio(url);
@@ -1439,29 +1600,33 @@ Rules:
       setProjectAudio(url, blob, dur, 'tts');
     }
 
-    recomputeTimings(ctxState.audioDuration || 0);
+    recomputeTimings(ctxState.audioDuration || 0, useExactUploadTiming);
     ctxState.activeTab = 'scene';
     ctxState.selectedTrack = 'caption';
-    showToast(`Video ready! ${nextScenes.length} synced scenes & captions built. Press Play or Export!`, 'ok');
+    showToast(
+      uploadedTranscript
+        ? `Matched ${nextScenes.length} scenes to your scanned visuals & voiceover!`
+        : `Video ready! ${nextScenes.length} scenes built from scanned frames with clean voiceover.`,
+      'ok',
+    );
   });
 }
 
 async function handleRefreshVoiceoverOnly() {
   if (!ctxState) return;
   if (!ctxState.apiKey) { ctxState.apiPanelOpen = true; renderUi(); return showToast('Paste your API Key first.', 'err'); }
-  const script = String(ctxState.scenes.map((s) => s.text).join(' ') || ctxState.voiceoverScript).trim();
+  const script = cleanScriptForTts(ctxState.scenes.map((s) => s.text).join(' ') || ctxState.voiceoverScript);
   if (!script) return showToast('Add caption/script text first.', 'err');
-  await runBusy(`Generating ${ctxState.voiceName} voiceover...`, async () => {
-    const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
-    const styleObjV = VOICE_STYLES.find((s) => s.id === ctxState.voiceStyle) || VOICE_STYLES[0];
-    const { blob } = await callGeminiTts(script, ctxState.voiceName, `Language accent: ${langObj.label}. ${styleObjV.prompt}`);
+  await runBusy(`Generating clean ${ctxState.voiceName} voiceover...`, async () => {
+    const { blob } = await callGeminiTts(script, ctxState.voiceName);
     const url = URL.createObjectURL(blob);
     const dur = await new Promise((resolve) => {
       const a = new Audio(url); a.onloadedmetadata = () => resolve(a.duration || 0); a.onerror = () => resolve(0);
     });
     ctxState.voiceoverScript = script;
+    ctxState.scenes.forEach((sc) => { sc.hasExactTiming = false; });
     setProjectAudio(url, blob, dur, 'tts');
-    showToast(`Voiceover updated (${fmtTime(dur)})!`, 'ok');
+    showToast(`Clean voiceover updated (${fmtTime(dur)})!`, 'ok');
   });
 }
 
@@ -1472,24 +1637,27 @@ async function handleTranscribeUploadedAudio() {
   if (!audioFile) return showToast('Upload an audio file first.', 'err');
   await runBusy('Syncing your uploaded audio into caption layers...', async () => {
     const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
-    const b64 = await fileToBase64(audioFile);
-    const { text } = await callGeminiText([
-      { inlineData: { mimeType: audioFile.type || 'audio/mp3', data: b64 } },
-      { text: `Transcribe this audio in ${langObj.label} split into crisp subtitle scenes (4–12 words each). Return strict JSON: { "voiceoverScript": "...", "scenes": [{ "text": "...", "searchQuery": "English 2-4 words" }] }` },
-    ], true);
-    const parsed = parseJsonSafe(text);
-    const arr = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
-    if (!arr.length) throw new Error('Could not segment audio.');
+    const parsed = await analyzeUploadedAudioBlob(audioFile, langObj);
+    if (!parsed?.segments?.length) throw new Error('Could not segment audio.');
     const visuals = ctxState.media.filter((m) => m.kind !== 'audio');
-    ctxState.voiceoverScript = String(parsed.voiceoverScript || arr.map((x) => x.text).join(' ')).trim();
-    ctxState.scenes = arr.map((rs, i) => ({
-      id: `sc_tr_${Date.now()}_${i}`, text: String(rs.text || '').trim(),
-      startSec: 0, endSec: 4, mediaId: visuals.length ? visuals[i % visuals.length].id : '',
-      onlineUrl: '', onlineLabel: '', searchQuery: String(rs.searchQuery || '').trim(),
-      motion: i % 2 === 0 ? 'zoom-in' : 'pan-left', transition: 'fade',
-      paletteIdx: i % GRADIENT_PALETTES.length, words: [],
+    ctxState.voiceoverScript = parsed.fullTranscript;
+    ctxState.scenes = parsed.segments.map((rs, i) => ({
+      id: `sc_tr_${Date.now()}_${i}`,
+      text: rs.text,
+      startSec: rs.startSec,
+      endSec: rs.endSec,
+      hasExactTiming: true,
+      clipStartSec: 0,
+      mediaId: visuals.length ? visuals[i % visuals.length].id : '',
+      onlineUrl: '',
+      onlineLabel: '',
+      searchQuery: rs.searchQuery,
+      motion: i % 2 === 0 ? 'zoom-in' : 'pan-left',
+      transition: 'fade',
+      paletteIdx: i % GRADIENT_PALETTES.length,
+      words: [],
     }));
-    recomputeTimings(ctxState.audioDuration || 0);
+    recomputeTimings(ctxState.audioDuration || 0, true);
     ctxState.activeTab = 'scene';
     showToast(`Synced ${ctxState.scenes.length} caption layers from your audio!`, 'ok');
   });

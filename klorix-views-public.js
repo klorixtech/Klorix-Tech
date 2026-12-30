@@ -5,7 +5,7 @@ import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261227b';
 import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261230c';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
 import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230e';
-import { renderVideoEditorWorkspaceHtml } from './klorix-video-editor.js?v=20261230i';
+import { renderVideoEditorWorkspaceHtml } from './klorix-video-editor.js?v=20261230j';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261230e';
 
