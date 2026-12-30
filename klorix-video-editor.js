@@ -107,10 +107,41 @@ const TRANSITIONS = [
   { id: 'fade', label: 'Crossfade' },
   { id: 'slide-left', label: 'Slide Left' },
   { id: 'slide-up', label: 'Slide Up' },
+  { id: 'whip', label: 'Whip Slide' },
   { id: 'zoom', label: 'Zoom Cut' },
+  { id: 'iris', label: 'Iris Reveal' },
   { id: 'flash', label: 'Light Flash' },
   { id: 'cut', label: 'Hard Cut' },
 ];
+
+const PRO_LOOKS = [
+  { id: 'modern', label: 'Modern Motion FX' },
+  { id: 'cinematic', label: 'Cinema Grade' },
+  { id: 'neon', label: 'Neon Creator' },
+  { id: 'clean', label: 'Pure Clean' },
+];
+
+const COLOR_GRADES = [
+  { id: 'none', label: 'Natural', filter: 'none' },
+  { id: 'vivid', label: 'Vivid Pop', filter: 'contrast(1.09) saturate(1.2) brightness(1.03)' },
+  { id: 'warm', label: 'Warm Cinema', filter: 'contrast(1.07) saturate(1.12) sepia(0.14)' },
+  { id: 'cool', label: 'Cool Tech', filter: 'contrast(1.08) saturate(1.08) hue-rotate(-8deg)' },
+  { id: 'film', label: 'Vintage Film', filter: 'contrast(1.14) saturate(0.88) brightness(0.97)' },
+];
+
+const CALLOUT_ANIMS = [
+  { id: 'pop', label: 'Bouncy Pop' },
+  { id: 'slide-up', label: 'Slide Up' },
+  { id: 'wipe', label: 'Left Wipe' },
+  { id: 'badge', label: 'Glow Badge' },
+  { id: 'none', label: 'Hidden' },
+];
+
+const SPEECH_LANG_MAP = {
+  bn: 'bn-BD', en: 'en-US', hi: 'hi-IN', ur: 'ur-PK', ar: 'ar-SA',
+  es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', id: 'id-ID',
+  tr: 'tr-TR', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN',
+};
 
 const GRADIENT_PALETTES = [
   ['#0b1120', '#312e81', '#0891b2'],
@@ -279,6 +310,10 @@ let micStream = null;
 let micChunks = [];
 let micTimerId = null;
 let micStartedMs = 0;
+let liveRec = null;
+let liveBaseText = '';
+let liveFinalText = '';
+let liveInterimText = '';
 let bgmNodes = null;
 let exportCancelled = false;
 
@@ -308,11 +343,16 @@ function createInitialState() {
     // Voiceover settings
     voiceName: prefs.voiceName || 'Puck',
     voiceStyle: prefs.voiceStyle || 'reels',
-    // Captions & Music & Logo
+    // Captions, Motion Graphics, Color Grade, Music & Logo
     captionStyle: prefs.captionStyle || 'hormozi',
     captionPos: prefs.captionPos || 'bottom',
     highlightColor: prefs.highlightColor || '#FACC15',
     captionScale: Number(prefs.captionScale || 1),
+    proLook: PRO_LOOKS.some((p) => p.id === prefs.proLook) ? prefs.proLook : 'modern',
+    colorGrade: COLOR_GRADES.some((g) => g.id === prefs.colorGrade) ? prefs.colorGrade : 'vivid',
+    hookText: '',
+    hookColor: prefs.hookColor || '#7c3aed',
+    scanSummary: '',
     bgmMood: prefs.bgmMood || 'ambient',
     bgmVolume: Number(prefs.bgmVolume ?? 0.14),
     voiceVolume: Number(prefs.voiceVolume ?? 1.0),
@@ -343,6 +383,9 @@ function createInitialState() {
         text: 'Upload your clips & speak how you want this video edited',
         startSec: 0,
         endSec: 4.5,
+        clipStartSec: 0,
+        overlayText: '',
+        overlayAnim: 'pop',
         mediaId: '',
         onlineUrl: '',
         onlineLabel: '',
@@ -354,15 +397,18 @@ function createInitialState() {
       },
       {
         id: 'sc_init_2',
-        text: 'Tap Auto-Edit to get AI voiceover, transitions & highlighted captions',
+        text: 'Tap Auto-Edit to get AI hook, motion graphics & voiceover',
         startSec: 4.5,
         endSec: 9.0,
+        clipStartSec: 0,
+        overlayText: '',
+        overlayAnim: 'slide-up',
         mediaId: '',
         onlineUrl: '',
         onlineLabel: '',
         searchQuery: 'cinematic film production',
         motion: 'pan-right',
-        transition: 'slide-left',
+        transition: 'whip',
         paletteIdx: 1,
         words: [],
       },
@@ -399,6 +445,7 @@ function savePrefs() {
     voiceName: ctxState.voiceName, voiceStyle: ctxState.voiceStyle,
     captionStyle: ctxState.captionStyle, captionPos: ctxState.captionPos,
     highlightColor: ctxState.highlightColor, captionScale: ctxState.captionScale,
+    proLook: ctxState.proLook, colorGrade: ctxState.colorGrade, hookColor: ctxState.hookColor,
     bgmMood: ctxState.bgmMood, bgmVolume: ctxState.bgmVolume, voiceVolume: ctxState.voiceVolume,
     logoPos: ctxState.logoPos, logoScale: ctxState.logoScale, logoOpacity: ctxState.logoOpacity,
   }));
@@ -793,6 +840,10 @@ function drawSceneVisual(ctx, w, h, sc, t, progress, offsetX = 0, offsetY = 0, e
     ctx.scale(extraScale, extraScale);
     ctx.translate(-w / 2, -h / 2);
   }
+  const gradeObj = COLOR_GRADES.find((g) => g.id === ctxState?.colorGrade);
+  if (gradeObj?.filter && gradeObj.filter !== 'none') {
+    try { ctx.filter = gradeObj.filter; } catch {}
+  }
   const vis = resolveSceneVisual(sc);
   let drew = false;
   if (vis?.type === 'video' && vis.media) {
@@ -809,6 +860,200 @@ function drawSceneVisual(ctx, w, h, sc, t, progress, offsetX = 0, offsetY = 0, e
     }
   }
   if (!drew) drawGradientBackdrop(ctx, w, h, sc.paletteIdx ?? 0, t);
+  ctx.restore();
+}
+
+// Tasteful agency-grade motion graphics overlays: vignette, light-leak sweep & deterministic floating bokeh dots
+function drawProMotionAtmosphere(ctx, w, h, t, proLook, localT, sceneDur) {
+  if (!proLook || proLook === 'clean') return;
+  ctx.save();
+  // Soft cinematic vignette
+  const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, proLook === 'cinematic' ? 'rgba(0,0,0,0.46)' : 'rgba(4,9,24,0.34)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle diagonal light-leak sweep on scene entry (first 0.9s)
+  if (localT < 0.9 && sceneDur > 1) {
+    const sp = localT / 0.9;
+    const lx = -w * 0.4 + sp * w * 1.8;
+    const sweep = ctx.createLinearGradient(lx - w * 0.18, 0, lx + w * 0.18, h * 0.6);
+    const col = proLook === 'neon' ? '56,189,248' : proLook === 'cinematic' ? '251,191,36' : '168,85,247';
+    sweep.addColorStop(0, `rgba(${col},0)`);
+    sweep.addColorStop(0.5, `rgba(${col},${((1 - sp) * 0.22).toFixed(3)})`);
+    sweep.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = sweep;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Deterministic floating bokeh particles (modern / neon)
+  if (proLook === 'modern' || proLook === 'neon') {
+    const count = 12;
+    for (let i = 0; i < count; i += 1) {
+      const seed = i * 97.31;
+      const px = ((Math.sin(seed + t * (0.18 + (i % 3) * 0.05)) * 0.5 + 0.5) * 0.92 + 0.04) * w;
+      const py = (((i / count) - t * (0.045 + (i % 4) * 0.012)) % 1 + 1) % 1 * h;
+      const r = Math.max(2, (Math.min(w, h) * (0.004 + (i % 3) * 0.0028)));
+      const a = 0.12 + (Math.sin(t * 1.8 + seed) * 0.5 + 0.5) * 0.22;
+      ctx.fillStyle = proLook === 'neon'
+        ? (i % 2 === 0 ? `rgba(56,189,248,${a.toFixed(3)})` : `rgba(192,132,252,${a.toFixed(3)})`)
+        : `rgba(255,255,255,${(a * 0.72).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// Scroll-stopping animated Hook Title (first ~3.2s of video)
+function drawOpeningHook(ctx, w, h, t, totalDur) {
+  const hook = String(ctxState?.hookText || '').trim();
+  if (!hook) return;
+  const hookDur = Math.min(3.3, Math.max(1.8, totalDur * 0.28));
+  if (t > hookDur) return;
+
+  const enterP = Math.min(1, t / 0.34);
+  const exitP = t > hookDur - 0.38 ? Math.max(0, (hookDur - t) / 0.38) : 1;
+  const spring = 1 - Math.pow(1 - enterP, 3) + Math.sin(enterP * Math.PI) * 0.08 * (1 - enterP);
+  const alpha = Math.max(0, Math.min(1, enterP * 1.4) * exitP);
+  const isWide = w > h;
+  const fontSize = Math.round((isWide ? h * 0.072 : w * 0.072));
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `900 ${fontSize}px "Hind Siliguri", "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+
+  const maxW = w * (isWide ? 0.78 : 0.86);
+  const words = hook.split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  words.forEach((wd) => {
+    const test = cur ? `${cur} ${wd}` : wd;
+    if (cur && ctx.measureText(test).width > maxW) { lines.push(cur); cur = wd; }
+    else cur = test;
+  });
+  if (cur) lines.push(cur);
+
+  const lineH = fontSize * 1.26;
+  const totalH = lines.length * lineH;
+  const boxW = Math.min(maxW + fontSize * 0.9, Math.max(...lines.map((l) => ctx.measureText(l).width)) + fontSize * 1.0);
+  const boxH = totalH + fontSize * 0.68;
+  const cx = w / 2;
+  const cy = h * (isWide ? 0.24 : 0.22);
+
+  ctx.translate(cx, cy + (1 - enterP) * 26);
+  ctx.scale(0.86 + 0.14 * spring, 0.86 + 0.14 * spring);
+
+  // Clean glass card + accent bar sweep
+  const accent = ctxState?.hookColor || '#7c3aed';
+  ctx.fillStyle = 'rgba(7, 13, 28, 0.82)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 2.5;
+  drawRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, fontSize * 0.34);
+  ctx.fill();
+  ctx.stroke();
+
+  // Animated glowing top accent bar
+  const barW = boxW * Math.min(1, t / 0.45);
+  ctx.fillStyle = accent;
+  drawRoundedRect(ctx, -barW / 2, -boxH / 2, barW, Math.max(5, fontSize * 0.11), 99);
+  ctx.fill();
+
+  lines.forEach((ln, i) => {
+    const ly = -totalH / 2 + lineH * (i + 0.5) + fontSize * 0.04;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 10;
+    ctx.fillText(ln, 0, ly);
+  });
+  ctx.restore();
+}
+
+// Sudden mid-scene Kinetic Motion Graphic Callout ("50% OFF", "STEP 1", "PRO TIP", key phrase!)
+function drawKineticCallout(ctx, w, h, sc, localT, sceneDur) {
+  const txt = String(sc?.overlayText || '').trim();
+  const anim = sc?.overlayAnim || 'pop';
+  if (!txt || anim === 'none' || sceneDur < 1.1) return;
+  const start = 0.22;
+  const end = Math.max(start + 0.9, sceneDur - 0.18);
+  if (localT < start || localT > end) return;
+
+  const tIn = Math.min(1, (localT - start) / 0.28);
+  const tOut = localT > end - 0.25 ? Math.max(0, (end - localT) / 0.25) : 1;
+  const ease = 1 - Math.pow(1 - tIn, 3);
+  const bounce = ease + Math.sin(tIn * Math.PI) * 0.12 * (1 - ease);
+  const alpha = Math.max(0, Math.min(1, tIn * 2.2) * tOut);
+
+  const isWide = w > h;
+  const fontSize = Math.round((isWide ? h * 0.056 : w * 0.054));
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `900 ${fontSize}px "Hind Siliguri", "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+
+  const tw = Math.min(w * 0.82, ctx.measureText(txt).width);
+  const padX = fontSize * 0.56;
+  const padY = fontSize * 0.34;
+  const bw = tw + padX * 2;
+  const bh = fontSize + padY * 2;
+  const cx = w / 2;
+  const cy = h * (ctxState?.captionPos === 'top' ? 0.44 : (isWide ? 0.24 : 0.29));
+
+  // Avoid visual clash if opening hook is simultaneously showing on scene 0
+  const hookShowing = Boolean(String(ctxState?.hookText || '').trim()) && ctxState.scenes[0]?.id === sc.id && localT < 3.2;
+  if (hookShowing) { ctx.restore(); return; }
+
+  const hl = ctxState?.highlightColor || '#FACC15';
+  const accent = ctxState?.hookColor || '#7c3aed';
+
+  let tx = 0, ty = 0, scF = 1;
+  if (anim === 'pop') scF = 0.68 + 0.32 * bounce;
+  else if (anim === 'slide-up') ty = (1 - ease) * 34;
+  else if (anim === 'wipe') tx = (1 - ease) * -56;
+
+  // Expanding geometric accent ring right on pop entrance!
+  if (tIn < 0.95 && ctxState?.proLook !== 'clean') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = hl;
+    ctx.globalAlpha = (1 - tIn) * 0.55;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(bw, bh) * (0.28 + ease * 0.35), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.translate(cx + tx, cy + ty);
+  ctx.scale(scF, scF);
+
+  if (anim === 'badge') {
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = accent;
+    drawRoundedRect(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(txt, 0, 1);
+  } else {
+    ctx.fillStyle = 'rgba(10, 16, 34, 0.86)';
+    ctx.strokeStyle = hl;
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, -bw / 2, -bh / 2, bw, bh, fontSize * 0.28);
+    ctx.fill();
+    ctx.stroke();
+    // Accent corner slash bar
+    ctx.fillStyle = hl;
+    drawRoundedRect(ctx, -bw / 2, -bh / 2, Math.max(7, fontSize * 0.14), bh, fontSize * 0.2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(txt, fontSize * 0.06, 1);
+  }
   ctx.restore();
 }
 
@@ -835,7 +1080,7 @@ function drawActiveWordCaptions(ctx, w, h, sc, t) {
   visible.forEach((wd, i) => {
     const ww = ctx.measureText(wd.word).width;
     if (line.length && lineW + ww > maxWidth) { lines.push({ items: line, width: lineW }); line = []; lineW = 0; }
-    line.push({ word: wd.word, width: ww, isActive: sliceStart + i === resolvedActive });
+    line.push({ word: wd.word, width: ww, start: wd.start, end: wd.end, isActive: sliceStart + i === resolvedActive });
     lineW += ww + spaceW;
   });
   if (line.length) lines.push({ items: line, width: Math.max(0, lineW - spaceW) });
@@ -864,16 +1109,20 @@ function drawActiveWordCaptions(ctx, w, h, sc, t) {
     let x = (w - ln.width) / 2;
     ln.items.forEach((it) => {
       ctx.save();
+      const wordP = Math.max(0, Math.min(1, (t - it.start) / Math.max(0.12, it.end - it.start)));
+      const springPop = 1 + Math.sin(Math.min(1, wordP * 1.6) * Math.PI) * 0.14;
       if (it.isActive && style === 'neon-pill') {
+        ctx.translate(x + it.width / 2, y);
+        ctx.scale(springPop * 0.98, springPop * 0.98);
         const px = baseFontSize * 0.22, ph = baseFontSize * 1.18;
         ctx.fillStyle = hl;
-        drawRoundedRect(ctx, x - px, y - ph / 2, it.width + px * 2, ph, baseFontSize * 0.26);
+        drawRoundedRect(ctx, -it.width / 2 - px, -ph / 2, it.width + px * 2, ph, baseFontSize * 0.26);
         ctx.fill();
         ctx.fillStyle = '#081024';
-        ctx.fillText(it.word, x, y);
+        ctx.fillText(it.word, -it.width / 2, 0);
       } else if (it.isActive && (style === 'hormozi' || style === 'cinema-box')) {
         ctx.translate(x + it.width / 2, y);
-        const pop = style === 'hormozi' ? 1.12 : 1.04;
+        const pop = style === 'hormozi' ? springPop * 1.06 : 1.05;
         ctx.scale(pop, pop);
         ctx.lineWidth = Math.max(5, baseFontSize * 0.16); ctx.lineJoin = 'round';
         ctx.strokeStyle = '#000000'; ctx.strokeText(it.word, -it.width / 2, 0);
@@ -947,6 +1196,21 @@ function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOver
     if (sc.transition === 'slide-left') {
       drawSceneVisual(ctx, w, h, prevSc, t, 1, -w * ease, 0, 1, 1);
       drawSceneVisual(ctx, w, h, sc, t, progress, w * (1 - ease), 0, 1, 1);
+    } else if (sc.transition === 'whip') {
+      drawSceneVisual(ctx, w, h, prevSc, t, 1, -w * ease * 1.15, 0, 1.08, 1);
+      drawSceneVisual(ctx, w, h, sc, t, progress, w * (1 - ease) * 1.15, 0, 1.08, 1);
+      ctx.save();
+      ctx.fillStyle = `rgba(255,255,255,${(Math.sin(tp * Math.PI) * 0.16).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else if (sc.transition === 'iris') {
+      drawSceneVisual(ctx, w, h, prevSc, t, 1, 0, 0, 1, 1);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, Math.hypot(w, h) * 0.55 * ease, 0, Math.PI * 2);
+      ctx.clip();
+      drawSceneVisual(ctx, w, h, sc, t, progress, 0, 0, 1.1 - ease * 0.1, 1);
+      ctx.restore();
     } else if (sc.transition === 'slide-up') {
       drawSceneVisual(ctx, w, h, prevSc, t, 1, 0, -h * ease, 1, 1);
       drawSceneVisual(ctx, w, h, sc, t, progress, 0, h * (1 - ease), 1, 1);
@@ -964,7 +1228,10 @@ function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOver
     drawSceneVisual(ctx, w, h, sc, t, progress);
   }
 
-  // Subtle bottom readability gradient (cinema style — zero harsh lines or progress bar!)
+  // Pro atmosphere (vignette, light sweep, floating bokeh dots — NO watermark, NO progress bar!)
+  drawProMotionAtmosphere(ctx, w, h, t, ctxState.proLook, localT, dur);
+
+  // Subtle bottom readability gradient
   const botGrad = ctx.createLinearGradient(0, h * 0.58, 0, h);
   botGrad.addColorStop(0, 'rgba(0,0,0,0)');
   botGrad.addColorStop(1, 'rgba(0,0,0,0.58)');
@@ -974,7 +1241,11 @@ function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOver
   // User's own uploaded brand logo only (never forced!)
   drawUserLogo(ctx, w, h);
 
-  // Active Word Captions
+  // Scroll-stopping Opening Hook Card + Mid-Scene Kinetic Callout Pop-Ups
+  drawOpeningHook(ctx, w, h, t, getTotalDuration());
+  drawKineticCallout(ctx, w, h, sc, localT, dur);
+
+  // Active Word Spring-Pop Captions
   drawActiveWordCaptions(ctx, w, h, sc, t);
 }
 
@@ -1191,18 +1462,72 @@ function showToast(msg, tone = 'info') {
   }, 4200);
 }
 
-// ---------- RELIABLE CONTINUOUS PUSH-TO-RECORD MIC (Never stops mid-sentence!) ----------
+// ---------- HYBRID INSTANT LIVE SPEECH-TO-TEXT + CONTINUOUS MIC (Words stream LIVE into chatbox!) ----------
 function stopMicTimer() {
   if (micTimerId) { clearInterval(micTimerId); micTimerId = null; }
 }
+function stopLiveRecognition() {
+  if (liveRec) {
+    try { liveRec.onend = null; liveRec.stop(); } catch {}
+    liveRec = null;
+  }
+}
+function pushLiveBriefPreview() {
+  if (!ctxState) return;
+  const combined = [liveBaseText, liveFinalText, liveInterimText].filter(Boolean).join(' ').replace(/\s{2,}/g, ' ').trim();
+  ctxState.briefText = combined;
+  const ta = document.getElementById('cutix-brief-text');
+  if (ta) {
+    ta.value = combined;
+    ta.scrollTop = ta.scrollHeight;
+  }
+}
+function startLiveRecognition(langCode) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  stopLiveRecognition();
+  liveFinalText = '';
+  liveInterimText = '';
+  const sr = new SR();
+  sr.continuous = true;
+  sr.interimResults = true;
+  sr.lang = SPEECH_LANG_MAP[langCode] || 'bn-BD';
+  sr.onresult = (ev) => {
+    let finals = '';
+    let interims = '';
+    for (let i = 0; i < ev.results.length; i += 1) {
+      const chunk = String(ev.results[i]?.[0]?.transcript || '');
+      if (ev.results[i].isFinal) finals += `${chunk} `;
+      else interims += chunk;
+    }
+    liveFinalText = finals.trim();
+    liveInterimText = interims.trim();
+    pushLiveBriefPreview();
+  };
+  sr.onerror = () => {};
+  sr.onend = () => {
+    // Keep live captions alive continuously while the user hasn't tapped Stop!
+    if (ctxState?.micRecording && liveRec === sr) {
+      liveBaseText = [liveBaseText, liveFinalText].filter(Boolean).join(' ').trim();
+      liveFinalText = '';
+      liveInterimText = '';
+      try { sr.start(); } catch {}
+    }
+  };
+  liveRec = sr;
+  try { sr.start(); } catch {}
+}
+
 async function toggleMicRecording() {
   if (!ctxState) return;
   if (ctxState.micRecording) {
     stopMicTimer();
+    stopLiveRecognition();
     try { micRecorder?.stop(); } catch {}
     return;
   }
-  if (!ctxState.apiKey) {
+  const hasSR = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  if (!hasSR && !ctxState.apiKey) {
     ctxState.apiPanelOpen = true;
     renderUi();
     return showToast('Paste your free Google AI Studio API Key first to use voice mic.', 'err');
@@ -1210,49 +1535,62 @@ async function toggleMicRecording() {
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     micChunks = [];
+    liveBaseText = ctxState.briefText.trim();
+    const origBase = liveBaseText;
     const mime = MediaRecorder.isTypeSupported?.('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
     micRecorder = new MediaRecorder(micStream, { mimeType: mime });
     micRecorder.ondataavailable = (ev) => { if (ev.data?.size > 0) micChunks.push(ev.data); };
     micRecorder.onstop = async () => {
       stopMicTimer();
+      stopLiveRecognition();
       micStream?.getTracks().forEach((t) => t.stop());
       micStream = null;
       const blob = new Blob(micChunks, { type: mime });
       if (!ctxState) return;
       ctxState.micRecording = false;
       ctxState.micElapsedSec = 0;
+      const liveCaptured = [liveBaseText, liveFinalText, liveInterimText].filter(Boolean).join(' ').trim();
+      if (liveCaptured) { ctxState.briefText = liveCaptured; }
       if (blob.size < 400) { renderUi(); return; }
-      ctxState.micTranscribing = true;
-      renderUi();
-      try {
-        const b64 = await fileToBase64(blob);
-        const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
-        const { text } = await callGeminiText([
-          { inlineData: { mimeType: blob.type || 'audio/webm', data: b64 } },
-          { text: `Transcribe this spoken video-editing instruction accurately in ${langObj.label}. Keep every detail the speaker mentioned. Return ONLY the clean transcription text with natural punctuation.` },
-        ]);
-        const cur = ctxState.briefText.trim();
-        ctxState.briefText = cur ? `${cur} ${text.trim()}` : text.trim();
-        showToast('Voice converted to text! Review or tap Auto-Edit Video →', 'ok');
-      } catch (err) {
-        showToast(`Transcription error: ${err?.message || err}`, 'err');
-      } finally {
-        if (ctxState) { ctxState.micTranscribing = false; renderUi(); }
+      // If Gemini API key is connected, run a quick high-accuracy polish pass ONLY on the newly spoken audio
+      if (ctxState.apiKey) {
+        ctxState.micTranscribing = true;
+        renderUi();
+        try {
+          const b64 = await fileToBase64(blob);
+          const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
+          const { text } = await callGeminiText([
+            { inlineData: { mimeType: blob.type || 'audio/webm', data: b64 } },
+            { text: `Transcribe this spoken video-editing instruction accurately in ${langObj.label}. Keep every detail the speaker mentioned. Return ONLY the clean transcription text with natural punctuation.` },
+          ]);
+          const clean = String(text || '').trim();
+          if (clean) ctxState.briefText = origBase ? `${origBase} ${clean}` : clean;
+          showToast('Voice ready! Review or tap Auto-Edit Video →', 'ok');
+        } catch {
+          if (liveCaptured) showToast('Live voice text kept! Tap Auto-Edit Video →', 'ok');
+        } finally {
+          if (ctxState) { ctxState.micTranscribing = false; renderUi(); }
+        }
+      } else {
+        showToast('Live voice text captured! Connect API key for Auto-Edit.', 'ok');
+        renderUi();
       }
     };
     micStartedMs = Date.now();
     ctxState.micRecording = true;
     ctxState.micElapsedSec = 0;
     micRecorder.start(250);
+    startLiveRecognition(ctxState.language);
     micTimerId = setInterval(() => {
       if (!ctxState?.micRecording) return stopMicTimer();
       ctxState.micElapsedSec = Math.floor((Date.now() - micStartedMs) / 1000);
       const pill = document.getElementById('cutix-mic-pill');
-      if (pill) pill.textContent = `● Listening ${fmtClock(ctxState.micElapsedSec)} — Tap ✓ when done`;
+      if (pill) pill.textContent = `● Live ${fmtClock(ctxState.micElapsedSec)} — Tap ✓`;
     }, 500);
     renderUi();
   } catch (err) {
     stopMicTimer();
+    stopLiveRecognition();
     ctxState.micRecording = false;
     renderUi();
     showToast(`Mic permission error: ${err?.message || err}`, 'err');
@@ -1507,10 +1845,16 @@ ${brief || (uploadedTranscript ? 'Match the uploaded images/video frames accurat
 RETURN STRICT JSON:
 {
   "title": "Short project title",
+  "scanSummary": "1 concise sentence describing what you ACTUALLY saw in the uploaded images/videos and heard in the voiceover",
+  "hookText": "Scroll-stopping opening hook headline (2–6 punchy words in ${langObj.label}) shown animated over the first 3 seconds",
+  "proLook": "modern",
+  "colorGrade": "vivid",
   "voiceoverScript": "PURE spoken script ONLY in ${langObj.label} (no labels like Narrator:, no [pause], no markdown, no English notes!). If uploaded voiceover exists, return its exact transcript.",
   "scenes": [
     {
       "text": "Short punchy spoken caption for this scene in ${langObj.label} (4–12 words)",
+      "overlayText": "Optional sudden pop-up motion graphic phrase (1–4 punchy words in ${langObj.label}, e.g. key stat, step, offer, feature — empty string if not needed)",
+      "overlayAnim": "pop",
       "startSec": 0.0,
       "endSec": 3.5,
       "durationSec": 3.5,
@@ -1518,18 +1862,22 @@ RETURN STRICT JSON:
       "clipStartSec": 0.0,
       "searchQuery": "clean English 2-4 word visual photo query if mediaIndex is -1",
       "motion": "zoom-in",
-      "transition": "fade"
+      "transition": "whip"
     }
   ]
 }
 
 STRICT RULES:
-- Ground every scene in what you ACTUALLY SAW in the scanned frames and heard in the voiceover! Never hallucinate unrelated objects.
+- USER INSTRUCTIONS ALWAYS COME FIRST — follow every edit direction, pacing, hook, tone, and CTA the user requested!
+- Ground every scene strictly in what you ACTUALLY SAW in the scanned keyframes and heard in the voiceover. Never hallucinate unrelated objects.
+- Always craft an irresistible "hookText" (2–6 words) matching the exact content & user goal so the opening looks like a viral agency-edited video!
+- Add crisp "overlayText" motion graphic callouts on key scenes (about half the scenes — highlights, stats, benefits, steps, CTA) with varied "overlayAnim" (pop | slide-up | wipe | badge).
+- "proLook": modern | cinematic | neon | clean. "colorGrade": none | vivid | warm | cool | film.
 - If a video has multiple moments (different @ Xs timestamps), set "clipStartSec" to the exact timestamp where the matching shot begins.
 - Match "mediaIndex" intelligently so each spoken line displays the most relevant photo/video clip. Use -1 only if requesting a stock photo when no uploaded visual fits.
 - "voiceoverScript" MUST contain ONLY the exact words the voice actor should speak out loud in ${langObj.label}. NEVER include "Narrator:", "Accent:", "Language:", "[pause]", "(music)", quotes, or markdown!
 - "motion": zoom-in | zoom-out | pan-left | pan-right | static
-- "transition": fade | slide-left | slide-up | zoom | flash | cut (vary transitions professionally!)`,
+- "transition": fade | slide-left | slide-up | whip | zoom | iris | flash | cut (vary transitions like a pro editor!)`,
     });
 
     const { text } = await callGeminiText(parts, true);
@@ -1539,6 +1887,11 @@ STRICT RULES:
 
     const useExactUploadTiming = Boolean(uploadedTranscript?.segments?.length);
     ctxState.projectTitle = String(parsed.title || ctxState.projectTitle).slice(0, 70);
+    ctxState.scanSummary = String(parsed.scanSummary || '').trim();
+    ctxState.hookText = cleanScriptForTts(parsed.hookText || '');
+    if (PRO_LOOKS.some((p) => p.id === parsed.proLook)) ctxState.proLook = parsed.proLook;
+    if (COLOR_GRADES.some((g) => g.id === parsed.colorGrade)) ctxState.colorGrade = parsed.colorGrade;
+
     const nextScenes = rawScenes.slice(0, 18).map((rs, i) => {
       const mIdx = Number.isInteger(rs.mediaIndex) ? rs.mediaIndex : -1;
       const picked = mIdx >= 0 && mIdx < visuals.length ? visuals[mIdx] : null;
@@ -1549,6 +1902,8 @@ STRICT RULES:
       return {
         id: `sc_${Date.now()}_${i}`,
         text: cleanScriptForTts(rs.text || ''),
+        overlayText: cleanScriptForTts(rs.overlayText || '').slice(0, 42),
+        overlayAnim: CALLOUT_ANIMS.some((a) => a.id === rs.overlayAnim) ? rs.overlayAnim : (i % 2 === 0 ? 'pop' : 'slide-up'),
         startSec: sStart,
         endSec: sEnd,
         hasExactTiming: useExactUploadTiming && Number(rs.endSec) > sStart,
@@ -1955,12 +2310,12 @@ function renderLeftPanelHtml() {
           <textarea id="cutix-brief-text" placeholder="Tell Cutix how to edit your video, tone, hook, logo placement, call-to-action...">${esc(s.briefText)}</textarea>
           <div class="cutix-chatbox-bar">
             <button type="button" id="cutix-btn-mic" class="cutix-mic-btn ${s.micRecording ? 'recording' : ''}" ${s.micTranscribing ? 'disabled' : ''}>
-              <span id="cutix-mic-pill">${s.micTranscribing ? 'Converting to text...' : s.micRecording ? `● Listening ${fmtClock(s.micElapsedSec)} — Tap ✓` : '🎙 Speak'}</span>
+              <span id="cutix-mic-pill">${s.micTranscribing ? 'Polishing text...' : s.micRecording ? `● Live ${fmtClock(s.micElapsedSec)} — Tap ✓` : '🎙 Speak'}</span>
             </button>
             <button type="button" id="cutix-btn-send-auto" class="cutix-send-btn" title="Auto-Edit Video">→</button>
           </div>
         </div>
-        <div style="font-size:10.5px;opacity:0.68;margin-top:4px;">Mic keeps listening continuously until you tap it again — never cuts off mid-sentence!</div>
+        <div style="font-size:10.5px;opacity:0.7;margin-top:4px;">Your spoken words appear <b>live right inside this box</b> while you talk. Tap ✓ when done!</div>
       </div>
 
       <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;cursor:pointer;">
@@ -2042,19 +2397,43 @@ function renderLeftPanelHtml() {
 
   if (s.activeTab === 'scene') {
     const sc = s.scenes[s.selectedSceneIdx] || s.scenes[0];
+    const scMedia = sc?.mediaId ? s.media.find((m) => m.id === sc.mediaId) : null;
     return sc ? `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="cutix-lbl" style="margin:0;color:#7c3aed;">Layer Inspector · Scene #${s.selectedSceneIdx + 1}</span>
+      ${s.scanSummary ? `<div style="padding:7px 9px;border-radius:9px;border:1.5px solid #38bdf8;background:rgba(14,165,233,0.08);font-size:10.5px;line-height:1.45;">
+        <b style="color:#0284c7;">AI Scanned:</b> ${esc(s.scanSummary)}
+      </div>` : ''}
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <span class="cutix-lbl" style="margin:0;color:#7c3aed;">Layer #${s.selectedSceneIdx + 1} / ${s.scenes.length}</span>
         <div style="display:flex;gap:4px;">
-          <button type="button" data-cutix-scene-move="-1" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:11px;">←</button>
-          <button type="button" data-cutix-scene-move="1" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:11px;">→</button>
-          <button type="button" id="cutix-btn-del-scene" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:11px;color:#dc2626;">×</button>
+          <button type="button" data-cutix-scene-move="-1" class="cutix-btn cutix-btn-ghost" title="Move Earlier" style="padding:4px 8px;font-size:11px;">◀</button>
+          <button type="button" data-cutix-scene-move="1" class="cutix-btn cutix-btn-ghost" title="Move Later" style="padding:4px 8px;font-size:11px;">▶</button>
+          <button type="button" id="cutix-btn-dup-scene" class="cutix-btn cutix-btn-ghost" title="Duplicate Layer" style="padding:4px 8px;font-size:11px;">⧉</button>
+          <button type="button" id="cutix-btn-del-scene" class="cutix-btn cutix-btn-ghost" title="Delete Layer" style="padding:4px 8px;font-size:11px;color:#dc2626;">🗑</button>
         </div>
       </div>
 
       <div>
-        <label class="cutix-lbl" for="cutix-scene-text">Caption Text (Click any T1 block below)</label>
-        <textarea id="cutix-scene-text" class="cutix-input" rows="3" style="resize:vertical;">${esc(sc.text)}</textarea>
+        <label class="cutix-lbl" for="cutix-hook-text">Opening Hook Card (First 3 sec)</label>
+        <input id="cutix-hook-text" class="cutix-input" value="${esc(s.hookText)}" placeholder="e.g. ৩০ সেকেন্ডে আপনার ভিডিও হবে প্রো!" />
+      </div>
+
+      <div>
+        <label class="cutix-lbl" for="cutix-scene-text">Spoken Caption (T1 Layer)</label>
+        <textarea id="cutix-scene-text" class="cutix-input" rows="2" style="resize:vertical;">${esc(sc.text)}</textarea>
+      </div>
+
+      <div class="cutix-grid2">
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-overlay">Pop-Up Graphic Text</label>
+          <input id="cutix-scene-overlay" class="cutix-input" value="${esc(sc.overlayText || '')}" placeholder="e.g. ৫০% ছাড়!" />
+        </div>
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-overlay-anim">Pop-Up Animation</label>
+          <select id="cutix-scene-overlay-anim" class="cutix-select">
+            ${CALLOUT_ANIMS.map((a) => `<option value="${a.id}" ${(sc.overlayAnim || 'pop') === a.id ? 'selected' : ''}>${a.label}</option>`).join('')}
+          </select>
+        </div>
       </div>
 
       <div class="cutix-grid2">
@@ -2072,9 +2451,15 @@ function renderLeftPanelHtml() {
         </div>
       </div>
 
-      <div>
-        <label class="cutix-lbl" for="cutix-scene-dur">Duration (seconds)</label>
-        <input id="cutix-scene-dur" type="number" min="1.2" max="20" step="0.5" class="cutix-input" value="${(sc.endSec - sc.startSec).toFixed(1)}" ${s.audioUrl ? 'disabled title="Auto-synced to active voiceover"' : ''} />
+      <div class="cutix-grid2">
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-dur">Duration (sec)</label>
+          <input id="cutix-scene-dur" type="number" min="1.2" max="20" step="0.5" class="cutix-input" value="${(sc.endSec - sc.startSec).toFixed(1)}" ${s.audioUrl ? 'disabled title="Auto-synced to active voiceover"' : ''} />
+        </div>
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-clipstart">Video Clip Start (sec)</label>
+          <input id="cutix-scene-clipstart" type="number" min="0" max="${Math.max(0, (scMedia?.duration || 60) - 0.5).toFixed(1)}" step="0.5" class="cutix-input" value="${Number(sc.clipStartSec || 0).toFixed(1)}" ${scMedia?.kind === 'video' ? '' : 'disabled'} />
+        </div>
       </div>
 
       <div class="cutix-grid2">
@@ -2084,17 +2469,39 @@ function renderLeftPanelHtml() {
     ` : '';
   }
 
-  // style tab (Captions, Music & Logo Overlay)
+  // style tab (Pro Motion FX, Color Grade, Captions, Music & Logo Overlay)
   return `
-    <div>
-      <label class="cutix-lbl" for="cutix-cap-style">Caption Animation</label>
-      <select id="cutix-cap-style" class="cutix-select">
-        ${CAPTION_STYLES.map((c) => `<option value="${c.id}" ${s.captionStyle === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
-      </select>
-    </div>
     <div class="cutix-grid2">
       <div>
-        <label class="cutix-lbl" for="cutix-cap-pos">Position</label>
+        <label class="cutix-lbl" for="cutix-pro-look">Motion Graphics FX</label>
+        <select id="cutix-pro-look" class="cutix-select">
+          ${PRO_LOOKS.map((p) => `<option value="${p.id}" ${s.proLook === p.id ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="cutix-lbl" for="cutix-color-grade">Color Grade</label>
+        <select id="cutix-color-grade" class="cutix-select">
+          ${COLOR_GRADES.map((g) => `<option value="${g.id}" ${s.colorGrade === g.id ? 'selected' : ''}>${esc(g.label)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="cutix-grid2">
+      <div>
+        <label class="cutix-lbl" for="cutix-cap-style">Caption Animation</label>
+        <select id="cutix-cap-style" class="cutix-select">
+          ${CAPTION_STYLES.map((c) => `<option value="${c.id}" ${s.captionStyle === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="cutix-lbl" for="cutix-hook-color">Hook Accent</label>
+        <input id="cutix-hook-color" type="color" value="${esc(s.hookColor)}" class="cutix-input" style="height:36px;padding:3px;" />
+      </div>
+    </div>
+
+    <div class="cutix-grid2">
+      <div>
+        <label class="cutix-lbl" for="cutix-cap-pos">Caption Position</label>
         <select id="cutix-cap-pos" class="cutix-select">
           <option value="bottom" ${s.captionPos === 'bottom' ? 'selected' : ''}>Bottom</option>
           <option value="center" ${s.captionPos === 'center' ? 'selected' : ''}>Center</option>
@@ -2159,9 +2566,23 @@ function renderMultiTrackTimelineHtml() {
     ticks.push(`<div class="cutix-mt-tick" style="left:${pct(t)};">${t}s</div>`);
   }
 
+  const isSceneSel = s.selectedTrack === 'video' || s.selectedTrack === 'caption';
   return `
     <div class="cutix-mt-head">
-      <div style="font-size:11px;font-weight:800;letter-spacing:0.03em;">MULTI-LAYER TIMELINE · ${s.scenes.length} Scenes · ${fmtTime(total)}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:11px;font-weight:800;letter-spacing:0.03em;">TIMELINE · ${s.scenes.length} Scenes · ${fmtTime(total)}</span>
+        ${isSceneSel && s.scenes[s.selectedSceneIdx] ? `
+          <div style="display:inline-flex;align-items:center;gap:3px;padding-left:6px;border-left:1.5px solid #cbd5e1;">
+            <button type="button" data-cutix-scene-move="-1" class="cutix-btn cutix-btn-ghost" title="Move Layer Earlier" style="padding:2px 7px;font-size:10.5px;">◀ Earlier</button>
+            <button type="button" data-cutix-scene-move="1" class="cutix-btn cutix-btn-ghost" title="Move Layer Later" style="padding:2px 7px;font-size:10.5px;">Later ▶</button>
+            <button type="button" id="cutix-tl-dup-scene" class="cutix-btn cutix-btn-ghost" title="Duplicate Selected Layer" style="padding:2px 7px;font-size:10.5px;">⧉</button>
+            <button type="button" id="cutix-tl-del-scene" class="cutix-btn cutix-btn-ghost" title="Delete Selected Layer" style="padding:2px 7px;font-size:10.5px;color:#dc2626;">🗑</button>
+          </div>` : ''}
+        ${s.selectedTrack === 'voice' && s.audioUrl ? `
+          <button type="button" id="cutix-tl-del-voice" class="cutix-btn cutix-btn-ghost" style="padding:2px 8px;font-size:10.5px;color:#dc2626;">🗑 Remove Voice</button>` : ''}
+        ${s.selectedTrack === 'logo' && s.logoUrl ? `
+          <button type="button" id="cutix-tl-del-logo" class="cutix-btn cutix-btn-ghost" style="padding:2px 8px;font-size:10.5px;color:#dc2626;">🗑 Remove Logo</button>` : ''}
+      </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button type="button" id="cutix-btn-add-scene" class="cutix-btn cutix-btn-ghost" style="padding:3px 9px;font-size:10.5px;">+ Clip / Text</button>
         <button type="button" id="cutix-tl-add-audio" class="cutix-btn cutix-btn-ghost" style="padding:3px 9px;font-size:10.5px;">+ Audio</button>
@@ -2188,7 +2609,7 @@ function renderMultiTrackTimelineHtml() {
         <div class="cutix-mt-lane">
           ${s.scenes.map((sc, i) => `
             <div class="cutix-mt-clip cutix-mt-clip-c ${s.selectedSceneIdx === i && s.selectedTrack === 'caption' ? 'sel' : ''}" data-cutix-tl-clip="caption:${i}" style="left:${pct(sc.startSec)};width:${widthPct(sc.endSec - sc.startSec)};">
-              <span style="overflow:hidden;text-overflow:ellipsis;">${esc(sc.text || '(Tap to edit)')}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;">${sc.overlayText ? `✦ ` : ''}${esc(sc.text || '(Tap to edit)')}</span>
             </div>`).join('')}
         </div>
         <div class="cutix-mt-lane">
@@ -2381,35 +2802,87 @@ function bindEvents(root) {
     s.onlinePickSceneIdx = null; showToast(`Applied stock photo to Scene #${scIdx + 1}!`, 'ok'); renderUi();
   }));
 
-  // Scene Inspector
+  // Scene Inspector + Timeline Layer Actions
+  on('cutix-hook-text', 'input', (e) => { s.hookText = e.target.value; renderCanvasFrame(s.currentTime); });
   const sc = s.scenes[s.selectedSceneIdx];
   if (sc) {
     on('cutix-scene-text', 'input', (e) => {
       sc.text = e.target.value; recomputeTimings(s.audioDuration || 0); renderCanvasFrame(s.currentTime);
     });
+    on('cutix-scene-overlay', 'input', (e) => {
+      sc.overlayText = e.target.value; renderCanvasFrame(s.currentTime);
+    });
+    on('cutix-scene-overlay-anim', 'change', (e) => {
+      sc.overlayAnim = e.target.value; renderCanvasFrame(s.currentTime);
+    });
     on('cutix-scene-motion', 'change', (e) => { sc.motion = e.target.value; renderCanvasFrame(s.currentTime); });
     on('cutix-scene-trans', 'change', (e) => { sc.transition = e.target.value; });
     on('cutix-scene-dur', 'change', (e) => {
       if (s.audioUrl) return;
+      sc.hasExactTiming = false;
       sc.endSec = sc.startSec + Math.max(1.2, Math.min(20, Number(e.target.value) || 3.5));
       recomputeTimings(0); renderUi();
+    });
+    on('cutix-scene-clipstart', 'change', (e) => {
+      sc.clipStartSec = Math.max(0, Number(e.target.value) || 0);
+      syncVideoElements(s.currentTime, false);
+      renderCanvasFrame(s.currentTime);
     });
     on('cutix-btn-scene-find-online', 'click', () => handleOnlineSearch(sc.searchQuery || sc.text.split(' ').slice(0, 4).join(' '), s.selectedSceneIdx));
     on('cutix-btn-regen-voice', 'click', () => handleRefreshVoiceoverOnly());
   }
+  const duplicateSelectedScene = () => {
+    const cur = s.scenes[s.selectedSceneIdx]; if (!cur) return;
+    const copy = { ...cur, id: `sc_dup_${Date.now()}`, hasExactTiming: false, words: [] };
+    s.scenes.splice(s.selectedSceneIdx + 1, 0, copy);
+    s.selectedSceneIdx += 1;
+    recomputeTimings(s.audioDuration || 0);
+    renderUi();
+    showToast('Layer duplicated!', 'ok');
+  };
+  const deleteSelectedScene = () => {
+    if (s.scenes.length <= 1) return showToast('Keep at least 1 scene.', 'info');
+    s.scenes.splice(s.selectedSceneIdx, 1);
+    s.scenes.forEach((x) => { x.hasExactTiming = false; });
+    s.selectedSceneIdx = Math.max(0, s.selectedSceneIdx - 1);
+    recomputeTimings(s.audioDuration || 0);
+    renderUi();
+    showToast('Layer removed.', 'info');
+  };
   root.querySelectorAll('[data-cutix-scene-move]').forEach((b) => b.addEventListener('click', () => {
     const ni = s.selectedSceneIdx + Number(b.getAttribute('data-cutix-scene-move'));
     if (ni < 0 || ni >= s.scenes.length) return;
     [s.scenes[s.selectedSceneIdx], s.scenes[ni]] = [s.scenes[ni], s.scenes[s.selectedSceneIdx]];
-    s.selectedSceneIdx = ni; recomputeTimings(s.audioDuration || 0); renderUi();
+    s.scenes.forEach((x) => { x.hasExactTiming = false; });
+    s.selectedSceneIdx = ni; recomputeTimings(s.audioDuration || 0);
+    s.currentTime = s.scenes[ni].startSec + 0.05;
+    renderUi();
   }));
-  on('cutix-btn-del-scene', 'click', () => {
-    if (s.scenes.length <= 1) return showToast('Keep at least 1 scene.', 'info');
-    s.scenes.splice(s.selectedSceneIdx, 1); s.selectedSceneIdx = Math.max(0, s.selectedSceneIdx - 1);
-    recomputeTimings(s.audioDuration || 0); renderUi();
+  on('cutix-btn-dup-scene', 'click', duplicateSelectedScene);
+  on('cutix-tl-dup-scene', 'click', duplicateSelectedScene);
+  on('cutix-btn-del-scene', 'click', deleteSelectedScene);
+  on('cutix-tl-del-scene', 'click', deleteSelectedScene);
+  on('cutix-tl-del-voice', 'click', () => {
+    stopPlayback();
+    if (s.audioUrl && s.audioSource === 'tts') { try { URL.revokeObjectURL(s.audioUrl); } catch {} }
+    s.audioUrl = ''; s.audioBlob = null; s.audioDuration = 0; s.audioSource = '';
+    if (s.audioEl) { s.audioEl.removeAttribute('src'); s.audioEl.load(); }
+    s.selectedTrack = 'video';
+    recomputeTimings(0, false);
+    renderUi();
+    showToast('Voiceover removed.', 'info');
+  });
+  on('cutix-tl-del-logo', 'click', () => {
+    if (s.logoUrl) { try { URL.revokeObjectURL(s.logoUrl); } catch {} }
+    s.logoUrl = ''; s.logoName = ''; s.selectedTrack = 'video';
+    renderUi();
+    showToast('Brand logo removed.', 'info');
   });
 
   // Style
+  on('cutix-pro-look', 'change', (e) => { s.proLook = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-color-grade', 'change', (e) => { s.colorGrade = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-hook-color', 'input', (e) => { s.hookColor = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-cap-style', 'change', (e) => { s.captionStyle = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-cap-pos', 'change', (e) => { s.captionPos = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-hl-color', 'input', (e) => { s.highlightColor = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
@@ -2431,9 +2904,10 @@ function bindEvents(root) {
     const visuals = s.media.filter((m) => m.kind !== 'audio');
     const idx = s.scenes.length;
     s.scenes.push({
-      id: `sc_new_${Date.now()}`, text: 'New caption text', startSec: 0, endSec: 3.5,
+      id: `sc_new_${Date.now()}`, text: 'New caption text', overlayText: '', overlayAnim: 'pop',
+      startSec: 0, endSec: 3.5, clipStartSec: 0,
       mediaId: visuals.length ? visuals[idx % visuals.length].id : '', onlineUrl: '', onlineLabel: '',
-      searchQuery: '', motion: 'zoom-in', transition: 'fade', paletteIdx: idx % GRADIENT_PALETTES.length, words: [],
+      searchQuery: '', motion: 'zoom-in', transition: 'whip', paletteIdx: idx % GRADIENT_PALETTES.length, words: [],
     });
     s.selectedSceneIdx = idx; s.selectedTrack = 'caption'; s.activeTab = 'scene';
     recomputeTimings(s.audioDuration || 0); renderUi();
@@ -2495,7 +2969,7 @@ export function mountVideoEditorStudio() {
   window.addEventListener('keydown', onKey);
   activeCleanup = () => {
     window.removeEventListener('keydown', onKey);
-    stopPlayback(); stopMicTimer();
+    stopPlayback(); stopMicTimer(); stopLiveRecognition();
     if (micRecorder && micRecorder.state !== 'inactive') { try { micRecorder.stop(); } catch {} }
     micStream?.getTracks().forEach((t) => t.stop()); micStream = null;
     if (ctxState) {

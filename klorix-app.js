@@ -98,13 +98,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261230j';
+} from './klorix-views-public.js?v=20261230k';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261230j';
+} from './klorix-views-workspace.js?v=20261230k';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261230c';
 import {
@@ -115,7 +115,7 @@ import {
   unmountQrMakerStudio,
 } from './klorix-qr-maker.js?v=20261227b';
 import { mountPdfStudio, unmountPdfStudio } from './klorix-pdf-studio.js?v=20261230e';
-import { mountVideoEditorStudio, unmountVideoEditorStudio } from './klorix-video-editor.js?v=20261230j';
+import { mountVideoEditorStudio, unmountVideoEditorStudio } from './klorix-video-editor.js?v=20261230k';
 import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261227b';
 import {
   mountKeywordResearchStudio,
