@@ -1,13 +1,13 @@
-// KLORIX TECH - Leadix (AI Local & B2B Lead Generator Studio)
-// Zero-DB Client-Side Tool · BYOK Google AI Studio Gemini API with Live Google Search Grounding
+// KLORIX TECH - Leadix (Lead Generator Studio)
+// Zero-DB Client-Side Tool · Live Map Finder (OpenStreetMap, Free & No Quota) + Gemini Search Grounding (BYOK)
 // Pricing: 100% Free for Admin · ৳100 / 24h Day Pass for Clients
 // Features:
+//   - Dual Engine: Auto Hybrid (Free Live Map + Optional Gemini Search Grounding with automatic 429 fallback!)
 //   - Voice Brief Mic (MediaRecorder -> Gemini Transcription in Bangla/English/Banglish)
-//   - Area + Niche/Category + Lead Count (10 / 20 / 30 / 50) + Desired Fields controls
-//   - Real-time Google Search Grounding to find publicly listed businesses & contacts
+//   - Area + Niche/Category (Bangla + English smart tag matching) + Lead Count (10 / 20 / 30 / 50)
+//   - Real businesses with Phone, WhatsApp, Website, Facebook, Email, Address, Google Maps & FB Quick-Lookup
 //   - Graphical KPI dashboard, Table / Card Grid views, Hot-Lead filter (No Website = Agency gold!)
-//   - 1-Click Call, WhatsApp, Website, Facebook, Email, Status pipeline, Bookmark & Notes
-//   - Local Saved Campaigns Manager + UTF-8 Excel CSV / JSON export + Copy Phone/WhatsApp list
+//   - Local Saved Campaigns Manager + UTF-8 Excel CSV export + Copy Phone/WhatsApp list
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +15,6 @@ const esc = (s) =>
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const SHARED_KEY_LS = 'rms_key';
 const CV_KEY_LS = 'klorix.cvmaker.gemini_key';
-const LEADIX_MAPS_KEY_LS = 'klorix.leadix.maps_key';
 const LEADIX_SAVED_LS = 'klorix.leadix.campaigns.v1';
 const LEADIX_CURRENT_LS = 'klorix.leadix.current.v1';
 
@@ -34,21 +33,41 @@ const AREA_PRESETS = [
   'Bogura',
 ];
 
+// Built-in bounding boxes [south, west, north, east] as instant fallback if Nominatim rate-limits
+const BD_CITY_BBOX = {
+  cumilla: [23.39, 91.10, 23.54, 91.27],
+  comilla: [23.39, 91.10, 23.54, 91.27],
+  dhaka: [23.69, 90.33, 23.89, 90.48],
+  chattogram: [22.27, 91.75, 22.42, 91.90],
+  chittagong: [22.27, 91.75, 22.42, 91.90],
+  sylhet: [24.84, 91.81, 24.96, 91.94],
+  rajshahi: [24.33, 88.54, 24.43, 88.68],
+  khulna: [22.76, 89.49, 22.88, 89.62],
+  gazipur: [23.94, 90.33, 24.06, 90.46],
+  narayanganj: [23.57, 90.45, 23.68, 90.56],
+  barishal: [22.66, 90.31, 22.75, 90.41],
+  barisal: [22.66, 90.31, 22.75, 90.41],
+  rangpur: [25.70, 89.19, 25.80, 89.31],
+  mymensingh: [24.71, 90.35, 24.80, 90.46],
+  bogura: [24.80, 89.32, 24.89, 89.43],
+  bogra: [24.80, 89.32, 24.89, 89.43],
+};
+
 const NICHE_PRESETS = [
   'Education & Coaching Center',
   'School & College',
+  'Madrasa & Islamic Institute',
   'Clinic, Hospital & Diagnostic',
   'Dental & Skin Care',
   'Restaurant & Cafe',
   'Real Estate & Developers',
-  'E-commerce & F-commerce Page',
   'IT, Software & Digital Agency',
   'Salon, Beauty Parlor & Gym',
   'Travel Agency & Visa Consultancy',
   'Fashion Boutique & Clothing',
   'Electronics & Mobile Shop',
-  'Law Firm & Consultancy',
-  'Wholesale & Factory',
+  'Hotel & Resort',
+  'Bank & Finance',
 ];
 
 const LEAD_COUNTS = [10, 20, 30, 50];
@@ -91,7 +110,7 @@ function loadCurrentLeads() {
   try { return JSON.parse(lsGet(LEADIX_CURRENT_LS) || '[]') || []; } catch { return []; }
 }
 function persistCurrentLeads(leads) {
-  lsSet(LEADIX_CURRENT_LS, JSON.stringify(leads.slice(0, 300)));
+  lsSet(LEADIX_CURRENT_LS, JSON.stringify(leads.slice(0, 400)));
 }
 
 function uid() {
@@ -106,7 +125,7 @@ function buildWaLink(p, businessName) {
   if (!digits) return '';
   if (digits.startsWith('01') && digits.length === 11) digits = `88${digits}`;
   if (digits.startsWith('1') && digits.length === 10) digits = `880${digits}`;
-  const msg = encodeURIComponent(`Assalamu Alaikum! Reaching out to ${businessName || 'your team'} regarding digital growth services.`);
+  const msg = encodeURIComponent(`Assalamu Alaikum! Reaching out to ${businessName || 'your team'} regarding our services.`);
   return `https://wa.me/${digits}?text=${msg}`;
 }
 function normalizeUrl(u) {
@@ -117,7 +136,7 @@ function normalizeUrl(u) {
   return '';
 }
 
-function showToast(msg, tone = 'info', ms = 3800) {
+function showToast(msg, tone = 'info', ms = 4200) {
   let el = document.getElementById('leadix-toast-el');
   if (!el) {
     el = document.createElement('div');
@@ -241,7 +260,7 @@ function ensureStyles() {
       padding: 10px; border-bottom: 1px solid rgba(15,23,42,.07); vertical-align: top;
     }
     html.dark .lx-table td { border-color: rgba(148,163,184,.1); }
-    .lx-grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+    .lx-grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 10px; }
     .lx-lead-card {
       background: #fff; border: 1.5px solid rgba(15,23,42,.1); border-radius: 14px; padding: 12px;
       display: flex; flex-direction: column; gap: 7px; transition: border-color .15s, box-shadow .15s;
@@ -283,42 +302,6 @@ function ensureStyles() {
   document.head.appendChild(st);
 }
 
-function createInitialState(appState) {
-  return {
-    isAdmin: Boolean(appState?.isAdmin),
-    passExpiresText: getPassRemainingText(appState),
-    apiKey: loadSharedKey(),
-    mapsApiKey: lsGet(LEADIX_MAPS_KEY_LS),
-    showKeyPanel: false,
-    showGuide: false,
-    showSavedPanel: false,
-    // Form controls
-    area: 'Cumilla',
-    niche: 'Education & Coaching Center',
-    leadCount: 15,
-    brief: '',
-    wantPhone: true,
-    wantWhatsApp: true,
-    wantWebsite: true,
-    wantFacebook: true,
-    wantEmail: true,
-    wantOpportunity: true,
-    // Voice
-    recording: false,
-    transcribingVoice: false,
-    // Results
-    leads: loadCurrentLeads(),
-    sources: [],
-    savedCampaigns: loadSavedCampaigns(),
-    viewMode: 'grid', // 'grid' | 'table'
-    filterMode: 'all', // all | phone | whatsapp | no-web | web | fb | saved
-    searchText: '',
-    busy: false,
-    busyLabel: '',
-    busyPct: 0,
-  };
-}
-
 function getPassRemainingText(appState) {
   if (!appState) return '';
   if (appState.isAdmin) return 'ADMIN FREE';
@@ -336,6 +319,44 @@ function getPassRemainingText(appState) {
   if (!valid.length) return '';
   const hrs = Math.max(1, Math.ceil((valid[0] - now) / 3600000));
   return `DAY PASS · ${hrs}h left`;
+}
+
+function createInitialState(appState) {
+  return {
+    isAdmin: Boolean(appState?.isAdmin),
+    passExpiresText: getPassRemainingText(appState),
+    apiKey: loadSharedKey(),
+    showKeyPanel: false,
+    showGuide: false,
+    showSavedPanel: false,
+    // Engine mode: 'auto' (Live Map + Gemini enrichment) | 'osm' (100% Free Live Map) | 'gemini' (Paid Search Grounding)
+    searchEngine: 'auto',
+    // Form controls
+    area: 'Cumilla',
+    niche: 'Education & Coaching Center',
+    leadCount: 20,
+    brief: '',
+    wantPhone: true,
+    wantWhatsApp: true,
+    wantWebsite: true,
+    wantFacebook: true,
+    wantEmail: true,
+    wantOpportunity: true,
+    // Voice
+    recording: false,
+    transcribingVoice: false,
+    // Results
+    leads: loadCurrentLeads(),
+    sources: [],
+    lastEngineUsed: '',
+    savedCampaigns: loadSavedCampaigns(),
+    viewMode: 'grid', // 'grid' | 'table'
+    filterMode: 'all',
+    searchText: '',
+    busy: false,
+    busyLabel: '',
+    busyPct: 0,
+  };
 }
 
 // ---------- GEMINI API HELPERS ----------
@@ -457,164 +478,383 @@ async function toggleVoiceRecording() {
     };
     mediaRecorder.start();
     ctxState.recording = true;
-    showToast('বলুন আপনার কী ধরনের লিড দরকার... শেষ হলে আবার Mic বাটনে ক্লিক করুন।', 'info', 4500);
+    showToast('বলুন আপনার কী ধরনের লিড দরকার... শেষ হলে আবার Stop ক্লিক করুন।', 'info', 4500);
     renderUi();
   } catch {
     showToast('মাইক্রোফোন পারমিশন পাওয়া যায়নি। ব্রাউজারে Mic allow করুন।', 'error');
   }
 }
 
-// ---------- LIVE LEAD GENERATION (Gemini Google Search Grounding) ----------
+// ---------- ENGINE 1: FREE LIVE MAP FINDER (OpenStreetMap Nominatim + Overpass, ZERO API KEY, ZERO QUOTA!) ----------
+function buildOsmTagQueries(niche, brief) {
+  const hay = `${niche || ''} ${brief || ''}`.toLowerCase();
+  const filters = new Set();
+
+  if (/school|স্কুল|college|কলেজ|university|বিশ্ববিদ্যালয়|madrasa|মাদ্রাসা|মাদরাসা|education|শিক্ষা|coaching|কোচিং|institute|academy|একাডেমি|kindergarten/.test(hay)) {
+    filters.add('["amenity"~"^(school|college|university|kindergarten|training|prep_school|language_school)$"]');
+    filters.add('["office"="educational_institution"]');
+    if (/madrasa|মাদ্রাসা|মাদরাসা|islamic|ইসলামিক/.test(hay)) {
+      filters.add('["amenity"="place_of_worship"]["religion"="muslim"]["name"~"[Mm]adras|[Mm]adrasa|মাদ্রাস|মাদরাস",i]');
+      filters.add('["name"~"[Mm]adras|[Mm]adrasa|মাদ্রাস|মাদরাস",i]');
+    }
+    if (/coaching|কোচিং|tuition/.test(hay)) {
+      filters.add('["name"~"[Cc]oaching|কোচিং|[Aa]cademy|একাডেমি|[Tt]utorial",i]');
+    }
+  }
+  if (/clinic|ক্লিনিক|hospital|হাসপাতাল|diagnostic|ডায়াগনস্টিক|medical|মেডিকেল|doctor|ডাক্তার|dental|ডেন্টাল|skin|health/.test(hay)) {
+    filters.add('["amenity"~"^(hospital|clinic|doctors|dentist|pharmacy)$"]');
+    filters.add('["healthcare"]');
+  }
+  if (/restaurant|রেস্টুরেন্ট|cafe|ক্যাফে|food|খাবার|bakery|হোটেল|fast food|pizza|coffee/.test(hay)) {
+    filters.add('["amenity"~"^(restaurant|cafe|fast_food|ice_cream)$"]');
+    filters.add('["shop"="bakery"]');
+  }
+  if (/real estate|রিয়েল এস্টেট|builder|developer|property|flat|apartment/.test(hay)) {
+    filters.add('["office"~"^(estate_agent|property_management|architect|construction_company)$"]');
+  }
+  if (/it|software|সফটওয়্যার|agency|এজেন্সি|digital|marketing|web|tech|computer|কম্পিউটার/.test(hay)) {
+    filters.add('["office"~"^(it|advertising_agency|company|telecommunication)$"]');
+    filters.add('["shop"="computer"]');
+  }
+  if (/salon|সেলুন|parlor|parlour|পার্লার|beauty|gym|জিম|fitness|spa/.test(hay)) {
+    filters.add('["shop"~"^(beauty|hairdresser|cosmetics)$"]');
+    filters.add('["leisure"="fitness_centre"]');
+  }
+  if (/travel|ট্রাভেল|visa|ভিসা|tour|ট্যুর|hajj|agency/.test(hay)) {
+    filters.add('["shop"="travel_agency"]');
+    filters.add('["office"="travel_agent"]');
+  }
+  if (/fashion|ফ্যাশন|boutique|বুটিক|cloth|কাপড়|garment|dress|shoe|জুতা/.test(hay)) {
+    filters.add('["shop"~"^(clothes|boutique|shoes|tailor|fashion)$"]');
+  }
+  if (/electronics|ইলেকট্রনিক্স|mobile|মোবাইল|laptop|gadget|phone/.test(hay)) {
+    filters.add('["shop"~"^(electronics|mobile_phone|computer|appliance)$"]');
+  }
+  if (/hotel|হোটেল|resort|রিসোর্ট|guest house|lodge/.test(hay)) {
+    filters.add('["tourism"~"^(hotel|guest_house|motel|hostel)$"]');
+  }
+  if (/bank|ব্যাংক|finance|insurance|ngo|এনজিও/.test(hay)) {
+    filters.add('["amenity"~"^(bank|microfinance)$"]');
+    filters.add('["office"~"^(financial|insurance|ngo)$"]');
+  }
+  if (/law|আইন|advocate|উকিল|consultancy|lawyer/.test(hay)) {
+    filters.add('["office"~"^(lawyer|accountant|tax_advisor|consulting)$"]');
+  }
+  if (!filters.size) {
+    // Broad real business query fallback
+    filters.add('["office"]');
+    filters.add('["amenity"~"^(school|college|clinic|hospital|restaurant|bank)$"]');
+    filters.add('["shop"]');
+  }
+  return Array.from(filters);
+}
+
+async function resolveAreaBbox(area) {
+  const clean = String(area || 'Cumilla').trim();
+  const key = clean.toLowerCase();
+  if (BD_CITY_BBOX[key]) return BD_CITY_BBOX[key];
+  try {
+    const q = encodeURIComponent(clean);
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=2&q=${q}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data[0]?.boundingbox) {
+        const [s, n, w, e] = data[0].boundingbox.map(Number);
+        // Clamp huge bboxes to a city-sized box around center so Overpass responds fast
+        const latC = (s + n) / 2;
+        const lonC = (w + e) / 2;
+        const spanLat = Math.min(0.18, Math.max(0.06, Math.abs(n - s)));
+        const spanLon = Math.min(0.18, Math.max(0.06, Math.abs(e - w)));
+        return [latC - spanLat / 2, lonC - spanLon / 2, latC + spanLat / 2, lonC + spanLon / 2];
+      }
+    }
+  } catch {}
+  // Partial match fallback for Bangladesh cities
+  for (const [k, box] of Object.entries(BD_CITY_BBOX)) {
+    if (key.includes(k)) return box;
+  }
+  return BD_CITY_BBOX.cumilla;
+}
+
+function buildOpportunityTip(hasWebsite, hasFb, hasPhone) {
+  if (!hasWebsite && hasPhone) return 'No website - pitch Web Dev & Digital Presence';
+  if (!hasWebsite && !hasFb) return 'No website or FB - hot full-branding lead';
+  if (!hasFb && hasPhone) return 'No FB page - pitch Social Media & Reels Ads';
+  if (hasWebsite && !hasFb) return 'Has site, weak social - pitch Video Reels & Meta Ads';
+  return 'Active online - pitch Growth Ads, SEO & Video Editing';
+}
+
+async function fetchLeadsViaOpenStreetMap(area, niche, brief, targetCount) {
+  const bbox = await resolveAreaBbox(area);
+  const [s, w, n, e] = bbox;
+  const tagFilters = buildOsmTagQueries(niche, brief);
+  const parts = [];
+  tagFilters.forEach((f) => {
+    parts.push(`node${f}["name"](${s},${w},${n},${e});`);
+    parts.push(`way${f}["name"](${s},${w},${n},${e});`);
+  });
+  const ql = `[out:json][timeout:25];(${parts.join('')});out center tags ${Math.max(80, targetCount * 5)};`;
+
+  const endpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+  ];
+  let data = null;
+  let lastErr = null;
+  for (const ep of endpoints) {
+    try {
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: `data=${encodeURIComponent(ql)}`,
+      });
+      if (!res.ok) { lastErr = new Error(`Map server HTTP ${res.status}`); continue; }
+      data = await res.json();
+      if (data?.elements) break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!data?.elements) {
+    throw lastErr || new Error('লাইভ ম্যাপ সার্ভার থেকে ডেটা আনা যায়নি। একটু পরে আবার চেষ্টা করুন।');
+  }
+
+  const seen = new Set(ctxState.leads.map((l) => String(l.name || '').toLowerCase().trim()));
+  const rawList = [];
+  for (const el of data.elements) {
+    const t = el.tags || {};
+    const name = String(t['name:en'] || t.name || t['name:bn'] || '').trim();
+    if (!name || name.length < 3) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const lat = el.lat ?? el.center?.lat ?? '';
+    const lon = el.lon ?? el.center?.lon ?? '';
+    const phone = String(t.phone || t['contact:phone'] || t['contact:mobile'] || '').split(';')[0].trim();
+    const whatsapp = String(t['contact:whatsapp'] || t.whatsapp || '').trim();
+    const rawWeb = String(t.website || t['contact:website'] || t.url || '').trim();
+    const isFbWeb = /facebook\.com|fb\.com/i.test(rawWeb);
+    const website = isFbWeb ? '' : normalizeUrl(rawWeb);
+    const facebook = normalizeUrl(t['contact:facebook'] || t.facebook || (isFbWeb ? rawWeb : ''));
+    const email = String(t.email || t['contact:email'] || '').trim();
+    const addrParts = [t['addr:housenumber'], t['addr:street'], t['addr:suburb'] || t['addr:neighbourhood'], t['addr:city'] || area].filter(Boolean);
+    const address = addrParts.join(', ') || area;
+    const cat = String(t.amenity || t.office || t.shop || t.healthcare || t.tourism || t.leisure || niche || 'Business')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    const score = (phone ? 4 : 0) + (whatsapp ? 3 : 0) + (website ? 2 : 0) + (facebook ? 2 : 0) + (email ? 2 : 0) + (addrParts.length > 1 ? 1 : 0);
+    const mapsUrl = lat && lon
+      ? `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${area}`)}`;
+    const fbSearchUrl = `https://www.facebook.com/search/pages/?q=${encodeURIComponent(`${name} ${area}`)}`;
+    const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${name} ${area} phone whatsapp facebook`)}`;
+
+    rawList.push({
+      id: uid(),
+      name,
+      category: cat,
+      area,
+      address,
+      phone,
+      whatsapp,
+      website,
+      facebook,
+      email,
+      rating: '',
+      opportunity: buildOpportunityTip(Boolean(website), Boolean(facebook), Boolean(phone)),
+      notes: t['name:bn'] && t['name:bn'] !== name ? t['name:bn'] : (t.opening_hours || ''),
+      mapsUrl,
+      fbSearchUrl,
+      googleSearchUrl,
+      status: 'new',
+      saved: false,
+      _score: score,
+      createdAt: Date.now(),
+    });
+  }
+
+  // Sort leads with richest real contact details (phone/WA/web/FB/email) first!
+  rawList.sort((a, b) => b._score - a._score);
+  return {
+    leads: rawList.slice(0, targetCount).map(({ _score, ...rest }) => rest),
+    sources: [{ title: 'OpenStreetMap Live Business Directory', url: `https://www.openstreetmap.org/search?query=${encodeURIComponent(`${niche} ${area}`)}` }],
+  };
+}
+
+// ---------- ENGINE 2: GEMINI GOOGLE SEARCH GROUNDING (Paid/Quota-Enabled Key) ----------
+async function fetchLeadsViaGeminiSearch(area, niche, brief, targetCount) {
+  if (!ctxState.apiKey) throw new Error('Gemini API Key দেওয়া নেই।');
+  const models = await discoverModels(ctxState.apiKey);
+  const need = Math.min(20, Math.max(5, targetCount));
+  const prompt = [
+    `Use Google Search to find ${need} REAL, publicly listed businesses/organizations matching:`,
+    `- Area: ${area}`,
+    `- Category: ${niche}`,
+    brief ? `- User Request: ${brief}` : '',
+    `RULES: ONLY return real businesses found in search results. NEVER invent phone numbers, emails, websites, or Facebook URLs (leave "" if not publicly found).`,
+    `Return ONLY a JSON array: [{"name":"","category":"","address":"","phone":"","whatsapp":"","website":"","facebook":"","email":"","rating":"","opportunity":"","notes":""}]`,
+  ].filter(Boolean).join('\n');
+
+  let lastErr = null;
+  for (const m of models) {
+    const cleanM = m.startsWith('models/') ? m : `models/${m}`;
+    try {
+      const res = await fetch(`${GEMINI_API_BASE}${cleanM}:generateContent?key=${encodeURIComponent(ctxState.apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }],
+          generationConfig: { temperature: 0.2 },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error?.message || `HTTP ${res.status}`;
+        lastErr = new Error(msg);
+        // On quota exceeded / billing error, fail fast so Auto mode immediately falls back to Live Map!
+        if (res.status === 429 || /quota|billing|rate-limit/i.test(msg)) {
+          lastErr.isQuota = true;
+          break;
+        }
+        continue;
+      }
+      const cand = data?.candidates?.[0];
+      const text = (cand?.content?.parts || []).map((p) => p.text || '').join('').trim();
+      const parsed = parseJsonArraySafe(text);
+      if (parsed.length) {
+        const sources = [];
+        const sSet = new Set();
+        (cand?.groundingMetadata?.groundingChunks || []).forEach((ch) => {
+          if (ch?.web?.uri && !sSet.has(ch.web.uri)) {
+            sSet.add(ch.web.uri);
+            sources.push({ title: ch.web.title || ch.web.uri, url: ch.web.uri });
+          }
+        });
+        const leads = parsed.map((raw) => {
+          const name = String(raw?.name || '').trim();
+          if (!name) return null;
+          const phone = String(raw?.phone || '').trim();
+          const website = normalizeUrl(raw?.website);
+          const facebook = normalizeUrl(raw?.facebook);
+          return {
+            id: uid(),
+            name,
+            category: String(raw?.category || niche || '').trim(),
+            area,
+            address: String(raw?.address || area).trim(),
+            phone,
+            whatsapp: String(raw?.whatsapp || '').trim(),
+            website,
+            facebook,
+            email: String(raw?.email || '').trim(),
+            rating: String(raw?.rating || '').trim(),
+            opportunity: String(raw?.opportunity || '').trim() || buildOpportunityTip(Boolean(website), Boolean(facebook), Boolean(phone)),
+            notes: String(raw?.notes || '').trim(),
+            mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${area}`)}`,
+            fbSearchUrl: `https://www.facebook.com/search/pages/?q=${encodeURIComponent(`${name} ${area}`)}`,
+            googleSearchUrl: `https://www.google.com/search?q=${encodeURIComponent(`${name} ${area} phone whatsapp facebook`)}`,
+            status: 'new',
+            saved: false,
+            createdAt: Date.now(),
+          };
+        }).filter(Boolean);
+        return { leads, sources };
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Gemini Search Grounding unavailable.');
+}
+
+// ---------- UNIFIED LEAD RUNNER ----------
 async function handleGenerateLeads() {
   if (!ctxState || ctxState.busy) return;
-  if (!ctxState.apiKey) {
-    ctxState.showKeyPanel = true;
-    showToast('প্রথমে আপনার Google AI Studio Gemini API Key দিন।', 'error');
-    renderUi();
-    return;
-  }
   const area = String(ctxState.area || '').trim();
   const niche = String(ctxState.niche || '').trim();
   const brief = String(ctxState.brief || '').trim();
   if (!area && !brief) {
-    showToast('একটি এরিয়া বা ভয়েস/টেক্সট ব্রিফ লিখুন।', 'error');
+    showToast('একটি এরিয়া (যেমন Cumilla) অথবা ভয়েস ব্রিফ লিখুন।', 'error');
     return;
   }
 
   ctxState.busy = true;
-  ctxState.busyPct = 10;
-  ctxState.busyLabel = 'অনলাইনে পাবলিক বিজনেস লিড খোঁজা হচ্ছে...';
+  ctxState.busyPct = 15;
+  ctxState.busyLabel = 'রিয়েল বিজনেস ও প্রতিষ্ঠানের লিড খোঁজা হচ্ছে...';
   renderUi();
 
   try {
-    const models = await discoverModels(ctxState.apiKey);
-    const target = Math.max(5, Math.min(50, Number(ctxState.leadCount) || 15));
-    const batchSize = 15;
-    const batches = Math.ceil(target / batchSize);
-    const collected = [];
-    const seenKeys = new Set(ctxState.leads.map((l) => `${String(l.name || '').toLowerCase().trim()}`));
-    const sourcesOut = [];
+    const target = Math.max(5, Math.min(50, Number(ctxState.leadCount) || 20));
+    let collected = [];
+    let sources = [];
+    let usedEngine = '';
+    let fellBackFromQuota = false;
 
-    for (let b = 0; b < batches; b += 1) {
-      const need = Math.min(batchSize, target - collected.length);
-      if (need <= 0) break;
-      ctxState.busyPct = Math.round(15 + (b / batches) * 78);
-      ctxState.busyLabel = batches > 1
-        ? `গুগল থেকে লিড সংগ্রহ হচ্ছে (ব্যাচ ${b + 1}/${batches})...`
-        : 'গুগল সার্চ থেকে রিয়েল লিড খোঁজা হচ্ছে...';
+    if (ctxState.searchEngine === 'gemini' || (ctxState.searchEngine === 'auto' && ctxState.apiKey)) {
+      ctxState.busyPct = 25;
+      ctxState.busyLabel = 'Gemini Google Search দিয়ে খোঁজা হচ্ছে...';
       renderUi();
-
-      const excludeList = [...collected.map((x) => x.name), ...ctxState.leads.slice(0, 20).map((x) => x.name)]
-        .filter(Boolean).slice(0, 35).join(', ');
-
-      const fieldsWanted = [
-        'name (exact business/institution name)',
-        'category (specific type)',
-        'address (street/area/city)',
-        ctxState.wantPhone ? 'phone (public phone number if found, else "")' : null,
-        ctxState.wantWhatsApp ? 'whatsapp (public WhatsApp number if explicitly listed, else "")' : null,
-        ctxState.wantWebsite ? 'website (official URL if found, else "")' : null,
-        ctxState.wantFacebook ? 'facebook (Facebook page URL if found, else "")' : null,
-        ctxState.wantEmail ? 'email (public email if found, else "")' : null,
-        'rating (public Google/FB rating string like "4.7" if found, else "")',
-        ctxState.wantOpportunity ? 'opportunity (1 short sales tip e.g. "No website - pitch Web Dev", "Active FB - pitch Reels/Ads")' : null,
-        'notes (1 short factual detail)',
-      ].filter(Boolean);
-
-      const prompt = [
-        `Use Google Search to find ${need} REAL, currently existing, publicly listed businesses/organizations matching:`,
-        `- Area / Location: ${area || 'As requested in brief'}`,
-        `- Niche / Category: ${niche || 'As requested in brief'}`,
-        brief ? `- User Specific Request: ${brief}` : '',
-        excludeList ? `- DO NOT repeat any of these already-listed names: ${excludeList}` : '',
-        `CRITICAL ACCURACY RULES:`,
-        `- ONLY include REAL businesses found in Google Search results. NEVER invent or fabricate phone numbers, websites, emails, or Facebook links.`,
-        `- If a phone number, WhatsApp, website, email, or Facebook page is NOT publicly found in search results, leave that field as empty string "".`,
-        `- Return ONLY a valid JSON array (no markdown commentary) with objects containing: ${fieldsWanted.join(', ')}.`,
-      ].filter(Boolean).join('\n');
-
-      let batchText = '';
-      let lastErr = null;
-
-      for (const m of models) {
-        const cleanM = m.startsWith('models/') ? m : `models/${m}`;
-        try {
-          const res = await fetch(`${GEMINI_API_BASE}${cleanM}:generateContent?key=${encodeURIComponent(ctxState.apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              tools: [{ google_search: {} }],
-              generationConfig: { temperature: 0.2 },
-            }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            lastErr = new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
-            if ([400, 404, 429, 503].includes(res.status)) continue;
-            throw lastErr;
-          }
-          const cand = data?.candidates?.[0];
-          const text = (cand?.content?.parts || []).map((p) => p.text || '').join('').trim();
-          const chunks = cand?.groundingMetadata?.groundingChunks || [];
-          chunks.forEach((ch) => {
-            if (ch?.web?.uri) sourcesOut.push({ title: ch.web.title || ch.web.uri, url: ch.web.uri });
-          });
-          if (text) {
-            batchText = text;
-            break;
-          }
-        } catch (err) {
-          lastErr = err;
+      try {
+        const gRes = await fetchLeadsViaGeminiSearch(area, niche, brief, target);
+        collected = gRes.leads;
+        sources = gRes.sources;
+        usedEngine = 'Gemini Google Search';
+      } catch (err) {
+        if (ctxState.searchEngine === 'gemini') {
+          throw err;
         }
+        fellBackFromQuota = Boolean(err?.isQuota);
       }
+    }
 
-      if (!batchText && lastErr && !collected.length) {
-        throw new Error(`সার্চ গ্রাউন্ডিং কল ব্যর্থ হয়েছে: ${lastErr.message}`);
-      }
-
-      const parsed = parseJsonArraySafe(batchText);
-      parsed.forEach((raw) => {
-        const name = String(raw?.name || '').trim();
-        if (!name) return;
-        const key = name.toLowerCase();
-        if (seenKeys.has(key)) return;
-        seenKeys.add(key);
-        collected.push({
-          id: uid(),
-          name,
-          category: String(raw?.category || niche || '').trim(),
-          area: area || '',
-          address: String(raw?.address || '').trim(),
-          phone: String(raw?.phone || '').trim(),
-          whatsapp: String(raw?.whatsapp || '').trim(),
-          website: normalizeUrl(raw?.website),
-          facebook: normalizeUrl(raw?.facebook),
-          email: String(raw?.email || '').trim(),
-          rating: String(raw?.rating || '').trim(),
-          opportunity: String(raw?.opportunity || '').trim(),
-          notes: String(raw?.notes || '').trim(),
-          status: 'new',
-          saved: false,
-          createdAt: Date.now(),
-        });
+    if (collected.length < target && ctxState.searchEngine !== 'gemini') {
+      ctxState.busyPct = 58;
+      ctxState.busyLabel = fellBackFromQuota
+        ? 'Gemini ফ্রি কোটা শেষ — Live Map Finder দিয়ে রিয়েল লিড আনা হচ্ছে...'
+        : 'Live Map Finder দিয়ে এলাকার রিয়েল প্রতিষ্ঠান খোঁজা হচ্ছে...';
+      renderUi();
+      const osmRes = await fetchLeadsViaOpenStreetMap(area, niche, brief, target - collected.length);
+      const seen = new Set(collected.map((x) => x.name.toLowerCase()));
+      osmRes.leads.forEach((l) => {
+        if (!seen.has(l.name.toLowerCase())) {
+          seen.add(l.name.toLowerCase());
+          collected.push(l);
+        }
       });
+      sources = [...sources, ...osmRes.sources];
+      usedEngine = usedEngine ? `${usedEngine} + Live Map` : 'Live Map Finder (Free)';
     }
 
     if (!collected.length) {
-      showToast('এই সার্চে কোনো নতুন লিড পাওয়া যায়নি। এরিয়া/ক্যাটাগরি পরিবর্তন করে আবার চেষ্টা করুন।', 'error', 4800);
+      showToast('এই এরিয়া ও ক্যাটাগরিতে কোনো নতুন লিড পাওয়া যায়নি। অন্য এরিয়া বা ক্যাটাগরি দিয়ে দেখুন।', 'error', 5000);
       return;
     }
 
-    ctxState.leads = [...collected, ...ctxState.leads];
-    const uniqueSources = [];
-    const sSet = new Set();
-    sourcesOut.forEach((s) => { if (!sSet.has(s.url)) { sSet.add(s.url); uniqueSources.push(s); } });
-    ctxState.sources = uniqueSources.slice(0, 12);
+    // Deduplicate against existing list
+    const existingNames = new Set(ctxState.leads.map((l) => String(l.name || '').toLowerCase().trim()));
+    const fresh = collected.filter((l) => !existingNames.has(String(l.name || '').toLowerCase().trim()));
+    const finalAdd = fresh.length ? fresh : collected;
+
+    ctxState.leads = [...finalAdd, ...ctxState.leads];
+    ctxState.sources = sources.slice(0, 10);
+    ctxState.lastEngineUsed = usedEngine;
     persistCurrentLeads(ctxState.leads);
-    showToast(`সফল! ${collected.length} টি নতুন রিয়েল লিড যুক্ত হয়েছে!`, 'success', 4800);
+
+    const toastMsg = fellBackFromQuota
+      ? `Gemini ফ্রি কোটা শেষ ছিল, তাই Live Map থেকে ${finalAdd.length} টি রিয়েল প্রতিষ্ঠান বের করে দেওয়া হয়েছে!`
+      : `সফল! ${finalAdd.length} টি রিয়েল লিড পাওয়া গেছে (${usedEngine})।`;
+    showToast(toastMsg, 'success', 5400);
   } catch (err) {
-    showToast(err?.message || 'লিড জেনারেশন করতে সমস্যা হয়েছে।', 'error', 5500);
+    const rawMsg = String(err?.message || '');
+    const friendly = /quota|billing|429/i.test(rawMsg)
+      ? 'আপনার ফ্রি Gemini API Key-এর Google Search কোটা শেষ! বাম পাশে Search Engine থেকে “Live Map Finder (Free)” সিলেক্ট করুন — কোনো কোটা ছাড়াই রিয়েল লিড পাবেন।'
+      : rawMsg || 'লিড জেনারেশন করতে সমস্যা হয়েছে।';
+    showToast(friendly, 'error', 6500);
   } finally {
     if (ctxState) {
       ctxState.busy = false;
@@ -638,17 +878,15 @@ function downloadBlob(blob, filename) {
 }
 
 function csvCell(v) {
-  const s = String(v ?? '').replace(/"/g, '""');
-  return `"${s}"`;
+  return `"${String(v ?? '').replace(/"/g, '""')}"`;
 }
 
 function exportCsv(leads) {
   if (!leads.length) { showToast('এক্সপোর্ট করার মতো কোনো লিড নেই।', 'error'); return; }
-  const headers = ['Name', 'Category', 'Area', 'Phone', 'WhatsApp', 'Website', 'Facebook', 'Email', 'Address', 'Rating', 'Status', 'Opportunity', 'Notes'];
+  const headers = ['Name', 'Category', 'Area', 'Phone', 'WhatsApp', 'Website', 'Facebook', 'Email', 'Address', 'Rating', 'Status', 'Opportunity', 'Maps URL', 'Notes'];
   const rows = leads.map((l) => [
-    l.name, l.category, l.area, l.phone, l.whatsapp, l.website, l.facebook, l.email, l.address, l.rating, l.status, l.opportunity, l.notes,
+    l.name, l.category, l.area, l.phone, l.whatsapp, l.website, l.facebook, l.email, l.address, l.rating, l.status, l.opportunity, l.mapsUrl || '', l.notes,
   ].map(csvCell).join(','));
-  // UTF-8 BOM so Bangla text renders cleanly inside Microsoft Excel!
   const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\n');
   const slug = String(ctxState.area || 'leads').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `leadix-${slug}-${Date.now()}.csv`);
@@ -698,7 +936,7 @@ function renderUi() {
                 <span style="font-size:14px;font-weight:900;line-height:1.1;">Leadix</span>
                 ${s.passExpiresText ? `<span style="font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(16,185,129,.16);color:#059669;">${esc(s.passExpiresText)}</span>` : ''}
               </div>
-              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Leadix - AI Lead Generator &amp; Prospect Finder</div>
+              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Leadix - Lead Generator &amp; Prospect Finder</div>
             </div>
           </div>
         </div>
@@ -712,15 +950,15 @@ function renderUi() {
 
       <div class="lx-body">
         <aside class="lx-sidebar">
-          ${s.showKeyPanel || !s.apiKey ? `
+          ${s.showKeyPanel ? `
             <div class="lx-card" style="border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08);">
-              <div class="lx-label"><span>🔑 Google AI Studio Gemini API Key</span></div>
+              <div class="lx-label"><span>🔑 Google AI Studio Gemini Key (Optional)</span></div>
               <input id="lx-key-input" type="password" class="lx-input" placeholder="AIza..." value="${esc(s.apiKey)}" />
               <div style="display:flex;gap:6px;margin-top:6px;">
                 <button type="button" id="lx-btn-save-key" class="lx-btn lx-btn-primary" style="flex:1;padding:6px;">Save Key</button>
                 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="lx-btn lx-btn-ghost" style="padding:6px 9px;">Get Key ↗</a>
               </div>
-              <div style="font-size:10px;opacity:.72;margin-top:5px;">* Cutix ও Captionix-এর সাথে শেয়ার করা একই কী। শুধু আপনার ব্রাউজারেই সেভ থাকে।</div>
+              <div style="font-size:10px;opacity:.75;margin-top:5px;">* ভয়েস ইনপুট ও Gemini Search Grounding-এর জন্য কী লাগে। Live Map Finder কোনো কী ছাড়াই ফ্রি চলে!</div>
             </div>
           ` : ''}
 
@@ -739,7 +977,7 @@ function renderUi() {
               ${NICHE_PRESETS.map((n) => `<option value="${esc(n)}"></option>`).join('')}
             </datalist>
             <div class="lx-chip-row" style="margin-top:6px;">
-              ${NICHE_PRESETS.slice(0, 5).map((n) => `<button type="button" class="lx-chip ${s.niche === n ? 'active' : ''}" data-lx-niche="${esc(n)}">${esc(n.split('&')[0].trim())}</button>`).join('')}
+              ${NICHE_PRESETS.slice(0, 6).map((n) => `<button type="button" class="lx-chip ${s.niche === n ? 'active' : ''}" data-lx-niche="${esc(n)}">${esc(n.split('&')[0].split(',')[0].trim())}</button>`).join('')}
             </div>
           </div>
 
@@ -750,10 +988,16 @@ function renderUi() {
                 ${s.recording ? '⏹ Stop' : (s.transcribingVoice ? '⏳...' : '🎙 Speak')}
               </button>
             </div>
-            <textarea id="lx-brief" rows="3" class="lx-textarea" placeholder="যেমন: কুমিল্লা কান্দিরপাড় এলাকার কোচিং সেন্টার ও স্কুলের নাম, ফোন, হোয়াটসঅ্যাপ ও ফেসবুক পেজ দাও...">${esc(s.brief)}</textarea>
+            <textarea id="lx-brief" rows="3" class="lx-textarea" placeholder="যেমন: কুমিল্লা শহরের স্কুল, কলেজ ও মাদ্রাসার নাম, ফোন, হোয়াটসঅ্যাপ ও ফেসবুক পেজ দাও...">${esc(s.brief)}</textarea>
           </div>
 
           <div class="lx-card">
+            <div class="lx-label"><span>⚙️ সার্চ ইঞ্জিন (Source)</span></div>
+            <select id="lx-engine" class="lx-select" style="margin-bottom:8px;">
+              <option value="auto" ${s.searchEngine === 'auto' ? 'selected' : ''}>Smart Auto (Gemini → Free Live Map Fallback)</option>
+              <option value="osm" ${s.searchEngine === 'osm' ? 'selected' : ''}>Live Map Finder (100% Free · No Quota!)</option>
+              <option value="gemini" ${s.searchEngine === 'gemini' ? 'selected' : ''}>Gemini Google Search (Paid Key Only)</option>
+            </select>
             <div class="lx-label"><span>📊 কতগুলো লিড দরকার?</span><span>${s.leadCount} Leads</span></div>
             <div class="lx-chip-row" style="margin-bottom:8px;">
               ${LEAD_COUNTS.map((c) => `<button type="button" class="lx-chip ${s.leadCount === c ? 'active' : ''}" data-lx-count="${c}" style="flex:1;text-align:center;">${c}</button>`).join('')}
@@ -777,8 +1021,8 @@ function renderUi() {
               <div style="height:100%;width:${s.busyPct}%;background:linear-gradient(90deg,#059669,#00d2ff);transition:width .25s;"></div>
             </div>
           ` : ''}
-          <div style="font-size:10px;opacity:.68;line-height:1.45;">
-            ℹ️ গুগলে পাবলিকলি থাকা তথ্য থেকেই লিড খোঁজা হয়। কোনো প্রাইভেট ডেটা স্ক্র্যাপ বা অনুমান করে নম্বর তৈরি করা হয় না।
+          <div style="font-size:10px;opacity:.7;line-height:1.45;">
+            ℹ️ Live Map Finder কোনো API কোটা ছাড়াই এলাকার রিয়েল প্রতিষ্ঠান বের করে। যেগুলোতে FB/ফোন এখনো ম্যাপে নেই, সেগুলোতে ১-ক্লিক <strong>Google / FB Lookup</strong> বাটন দেওয়া আছে।
           </div>
         </aside>
 
@@ -829,7 +1073,7 @@ function renderUi() {
 
           <!-- Filter & Toolbar -->
           <div class="lx-card" style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;">
-            <input id="lx-search" type="text" class="lx-input" style="max-width:220px;" placeholder="🔍 Search leads..." value="${esc(s.searchText)}" />
+            <input id="lx-search" type="text" class="lx-input" style="max-width:210px;" placeholder="🔍 Search leads..." value="${esc(s.searchText)}" />
             <div class="lx-chip-row">
               ${[
                 ['all', 'All'],
@@ -841,7 +1085,8 @@ function renderUi() {
                 ['saved', '★ Saved'],
               ].map(([id, lbl]) => `<button type="button" class="lx-chip ${s.filterMode === id ? 'active' : ''}" data-lx-filter="${id}">${lbl}</button>`).join('')}
             </div>
-            <div style="margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;">
+            <div style="margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              ${s.lastEngineUsed ? `<span style="font-size:10px;font-weight:800;opacity:.65;margin-right:4px;">${esc(s.lastEngineUsed)}</span>` : ''}
               <button type="button" id="lx-btn-view-grid" class="lx-chip ${s.viewMode === 'grid' ? 'active' : ''}">▦ Cards</button>
               <button type="button" id="lx-btn-view-table" class="lx-chip ${s.viewMode === 'table' ? 'active' : ''}">☰ Table</button>
               <button type="button" id="lx-btn-copy-phones" class="lx-chip">📋 Phones</button>
@@ -856,8 +1101,8 @@ function renderUi() {
               <div style="font-size:15px;font-weight:800;">
                 ${total ? 'এই ফিল্টারে কোনো লিড নেই' : 'আপনার প্রথম লিড সার্চ শুরু করুন'}
               </div>
-              <div style="font-size:12px;opacity:.7;margin-top:4px;max-width:440px;margin-left:auto;margin-right:auto;">
-                বাম পাশে এরিয়া (যেমন <strong>Cumilla</strong>) ও ক্যাটাগরি (যেমন <strong>Education</strong>) দিয়ে অথবা <strong>🎙 Speak</strong> বাটনে ভয়েস বলে <strong>Find Real Leads Now</strong> ক্লিক করুন।
+              <div style="font-size:12px;opacity:.7;margin-top:4px;max-width:460px;margin-left:auto;margin-right:auto;">
+                বাম পাশে এরিয়া (যেমন <strong>Cumilla</strong>) ও ক্যাটাগরি (যেমন <strong>Education</strong>) সিলেক্ট করে <strong>Find Real Leads Now</strong> ক্লিক করুন — ফ্রি Live Map Finder কোনো API কোটা ছাড়াই রিয়েল প্রতিষ্ঠান বের করে দেবে!
               </div>
             </div>
           ` : s.viewMode === 'table' ? `
@@ -876,6 +1121,9 @@ function renderUi() {
                   ${filtered.map((l) => {
                     const stObj = STATUS_OPTS.find((x) => x.id === l.status) || STATUS_OPTS[0];
                     const waUrl = buildWaLink(l.whatsapp || l.phone, l.name);
+                    const gUrl = l.googleSearchUrl || `https://www.google.com/search?q=${encodeURIComponent(`${l.name} ${l.area} phone facebook`)}`;
+                    const mUrl = l.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${l.area}`)}`;
+                    const fbSearch = l.fbSearchUrl || `https://www.facebook.com/search/pages/?q=${encodeURIComponent(`${l.name} ${l.area}`)}`;
                     return `
                       <tr>
                         <td>
@@ -884,7 +1132,7 @@ function renderUi() {
                           ${!l.website ? `<span class="lx-badge" style="background:rgba(234,88,12,.14);color:#ea580c;margin-top:3px;">🔥 No Website Lead</span>` : ''}
                         </td>
                         <td>
-                          ${l.phone ? `<div style="font-weight:700;"><a href="tel:${esc(cleanPhoneForDial(l.phone))}" style="color:inherit;text-decoration:none;">📞 ${esc(l.phone)}</a></div>` : '<span style="opacity:.45;">-</span>'}
+                          ${l.phone ? `<div style="font-weight:700;"><a href="tel:${esc(cleanPhoneForDial(l.phone))}" style="color:inherit;text-decoration:none;">📞 ${esc(l.phone)}</a></div>` : `<a href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#0284c7;text-decoration:none;font-weight:700;">Find Phone ↗</a>`}
                           ${l.whatsapp ? `<div style="font-size:11px;color:#16a34a;font-weight:700;">💬 ${esc(l.whatsapp)}</div>` : ''}
                           ${l.email ? `<div style="font-size:10.5px;opacity:.75;">✉ ${esc(l.email)}</div>` : ''}
                         </td>
@@ -892,7 +1140,8 @@ function renderUi() {
                           <div style="display:flex;flex-wrap:wrap;gap:4px;">
                             ${waUrl ? `<a href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#16a34a;">WA ↗</a>` : ''}
                             ${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#0284c7;">Web ↗</a>` : ''}
-                            ${l.facebook ? `<a href="${esc(l.facebook)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#2563eb;">FB ↗</a>` : ''}
+                            ${l.facebook ? `<a href="${esc(l.facebook)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#2563eb;">FB ↗</a>` : `<a href="${esc(fbSearch)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn">Find FB ↗</a>`}
+                            <a href="${esc(mUrl)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn">Map ↗</a>
                           </div>
                         </td>
                         <td>
@@ -917,6 +1166,9 @@ function renderUi() {
               ${filtered.map((l) => {
                 const stObj = STATUS_OPTS.find((x) => x.id === l.status) || STATUS_OPTS[0];
                 const waUrl = buildWaLink(l.whatsapp || l.phone, l.name);
+                const gUrl = l.googleSearchUrl || `https://www.google.com/search?q=${encodeURIComponent(`${l.name} ${l.area} phone facebook`)}`;
+                const mUrl = l.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${l.area}`)}`;
+                const fbSearch = l.fbSearchUrl || `https://www.facebook.com/search/pages/?q=${encodeURIComponent(`${l.name} ${l.area}`)}`;
                 return `
                   <article class="lx-lead-card">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
@@ -942,11 +1194,11 @@ function renderUi() {
                     ${l.opportunity ? `<div style="font-size:11px;font-weight:700;padding:6px 8px;border-radius:8px;background:rgba(16,185,129,.1);color:#047857;">💡 ${esc(l.opportunity)}</div>` : ''}
 
                     <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:6px;border-top:1px solid rgba(15,23,42,.08);">
-                      ${l.phone ? `<a href="tel:${esc(cleanPhoneForDial(l.phone))}" class="lx-icon-btn">📞 Call</a>` : ''}
+                      ${l.phone ? `<a href="tel:${esc(cleanPhoneForDial(l.phone))}" class="lx-icon-btn">📞 Call</a>` : `<a href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn">🔍 Google</a>`}
                       ${waUrl ? `<a href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#16a34a;border-color:rgba(22,163,74,.35);">💬 WA</a>` : ''}
                       ${l.website ? `<a href="${esc(l.website)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#0284c7;">🌐 Web</a>` : ''}
-                      ${l.facebook ? `<a href="${esc(l.facebook)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#2563eb;">f FB</a>` : ''}
-                      ${l.email ? `<a href="mailto:${esc(l.email)}" class="lx-icon-btn">✉ Email</a>` : ''}
+                      ${l.facebook ? `<a href="${esc(l.facebook)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn" style="color:#2563eb;">f FB</a>` : `<a href="${esc(fbSearch)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn">f Find</a>`}
+                      <a href="${esc(mUrl)}" target="_blank" rel="noopener noreferrer" class="lx-icon-btn">📍 Map</a>
                       <button type="button" data-lx-del="${l.id}" class="lx-icon-btn" style="margin-left:auto;color:#dc2626;" title="Delete">🗑</button>
                     </div>
                   </article>
@@ -957,9 +1209,9 @@ function renderUi() {
 
           ${s.sources.length ? `
             <div class="lx-card">
-              <div class="lx-label"><span>🔗 Google Search Sources (Verified Grounding)</span></div>
+              <div class="lx-label"><span>🔗 Live Data Sources</span></div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                ${s.sources.map((src) => `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer" class="lx-chip" style="text-decoration:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(src.title)} ↗</a>`).join('')}
+                ${s.sources.map((src) => `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer" class="lx-chip" style="text-decoration:none;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(src.title)} ↗</a>`).join('')}
               </div>
             </div>
           ` : ''}
@@ -997,6 +1249,7 @@ function bindEvents(root) {
   on('lx-area', 'input', (e) => { s.area = e.target.value; });
   on('lx-niche', 'input', (e) => { s.niche = e.target.value; });
   on('lx-brief', 'input', (e) => { s.brief = e.target.value; });
+  on('lx-engine', 'change', (e) => { s.searchEngine = e.target.value; });
   root.querySelectorAll('[data-lx-area]').forEach((b) => b.addEventListener('click', () => { s.area = b.getAttribute('data-lx-area'); renderUi(); }));
   root.querySelectorAll('[data-lx-niche]').forEach((b) => b.addEventListener('click', () => { s.niche = b.getAttribute('data-lx-niche'); renderUi(); }));
   root.querySelectorAll('[data-lx-count]').forEach((b) => b.addEventListener('click', () => { s.leadCount = Number(b.getAttribute('data-lx-count')); renderUi(); }));
@@ -1028,6 +1281,7 @@ function bindEvents(root) {
     if (!s.leads.length) return;
     s.leads = [];
     s.sources = [];
+    s.lastEngineUsed = '';
     persistCurrentLeads([]);
     showToast('বর্তমান লিস্ট পরিষ্কার করা হয়েছে।', 'info');
     renderUi();
