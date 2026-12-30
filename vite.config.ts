@@ -36,6 +36,7 @@ export default defineConfig(() => {
               'klorix-qr-maker.js',
               'klorix-pdf-studio.js',
               'klorix-video-editor.js',
+              'klorix-caption-studio.js',
               'klorix-flowrix.js',
               'klorix-keyword-research.js',
               'robots.txt',

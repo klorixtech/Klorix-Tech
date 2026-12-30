@@ -1003,6 +1003,23 @@ export const DEFAULT_CATALOG = [
     featured: true,
     isActive: true,
   },
+  {
+    id: 'tool_inhouse_captionix',
+    order: 38,
+    itemType: 'tool',
+    title: 'Captionix — AI Caption Generator',
+    category: 'In-House Tool',
+    description:
+      '100% Free AI Auto-Caption & Subtitle Generator: upload any video or audio (Bangla, English & 14+ languages), auto-sync word-level timestamps with Gemini, pick from 12 viral subtitle templates (Active Pop, Neon Pill, One Word Only, Typewriter, Karaoke Fill & more), drag captions anywhere on screen, edit inline, and export burn-in video with original audio or .SRT / .VTT.',
+    deliverables: ['12 Viral Caption Styles', 'Drag Anywhere on Video', 'One-Word & Typewriter', 'Audio-Preserved Export + SRT'],
+    price: 0,
+    billingUnit: 'Free · Account Required',
+    actionUrl: 'builtin:captionix',
+    imageUrl: '/src/assets/images/klorix_captionix_banner_v2_1798654967435.jpg',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
 
   // === DIGITAL PRODUCTS STORE (Complete KLORIX Digital Catalog + Free Templates) ===
   {
@@ -2357,6 +2374,7 @@ export async function fetchPublicBundle() {
         tool_inhouse_qr_studio: '/media/qr-studio.jpg',
         tool_inhouse_pdf_studio: '/src/assets/images/klorix_pdfix_banner_1798637355108.jpg',
         tool_inhouse_video_editor: '/src/assets/images/klorix_cutix_banner_1798640822550.jpg',
+        tool_inhouse_captionix: '/src/assets/images/klorix_captionix_banner_v2_1798654967435.jpg',
         // Service Banners (auto-applied to Firestore records that have empty imageUrl)
         svc_digital_marketing: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',
         svc_google_ads: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',

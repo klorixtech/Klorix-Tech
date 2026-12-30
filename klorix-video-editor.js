@@ -137,6 +137,117 @@ const CALLOUT_ANIMS = [
   { id: 'none', label: 'Hidden' },
 ];
 
+const VECTOR_FX = [
+  { id: 'none', label: 'None' },
+  { id: 'sparkles', label: 'Sparkle Burst' },
+  { id: 'check-badge', label: 'Check Badge' },
+  { id: 'arrow-up', label: 'Growth Arrow' },
+  { id: 'pulse-ring', label: 'Focus Rings' },
+  { id: 'bars-wave', label: 'Audio Wave Bars' },
+  { id: 'lightning', label: 'Energy Bolt' },
+  { id: 'hud-frame', label: 'Pro Frame Corners' },
+  { id: 'price-tag', label: 'Promo Burst Tag' },
+];
+
+const BAND_STYLES = [
+  { id: 'none', label: 'No Cover Shape' },
+  { id: 'solid', label: 'Solid Bar (Hide Old Text)' },
+  { id: 'glass', label: 'Dark Glass Lower-Third' },
+  { id: 'accent', label: 'Pro Accent Stripe Bar' },
+  { id: 'gradient', label: 'Deep Fade Band' },
+];
+
+const CHROMA_BG_MODES = [
+  { id: 'gradient', label: 'Animated Studio Gradient' },
+  { id: 'media', label: 'Another Video / Image' },
+  { id: 'color', label: 'Solid Custom Color' },
+  { id: 'black', label: 'Clean Studio Dark' },
+];
+
+const RESOLUTION_OPTS = [
+  { id: '720p', label: '720p HD', shortEdge: 720 },
+  { id: '1080p', label: '1080p Full HD', shortEdge: 1080 },
+  { id: '1440p', label: '1440p 2K', shortEdge: 1440 },
+  { id: '4k', label: '2160p 4K UHD', shortEdge: 2160 },
+];
+
+const EXPORT_PRESETS = [
+  { id: 'custom', label: 'Custom Export Specs', desc: 'Pick your own resolution, FPS, Mbps & audio' },
+  {
+    id: 'adobe-stock-1080',
+    label: 'Adobe Stock HD (1080p)',
+    desc: '16:9 · 1080p · 30fps · 20 Mbps · Silent · Clean',
+    aspect: '16:9', res: '1080p', fps: 30, bitrateMbps: 20, format: 'mp4',
+    silent: true, cleanStock: true,
+  },
+  {
+    id: 'adobe-stock-4k',
+    label: 'Adobe Stock 4K UHD',
+    desc: '16:9 · 4K · 30fps · 45 Mbps · Silent · Clean',
+    aspect: '16:9', res: '4k', fps: 30, bitrateMbps: 45, format: 'mp4',
+    silent: true, cleanStock: true,
+  },
+  {
+    id: 'shutterstock-1080',
+    label: 'Shutterstock / Stock HD',
+    desc: '16:9 · 1080p · 30fps · 20 Mbps · Silent · Clean',
+    aspect: '16:9', res: '1080p', fps: 30, bitrateMbps: 20, format: 'mp4',
+    silent: true, cleanStock: true,
+  },
+  {
+    id: 'youtube-1080',
+    label: 'YouTube Full HD',
+    desc: '16:9 · 1080p · 30fps · 12 Mbps · With Audio',
+    aspect: '16:9', res: '1080p', fps: 30, bitrateMbps: 12, format: 'mp4',
+    silent: false, cleanStock: false,
+  },
+  {
+    id: 'reels-1080',
+    label: 'Reels / Shorts / TikTok',
+    desc: '9:16 · 1080p · 30fps · 10 Mbps · With Audio',
+    aspect: '9:16', res: '1080p', fps: 30, bitrateMbps: 10, format: 'mp4',
+    silent: false, cleanStock: false,
+  },
+  {
+    id: 'whatsapp-compact',
+    label: 'Fast Share / Compact',
+    desc: '720p · 24fps · 3 Mbps · Small File',
+    res: '720p', fps: 24, bitrateMbps: 3, format: 'auto',
+    silent: false, cleanStock: false,
+  },
+];
+
+function normalizeDigits(str) {
+  const bn = '০১২৩৪৫৬৭৮৯';
+  return String(str || '').replace(/[০-৯]/g, (d) => String(bn.indexOf(d)));
+}
+
+function computeExportDimensions(aspectKey, resId) {
+  const resObj = RESOLUTION_OPTS.find((r) => r.id === resId) || RESOLUTION_OPTS[1];
+  const s = resObj.shortEdge;
+  const roundEven = (n) => Math.max(2, Math.round(n / 2) * 2);
+  if (aspectKey === '16:9') return { w: roundEven((s * 16) / 9), h: roundEven(s) };
+  if (aspectKey === '1:1') return { w: roundEven(s), h: roundEven(s) };
+  if (aspectKey === '4:5') return { w: roundEven(s), h: roundEven((s * 5) / 4) };
+  return { w: roundEven(s), h: roundEven((s * 16) / 9) }; // 9:16 default
+}
+
+function buildColorFilterString() {
+  if (!ctxState) return 'none';
+  const parts = [];
+  const gradeObj = COLOR_GRADES.find((g) => g.id === ctxState.colorGrade);
+  if (gradeObj?.filter && gradeObj.filter !== 'none') parts.push(gradeObj.filter);
+  const br = Number(ctxState.brightness ?? 100);
+  const ct = Number(ctxState.contrast ?? 100);
+  const st = Number(ctxState.saturation ?? 100);
+  const bl = Number(ctxState.blurPx ?? 0);
+  if (br !== 100) parts.push(`brightness(${(br / 100).toFixed(2)})`);
+  if (ct !== 100) parts.push(`contrast(${(ct / 100).toFixed(2)})`);
+  if (st !== 100) parts.push(`saturate(${(st / 100).toFixed(2)})`);
+  if (bl > 0) parts.push(`blur(${bl.toFixed(1)}px)`);
+  return parts.length ? parts.join(' ') : 'none';
+}
+
 const SPEECH_LANG_MAP = {
   bn: 'bn-BD', en: 'en-US', hi: 'hi-IN', ur: 'ur-PK', ar: 'ar-SA',
   es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', id: 'id-ID',
@@ -343,13 +454,39 @@ function createInitialState() {
     // Voiceover settings
     voiceName: prefs.voiceName || 'Puck',
     voiceStyle: prefs.voiceStyle || 'reels',
-    // Captions, Motion Graphics, Color Grade, Music & Logo
+    voiceMode: ['ai', 'upload', 'none'].includes(prefs.voiceMode) ? prefs.voiceMode : 'ai', // 'ai' | 'upload' | 'none'
+    // Captions, Motion Graphics, Crop, Cover Shape, Color Adjust, Music & Logo
     captionStyle: prefs.captionStyle || 'hormozi',
     captionPos: prefs.captionPos || 'bottom',
     highlightColor: prefs.highlightColor || '#FACC15',
     captionScale: Number(prefs.captionScale || 1),
     proLook: PRO_LOOKS.some((p) => p.id === prefs.proLook) ? prefs.proLook : 'modern',
     colorGrade: COLOR_GRADES.some((g) => g.id === prefs.colorGrade) ? prefs.colorGrade : 'vivid',
+    brightness: Number(prefs.brightness ?? 100),
+    contrast: Number(prefs.contrast ?? 100),
+    saturation: Number(prefs.saturation ?? 100),
+    blurPx: Number(prefs.blurPx ?? 0),
+    cropBottomPct: Number(prefs.cropBottomPct || 0),
+    cropTopPct: Number(prefs.cropTopPct || 0),
+    bottomBandStyle: BAND_STYLES.some((b) => b.id === prefs.bottomBandStyle) ? prefs.bottomBandStyle : 'none',
+    bottomBandHeightPct: Number(prefs.bottomBandHeightPct || 22),
+    bottomBandColor: prefs.bottomBandColor || '#070d1c',
+    // Pro Export Settings & Stock Metadata (Adobe Stock / Custom Mbps / FPS / Silent)
+    exportPreset: EXPORT_PRESETS.some((p) => p.id === prefs.exportPreset) ? prefs.exportPreset : 'custom',
+    exportRes: RESOLUTION_OPTS.some((r) => r.id === prefs.exportRes) ? prefs.exportRes : '1080p',
+    exportFps: [24, 25, 30, 60].includes(Number(prefs.exportFps)) ? Number(prefs.exportFps) : 30,
+    exportBitrateMbps: Math.max(2, Math.min(80, Number(prefs.exportBitrateMbps || 12))),
+    exportFormat: ['auto', 'mp4', 'webm'].includes(prefs.exportFormat) ? prefs.exportFormat : 'auto',
+    exportAudio: prefs.exportAudio !== false,
+    stockMeta: null, // { title, category, keywords }
+    // Chroma Key Background Settings (works for BOTH images & videos!)
+    chromaBgMode: CHROMA_BG_MODES.some((b) => b.id === prefs.chromaBgMode) ? prefs.chromaBgMode : 'gradient',
+    chromaBgColor: prefs.chromaBgColor || '#0f172a',
+    chromaBgMediaId: '',
+    chromaWarned: false,
+    // Paste status banner
+    pasteLoading: false,
+    pasteStatus: '',
     hookText: '',
     hookColor: prefs.hookColor || '#7c3aed',
     scanSummary: '',
@@ -365,7 +502,7 @@ function createInitialState() {
     logoScale: Number(prefs.logoScale || 0.13),
     logoOpacity: Number(prefs.logoOpacity ?? 0.92),
     // Media & Stock
-    media: [], // { id, kind, name, url, file, duration, width, height }
+    media: [], // { id, kind, name, url, file, duration, width, height, source }
     onlineQuery: '',
     onlineResults: [],
     onlineLoading: false,
@@ -380,12 +517,18 @@ function createInitialState() {
     scenes: [
       {
         id: 'sc_init_1',
-        text: 'Upload your clips & speak how you want this video edited',
+        text: 'Upload or paste clips & speak how you want this video edited',
         startSec: 0,
         endSec: 4.5,
         clipStartSec: 0,
         overlayText: '',
         overlayAnim: 'pop',
+        vectorFx: 'sparkles',
+        chromaEnabled: false,
+        chromaColor: '#00d900',
+        chromaSimilarity: 0.34,
+        chromaSmoothness: 0.14,
+        chromaSpill: 0.4,
         mediaId: '',
         onlineUrl: '',
         onlineLabel: '',
@@ -403,6 +546,12 @@ function createInitialState() {
         clipStartSec: 0,
         overlayText: '',
         overlayAnim: 'slide-up',
+        vectorFx: 'hud-frame',
+        chromaEnabled: false,
+        chromaColor: '#00d900',
+        chromaSimilarity: 0.34,
+        chromaSmoothness: 0.14,
+        chromaSpill: 0.4,
         mediaId: '',
         onlineUrl: '',
         onlineLabel: '',
@@ -446,6 +595,13 @@ function savePrefs() {
     captionStyle: ctxState.captionStyle, captionPos: ctxState.captionPos,
     highlightColor: ctxState.highlightColor, captionScale: ctxState.captionScale,
     proLook: ctxState.proLook, colorGrade: ctxState.colorGrade, hookColor: ctxState.hookColor,
+    brightness: ctxState.brightness, contrast: ctxState.contrast, saturation: ctxState.saturation, blurPx: ctxState.blurPx,
+    cropBottomPct: ctxState.cropBottomPct, cropTopPct: ctxState.cropTopPct,
+    bottomBandStyle: ctxState.bottomBandStyle, bottomBandHeightPct: ctxState.bottomBandHeightPct,
+    bottomBandColor: ctxState.bottomBandColor,
+    exportPreset: ctxState.exportPreset, exportRes: ctxState.exportRes, exportFps: ctxState.exportFps,
+    exportBitrateMbps: ctxState.exportBitrateMbps, exportFormat: ctxState.exportFormat, exportAudio: ctxState.exportAudio,
+    chromaBgMode: ctxState.chromaBgMode, chromaBgColor: ctxState.chromaBgColor,
     bgmMood: ctxState.bgmMood, bgmVolume: ctxState.bgmVolume, voiceVolume: ctxState.voiceVolume,
     logoPos: ctxState.logoPos, logoScale: ctxState.logoScale, logoOpacity: ctxState.logoOpacity,
   }));
@@ -790,27 +946,39 @@ function ensureAudioGraph() {
     ctxState.audioCtx = new AC();
   }
   if (ctxState.audioCtx.state === 'suspended') ctxState.audioCtx.resume().catch(() => {});
-  if (ctxState.audioEl && !ctxState.audioSourceNode) {
-    try {
-      ctxState.audioSourceNode = ctxState.audioCtx.createMediaElementSource(ctxState.audioEl);
-      ctxState.audioSourceNode.connect(ctxState.audioCtx.destination);
-    } catch {}
-  }
+  // NOTE: Do NOT call createMediaElementSource on ctxState.audioEl!
+  // Letting ctxState.audioEl play directly avoids WebAudio InvalidStateError/suspension silence across browsers.
   return ctxState.audioCtx;
 }
 
-// ---------- CANVAS RENDERER (Clean Cinema Output — ZERO Forced Watermark, ZERO Progress Line!) ----------
-function drawCoverMedia(ctx, source, srcW, srcH, dx, dy, dw, dh, motion, progress) {
+// ---------- CANVAS RENDERER (Clean Cinema + Vector Engine + Real Top/Bottom Crop!) ----------
+function drawCoverMedia(ctx, source, srcW, srcH, dx, dy, dw, dh, motion, progress, scene = null) {
   if (!srcW || !srcH) return;
-  let scale = 1.0, offsetX = 0;
+  // Real non-destructive top/bottom cropping (e.g. removes old baked-in subtitles/watermarks cleanly!)
+  const cropTop = Math.max(0, Math.min(35, Number(ctxState?.cropTopPct || 0))) / 100;
+  const cropBot = Math.max(0, Math.min(45, Number(ctxState?.cropBottomPct || 0))) / 100;
+  const sy = srcH * cropTop;
+  const sh = Math.max(srcH * 0.25, srcH * (1 - cropTop - cropBot));
+
+  let scale = Math.max(0.5, Math.min(2.5, Number(scene?.zoom || 1)));
+  let offsetX = 0;
   const p = Math.max(0, Math.min(1, progress));
-  if (motion === 'zoom-in') scale = 1.02 + p * 0.12;
-  else if (motion === 'zoom-out') scale = 1.14 - p * 0.12;
-  else if (motion === 'pan-left') { scale = 1.12; offsetX = (0.5 - p) * 0.08 * dw; }
-  else if (motion === 'pan-right') { scale = 1.12; offsetX = (p - 0.5) * 0.08 * dw; }
-  const cover = Math.max(dw / srcW, dh / srcH) * scale;
-  const rw = srcW * cover, rh = srcH * cover;
-  ctx.drawImage(source, dx + (dw - rw) / 2 + offsetX, dy + (dh - rh) / 2, rw, rh);
+  if (motion === 'zoom-in') scale *= 1.02 + p * 0.12;
+  else if (motion === 'zoom-out') scale *= 1.14 - p * 0.12;
+  else if (motion === 'pan-left') { scale *= 1.12; offsetX = (0.5 - p) * 0.08 * dw; }
+  else if (motion === 'pan-right') { scale *= 1.12; offsetX = (p - 0.5) * 0.08 * dw; }
+
+  const rotDeg = Number(scene?.rotation || 0);
+  const swapDims = rotDeg === 90 || rotDeg === 270;
+  const cover = Math.max((swapDims ? dh : dw) / srcW, (swapDims ? dw : dh) / sh) * scale;
+  const rw = srcW * cover, rh = sh * cover;
+
+  ctx.save();
+  ctx.translate(dx + dw / 2 + offsetX, dy + dh / 2);
+  if (rotDeg) ctx.rotate((rotDeg * Math.PI) / 180);
+  if (scene?.flipH || scene?.flipV) ctx.scale(scene?.flipH ? -1 : 1, scene?.flipV ? -1 : 1);
+  ctx.drawImage(source, 0, sy, srcW, sh, -rw / 2, -rh / 2, rw, rh);
+  ctx.restore();
 }
 function drawGradientBackdrop(ctx, w, h, paletteIdx, t) {
   const pal = GRADIENT_PALETTES[Math.abs(paletteIdx || 0) % GRADIENT_PALETTES.length];
@@ -832,6 +1000,181 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.quadraticCurveTo(x, y + h, x, y + h - rad); ctx.lineTo(x, y + rad);
   ctx.quadraticCurveTo(x, y, x + rad, y); ctx.closePath();
 }
+// Pooled offscreen canvas for silky real-time YCbCr Chroma Key (Green/Blue/Any Color Screen Removal!)
+let chromaWorkCanvas = null;
+let chromaWorkCtx = null;
+
+function hexToRgb(hex) {
+  const clean = String(hex || '#00d900').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0');
+  const num = parseInt(full.slice(0, 6), 16);
+  if (!Number.isFinite(num)) return [0, 217, 0];
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+function rgbToHex(r, g, b) {
+  const toH = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${toH(r)}${toH(g)}${toH(b)}`;
+}
+function rgbToYCbCr(r, g, b) {
+  const y = 0.299 * r + 0.587 * g + 0.114 * b;
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  return [y, cb, cr];
+}
+
+// Auto-sample the 4 corners of an image/video frame to detect its green/blue/solid background color!
+function detectDominantCornerColor(source, srcW, srcH) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 48; c.height = 48;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(source, 0, 0, 48, 48);
+    const d = cx.getImageData(0, 0, 48, 48).data;
+    const coords = [[3, 3], [44, 3], [3, 20], [44, 20], [22, 3], [26, 3]];
+    let sr = 0, sg = 0, sb = 0, cnt = 0;
+    coords.forEach(([px, py]) => {
+      const i = (py * 48 + px) * 4;
+      sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; cnt += 1;
+    });
+    if (!cnt) return '#00d900';
+    return rgbToHex(sr / cnt, sg / cnt, sb / cnt);
+  } catch {
+    return '#00d900';
+  }
+}
+
+async function detectMediaCornerColor(mediaItem) {
+  if (!mediaItem?.url) return '#00d900';
+  if (mediaItem.kind === 'image') {
+    const img = getCachedImage(mediaItem.url);
+    if (img && img._kxReady && img.naturalWidth > 0) return detectDominantCornerColor(img, img.naturalWidth, img.naturalHeight);
+    return new Promise((resolve) => {
+      const im = new Image();
+      if (/^https?:\/\//i.test(mediaItem.url)) im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(detectDominantCornerColor(im, im.naturalWidth, im.naturalHeight));
+      im.onerror = () => resolve('#00d900');
+      im.src = mediaItem.url;
+    });
+  }
+  if (mediaItem.kind === 'video') {
+    const v = getCachedVideo(mediaItem);
+    if (v && v.readyState >= 2 && v.videoWidth > 0) return detectDominantCornerColor(v, v.videoWidth, v.videoHeight);
+  }
+  return '#00d900';
+}
+
+function getChromaKeyedCanvas(source, srcW, srcH, sc, maxEdge = 560) {
+  if (!source || !srcW || !srcH) return null;
+  const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+  const cw = Math.max(32, Math.round(srcW * scale));
+  const ch = Math.max(32, Math.round(srcH * scale));
+  if (!chromaWorkCanvas) {
+    chromaWorkCanvas = document.createElement('canvas');
+    chromaWorkCtx = chromaWorkCanvas.getContext('2d', { willReadFrequently: true });
+  }
+  if (chromaWorkCanvas.width !== cw) chromaWorkCanvas.width = cw;
+  if (chromaWorkCanvas.height !== ch) chromaWorkCanvas.height = ch;
+  if (!chromaWorkCtx) return null;
+
+  try {
+    chromaWorkCtx.clearRect(0, 0, cw, ch);
+    chromaWorkCtx.drawImage(source, 0, 0, cw, ch);
+    const imgData = chromaWorkCtx.getImageData(0, 0, cw, ch);
+    const data = imgData.data;
+
+    const [kr, kg, kb] = hexToRgb(sc.chromaColor || '#00d900');
+    const [ky, kcb, kcr] = rgbToYCbCr(kr, kg, kb);
+    const maxChroma = Math.max(kr, kg, kb) - Math.min(kr, kg, kb);
+    const isNeutralKey = maxChroma < 38; // White/black/gray screen fallback uses luminance+RGB distance
+    const isGreenKey = !isNeutralKey && kg >= kr && kg >= kb;
+    const isBlueKey = !isNeutralKey && kb > kr && kb > kg;
+
+    const sim = Math.max(0.05, Math.min(0.75, Number(sc.chromaSimilarity ?? 0.34)));
+    const smooth = Math.max(0.02, Math.min(0.45, Number(sc.chromaSmoothness ?? 0.14)));
+    const spillAmt = Math.max(0, Math.min(1, Number(sc.chromaSpill ?? 0.4)));
+    const threshLow = isNeutralKey ? sim * 185 : sim * 115;
+    const threshSpan = Math.max(4, isNeutralKey ? smooth * 160 : smooth * 105);
+
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i];
+      let g = data[i + 1];
+      let b = data[i + 2];
+      let dist;
+      if (isNeutralKey) {
+        const dr = r - kr, dg = g - kg, db = b - kb;
+        dist = Math.sqrt(dr * dr + dg * dg + db * db);
+      } else {
+        const [py, pcb, pcr] = rgbToYCbCr(r, g, b);
+        const dc = Math.hypot(pcb - kcb, pcr - kcr);
+        const dy = Math.abs(py - ky) * 0.14;
+        dist = dc + dy;
+      }
+
+      if (dist <= threshLow) {
+        data[i + 3] = 0;
+      } else if (dist < threshLow + threshSpan) {
+        const alpha = (dist - threshLow) / threshSpan;
+        data[i + 3] = Math.round(data[i + 3] * alpha * alpha * (3 - 2 * alpha));
+        if (spillAmt > 0.01) {
+          if (isGreenKey && g > Math.max(r, b)) {
+            data[i + 1] = Math.round(g - (g - Math.max(r, b)) * Math.min(1, spillAmt + (1 - alpha) * 0.45));
+          } else if (isBlueKey && b > Math.max(r, g)) {
+            data[i + 2] = Math.round(b - (b - Math.max(r, g)) * Math.min(1, spillAmt + (1 - alpha) * 0.45));
+          }
+        }
+      } else if (spillAmt > 0.05) {
+        // Subtle foreground edge despill to remove green/blue bounce halo
+        if (isGreenKey && g > Math.max(r, b) + 12) {
+          data[i + 1] = Math.round(g - (g - Math.max(r, b)) * spillAmt * 0.42);
+        } else if (isBlueKey && b > Math.max(r, g) + 12) {
+          data[i + 2] = Math.round(b - (b - Math.max(r, g)) * spillAmt * 0.42);
+        }
+      }
+    }
+    chromaWorkCtx.putImageData(imgData, 0, 0);
+    return chromaWorkCanvas;
+  } catch {
+    if (ctxState && !ctxState.chromaWarned) {
+      ctxState.chromaWarned = true;
+      showToast('This remote link blocks background removal. Copy/upload the image or video directly!', 'err');
+    }
+    return null;
+  }
+}
+
+function drawChromaBackdrop(ctx, w, h, sc, t, progress) {
+  const mode = ctxState?.chromaBgMode || 'gradient';
+  ctx.save();
+  ctx.filter = 'none';
+  if (mode === 'color') {
+    ctx.fillStyle = ctxState?.chromaBgColor || '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+  } else if (mode === 'black') {
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, w, h);
+  } else if (mode === 'media' && ctxState?.chromaBgMediaId) {
+    const bgMedia = ctxState.media.find((m) => m.id === ctxState.chromaBgMediaId);
+    let drewBg = false;
+    if (bgMedia?.kind === 'video') {
+      const bv = getCachedVideo(bgMedia);
+      if (bv && bv.readyState >= 2 && bv.videoWidth > 0) {
+        drawCoverMedia(ctx, bv, bv.videoWidth, bv.videoHeight, 0, 0, w, h, 'static', progress);
+        drewBg = true;
+      }
+    } else if (bgMedia?.kind === 'image') {
+      const bi = getCachedImage(bgMedia.url);
+      if (bi && bi._kxReady && bi.naturalWidth > 0) {
+        drawCoverMedia(ctx, bi, bi.naturalWidth, bi.naturalHeight, 0, 0, w, h, 'zoom-in', progress);
+        drewBg = true;
+      }
+    }
+    if (!drewBg) drawGradientBackdrop(ctx, w, h, sc.paletteIdx ?? 0, t);
+  } else {
+    drawGradientBackdrop(ctx, w, h, sc.paletteIdx ?? 0, t);
+  }
+  ctx.restore();
+}
+
 function drawSceneVisual(ctx, w, h, sc, t, progress, offsetX = 0, offsetY = 0, extraScale = 1, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
@@ -840,26 +1183,36 @@ function drawSceneVisual(ctx, w, h, sc, t, progress, offsetX = 0, offsetY = 0, e
     ctx.scale(extraScale, extraScale);
     ctx.translate(-w / 2, -h / 2);
   }
-  const gradeObj = COLOR_GRADES.find((g) => g.id === ctxState?.colorGrade);
-  if (gradeObj?.filter && gradeObj.filter !== 'none') {
-    try { ctx.filter = gradeObj.filter; } catch {}
-  }
   const vis = resolveSceneVisual(sc);
+  const useChroma = Boolean(sc?.chromaEnabled && vis);
+  const isExportRes = Math.max(w, h) >= 1300;
+
+  if (useChroma) {
+    drawChromaBackdrop(ctx, w, h, sc, t, progress);
+  }
+
+  const fullFilter = buildColorFilterString();
+  if (fullFilter && fullFilter !== 'none') {
+    try { ctx.filter = fullFilter; } catch {}
+  }
+
   let drew = false;
   if (vis?.type === 'video' && vis.media) {
     const v = getCachedVideo(vis.media);
     if (v && v.readyState >= 2 && v.videoWidth > 0) {
-      drawCoverMedia(ctx, v, v.videoWidth, v.videoHeight, 0, 0, w, h, sc.motion, progress);
+      const src = useChroma ? (getChromaKeyedCanvas(v, v.videoWidth, v.videoHeight, sc, isExportRes ? 900 : 540) || v) : v;
+      drawCoverMedia(ctx, src, src.width || v.videoWidth, src.height || v.videoHeight, 0, 0, w, h, sc.motion, progress, sc);
       drew = true;
     }
   } else if (vis?.type === 'image' && vis.url) {
     const img = getCachedImage(vis.url);
     if (img && img._kxReady && img.naturalWidth > 0) {
-      drawCoverMedia(ctx, img, img.naturalWidth, img.naturalHeight, 0, 0, w, h, sc.motion, progress);
+      const src = useChroma ? (getChromaKeyedCanvas(img, img.naturalWidth, img.naturalHeight, sc, isExportRes ? 960 : 600) || img) : img;
+      drawCoverMedia(ctx, src, src.width || img.naturalWidth, src.height || img.naturalHeight, 0, 0, w, h, sc.motion, progress, sc);
       drew = true;
     }
   }
-  if (!drew) drawGradientBackdrop(ctx, w, h, sc.paletteIdx ?? 0, t);
+  if (!drew && !useChroma) drawGradientBackdrop(ctx, w, h, sc.paletteIdx ?? 0, t);
   ctx.restore();
 }
 
@@ -1231,12 +1584,11 @@ function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOver
   // Pro atmosphere (vignette, light sweep, floating bokeh dots — NO watermark, NO progress bar!)
   drawProMotionAtmosphere(ctx, w, h, t, ctxState.proLook, localT, dur);
 
-  // Subtle bottom readability gradient
-  const botGrad = ctx.createLinearGradient(0, h * 0.58, 0, h);
-  botGrad.addColorStop(0, 'rgba(0,0,0,0)');
-  botGrad.addColorStop(1, 'rgba(0,0,0,0.58)');
-  ctx.fillStyle = botGrad;
-  ctx.fillRect(0, h * 0.58, w, h * 0.42);
+  // Sharp animated Vector Motion-Graphics Layer (infinite 1080p/4K crispness!)
+  drawVectorGraphicLayer(ctx, w, h, sc, t, localT, dur);
+
+  // Subtle bottom readability gradient OR Vector Bottom Cover Shape (hides old baked-in text!)
+  drawBottomCoverShape(ctx, w, h);
 
   // User's own uploaded brand logo only (never forced!)
   drawUserLogo(ctx, w, h);
@@ -1249,6 +1601,172 @@ function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOver
   drawActiveWordCaptions(ctx, w, h, sc, t);
 }
 
+// Vector Lower-Third / Cover Shape over bottom area to hide old subtitles & frame new captions cleanly
+function drawBottomCoverShape(ctx, w, h) {
+  const style = ctxState?.bottomBandStyle || 'none';
+  const pct = Math.max(10, Math.min(42, Number(ctxState?.bottomBandHeightPct || 22))) / 100;
+  const bandH = h * pct;
+  const y = h - bandH;
+  const col = ctxState?.bottomBandColor || '#070d1c';
+  const accent = ctxState?.hookColor || '#7c3aed';
+  const hl = ctxState?.highlightColor || '#FACC15';
+
+  ctx.save();
+  if (style === 'solid') {
+    ctx.fillStyle = col;
+    ctx.fillRect(0, y, w, bandH);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, y, w, Math.max(4, h * 0.005));
+  } else if (style === 'accent') {
+    ctx.fillStyle = col;
+    ctx.globalAlpha = 0.94;
+    ctx.fillRect(0, y, w, bandH);
+    const g = ctx.createLinearGradient(0, y, w, y);
+    g.addColorStop(0, accent); g.addColorStop(0.5, hl); g.addColorStop(1, '#0ea5e9');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y, w, Math.max(6, h * 0.007));
+  } else if (style === 'glass') {
+    const padX = w * 0.045;
+    const padB = h * 0.03;
+    const cw = w - padX * 2;
+    const ch = bandH * 0.86;
+    const cy = h - ch - padB;
+    ctx.fillStyle = col;
+    ctx.globalAlpha = 0.88;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2.5;
+    drawRoundedRect(ctx, padX, cy, cw, ch, Math.min(28, ch * 0.24));
+    ctx.fill();
+    ctx.stroke();
+  } else if (style === 'gradient') {
+    const grad = ctx.createLinearGradient(0, y - bandH * 0.35, 0, h);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.42, 'rgba(7,13,28,0.86)');
+    grad.addColorStop(1, col);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, y - bandH * 0.35, w, bandH * 1.35);
+  } else {
+    // Clean cinema readability fade (default)
+    const botGrad = ctx.createLinearGradient(0, h * 0.58, 0, h);
+    botGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    botGrad.addColorStop(1, 'rgba(0,0,0,0.58)');
+    ctx.fillStyle = botGrad;
+    ctx.fillRect(0, h * 0.58, w, h * 0.42);
+  }
+  ctx.restore();
+}
+
+// Built-in Canvas 2D Animated Vector Motion-Graphics Engine (zero downloads, razor-sharp 1080p/4K!)
+function drawVectorGraphicLayer(ctx, w, h, sc, t, localT, sceneDur) {
+  const fx = sc?.vectorFx || 'none';
+  if (fx === 'none' || sceneDur < 0.8) return;
+  const enter = Math.min(1, localT / 0.4);
+  const ease = 1 - Math.pow(1 - enter, 3);
+  const fadeOut = localT > sceneDur - 0.3 ? Math.max(0, (sceneDur - localT) / 0.3) : 1;
+  const alpha = ease * fadeOut;
+  const unit = Math.min(w, h);
+  const hl = ctxState?.highlightColor || '#FACC15';
+  const accent = ctxState?.hookColor || '#7c3aed';
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  if (fx === 'sparkles') {
+    const drawStar = (cx, cy, r, rot) => {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+      ctx.beginPath();
+      for (let i = 0; i < 8; i += 1) {
+        const rad = i % 2 === 0 ? r : r * 0.32;
+        const ang = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    };
+    const pts = [[0.14, 0.24], [0.86, 0.2], [0.18, 0.56], [0.84, 0.52], [0.5, 0.12]];
+    pts.forEach(([px, py], i) => {
+      const pulse = 0.65 + 0.35 * Math.sin(t * 4.2 + i * 1.4);
+      ctx.fillStyle = i % 2 === 0 ? hl : '#38bdf8';
+      drawStar(w * px, h * py, unit * (0.022 + (i % 2) * 0.01) * pulse * ease, t * 0.8 + i);
+    });
+  } else if (fx === 'check-badge') {
+    const cx = w * 0.82, cy = h * 0.22, r = unit * 0.072 * (0.5 + 0.5 * ease);
+    ctx.fillStyle = '#10b981'; ctx.shadowColor = 'rgba(16,185,129,0.6)'; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(5, r * 0.16);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const cp = Math.min(1, Math.max(0, (localT - 0.15) / 0.35));
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.42, cy + r * 0.02);
+    if (cp < 0.45) {
+      const k = cp / 0.45;
+      ctx.lineTo(cx - r * 0.42 + r * 0.3 * k, cy + r * 0.02 + r * 0.3 * k);
+    } else {
+      const k = (cp - 0.45) / 0.55;
+      ctx.lineTo(cx - r * 0.12, cy + r * 0.32);
+      ctx.lineTo(cx - r * 0.12 + r * 0.58 * k, cy + r * 0.32 - r * 0.62 * k);
+    }
+    ctx.stroke();
+  } else if (fx === 'arrow-up') {
+    const sx = w * 0.12, sy = h * 0.62, ex = w * 0.86, ey = h * 0.3;
+    const cx = sx + (ex - sx) * ease, cy = sy + (ey - sy) * ease;
+    ctx.strokeStyle = hl; ctx.lineWidth = Math.max(6, unit * 0.012); ctx.lineCap = 'round';
+    ctx.shadowColor = hl; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(w * 0.48, h * 0.58, cx, cy); ctx.stroke();
+    ctx.fillStyle = hl;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(8, unit * 0.018), 0, Math.PI * 2); ctx.fill();
+  } else if (fx === 'pulse-ring') {
+    const cx = w * 0.5, cy = h * 0.44;
+    for (let i = 0; i < 3; i += 1) {
+      const rp = ((t * 0.75 + i * 0.33) % 1);
+      ctx.strokeStyle = i % 2 === 0 ? accent : '#38bdf8';
+      ctx.globalAlpha = (1 - rp) * 0.42 * fadeOut;
+      ctx.lineWidth = Math.max(3, unit * 0.006);
+      ctx.beginPath(); ctx.arc(cx, cy, unit * (0.08 + rp * 0.34), 0, Math.PI * 2); ctx.stroke();
+    }
+  } else if (fx === 'bars-wave') {
+    const count = 9, bw = unit * 0.016, gap = unit * 0.012;
+    const totalW = count * bw + (count - 1) * gap;
+    const bx0 = (w - totalW) / 2, by = h * 0.16;
+    for (let i = 0; i < count; i += 1) {
+      const bh = unit * (0.025 + Math.abs(Math.sin(t * 5.2 + i * 0.65)) * 0.068) * ease;
+      ctx.fillStyle = i % 2 === 0 ? hl : '#38bdf8';
+      drawRoundedRect(ctx, bx0 + i * (bw + gap), by - bh / 2, bw, bh, bw / 2);
+      ctx.fill();
+    }
+  } else if (fx === 'lightning') {
+    const lx = w * 0.84, ly = h * 0.24, s = unit * 0.085 * (0.7 + 0.3 * ease);
+    ctx.fillStyle = hl; ctx.shadowColor = hl; ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.moveTo(lx + s * 0.1, ly - s * 0.55);
+    ctx.lineTo(lx - s * 0.36, ly + s * 0.04);
+    ctx.lineTo(lx - s * 0.02, ly + s * 0.04);
+    ctx.lineTo(lx - s * 0.18, ly + s * 0.58);
+    ctx.lineTo(lx + s * 0.36, ly - s * 0.08);
+    ctx.lineTo(lx + s * 0.02, ly - s * 0.08);
+    ctx.closePath(); ctx.fill();
+  } else if (fx === 'hud-frame') {
+    const m = unit * (0.085 - 0.025 * ease), len = unit * 0.09;
+    ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = Math.max(4, unit * 0.007); ctx.lineCap = 'square';
+    [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m * 2.1, 1, -1], [w - m, h - m * 2.1, -1, -1]].forEach(([px, py, dx, dy]) => {
+      ctx.beginPath(); ctx.moveTo(px + dx * len, py); ctx.lineTo(px, py); ctx.lineTo(px, py + dy * len); ctx.stroke();
+    });
+  } else if (fx === 'price-tag') {
+    const cx = w * 0.18, cy = h * 0.22;
+    ctx.translate(cx, cy); ctx.rotate(-0.18 + Math.sin(t * 2.6) * 0.04); ctx.scale(ease, ease);
+    ctx.fillStyle = '#ef4444'; ctx.shadowColor = 'rgba(239,68,68,0.5)'; ctx.shadowBlur = 16;
+    drawRoundedRect(ctx, -unit * 0.08, -unit * 0.042, unit * 0.16, unit * 0.084, unit * 0.018);
+    ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-unit * 0.052, 0, unit * 0.01, 0, Math.PI * 2); ctx.fill();
+    ctx.font = `900 ${Math.round(unit * 0.032)}px "Space Grotesk", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('HOT', unit * 0.012, 1);
+  }
+  ctx.restore();
+}
+
 // ---------- PLAYBACK & SYNC ----------
 function syncVideoElements(t, playing) {
   if (!ctxState) return;
@@ -1258,13 +1776,29 @@ function syncVideoElements(t, playing) {
   const activeSc = scenes[activeIdx];
   const activeVis = resolveSceneVisual(activeSc);
   const activeUrl = activeVis?.type === 'video' ? activeVis.url : '';
+  const chromaBgMedia = ctxState.chromaBgMode === 'media' && ctxState.chromaBgMediaId
+    ? ctxState.media.find((m) => m.id === ctxState.chromaBgMediaId && m.kind === 'video')
+    : null;
+  const chromaBgUrl = chromaBgMedia?.url || '';
+  if (chromaBgMedia) getCachedVideo(chromaBgMedia);
+
   ctxState.videoCache.forEach((v, url) => {
+    const shouldMute = Boolean(ctxState.muteVideoAudio) || !ctxState.exportAudio || url === chromaBgUrl;
+    v.muted = shouldMute;
+    v.volume = shouldMute ? 0 : 1;
     if (url === activeUrl) {
-      v.muted = ctxState.muteVideoAudio;
+      const spd = Math.max(0.25, Math.min(2.5, Number(activeSc?.speed || 1)));
+      if (Math.abs((v.playbackRate || 1) - spd) > 0.01) { try { v.playbackRate = spd; } catch {} }
       const offset = Math.max(0, Number(activeSc?.clipStartSec || 0));
-      const localT = offset + Math.max(0, t - (activeSc?.startSec || 0));
+      const localT = offset + Math.max(0, t - (activeSc?.startSec || 0)) * spd;
       const desired = v.duration > 0 ? localT % v.duration : localT;
       if (Math.abs((v.currentTime || 0) - desired) > 0.35) { try { v.currentTime = desired; } catch {} }
+      if (playing && v.paused) v.play().catch(() => {});
+      if (!playing && !v.paused) v.pause();
+    } else if (url === chromaBgUrl) {
+      if (Math.abs((v.playbackRate || 1) - 1) > 0.01) { try { v.playbackRate = 1; } catch {} }
+      const desired = v.duration > 0 ? t % v.duration : t;
+      if (Math.abs((v.currentTime || 0) - desired) > 0.45) { try { v.currentTime = desired; } catch {} }
       if (playing && v.paused) v.play().catch(() => {});
       if (!playing && !v.paused) v.pause();
     } else if (!v.paused) {
@@ -1344,17 +1878,146 @@ function startPlayback(fromStart = false) {
   rafId = requestAnimationFrame(loop);
 }
 
-// ---------- EXPORT VIDEO (MP4 / WEBM) ----------
+// ---------- PRO HELPERS: SILENT CLEAR, PRESET APPLY, SPLIT AT PLAYHEAD & STOCK METADATA ----------
+function clearAllProjectAudio(keepMode = false) {
+  if (!ctxState) return;
+  stopPlayback();
+  if (ctxState.audioUrl && ctxState.audioSource === 'tts') { try { URL.revokeObjectURL(ctxState.audioUrl); } catch {} }
+  ctxState.audioUrl = '';
+  ctxState.audioBlob = null;
+  ctxState.audioDuration = 0;
+  ctxState.audioSource = '';
+  if (ctxState.audioEl) { try { ctxState.audioEl.pause(); ctxState.audioEl.removeAttribute('src'); ctxState.audioEl.load(); } catch {} }
+  ctxState.muteVideoAudio = true;
+  ctxState.bgmMood = 'none';
+  ctxState.exportAudio = false;
+  if (!keepMode) ctxState.voiceMode = 'none';
+}
+
+function applyExportPreset(presetId, silentToast = false) {
+  if (!ctxState) return;
+  const p = EXPORT_PRESETS.find((x) => x.id === presetId);
+  if (!p) return;
+  ctxState.exportPreset = p.id;
+  if (p.aspect) ctxState.aspect = p.aspect;
+  if (p.res) ctxState.exportRes = p.res;
+  if (p.fps) ctxState.exportFps = p.fps;
+  if (p.bitrateMbps) ctxState.exportBitrateMbps = p.bitrateMbps;
+  if (p.format) ctxState.exportFormat = p.format;
+  if (p.silent) {
+    clearAllProjectAudio(false);
+  } else if (p.id !== 'custom') {
+    ctxState.exportAudio = true;
+  }
+  if (p.cleanStock) {
+    ctxState.captionStyle = 'none';
+    ctxState.proLook = 'clean';
+    ctxState.hookText = '';
+    ctxState.bottomBandStyle = 'none';
+    if (ctxState.logoUrl) { try { URL.revokeObjectURL(ctxState.logoUrl); } catch {} ctxState.logoUrl = ''; ctxState.logoName = ''; }
+    ctxState.scenes.forEach((sc) => {
+      sc.overlayText = '';
+      sc.vectorFx = 'none';
+      sc.motion = 'static';
+      sc.transition = 'cut';
+      sc.hasExactTiming = false;
+    });
+    // Preserve true clip length when prepping a single stock video!
+    if (ctxState.scenes.length === 1 && ctxState.scenes[0].mediaId) {
+      const m = ctxState.media.find((x) => x.id === ctxState.scenes[0].mediaId);
+      if (m?.kind === 'video' && m.duration >= 5) {
+        const stockDur = Math.min(60, m.duration);
+        ctxState.scenes[0].startSec = 0;
+        ctxState.scenes[0].endSec = Number(stockDur.toFixed(2));
+        ctxState.scenes[0].hasExactTiming = true;
+      }
+    }
+    recomputeTimings(0);
+  }
+  savePrefs();
+  if (!silentToast) showToast(`Applied ${p.label} (${ctxState.exportRes} · ${ctxState.exportFps}fps · ${ctxState.exportBitrateMbps} Mbps${p.silent ? ' · Silent' : ''})!`, 'ok');
+}
+
+function splitSelectedSceneAtPlayhead() {
+  if (!ctxState?.scenes?.length) return;
+  const idx = ctxState.selectedSceneIdx;
+  const sc = ctxState.scenes[idx];
+  if (!sc) return;
+  const minPart = 0.7;
+  const dur = sc.endSec - sc.startSec;
+  if (dur < minPart * 2) return showToast('Scene is too short to split.', 'info');
+  const t = ctxState.currentTime;
+  const splitT = (t > sc.startSec + minPart && t < sc.endSec - minPart) ? t : (sc.startSec + dur / 2);
+  const firstDur = splitT - sc.startSec;
+  const spd = Number(sc.speed || 1);
+  const rightCopy = {
+    ...sc,
+    id: `sc_sp_${Date.now()}`,
+    startSec: Number(splitT.toFixed(3)),
+    endSec: sc.endSec,
+    clipStartSec: Number(((Number(sc.clipStartSec) || 0) + firstDur * spd).toFixed(2)),
+    hasExactTiming: Boolean(sc.hasExactTiming),
+    words: [],
+  };
+  sc.endSec = Number(splitT.toFixed(3));
+  ctxState.scenes.splice(idx + 1, 0, rightCopy);
+  ctxState.selectedSceneIdx = idx + 1;
+  recomputeTimings(ctxState.audioDuration || 0);
+  renderUi();
+  showToast(`✂ Split into Scene #${idx + 1} & #${idx + 2}!`, 'ok');
+}
+
+async function generateStockMetadataOnly() {
+  if (!ctxState) return;
+  if (!ctxState.apiKey) { ctxState.apiPanelOpen = true; renderUi(); return showToast('Paste your API Key first.', 'err'); }
+  const visuals = ctxState.media.filter((m) => m.kind === 'video' || m.kind === 'image');
+  if (!visuals.length && !ctxState.briefText.trim()) return showToast('Upload a video or image first to generate Adobe Stock metadata.', 'info');
+  await runBusy('Generating Adobe Stock Title & 40 SEO Keywords...', async () => {
+    const parts = [];
+    if (visuals[0]) {
+      const frames = await sampleMediaFramesBase64(visuals[0], 3);
+      frames.forEach((fr, i) => {
+        parts.push({ text: `Frame ${i + 1}:` });
+        parts.push({ inlineData: { mimeType: 'image/jpeg', data: fr.b64 } });
+      });
+    }
+    parts.push({
+      text: `You are an Adobe Stock Contributor SEO specialist. Based strictly on the attached visual frames${ctxState.briefText.trim() ? ` and user note "${ctxState.briefText.trim()}"` : ''}, generate commercial-ready Adobe Stock video metadata in English.
+Return STRICT JSON:
+{
+  "title": "Concise descriptive English title (50–120 chars, NO brand names or trademarks)",
+  "category": "Best matching Adobe Stock category name (e.g. Technology, Business, Nature, Lifestyle)",
+  "keywords": "35 to 40 high-ranking comma-separated English keywords ordered most important first"
+}`,
+    });
+    const { text } = await callGeminiText(parts, true);
+    const parsed = parseJsonSafe(text);
+    if (parsed?.title || parsed?.keywords) {
+      ctxState.stockMeta = {
+        title: String(parsed.title || '').trim(),
+        category: String(parsed.category || 'Technology').trim(),
+        keywords: String(parsed.keywords || '').trim(),
+      };
+      showToast('Adobe Stock Title & Keywords ready to copy!', 'ok');
+    }
+  });
+}
+
+// ---------- EXPORT VIDEO (Real Resolution / FPS / Bitrate Mbps / MP4-WebM / True Silent Mode!) ----------
 async function exportEditedVideo() {
   if (!ctxState || ctxState.exporting) return;
   const total = getTotalDuration();
   if (total < 0.5) return showToast('Add at least one scene before exporting.', 'err');
   stopPlayback();
 
-  const preset = ASPECT_PRESETS[ctxState.aspect] || ASPECT_PRESETS['9:16'];
+  const dims = computeExportDimensions(ctxState.aspect, ctxState.exportRes || '1080p');
+  const targetFps = [24, 25, 30, 60].includes(Number(ctxState.exportFps)) ? Number(ctxState.exportFps) : 30;
+  const targetMbps = Math.max(2, Math.min(80, Number(ctxState.exportBitrateMbps || 12)));
+  const includeAudio = Boolean(ctxState.exportAudio && (ctxState.audioUrl || (ctxState.bgmMood !== 'none' && ctxState.bgmVolume > 0.005)));
+
   const expCanvas = document.createElement('canvas');
-  expCanvas.width = preset.exportW;
-  expCanvas.height = preset.exportH;
+  expCanvas.width = dims.w;
+  expCanvas.height = dims.h;
   if (typeof expCanvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
     return showToast('Your browser does not support video export. Try Chrome or Edge.', 'err');
   }
@@ -1362,16 +2025,16 @@ async function exportEditedVideo() {
   exportCancelled = false;
   ctxState.exporting = true;
   ctxState.exportProgress = 0;
-  ctxState.exportLabel = 'Preparing HD export...';
+  ctxState.exportLabel = `Preparing ${dims.w}×${dims.h} · ${targetFps}fps · ${targetMbps} Mbps${includeAudio ? '' : ' · Silent'}...`;
   renderUi();
 
   let exportAudioCtx = null;
   try {
-    const canvasStream = expCanvas.captureStream(30);
+    const canvasStream = expCanvas.captureStream(targetFps);
     const tracks = [...canvasStream.getVideoTracks()];
     const AC = window.AudioContext || window.webkitAudioContext;
     let expAudioEl = null;
-    if (AC && (ctxState.audioUrl || (ctxState.bgmMood !== 'none' && ctxState.bgmVolume > 0.005))) {
+    if (includeAudio && AC) {
       exportAudioCtx = new AC();
       await exportAudioCtx.resume().catch(() => {});
       const dest = exportAudioCtx.createMediaStreamDestination();
@@ -1386,16 +2049,31 @@ async function exportEditedVideo() {
       dest.stream.getAudioTracks().forEach((tr) => tracks.push(tr));
     }
 
-    const mimeCandidates = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const mp4Candidates = includeAudio
+      ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
+      : ['video/mp4;codecs=avc1.42E01E', 'video/mp4'];
+    const webmCandidates = includeAudio
+      ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const pref = ctxState.exportFormat || 'auto';
+    const mimeCandidates = pref === 'webm'
+      ? [...webmCandidates, ...mp4Candidates]
+      : [...mp4Candidates, ...webmCandidates];
     const pickedMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
     const isMp4 = pickedMime.startsWith('video/mp4');
     const chunks = [];
-    const recorder = new MediaRecorder(new MediaStream(tracks), { ...(pickedMime ? { mimeType: pickedMime } : {}), videoBitsPerSecond: 4500000 });
+    const recorder = new MediaRecorder(new MediaStream(tracks), {
+      ...(pickedMime ? { mimeType: pickedMime } : {}),
+      videoBitsPerSecond: Math.round(targetMbps * 1000000),
+    });
     recorder.ondataavailable = (ev) => { if (ev.data?.size > 0) chunks.push(ev.data); };
     const donePromise = new Promise((resolve) => { recorder.onstop = () => resolve(new Blob(chunks, { type: pickedMime || 'video/webm' })); });
 
-    ctxState.videoCache.forEach((v) => { try { v.currentTime = 0; } catch {} });
-    renderCanvasFrame(0, expCanvas, preset.exportW, preset.exportH);
+    ctxState.videoCache.forEach((v) => {
+      v.muted = true; v.volume = 0;
+      try { v.currentTime = 0; } catch {}
+    });
+    renderCanvasFrame(0, expCanvas, dims.w, dims.h);
     recorder.start(250);
     if (expAudioEl) expAudioEl.play().catch(() => {});
 
@@ -1406,10 +2084,10 @@ async function exportEditedVideo() {
         const elapsed = expAudioEl && !expAudioEl.paused && !expAudioEl.ended ? expAudioEl.currentTime : (performance.now() - startedMs) / 1000;
         const t = Math.min(total, elapsed);
         syncVideoElements(t, true);
-        renderCanvasFrame(t, expCanvas, preset.exportW, preset.exportH);
+        renderCanvasFrame(t, expCanvas, dims.w, dims.h);
         const pct = Math.min(99, Math.round((t / total) * 100));
         ctxState.exportProgress = pct;
-        ctxState.exportLabel = `Exporting ${preset.exportW}×${preset.exportH} · ${pct}%`;
+        ctxState.exportLabel = `Exporting ${dims.w}×${dims.h} · ${targetFps}fps · ${targetMbps} Mbps · ${pct}%`;
         const bar = document.getElementById('cutix-export-bar');
         const txt = document.getElementById('cutix-export-txt');
         if (bar) bar.style.width = `${pct}%`;
@@ -1430,10 +2108,11 @@ async function exportEditedVideo() {
       if (ctxState.lastExportUrl) URL.revokeObjectURL(ctxState.lastExportUrl);
       const ext = isMp4 ? 'mp4' : 'webm';
       const safeTitle = String(ctxState.projectTitle || 'cutix-video').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cutix-video';
-      ctxState.lastExportName = `${safeTitle}-${ctxState.aspect.replace(':', 'x')}.${ext}`;
+      const tag = includeAudio ? '' : '-silent';
+      ctxState.lastExportName = `${safeTitle}-${ctxState.exportRes}-${targetFps}fps-${targetMbps}mbps${tag}.${ext}`;
       ctxState.lastExportUrl = URL.createObjectURL(blob);
       downloadBlob(blob, ctxState.lastExportName);
-      showToast(`Exported ${ctxState.lastExportName} (${(blob.size / (1024 * 1024)).toFixed(1)} MB)!`, 'ok');
+      showToast(`Exported ${ctxState.lastExportName} (${(blob.size / (1024 * 1024)).toFixed(1)} MB${!isMp4 && /stock/.test(ctxState.exportPreset) ? ' · Use Chrome/Edge for MP4' : ''})!`, 'ok');
     } else if (exportCancelled) {
       showToast('Export cancelled.', 'info');
     }
@@ -1660,6 +2339,7 @@ async function handleFilesUpload(fileList, asLogo = false) {
         a.src = url;
       });
       ctxState.media.push({ id, kind: 'audio', name, url, file, duration: dur, width: 0, height: 0 });
+      ctxState.voiceMode = 'upload';
       setProjectAudio(url, file, dur, 'upload');
       addedA += 1;
     }
@@ -1668,7 +2348,9 @@ async function handleFilesUpload(fileList, asLogo = false) {
     const visuals = ctxState.media.filter((m) => m.kind === 'video' || m.kind === 'image');
     ctxState.scenes = visuals.map((m, i) => ({
       id: `sc_${Date.now()}_${i}`, text: ctxState.scenes[i]?.text || '',
-      startSec: i * 4, endSec: (i + 1) * 4, mediaId: m.id, onlineUrl: '', onlineLabel: '',
+      overlayText: '', overlayAnim: 'pop', vectorFx: i % 2 === 0 ? 'sparkles' : 'hud-frame',
+      chromaEnabled: false, chromaColor: '#00d900', chromaSimilarity: 0.34, chromaSmoothness: 0.14, chromaSpill: 0.4,
+      startSec: i * 4, endSec: (i + 1) * 4, clipStartSec: 0, mediaId: m.id, onlineUrl: '', onlineLabel: '',
       searchQuery: '', motion: i % 2 === 0 ? 'zoom-in' : 'pan-right', transition: 'fade',
       paletteIdx: i % GRADIENT_PALETTES.length, words: [],
     }));
@@ -1678,25 +2360,238 @@ async function handleFilesUpload(fileList, asLogo = false) {
   renderUi();
 }
 
+// ---------- DIRECT CLIPBOARD PASTE INTO MEDIA LIBRARY (Like Illustrator Ctrl+V!) ----------
+let pasteStatusTimer = null;
+function setPasteStatus(msg, loading = false) {
+  if (!ctxState) return;
+  ctxState.pasteLoading = loading;
+  ctxState.pasteStatus = msg;
+  if (pasteStatusTimer) clearTimeout(pasteStatusTimer);
+  const badge = document.getElementById('cutix-paste-badge');
+  if (badge) {
+    badge.className = `cutix-paste-badge ${msg ? 'show' : ''} ${loading ? 'loading' : 'ok'}`;
+    badge.innerHTML = loading
+      ? `<span class="cutix-mini-spin"></span><span>${esc(msg)}</span>`
+      : `<span>✓ ${esc(msg)}</span>`;
+  }
+  if (!loading && msg) {
+    pasteStatusTimer = setTimeout(() => {
+      if (ctxState) { ctxState.pasteStatus = ''; ctxState.pasteLoading = false; }
+      const b = document.getElementById('cutix-paste-badge');
+      if (b) b.className = 'cutix-paste-badge';
+    }, 3400);
+  }
+}
+
+function isMediaUrlString(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  if (/^data:(image|video)\//i.test(s)) return true;
+  if (!/^https?:\/\/\S+$/i.test(s)) return false;
+  return /\.(png|jpe?g|webp|gif|bmp|mp4|webm|mov|m4v)(\?.*)?$/i.test(s);
+}
+
+function makePastedFileName(mime, kind = 'image') {
+  const now = new Date();
+  const stamp = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+  const rawExt = String(mime || '').split('/')[1]?.split(';')[0] || (kind === 'video' ? 'mp4' : 'png');
+  const ext = rawExt.replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '') || (kind === 'video' ? 'mp4' : 'png');
+  return `pasted-${kind}-${stamp}.${ext}`;
+}
+
+async function ingestPastedFiles(files, label = 'media') {
+  if (!ctxState || !files.length) return false;
+  setPasteStatus(`Loading pasted ${label} into Media...`, true);
+  await handleFilesUpload(files, false);
+  // Also auto-assign the newly pasted visual onto the currently selected scene if it had no clip yet!
+  const visuals = ctxState.media.filter((m) => m.kind === 'video' || m.kind === 'image');
+  const newest = visuals[visuals.length - 1];
+  const curSc = ctxState.scenes[ctxState.selectedSceneIdx];
+  if (newest && curSc && !curSc.mediaId && !curSc.onlineUrl) {
+    curSc.mediaId = newest.id;
+    renderCanvasFrame(ctxState.currentTime || 0);
+  }
+  setPasteStatus(`Added to Media Library (${visuals.length})!`, false);
+  renderUi();
+  return true;
+}
+
+async function ingestPastedUrl(url) {
+  if (!ctxState || !isMediaUrlString(url)) return false;
+  const cleanUrl = String(url).trim();
+  const isVid = /^data:video\//i.test(cleanUrl) || /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(cleanUrl);
+  setPasteStatus(`Loading copied ${isVid ? 'video' : 'image'} into Media...`, true);
+  try {
+    const res = await fetch(cleanUrl, { mode: 'cors' });
+    if (res.ok) {
+      const blob = await res.blob();
+      const mime = blob.type || (isVid ? 'video/mp4' : 'image/png');
+      const file = new File([blob], makePastedFileName(mime, isVid ? 'video' : 'image'), { type: mime });
+      return ingestPastedFiles([file], isVid ? 'video' : 'image');
+    }
+  } catch {}
+  // Fallback when remote host blocks fetch CORS: attach as remote image visual so it still displays on canvas!
+  if (!isVid) {
+    const id = `m_url_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const name = makePastedFileName('image/png', 'image');
+    ctxState.media.push({ id, kind: 'image', name, url: cleanUrl, file: null, width: 0, height: 0, duration: 0, isRemoteUrl: true });
+    getCachedImage(cleanUrl);
+    const curSc = ctxState.scenes[ctxState.selectedSceneIdx];
+    if (curSc && !curSc.mediaId && !curSc.onlineUrl) curSc.mediaId = id;
+    setPasteStatus('Added copied image to Media!', false);
+    showToast('Added image from link into Media Library!', 'ok');
+    renderUi();
+    return true;
+  }
+  setPasteStatus('', false);
+  showToast('That site blocked direct video fetch. Download & drop it in Media.', 'err');
+  return false;
+}
+
+async function handleGlobalPaste(e) {
+  if (!ctxState) return;
+  const cd = e.clipboardData;
+  if (!cd) return;
+
+  // 1) Binary image/video files copied directly from web, screenshot, Illustrator, etc.
+  const collected = [];
+  if (cd.items?.length) {
+    for (const it of Array.from(cd.items)) {
+      if (it.kind === 'file' && /^(image|video|audio)\//i.test(it.type || '')) {
+        const f = it.getAsFile();
+        if (f) {
+          const kind = it.type.startsWith('video/') ? 'video' : it.type.startsWith('audio/') ? 'audio' : 'image';
+          const named = (!f.name || f.name === 'image.png' || f.name === 'blob')
+            ? new File([f], makePastedFileName(f.type || it.type, kind), { type: f.type || it.type })
+            : f;
+          collected.push(named);
+        }
+      }
+    }
+  }
+  if (!collected.length && cd.files?.length) {
+    for (const f of Array.from(cd.files)) {
+      if (/^(image|video|audio)\//i.test(f.type || '')) collected.push(f);
+    }
+  }
+  if (collected.length) {
+    e.preventDefault();
+    const hasVid = collected.some((f) => f.type.startsWith('video/'));
+    await ingestPastedFiles(collected, hasVid ? 'video' : 'image');
+    return;
+  }
+
+  // 2) HTML <img> tag (some browsers copy image URL inside text/html)
+  const htmlStr = cd.getData('text/html') || '';
+  if (htmlStr) {
+    const m = htmlStr.match(/<img[^>]+src=["']([^"']+)["']/i);
+    const activeTag = String(document.activeElement?.tagName || '').toLowerCase();
+    if (m?.[1] && (m[1].startsWith('http') || m[1].startsWith('data:image/'))) {
+      if (!['input', 'textarea'].includes(activeTag) || document.activeElement?.id === 'cutix-brief-text') {
+        e.preventDefault();
+        await ingestPastedUrl(m[1]);
+        return;
+      }
+    }
+  }
+
+  // 3) Direct image/video URL string
+  const plain = String(cd.getData('text/plain') || '').trim();
+  const tag = String(document.activeElement?.tagName || '').toLowerCase();
+  if (isMediaUrlString(plain) && (!['input', 'textarea'].includes(tag) || document.activeElement?.id === 'cutix-brief-text')) {
+    e.preventDefault();
+    await ingestPastedUrl(plain);
+  }
+}
+
+async function handleManualClipboardRead() {
+  if (!ctxState) return;
+  try {
+    if (navigator.clipboard?.read) {
+      const items = await navigator.clipboard.read();
+      const files = [];
+      for (const item of items) {
+        const mediaType = item.types.find((t) => /^(image|video)\//i.test(t));
+        if (mediaType) {
+          const blob = await item.getType(mediaType);
+          const kind = mediaType.startsWith('video/') ? 'video' : 'image';
+          files.push(new File([blob], makePastedFileName(mediaType, kind), { type: mediaType }));
+        } else if (item.types.includes('text/plain')) {
+          const txtBlob = await item.getType('text/plain');
+          const txt = await txtBlob.text();
+          if (isMediaUrlString(txt)) { await ingestPastedUrl(txt); return; }
+        }
+      }
+      if (files.length) { await ingestPastedFiles(files, files[0].type.startsWith('video/') ? 'video' : 'image'); return; }
+    }
+    if (navigator.clipboard?.readText) {
+      const txt = await navigator.clipboard.readText();
+      if (isMediaUrlString(txt)) { await ingestPastedUrl(txt); return; }
+    }
+    showToast('Copy an image/video first, then press Ctrl+V right inside Cutix!', 'info');
+  } catch {
+    showToast('Press Ctrl+V (or Cmd+V) directly inside Cutix to paste media!', 'info');
+  }
+}
+
 function setProjectAudio(url, blob, duration, source) {
   if (!ctxState) return;
+  if (ctxState.audioEl) {
+    try { ctxState.audioEl.pause(); ctxState.audioEl.removeAttribute('src'); ctxState.audioEl.load(); } catch {}
+  }
   if (ctxState.audioUrl && ctxState.audioSource === 'tts' && ctxState.audioUrl !== url) {
     try { URL.revokeObjectURL(ctxState.audioUrl); } catch {}
   }
   ctxState.audioUrl = url; ctxState.audioBlob = blob;
   ctxState.audioDuration = Number(duration || 0); ctxState.audioSource = source;
-  if (!ctxState.audioEl) ctxState.audioEl = new Audio();
-  ctxState.audioEl.src = url; ctxState.audioEl.preload = 'auto';
-  ctxState.audioEl.onloadedmetadata = () => {
-    if (ctxState && ctxState.audioEl.duration > 0) {
-      ctxState.audioDuration = ctxState.audioEl.duration;
+  // Fresh Audio element every time — plays directly to speakers (never silenced by WebAudio!)
+  const el = new Audio(url);
+  el.preload = 'auto';
+  el.volume = Math.max(0, Math.min(1, ctxState.voiceVolume ?? 1));
+  el.onloadedmetadata = () => {
+    if (ctxState && ctxState.audioEl === el && el.duration > 0) {
+      ctxState.audioDuration = el.duration;
       recomputeTimings(ctxState.audioDuration);
       renderCanvasFrame(ctxState.currentTime || 0);
       updatePlayheadUi();
     }
   };
+  ctxState.audioEl = el;
   ctxState.audioSourceNode = null;
   recomputeTimings(ctxState.audioDuration || 0);
+}
+
+// Fast Gemini timestamp aligner: locks every scene caption onto the EXACT second it is spoken in the generated audio!
+async function alignScenesToGeneratedAudio(audioBlob, scenes, totalDur) {
+  if (!audioBlob || !scenes?.length || audioBlob.size > 10 * 1024 * 1024 || totalDur < 1) return false;
+  try {
+    const b64 = await fileToBase64(audioBlob);
+    const listTxt = scenes.map((s, i) => `${i}: "${s.text}"`).join('\n');
+    const { text } = await callGeminiText([
+      { inlineData: { mimeType: audioBlob.type || 'audio/wav', data: b64 } },
+      {
+        text: `Listen to this voiceover (total duration: ${totalDur.toFixed(2)}s). Return the EXACT startSec and endSec when each numbered line below is spoken.
+Lines:
+${listTxt}
+Return STRICT JSON array: [{"i":0,"startSec":0.0,"endSec":2.8}, ...] covering 0 to ${totalDur.toFixed(2)}s in order.`,
+      },
+    ], true);
+    const arr = parseJsonSafe(text);
+    if (!Array.isArray(arr) || arr.length !== scenes.length) return false;
+    let prevEnd = 0;
+    for (let i = 0; i < scenes.length; i += 1) {
+      const row = arr.find((x) => Number(x.i) === i) || arr[i];
+      const st = i === 0 ? 0 : Math.max(prevEnd, Number(row?.startSec) || prevEnd);
+      const en = i === scenes.length - 1 ? totalDur : Math.min(totalDur - 0.3, Math.max(st + 0.8, Number(row?.endSec) || st + 2.5));
+      scenes[i].startSec = Number(st.toFixed(3));
+      scenes[i].endSec = Number(en.toFixed(3));
+      scenes[i].hasExactTiming = true;
+      prevEnd = scenes[i].endSec;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Listen deeply to user's uploaded voiceover audio so Auto-Edit matches every spoken phrase & timestamp!
@@ -1764,9 +2659,10 @@ async function handleAutoEditFullVideo() {
     const styleObj = EDIT_STYLES.find((s) => s.id === ctxState.editStyle) || EDIT_STYLES[0];
     const voiceStyleObj = VOICE_STYLES.find((s) => s.id === ctxState.voiceStyle) || VOICE_STYLES[0];
 
-    // Step A: ALWAYS listen carefully to the user's uploaded voiceover audio so edits match their real speech!
+    // Step A: Only listen to uploaded audio when user chose "My Uploaded Audio" mode!
+    const useUploadedVoice = ctxState.voiceMode === 'upload' && ctxState.audioSource === 'upload' && Boolean(ctxState.audioBlob);
     let uploadedTranscript = null;
-    if (ctxState.audioSource === 'upload' && ctxState.audioBlob) {
+    if (useUploadedVoice) {
       ctxState.busyLabel = '1/3 Listening to your uploaded voiceover...';
       renderUi();
       try {
@@ -1849,12 +2745,32 @@ RETURN STRICT JSON:
   "hookText": "Scroll-stopping opening hook headline (2–6 punchy words in ${langObj.label}) shown animated over the first 3 seconds",
   "proLook": "modern",
   "colorGrade": "vivid",
-  "voiceoverScript": "PURE spoken script ONLY in ${langObj.label} (no labels like Narrator:, no [pause], no markdown, no English notes!). If uploaded voiceover exists, return its exact transcript.",
+  "cropBottomPct": 0,
+  "cropTopPct": 0,
+  "bottomBand": { "style": "none", "heightPct": 22, "color": "#070d1c" },
+  "chromaKey": { "enabled": false, "color": "#00d900", "similarity": 0.34, "smoothness": 0.14 },
+  "exportPreset": "custom",
+  "resolution": "1080p",
+  "fps": 30,
+  "bitrateMbps": 12,
+  "aspect": "${ctxState.aspect}",
+  "removeAllAudio": false,
+  "removeCaptions": false,
+  "removeEffects": false,
+  "removeLogo": false,
+  "speed": 1.0,
+  "brightness": 100,
+  "contrast": 100,
+  "saturation": 100,
+  "flipH": false,
+  "rotation": 0,
+  "stockMeta": null,
   "scenes": [
     {
-      "text": "Short punchy spoken caption for this scene in ${langObj.label} (4–12 words)",
-      "overlayText": "Optional sudden pop-up motion graphic phrase (1–4 punchy words in ${langObj.label}, e.g. key stat, step, offer, feature — empty string if not needed)",
+      "text": "Exact spoken line & caption for this scene in ${langObj.label} (4–12 words). Voiceover will speak EXACTLY these scene texts joined in order! Leave empty string if removeCaptions or Adobe Stock mode.",
+      "overlayText": "Optional sudden pop-up motion graphic phrase (1–4 punchy words in ${langObj.label}, empty string if not needed)",
       "overlayAnim": "pop",
+      "vectorFx": "sparkles",
       "startSec": 0.0,
       "endSec": 3.5,
       "durationSec": 3.5,
@@ -1868,16 +2784,29 @@ RETURN STRICT JSON:
 }
 
 STRICT RULES:
-- USER INSTRUCTIONS ALWAYS COME FIRST — follow every edit direction, pacing, hook, tone, and CTA the user requested!
-- Ground every scene strictly in what you ACTUALLY SAW in the scanned keyframes and heard in the voiceover. Never hallucinate unrelated objects.
-- Always craft an irresistible "hookText" (2–6 words) matching the exact content & user goal so the opening looks like a viral agency-edited video!
-- Add crisp "overlayText" motion graphic callouts on key scenes (about half the scenes — highlights, stats, benefits, steps, CTA) with varied "overlayAnim" (pop | slide-up | wipe | badge).
-- "proLook": modern | cinematic | neon | clean. "colorGrade": none | vivid | warm | cool | film.
+- USER INSTRUCTIONS ALWAYS COME FIRST — follow EVERY editing & technical export request precisely!
+  * If user asks to prepare for Adobe Stock / Shutterstock / stock footage (e.g. "অ্যাডোবি স্টকের জন্য রেডি করো", "adobe stock ready"), set:
+    - "exportPreset": "adobe-stock-4k" (if 4K mentioned) or "adobe-stock-1080"
+    - "resolution": "4k" or "1080p", "fps": 30, "bitrateMbps": 45 (4K) or 20 (1080p), "aspect": "16:9"
+    - "removeAllAudio": true, "removeCaptions": true, "removeEffects": true, "removeLogo": true
+    - "proLook": "clean", "hookText": "", and every scene's "overlayText": "", "vectorFx": "none", "text": "", "motion": "static", "transition": "cut"
+    - "stockMeta": { "title": "Descriptive commercial English title (50–120 chars, no brands)", "category": "Best category", "keywords": "35-40 comma-separated English SEO keywords" }
+  * If user asks to remove sound/audio/voiceover (e.g. "সাউন্ড সরিয়ে দাও", "ভয়েস সরাও", "mute", "no audio"), set "removeAllAudio": true.
+  * If user specifies Mbps / bitrate (e.g. "20 mbps", "৫০ এমবিপিএস"), set "bitrateMbps" to that exact number (2–80).
+  * If user specifies FPS / frame rate (e.g. "60 fps", "24 fps", "৩০ এফপিএস"), set "fps" to 24, 25, 30, or 60.
+  * If user specifies resolution (4K, 2K/1440p, 1080p, 720p), set "resolution" accurately.
+  * If user specifies speed (slow motion / 0.5x / 2x), set "speed" (0.25–2.0). If flip/mirror, set "flipH": true. If brightness/contrast/saturation requested, tune them (50–160).
+  * If user asks to remove background / green screen / blue screen / chroma key (e.g. "ব্যাকগ্রাউন্ড রিমুভ করো", "গ্রিন স্ক্রিন সরাও", "chroma key"), set "chromaKey": { "enabled": true, "color": "#00d900" (or "#0044ff" for blue screen), "similarity": 0.34, "smoothness": 0.14 }.
+  * If user asks to crop/cut/remove the bottom of the video (e.g. "নিচের অংশ কেটে দাও", "crop bottom"), set "cropBottomPct" between 12 and 24.
+  * If user asks to crop/cut the top (e.g. "উপরের অংশ কাটো", "crop top"), set "cropTopPct" between 8 and 20.
+  * If user asks to put a shape/bar/band over bottom text (e.g. "নিচের লেখার ওপর শেপ বসাও", "cover bottom text", "shape bar"), set "bottomBand": { "style": "accent" (or "solid"|"glass"), "heightPct": 22, "color": "#070d1c" }.
+- When removeAllAudio is false & removeCaptions is false, each scene's "text" is the SINGLE source of truth — spoken aloud AND shown as captions! Keep it pure spoken ${langObj.label} (NO "Narrator:", NO "[pause]", NO markdown).
+- Assign lively "vectorFx" across scenes unless removeEffects is true: none | sparkles | check-badge | arrow-up | pulse-ring | bars-wave | lightning | hud-frame | price-tag.
+- Ground every scene strictly in what you ACTUALLY SAW in the scanned keyframes and heard in the voiceover.
 - If a video has multiple moments (different @ Xs timestamps), set "clipStartSec" to the exact timestamp where the matching shot begins.
-- Match "mediaIndex" intelligently so each spoken line displays the most relevant photo/video clip. Use -1 only if requesting a stock photo when no uploaded visual fits.
-- "voiceoverScript" MUST contain ONLY the exact words the voice actor should speak out loud in ${langObj.label}. NEVER include "Narrator:", "Accent:", "Language:", "[pause]", "(music)", quotes, or markdown!
+- "proLook": modern | cinematic | neon | clean. "colorGrade": none | vivid | warm | cool | film.
 - "motion": zoom-in | zoom-out | pan-left | pan-right | static
-- "transition": fade | slide-left | slide-up | whip | zoom | iris | flash | cut (vary transitions like a pro editor!)`,
+- "transition": fade | slide-left | slide-up | whip | zoom | iris | flash | cut`,
     });
 
     const { text } = await callGeminiText(parts, true);
@@ -1885,49 +2814,181 @@ STRICT RULES:
     const rawScenes = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
     if (!rawScenes.length) throw new Error('AI could not generate scenes. Please try again.');
 
+    const briefNorm = normalizeDigits(brief).toLowerCase();
     const useExactUploadTiming = Boolean(uploadedTranscript?.segments?.length);
+
+    // Bulletproof Bengali + English technical directive detection (Adobe Stock, Mbps, FPS, Res, Silent, Clean, Speed, Flip!)
+    const asksAdobeStock = /(adobe\s*stock|অ্যাডোবি\s*স্টক|এডোবি\s*স্টক|স্টক\s*ভিডিও|shutterstock|শাটারস্টক|istock|stock\s*footage|stock\s*ready)/.test(briefNorm)
+      || ['adobe-stock-1080', 'adobe-stock-4k', 'shutterstock-1080'].includes(parsed.exportPreset);
+    const asks4k = /(\b4k\b|2160p?|৪\s*কে|৪কে|uhd)/.test(briefNorm) || parsed.resolution === '4k';
+    const asks2k = /(\b2k\b|1440p?|২\s*কে|২কে)/.test(briefNorm) || parsed.resolution === '1440p';
+    const asks720p = /(\b720p?\b|hd\s*ready)/.test(briefNorm) || parsed.resolution === '720p';
+    const asksRemoveAudio = asksAdobeStock
+      || Boolean(parsed.removeAllAudio)
+      || ctxState.voiceMode === 'none'
+      || /(remove\s*(all\s*)?(audio|sound|voice|music)|no\s*(audio|sound|voice)|mute\s*(video|all)?|silent|সাউন্ড\s*(সরি|সরা|বাদ|রিমুভ|বন্ধ|কেটে)|ভয়েস\s*(ওভার)?\s*(সরি|সরা|বাদ|রিমুভ|বন্ধ)|অডিও\s*(সরি|সরা|বাদ|রিমুভ|বন্ধ)|মিউট|শব্দ\s*সরা|কোনো\s*সাউন্ড\s*না)/.test(briefNorm);
+    const asksRemoveCaps = asksAdobeStock
+      || Boolean(parsed.removeCaptions)
+      || /(remove\s*captions?|no\s*captions?|no\s*text|clean\s*video|ক্যাপশন\s*(সরি|সরা|বাদ|রিমুভ|বন্ধ)|কোনো\s*লেখা\s*না)/.test(briefNorm);
+    const asksRemoveFx = asksAdobeStock || Boolean(parsed.removeEffects);
+    const asksRemoveLogo = asksAdobeStock || Boolean(parsed.removeLogo);
+
+    const mbpsMatch = briefNorm.match(/(\d{1,2})\s*(?:mbps|mb\/s|এমবিপিএস|এমবি\s*পি\s*এস|bitrate)/i);
+    const fpsMatch = briefNorm.match(/(\d{2})\s*(?:fps|এফপিএস|ফ্রেম\s*রেট|frame\s*rate)/i)
+      || briefNorm.match(/(?:fps|frame\s*rate|ফ্রেম\s*রেট)\s*[:=]?\s*(\d{2})/i);
+    const speedMatch = briefNorm.match(/(\d(?:\.\d+)?)\s*x\b/i);
+
     ctxState.projectTitle = String(parsed.title || ctxState.projectTitle).slice(0, 70);
     ctxState.scanSummary = String(parsed.scanSummary || '').trim();
-    ctxState.hookText = cleanScriptForTts(parsed.hookText || '');
-    if (PRO_LOOKS.some((p) => p.id === parsed.proLook)) ctxState.proLook = parsed.proLook;
+    ctxState.hookText = asksRemoveCaps ? '' : cleanScriptForTts(parsed.hookText || '');
+    ctxState.proLook = asksRemoveFx ? 'clean' : (PRO_LOOKS.some((p) => p.id === parsed.proLook) ? parsed.proLook : ctxState.proLook);
     if (COLOR_GRADES.some((g) => g.id === parsed.colorGrade)) ctxState.colorGrade = parsed.colorGrade;
+    if (ASPECT_PRESETS[parsed.aspect]) ctxState.aspect = parsed.aspect;
+    else if (asksAdobeStock && !/(9:16|vertical|reel|short)/.test(briefNorm)) ctxState.aspect = '16:9';
+
+    // Apply Export Preset & Exact Technical Specs (Resolution, FPS, Bitrate Mbps, Audio Strip)
+    if (asksAdobeStock) {
+      const isShutter = /shutterstock|শাটারস্টক/.test(briefNorm);
+      ctxState.exportPreset = asks4k ? 'adobe-stock-4k' : (isShutter ? 'shutterstock-1080' : 'adobe-stock-1080');
+      ctxState.exportRes = asks4k ? '4k' : '1080p';
+      ctxState.exportFps = 30;
+      ctxState.exportBitrateMbps = asks4k ? 45 : 20;
+      ctxState.exportFormat = 'mp4';
+      if (parsed.stockMeta?.title || parsed.stockMeta?.keywords) {
+        ctxState.stockMeta = {
+          title: String(parsed.stockMeta.title || '').trim(),
+          category: String(parsed.stockMeta.category || 'Technology').trim(),
+          keywords: String(parsed.stockMeta.keywords || '').trim(),
+        };
+      }
+    } else if (EXPORT_PRESETS.some((p) => p.id === parsed.exportPreset) && parsed.exportPreset !== 'custom') {
+      applyExportPreset(parsed.exportPreset, true);
+    }
+
+    if (asks4k) ctxState.exportRes = '4k';
+    else if (asks2k) ctxState.exportRes = '1440p';
+    else if (asks720p) ctxState.exportRes = '720p';
+    else if (/(1080p?|full\s*hd|ফুল\s*এইচডি)/.test(briefNorm) || parsed.resolution === '1080p') ctxState.exportRes = '1080p';
+
+    const parsedFps = fpsMatch ? Number(fpsMatch[1]) : Number(parsed.fps || 0);
+    if ([24, 25, 30, 60].includes(parsedFps)) ctxState.exportFps = parsedFps;
+    else if (parsedFps > 45) ctxState.exportFps = 60;
+    else if (parsedFps >= 20 && parsedFps < 25) ctxState.exportFps = 24;
+
+    const parsedMbps = mbpsMatch ? Number(mbpsMatch[1]) : Number(parsed.bitrateMbps || 0);
+    if (parsedMbps >= 2 && parsedMbps <= 80) ctxState.exportBitrateMbps = Math.round(parsedMbps);
+
+    if (asksRemoveAudio) {
+      clearAllProjectAudio(false);
+    } else {
+      ctxState.exportAudio = true;
+    }
+    if (asksRemoveCaps) ctxState.captionStyle = 'none';
+    if (asksRemoveLogo && ctxState.logoUrl) {
+      try { URL.revokeObjectURL(ctxState.logoUrl); } catch {}
+      ctxState.logoUrl = ''; ctxState.logoName = '';
+    }
+
+    // Color & Transform overrides
+    if (Number.isFinite(Number(parsed.brightness)) && Number(parsed.brightness) >= 50 && Number(parsed.brightness) <= 150) ctxState.brightness = Number(parsed.brightness);
+    if (Number.isFinite(Number(parsed.contrast)) && Number(parsed.contrast) >= 50 && Number(parsed.contrast) <= 160) ctxState.contrast = Number(parsed.contrast);
+    if (Number.isFinite(Number(parsed.saturation)) && Number(parsed.saturation) >= 0 && Number(parsed.saturation) <= 200) ctxState.saturation = Number(parsed.saturation);
+
+    const requestedSpeed = speedMatch
+      ? Number(speedMatch[1])
+      : /(slow\s*mo|স্লো\s*মোশন)/.test(briefNorm)
+        ? 0.5
+        : Number(parsed.speed || 1);
+    const sceneSpeed = Math.max(0.25, Math.min(2, Number.isFinite(requestedSpeed) ? requestedSpeed : 1));
+    const sceneFlipH = Boolean(parsed.flipH || /(flip|mirror|মিরর|ফ্লিপ)/.test(briefNorm));
+    const sceneRot = [0, 90, 180, 270].includes(Number(parsed.rotation)) ? Number(parsed.rotation) : 0;
+
+    // Apply AI-requested + keyword-guaranteed crop & bottom cover shape!
+    const aiCropBot = Number(parsed.cropBottomPct || 0);
+    const aiCropTop = Number(parsed.cropTopPct || 0);
+    const asksCropBottom = /(crop\s*bottom|cut\s*bottom|remove\s*bottom|নিচের\s*অংশ|নিচে\s*কেটে|নিচেরটা\s*কাট|নিচ\s*কেটে)/.test(briefNorm);
+    const asksShapeBand = /(shape|band|cover\s*bottom|lower\s*third|শেপ|ব্যান্ড|ঢেকে|নিচের\s*লেখা|লেখার\s*উপর|লেখার\s*ওপর)/.test(briefNorm);
+    if (aiCropBot > 0 || asksCropBottom) {
+      ctxState.cropBottomPct = Math.max(0, Math.min(40, aiCropBot > 0 ? aiCropBot : 16));
+    }
+    if (aiCropTop > 0) ctxState.cropTopPct = Math.max(0, Math.min(30, aiCropTop));
+    if (asksRemoveFx && !asksShapeBand) {
+      ctxState.bottomBandStyle = 'none';
+    } else if (parsed.bottomBand?.style && BAND_STYLES.some((b) => b.id === parsed.bottomBand.style) && parsed.bottomBand.style !== 'none') {
+      ctxState.bottomBandStyle = parsed.bottomBand.style;
+      if (parsed.bottomBand.heightPct) ctxState.bottomBandHeightPct = Math.max(12, Math.min(38, Number(parsed.bottomBand.heightPct)));
+      if (/^#[0-9a-f]{6}$/i.test(String(parsed.bottomBand.color || ''))) ctxState.bottomBandColor = parsed.bottomBand.color;
+    } else if (asksShapeBand) {
+      ctxState.bottomBandStyle = 'accent';
+      ctxState.bottomBandHeightPct = 24;
+    }
+
+    // Apply AI-requested + keyword-guaranteed Chroma Key (Green/Blue Screen Background Removal!)
+    const asksChroma = /(chroma|green\s*screen|blue\s*screen|remove\s*back?ground|remove\s*bg|bg\s*remove|ক্রোমা|গ্রিন\s*স্ক্রিন|ব্লু\s*স্ক্রিন|ব্যাকগ্রাউন্ড\s*রিমুভ|ব্যাকগ্রাউন্ড\s*সরা|ব্যাকগ্রাউন্ড\s*কাট)/.test(briefNorm);
+    const wantsChroma = Boolean(parsed.chromaKey?.enabled || asksChroma);
+    const asksBlueScreen = /(blue\s*screen|ব্লু\s*স্ক্রিন)/.test(briefNorm);
+    let defaultChromaHex = /^#[0-9a-f]{6}$/i.test(String(parsed.chromaKey?.color || ''))
+      ? parsed.chromaKey.color
+      : (asksBlueScreen ? '#0044ff' : '#00d900');
+    if (wantsChroma && visuals[0]) {
+      const sampled = await detectMediaCornerColor(visuals[0]);
+      if (sampled) defaultChromaHex = sampled;
+    }
+    const defaultChromaSim = Math.max(0.12, Math.min(0.65, Number(parsed.chromaKey?.similarity) || 0.34));
+    const defaultChromaSmooth = Math.max(0.04, Math.min(0.35, Number(parsed.chromaKey?.smoothness) || 0.14));
+    savePrefs();
 
     const nextScenes = rawScenes.slice(0, 18).map((rs, i) => {
       const mIdx = Number.isInteger(rs.mediaIndex) ? rs.mediaIndex : -1;
-      const picked = mIdx >= 0 && mIdx < visuals.length ? visuals[mIdx] : null;
+      const picked = mIdx >= 0 && mIdx < visuals.length ? visuals[mIdx] : (asksAdobeStock && visuals[i] ? visuals[i] : null);
       const sStart = Math.max(0, Number(rs.startSec) || 0);
-      const sDur = Math.max(1.2, Math.min(14, Number(rs.durationSec) || (Number(rs.endSec) - sStart) || 3.8));
+      const fallbackDur = asksAdobeStock && picked?.kind === 'video' && picked.duration >= 5 ? Math.min(60, picked.duration) : 3.8;
+      const sDur = Math.max(1.2, Math.min(asksAdobeStock ? 60 : 14, Number(rs.durationSec) || (Number(rs.endSec) - sStart) || fallbackDur));
       const sEnd = useExactUploadTiming && Number(rs.endSec) > sStart ? Number(rs.endSec) : sStart + sDur;
       const maxClipOffset = picked?.kind === 'video' && picked.duration > 1.5 ? Math.max(0, picked.duration - 1.2) : 0;
       return {
         id: `sc_${Date.now()}_${i}`,
-        text: cleanScriptForTts(rs.text || ''),
-        overlayText: cleanScriptForTts(rs.overlayText || '').slice(0, 42),
+        text: asksRemoveCaps ? '' : cleanScriptForTts(rs.text || ''),
+        overlayText: asksRemoveFx || asksRemoveCaps ? '' : cleanScriptForTts(rs.overlayText || '').slice(0, 42),
         overlayAnim: CALLOUT_ANIMS.some((a) => a.id === rs.overlayAnim) ? rs.overlayAnim : (i % 2 === 0 ? 'pop' : 'slide-up'),
+        vectorFx: asksRemoveFx ? 'none' : (VECTOR_FX.some((vf) => vf.id === rs.vectorFx) ? rs.vectorFx : (i % 2 === 0 ? 'sparkles' : 'none')),
+        chromaEnabled: wantsChroma && Boolean(picked),
+        chromaColor: defaultChromaHex,
+        chromaSimilarity: defaultChromaSim,
+        chromaSmoothness: defaultChromaSmooth,
+        chromaSpill: 0.42,
+        speed: sceneSpeed,
+        flipH: sceneFlipH,
+        flipV: false,
+        rotation: sceneRot,
+        zoom: 1,
         startSec: sStart,
         endSec: sEnd,
-        hasExactTiming: useExactUploadTiming && Number(rs.endSec) > sStart,
+        hasExactTiming: (useExactUploadTiming && Number(rs.endSec) > sStart) || (asksAdobeStock && sDur >= 5),
         clipStartSec: Math.min(maxClipOffset, Math.max(0, Number(rs.clipStartSec) || 0)),
         mediaId: picked ? picked.id : '',
         onlineUrl: '',
         onlineLabel: '',
         searchQuery: String(rs.searchQuery || '').trim(),
-        motion: MOTIONS.some((m) => m.id === rs.motion) ? rs.motion : (i % 2 === 0 ? 'zoom-in' : 'pan-right'),
-        transition: TRANSITIONS.some((t) => t.id === rs.transition) ? rs.transition : 'fade',
+        motion: asksAdobeStock ? 'static' : (MOTIONS.some((m) => m.id === rs.motion) ? rs.motion : (i % 2 === 0 ? 'zoom-in' : 'pan-right')),
+        transition: asksAdobeStock ? 'cut' : (TRANSITIONS.some((t) => t.id === rs.transition) ? rs.transition : 'fade'),
         paletteIdx: i % GRADIENT_PALETTES.length,
         words: [],
       };
     });
 
     ctxState.scenes = nextScenes;
-    ctxState.voiceoverScript = cleanScriptForTts(
-      uploadedTranscript?.fullTranscript || parsed.voiceoverScript || nextScenes.map((s) => s.text).join(' '),
-    );
+    // SINGLE SOURCE OF TRUTH: voiceover ALWAYS reads the EXACT scene captions joined in order — ZERO mismatch!
+    ctxState.voiceoverScript = asksRemoveAudio
+      ? ''
+      : (useUploadedVoice && uploadedTranscript?.fullTranscript
+        ? uploadedTranscript.fullTranscript
+        : nextScenes.map((s) => s.text).filter(Boolean).join(' '));
     ctxState.selectedSceneIdx = 0;
     ctxState.currentTime = 0;
 
-    // Fetch free stock photos for missing scenes
-    if (ctxState.autoOnlineVisuals) {
+    // Fetch free stock photos for missing scenes (skip if Adobe Stock prepping user's own clip)
+    if (ctxState.autoOnlineVisuals && !asksAdobeStock) {
       const missing = nextScenes.filter((s) => !s.mediaId && s.searchQuery);
       if (missing.length) {
         ctxState.busyLabel = '2/3 Fetching matching stock visuals...';
@@ -1941,10 +3002,12 @@ STRICT RULES:
       }
     }
 
-    // Auto-generate CLEAN AI Voiceover (pure spoken script ONLY — zero spoken prompt instructions!)
-    if (ctxState.audioSource !== 'upload' && ctxState.voiceoverScript.trim()) {
-      ctxState.busyLabel = `3/3 Generating clean ${ctxState.voiceName} AI voiceover...`;
+    // Generate clean AI voiceover only when NOT silent & NOT using uploaded audio
+    let alignedOk = false;
+    if (!asksRemoveAudio && !useUploadedVoice && ctxState.voiceoverScript.trim()) {
+      ctxState.busyLabel = `3/3 Generating exact ${ctxState.voiceName} voiceover & syncing...`;
       renderUi();
+      ctxState.muteVideoAudio = true;
       const { blob } = await callGeminiTts(ctxState.voiceoverScript, ctxState.voiceName);
       const url = URL.createObjectURL(blob);
       const dur = await new Promise((resolve) => {
@@ -1953,15 +3016,20 @@ STRICT RULES:
         a.onerror = () => resolve(0);
       });
       setProjectAudio(url, blob, dur, 'tts');
+      alignedOk = await alignScenesToGeneratedAudio(blob, ctxState.scenes, dur);
     }
 
-    recomputeTimings(ctxState.audioDuration || 0, useExactUploadTiming);
-    ctxState.activeTab = 'scene';
-    ctxState.selectedTrack = 'caption';
+    recomputeTimings(ctxState.audioDuration || 0, useExactUploadTiming || alignedOk || asksAdobeStock);
+    ctxState.activeTab = asksAdobeStock || asksRemoveAudio ? 'style' : 'scene';
+    ctxState.selectedTrack = asksAdobeStock ? 'video' : 'caption';
     showToast(
-      uploadedTranscript
-        ? `Matched ${nextScenes.length} scenes to your scanned visuals & voiceover!`
-        : `Video ready! ${nextScenes.length} scenes built from scanned frames with clean voiceover.`,
+      asksAdobeStock
+        ? `Adobe Stock Ready! ${ctxState.exportRes} · ${ctxState.exportFps}fps · ${ctxState.exportBitrateMbps} Mbps · Silent${ctxState.stockMeta ? ' + Keywords' : ''}!`
+        : asksRemoveAudio
+          ? `Audio removed! Export set to ${ctxState.exportRes} · ${ctxState.exportFps}fps · ${ctxState.exportBitrateMbps} Mbps · Silent.`
+          : useUploadedVoice
+            ? `Matched ${nextScenes.length} scenes to your uploaded voiceover!`
+            : `Ready! ${nextScenes.length} scenes locked 1:1 with clean ${ctxState.voiceName} voiceover & vectors.`,
       'ok',
     );
   });
@@ -1999,6 +3067,8 @@ async function handleTranscribeUploadedAudio() {
     ctxState.scenes = parsed.segments.map((rs, i) => ({
       id: `sc_tr_${Date.now()}_${i}`,
       text: rs.text,
+      overlayText: '', overlayAnim: 'pop', vectorFx: i % 2 === 0 ? 'sparkles' : 'none',
+      chromaEnabled: false, chromaColor: '#00d900', chromaSimilarity: 0.34, chromaSmoothness: 0.14, chromaSpill: 0.4,
       startSec: rs.startSec,
       endSec: rs.endSec,
       hasExactTiming: true,
@@ -2189,17 +3259,45 @@ html.dark .cutix-mt-labels { background: #0f172a; border-right-color: #1e293b; }
 .cutix-mt-lane { height: 36px; position: relative; border-bottom: 1px solid rgba(100,116,139,0.18); display: flex; align-items: center; }
 .cutix-mt-clip {
   position: absolute; top: 3px; bottom: 3px; border-radius: 6px; overflow: hidden;
-  display: flex; align-items: center; gap: 4px; padding: 0 5px; font-size: 10px; font-weight: 800;
-  color: #fff; cursor: pointer; border: 1.5px solid rgba(255,255,255,0.28); white-space: nowrap;
+  display: flex; align-items: center; gap: 4px; padding: 0 7px 0 6px; font-size: 10px; font-weight: 800;
+  color: #fff; cursor: grab; border: 1.5px solid rgba(255,255,255,0.28); white-space: nowrap;
+  user-select: none; touch-action: none; transition: box-shadow 0.14s, transform 0.12s, opacity 0.14s;
 }
+.cutix-mt-clip:active { cursor: grabbing; }
 .cutix-mt-clip.sel { outline: 2.5px solid #facc15; z-index: 3; }
-.cutix-mt-clip img, .cutix-mt-clip video { height: 100%; width: 26px; object-fit: cover; border-radius: 3px; flex: none; margin-left: -3px; }
+.cutix-mt-clip.dragging { z-index: 25; opacity: 0.92; transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 24px rgba(0,0,0,0.42); outline: 2.5px solid #38bdf8; }
+.cutix-mt-drop-line {
+  position: absolute; top: 18px; bottom: 0; width: 4px; margin-left: -2px; border-radius: 99px;
+  background: #facc15; box-shadow: 0 0 12px rgba(250,204,21,0.95); z-index: 22; pointer-events: none; display: none;
+}
+.cutix-mt-resize-r {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: ew-resize;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35)); opacity: 0; transition: opacity 0.12s;
+}
+.cutix-mt-clip.sel .cutix-mt-resize-r, .cutix-mt-clip:hover .cutix-mt-resize-r { opacity: 1; }
+.cutix-mt-clip img, .cutix-mt-clip video { height: 100%; width: 26px; object-fit: cover; border-radius: 3px; flex: none; margin-left: -3px; pointer-events: none; }
 .cutix-mt-clip-v { background: linear-gradient(90deg, #4f46e5, #0284c7); }
 .cutix-mt-clip-c { background: linear-gradient(90deg, #7c3aed, #a855f7); }
-.cutix-mt-clip-a { background: linear-gradient(90deg, #059669, #0d9488); }
-.cutix-mt-clip-m { background: linear-gradient(90deg, #d97706, #ea580c); }
+.cutix-mt-clip-a { background: linear-gradient(90deg, #059669, #0d9488); cursor: pointer; }
+.cutix-mt-clip-m { background: linear-gradient(90deg, #d97706, #ea580c); cursor: pointer; }
 .cutix-mt-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #ef4444; z-index: 5; pointer-events: none; }
 .cutix-mt-playhead::before { content: ''; position: absolute; top: 0; left: -5px; width: 12px; height: 12px; border-radius: 3px 3px 50% 50%; background: #ef4444; }
+.cutix-paste-badge {
+  position: fixed; top: 82px; left: 50%; transform: translateX(-50%) translateY(-10px);
+  z-index: 98; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px;
+  font-size: 12px; font-weight: 800; color: #fff; background: #0f172a;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: all 0.2s;
+}
+.cutix-paste-badge.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.cutix-paste-badge.loading { background: #6d28d9; }
+.cutix-paste-badge.ok { background: #047857; }
+.cutix-mini-spin { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.35); border-top-color: #fff; animation: cutixSpin 0.7s linear infinite; }
+.cutix-paste-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 99px;
+  border: 1.5px solid #8b5cf6; background: rgba(139,92,246,0.1); color: #6d28d9;
+  font-size: 11px; font-weight: 800; cursor: pointer;
+}
+html.dark .cutix-paste-btn { color: #c4b5fd; }
 
 .cutix-dropzone { border: 2px dashed #8b5cf6; border-radius: 12px; padding: 13px 10px; text-align: center; background: rgba(124,58,237,0.05); cursor: pointer; }
 .cutix-media-item { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
@@ -2291,17 +3389,26 @@ function renderLeftPanelHtml() {
 
       <div class="cutix-grid2">
         <div>
-          <label class="cutix-lbl" for="cutix-voice-name">AI Voice (Male / Female)</label>
-          <select id="cutix-voice-name" class="cutix-select">
-            ${VOICES.map((v) => `<option value="${v.id}" ${s.voiceName === v.id ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
+          <label class="cutix-lbl" for="cutix-voice-mode">Voiceover Source</label>
+          <select id="cutix-voice-mode" class="cutix-select">
+            <option value="ai" ${s.voiceMode === 'ai' ? 'selected' : ''}>AI Voiceover (Fresh)</option>
+            <option value="upload" ${s.voiceMode === 'upload' ? 'selected' : ''}>My Uploaded Audio</option>
+            <option value="none" ${s.voiceMode === 'none' ? 'selected' : ''}>No Voice / Silent Video</option>
           </select>
         </div>
         <div>
-          <label class="cutix-lbl" for="cutix-voice-style">Voice Mood</label>
-          <select id="cutix-voice-style" class="cutix-select">
-            ${VOICE_STYLES.map((vs) => `<option value="${vs.id}" ${s.voiceStyle === vs.id ? 'selected' : ''}>${esc(vs.label)}</option>`).join('')}
+          <label class="cutix-lbl" for="cutix-voice-name">AI Voice</label>
+          <select id="cutix-voice-name" class="cutix-select" ${s.voiceMode !== 'ai' ? 'disabled' : ''}>
+            ${VOICES.map((v) => `<option value="${v.id}" ${s.voiceName === v.id ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
           </select>
         </div>
+      </div>
+
+      <div>
+        <label class="cutix-lbl" for="cutix-voice-style">Script Tone / Mood</label>
+        <select id="cutix-voice-style" class="cutix-select">
+          ${VOICE_STYLES.map((vs) => `<option value="${vs.id}" ${s.voiceStyle === vs.id ? 'selected' : ''}>${esc(vs.label)}</option>`).join('')}
+        </select>
       </div>
 
       <div>
@@ -2309,13 +3416,16 @@ function renderLeftPanelHtml() {
         <div class="cutix-chatbox ${s.micRecording ? 'recording' : ''}">
           <textarea id="cutix-brief-text" placeholder="Tell Cutix how to edit your video, tone, hook, logo placement, call-to-action...">${esc(s.briefText)}</textarea>
           <div class="cutix-chatbox-bar">
-            <button type="button" id="cutix-btn-mic" class="cutix-mic-btn ${s.micRecording ? 'recording' : ''}" ${s.micTranscribing ? 'disabled' : ''}>
-              <span id="cutix-mic-pill">${s.micTranscribing ? 'Polishing text...' : s.micRecording ? `● Live ${fmtClock(s.micElapsedSec)} — Tap ✓` : '🎙 Speak'}</span>
-            </button>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <button type="button" id="cutix-btn-mic" class="cutix-mic-btn ${s.micRecording ? 'recording' : ''}" ${s.micTranscribing ? 'disabled' : ''}>
+                <span id="cutix-mic-pill">${s.micTranscribing ? 'Polishing text...' : s.micRecording ? `● Live ${fmtClock(s.micElapsedSec)} — Tap ✓` : '🎙 Speak'}</span>
+              </button>
+              <button type="button" id="cutix-btn-paste-brief" class="cutix-paste-btn" title="Paste copied image/video from clipboard (Ctrl+V)">📋 Paste</button>
+            </div>
             <button type="button" id="cutix-btn-send-auto" class="cutix-send-btn" title="Auto-Edit Video">→</button>
           </div>
         </div>
-        <div style="font-size:10.5px;opacity:0.7;margin-top:4px;">Your spoken words appear <b>live right inside this box</b> while you talk. Tap ✓ when done!</div>
+        <div style="font-size:10.5px;opacity:0.7;margin-top:4px;">Tip: Press <b>Ctrl+V</b> anywhere to paste copied images/videos right into Media.</div>
       </div>
 
       <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;cursor:pointer;">
@@ -2335,8 +3445,11 @@ function renderLeftPanelHtml() {
       <div class="cutix-dropzone" id="cutix-dropzone">
         <input type="file" id="cutix-file-input" multiple accept="video/*,image/*,audio/*" style="display:none;" />
         <div style="font-weight:800;font-size:13px;color:#6d28d9;">+ Add Videos, Images &amp; Audio</div>
-        <div style="font-size:10.5px;opacity:0.72;margin-top:3px;">Runs 100% on your device · zero database usage</div>
+        <div style="font-size:10.5px;opacity:0.72;margin-top:3px;">Drop files, click to browse, or press <b>Ctrl+V</b> to paste directly</div>
       </div>
+      <button type="button" id="cutix-btn-paste-media" class="cutix-btn cutix-btn-ghost" style="width:100%;padding:7px;font-size:11.5px;border-color:#8b5cf6;color:#6d28d9;">
+        <span>📋 Paste Image / Video from Clipboard (Ctrl+V)</span>
+      </button>
 
       <div style="padding:9px;border-radius:10px;border:1.5px dashed #0284c7;background:rgba(2,132,199,0.05);">
         <input type="file" id="cutix-logo-input" accept="image/*" style="display:none;" />
@@ -2451,10 +3564,81 @@ function renderLeftPanelHtml() {
         </div>
       </div>
 
+      <div>
+        <label class="cutix-lbl" for="cutix-scene-vfx">Animated Vector Graphic Layer</label>
+        <select id="cutix-scene-vfx" class="cutix-select">
+          ${VECTOR_FX.map((vf) => `<option value="${vf.id}" ${(sc.vectorFx || 'none') === vf.id ? 'selected' : ''}>${esc(vf.label)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div style="padding:9px;border-radius:10px;border:1.5px solid ${sc.chromaEnabled ? '#10b981' : '#cbd5e1'};background:${sc.chromaEnabled ? 'rgba(16,185,129,0.08)' : 'rgba(148,163,184,0.07)'};display:flex;flex-direction:column;gap:7px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;">
+          <span style="font-size:11px;font-weight:800;color:${sc.chromaEnabled ? '#047857' : '#475569'};">Chroma Key (Remove Background)</span>
+          <input type="checkbox" id="cutix-chroma-en" ${sc.chromaEnabled ? 'checked' : ''} style="accent-color:#10b981;width:16px;height:16px;" />
+        </label>
+        ${sc.chromaEnabled ? `
+          <div class="cutix-grid2">
+            <div>
+              <label class="cutix-lbl" for="cutix-chroma-color">Screen Color</label>
+              <div style="display:flex;gap:4px;">
+                <input id="cutix-chroma-color" type="color" value="${esc(sc.chromaColor || '#00d900')}" class="cutix-input" style="height:34px;padding:2px;flex:1;" />
+                <button type="button" id="cutix-btn-chroma-auto" class="cutix-btn cutix-btn-ghost" title="Auto-detect green/blue color from corners" style="padding:4px 7px;font-size:10px;">Auto</button>
+              </div>
+            </div>
+            <div>
+              <label class="cutix-lbl" for="cutix-chroma-bg">New Background</label>
+              <select id="cutix-chroma-bg" class="cutix-select" style="height:34px;padding:4px 6px;font-size:11px;">
+                ${CHROMA_BG_MODES.map((b) => `<option value="${b.id}" ${s.chromaBgMode === b.id ? 'selected' : ''}>${esc(b.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${s.chromaBgMode === 'color' ? `<input id="cutix-chroma-bg-col" type="color" value="${esc(s.chromaBgColor)}" class="cutix-input" style="height:32px;padding:2px;" />` : ''}
+          ${s.chromaBgMode === 'media' ? `<select id="cutix-chroma-bg-media" class="cutix-select" style="font-size:11px;">
+            <option value="">-- Pick background clip/photo --</option>
+            ${s.media.filter((m) => m.kind !== 'audio' && m.id !== sc.mediaId).map((m) => `<option value="${esc(m.id)}" ${s.chromaBgMediaId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}
+          </select>` : ''}
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Sensitivity</span><span>${Math.round((sc.chromaSimilarity ?? 0.34) * 100)}%</span></div>
+            <input id="cutix-chroma-sim" type="range" min="0.08" max="0.7" step="0.01" value="${sc.chromaSimilarity ?? 0.34}" style="width:100%;accent-color:#10b981;" />
+          </div>
+          <div class="cutix-grid2">
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Edge Soft</span><span>${Math.round((sc.chromaSmoothness ?? 0.14) * 100)}%</span></div>
+              <input id="cutix-chroma-smooth" type="range" min="0.02" max="0.4" step="0.01" value="${sc.chromaSmoothness ?? 0.14}" style="width:100%;accent-color:#10b981;" />
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Despill</span><span>${Math.round((sc.chromaSpill ?? 0.4) * 100)}%</span></div>
+              <input id="cutix-chroma-spill" type="range" min="0" max="1" step="0.05" value="${sc.chromaSpill ?? 0.4}" style="width:100%;accent-color:#10b981;" />
+            </div>
+          </div>
+          <button type="button" id="cutix-btn-chroma-all" class="cutix-btn cutix-btn-ghost" style="padding:5px;font-size:10.5px;">Apply Chroma Key to All Scenes</button>
+        ` : `<div style="font-size:10px;opacity:0.7;">Works on both green/blue screen <b>videos &amp; images</b>!</div>`}
+      </div>
+
+      <div class="cutix-grid2">
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-speed">Clip Speed</label>
+          <select id="cutix-scene-speed" class="cutix-select">
+            ${[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((sp) => `<option value="${sp}" ${Number(sc.speed || 1) === sp ? 'selected' : ''}>${sp}x${sp === 0.5 ? ' (Slow Mo)' : sp === 1 ? ' (Normal)' : sp === 2 ? ' (Fast)' : ''}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-zoom">Manual Zoom (${Math.round(Number(sc.zoom || 1) * 100)}%)</label>
+          <input id="cutix-scene-zoom" type="range" min="0.8" max="2" step="0.05" value="${Number(sc.zoom || 1)}" style="width:100%;accent-color:#7c3aed;margin-top:8px;" />
+        </div>
+      </div>
+
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button type="button" id="cutix-btn-flip-h" class="cutix-btn cutix-btn-ghost" style="flex:1;padding:6px;font-size:10.5px;${sc.flipH ? 'border-color:#7c3aed;color:#6d28d9;' : ''}">⇄ Flip H</button>
+        <button type="button" id="cutix-btn-flip-v" class="cutix-btn cutix-btn-ghost" style="flex:1;padding:6px;font-size:10.5px;${sc.flipV ? 'border-color:#7c3aed;color:#6d28d9;' : ''}">⇅ Flip V</button>
+        <button type="button" id="cutix-btn-rotate" class="cutix-btn cutix-btn-ghost" style="flex:1;padding:6px;font-size:10.5px;">↻ ${Number(sc.rotation || 0)}°</button>
+        <button type="button" id="cutix-btn-split-scene" class="cutix-btn cutix-btn-ghost" style="flex:1;padding:6px;font-size:10.5px;">✂ Split</button>
+      </div>
+
       <div class="cutix-grid2">
         <div>
           <label class="cutix-lbl" for="cutix-scene-dur">Duration (sec)</label>
-          <input id="cutix-scene-dur" type="number" min="1.2" max="20" step="0.5" class="cutix-input" value="${(sc.endSec - sc.startSec).toFixed(1)}" ${s.audioUrl ? 'disabled title="Auto-synced to active voiceover"' : ''} />
+          <input id="cutix-scene-dur" type="number" min="1.2" max="60" step="0.5" class="cutix-input" value="${(sc.endSec - sc.startSec).toFixed(1)}" ${s.audioUrl ? 'disabled title="Auto-synced to active voiceover"' : ''} />
         </div>
         <div>
           <label class="cutix-lbl" for="cutix-scene-clipstart">Video Clip Start (sec)</label>
@@ -2519,6 +3703,36 @@ function renderLeftPanelHtml() {
     </div>
 
     <div style="border-top:1.5px solid #cbd5e1;padding-top:9px;display:flex;flex-direction:column;gap:8px;">
+      <span class="cutix-lbl" style="margin:0;color:#7c3aed;">Video Crop &amp; Bottom Cover Shape</span>
+      <div class="cutix-grid2">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;"><span>Crop Bottom</span><span>${s.cropBottomPct}%</span></div>
+          <input id="cutix-crop-bot" type="range" min="0" max="40" step="1" value="${s.cropBottomPct}" style="width:100%;accent-color:#7c3aed;" />
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;"><span>Crop Top</span><span>${s.cropTopPct}%</span></div>
+          <input id="cutix-crop-top" type="range" min="0" max="30" step="1" value="${s.cropTopPct}" style="width:100%;accent-color:#7c3aed;" />
+        </div>
+      </div>
+      <div class="cutix-grid2">
+        <div>
+          <label class="cutix-lbl" for="cutix-band-style">Bottom Shape / Bar</label>
+          <select id="cutix-band-style" class="cutix-select">
+            ${BAND_STYLES.map((b) => `<option value="${b.id}" ${s.bottomBandStyle === b.id ? 'selected' : ''}>${esc(b.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="cutix-lbl" for="cutix-band-color">Shape Color</label>
+          <input id="cutix-band-color" type="color" value="${esc(s.bottomBandColor)}" class="cutix-input" style="height:36px;padding:3px;" />
+        </div>
+      </div>
+      ${s.bottomBandStyle !== 'none' ? `<div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;"><span>Shape Height</span><span>${s.bottomBandHeightPct}%</span></div>
+        <input id="cutix-band-h" type="range" min="10" max="42" step="1" value="${s.bottomBandHeightPct}" style="width:100%;accent-color:#7c3aed;" />
+      </div>` : ''}
+    </div>
+
+    <div style="border-top:1.5px solid #cbd5e1;padding-top:9px;display:flex;flex-direction:column;gap:8px;">
       <div>
         <label class="cutix-lbl" for="cutix-bgm-mood">Background Music</label>
         <select id="cutix-bgm-mood" class="cutix-select">${BGM_MOODS.map((b) => `<option value="${b.id}" ${s.bgmMood === b.id ? 'selected' : ''}>${esc(b.label)}</option>`).join('')}</select>
@@ -2550,6 +3764,92 @@ function renderLeftPanelHtml() {
         <input id="cutix-logo-scale" type="range" min="0.06" max="0.28" step="0.01" value="${s.logoScale}" style="width:100%;accent-color:#7c3aed;" />
       </div>` : ''}
 
+    <div style="border-top:1.5px solid #cbd5e1;padding-top:9px;display:flex;flex-direction:column;gap:7px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="cutix-lbl" style="margin:0;color:#7c3aed;">Color &amp; Tone Adjust</span>
+        <button type="button" id="cutix-btn-color-reset" class="cutix-btn cutix-btn-ghost" style="padding:2px 7px;font-size:9.5px;">Reset</button>
+      </div>
+      <div class="cutix-grid2">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Brightness</span><span>${s.brightness}%</span></div>
+          <input id="cutix-adj-bright" type="range" min="50" max="150" step="2" value="${s.brightness}" style="width:100%;accent-color:#7c3aed;" />
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Contrast</span><span>${s.contrast}%</span></div>
+          <input id="cutix-adj-contrast" type="range" min="50" max="160" step="2" value="${s.contrast}" style="width:100%;accent-color:#7c3aed;" />
+        </div>
+      </div>
+      <div class="cutix-grid2">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Saturation</span><span>${s.saturation}%</span></div>
+          <input id="cutix-adj-sat" type="range" min="0" max="200" step="4" value="${s.saturation}" style="width:100%;accent-color:#7c3aed;" />
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Soft Blur</span><span>${s.blurPx}px</span></div>
+          <input id="cutix-adj-blur" type="range" min="0" max="10" step="0.5" value="${s.blurPx}" style="width:100%;accent-color:#7c3aed;" />
+        </div>
+      </div>
+    </div>
+
+    <div style="border-top:1.5px solid #cbd5e1;padding-top:9px;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1.5px solid #059669;background:rgba(16,185,129,0.06);">
+      <span class="cutix-lbl" style="margin:0;color:#047857;">Export Specs &amp; Adobe Stock Ready</span>
+      <select id="cutix-export-preset" class="cutix-select">
+        ${EXPORT_PRESETS.map((p) => `<option value="${p.id}" ${s.exportPreset === p.id ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}
+      </select>
+      <div class="cutix-grid2">
+        <div>
+          <label class="cutix-lbl" for="cutix-export-res">Resolution</label>
+          <select id="cutix-export-res" class="cutix-select">
+            ${RESOLUTION_OPTS.map((r) => `<option value="${r.id}" ${s.exportRes === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="cutix-lbl" for="cutix-export-fps">Frame Rate</label>
+          <select id="cutix-export-fps" class="cutix-select">
+            ${[24, 25, 30, 60].map((f) => `<option value="${f}" ${Number(s.exportFps) === f ? 'selected' : ''}>${f} FPS</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="cutix-grid2">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;"><span>Bitrate (Mbps)</span><span>${s.exportBitrateMbps} Mbps</span></div>
+          <input id="cutix-export-mbps" type="range" min="2" max="80" step="1" value="${s.exportBitrateMbps}" style="width:100%;accent-color:#059669;" />
+        </div>
+        <div>
+          <label class="cutix-lbl" for="cutix-export-fmt">Format</label>
+          <select id="cutix-export-fmt" class="cutix-select">
+            <option value="auto" ${s.exportFormat === 'auto' ? 'selected' : ''}>Auto (MP4 first)</option>
+            <option value="mp4" ${s.exportFormat === 'mp4' ? 'selected' : ''}>MP4 (H.264)</option>
+            <option value="webm" ${s.exportFormat === 'webm' ? 'selected' : ''}>WebM (VP9)</option>
+          </select>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;cursor:pointer;">
+        <input type="checkbox" id="cutix-export-audio" ${s.exportAudio ? 'checked' : ''} style="accent-color:#059669;" />
+        <span>Include audio track in export (uncheck = Silent!)</span>
+      </label>
+      ${['adobe-stock-1080', 'adobe-stock-4k', 'shutterstock-1080'].includes(s.exportPreset) ? (() => {
+        const dur = getTotalDuration();
+        const checks = [
+          [s.exportRes === '1080p' || s.exportRes === '1440p' || s.exportRes === '4k', `${s.exportRes.toUpperCase()} resolution`],
+          [s.exportBitrateMbps >= 15, `${s.exportBitrateMbps} Mbps bitrate`],
+          [dur >= 5 && dur <= 60, `Duration ${dur.toFixed(1)}s (5–60s)`],
+          [!s.exportAudio, 'Silent (no audio track)'],
+          [s.captionStyle === 'none' && !s.logoUrl && s.proLook === 'clean', 'Clean (no text/logo/FX)'],
+        ];
+        return `<div style="font-size:10px;line-height:1.5;background:rgba(255,255,255,0.65);border-radius:8px;padding:6px 8px;color:#0f172a;">
+          ${checks.map(([ok, lbl]) => `<div>${ok ? '✅' : '⚠️'} ${esc(lbl)}</div>`).join('')}
+        </div>`;
+      })() : ''}
+      <button type="button" id="cutix-btn-gen-stock-meta" class="cutix-btn cutix-btn-ghost" style="font-size:11px;border-color:#059669;color:#047857;">🏷 Generate Stock Title &amp; Keywords</button>
+      ${s.stockMeta ? `<div style="font-size:10.5px;display:flex;flex-direction:column;gap:5px;padding:7px;border-radius:8px;background:rgba(255,255,255,0.75);color:#0f172a;border:1px solid #a7f3d0;">
+        <div><b>Title:</b> ${esc(s.stockMeta.title)}</div>
+        <div><b>Category:</b> ${esc(s.stockMeta.category)}</div>
+        <div style="word-break:break-word;"><b>Keywords:</b> ${esc(s.stockMeta.keywords)}</div>
+        <button type="button" id="cutix-btn-copy-stock" class="cutix-btn cutix-btn-emerald" style="padding:5px;font-size:10.5px;">Copy Title + Keywords</button>
+      </div>` : ''}
+    </div>
+
     <button type="button" id="cutix-btn-dl-srt" class="cutix-btn cutix-btn-ghost" style="width:100%;margin-top:4px;">↓ Export Subtitles (.SRT)</button>
   `;
 }
@@ -2571,10 +3871,12 @@ function renderMultiTrackTimelineHtml() {
     <div class="cutix-mt-head">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span style="font-size:11px;font-weight:800;letter-spacing:0.03em;">TIMELINE · ${s.scenes.length} Scenes · ${fmtTime(total)}</span>
+        <span style="font-size:9.5px;font-weight:700;opacity:0.65;">(Drag layers left/right to reorder)</span>
         ${isSceneSel && s.scenes[s.selectedSceneIdx] ? `
           <div style="display:inline-flex;align-items:center;gap:3px;padding-left:6px;border-left:1.5px solid #cbd5e1;">
             <button type="button" data-cutix-scene-move="-1" class="cutix-btn cutix-btn-ghost" title="Move Layer Earlier" style="padding:2px 7px;font-size:10.5px;">◀ Earlier</button>
             <button type="button" data-cutix-scene-move="1" class="cutix-btn cutix-btn-ghost" title="Move Layer Later" style="padding:2px 7px;font-size:10.5px;">Later ▶</button>
+            <button type="button" id="cutix-tl-split-scene" class="cutix-btn cutix-btn-ghost" title="Split Layer at Playhead" style="padding:2px 7px;font-size:10.5px;">✂ Split</button>
             <button type="button" id="cutix-tl-dup-scene" class="cutix-btn cutix-btn-ghost" title="Duplicate Selected Layer" style="padding:2px 7px;font-size:10.5px;">⧉</button>
             <button type="button" id="cutix-tl-del-scene" class="cutix-btn cutix-btn-ghost" title="Delete Selected Layer" style="padding:2px 7px;font-size:10.5px;color:#dc2626;">🗑</button>
           </div>` : ''}
@@ -2599,17 +3901,18 @@ function renderMultiTrackTimelineHtml() {
       </div>
       <div class="cutix-mt-lanes" id="cutix-mt-lanes">
         <div class="cutix-mt-ruler">${ticks.join('')}</div>
-        <div class="cutix-mt-lane">
+        <div class="cutix-mt-lane" data-cutix-lane="video">
           ${s.scenes.map((sc, i) => {
             const vis = resolveSceneVisual(sc);
             const th = vis?.type === 'image' ? `<img src="${esc(vis.url)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" />` : vis?.type === 'video' ? `<video src="${esc(vis.url)}" muted></video>` : '';
-            return `<div class="cutix-mt-clip cutix-mt-clip-v ${s.selectedSceneIdx === i && s.selectedTrack === 'video' ? 'sel' : ''}" data-cutix-tl-clip="video:${i}" style="left:${pct(sc.startSec)};width:${widthPct(sc.endSec - sc.startSec)};">${th}<span style="overflow:hidden;text-overflow:ellipsis;">#${i + 1} ${esc(sc.transition)}</span></div>`;
+            return `<div class="cutix-mt-clip cutix-mt-clip-v ${s.selectedSceneIdx === i && s.selectedTrack === 'video' ? 'sel' : ''}" data-cutix-tl-clip="video:${i}" data-cutix-drag-idx="${i}" style="left:${pct(sc.startSec)};width:${widthPct(sc.endSec - sc.startSec)};">${th}<span style="overflow:hidden;text-overflow:ellipsis;pointer-events:none;">⋮⋮ #${i + 1}${sc.chromaEnabled ? ' ◈' : ''} ${esc(sc.transition)}</span>${!s.audioUrl ? `<span class="cutix-mt-resize-r" data-cutix-resize-idx="${i}" title="Drag edge to trim duration"></span>` : ''}</div>`;
           }).join('')}
         </div>
-        <div class="cutix-mt-lane">
+        <div class="cutix-mt-lane" data-cutix-lane="caption">
           ${s.scenes.map((sc, i) => `
-            <div class="cutix-mt-clip cutix-mt-clip-c ${s.selectedSceneIdx === i && s.selectedTrack === 'caption' ? 'sel' : ''}" data-cutix-tl-clip="caption:${i}" style="left:${pct(sc.startSec)};width:${widthPct(sc.endSec - sc.startSec)};">
-              <span style="overflow:hidden;text-overflow:ellipsis;">${sc.overlayText ? `✦ ` : ''}${esc(sc.text || '(Tap to edit)')}</span>
+            <div class="cutix-mt-clip cutix-mt-clip-c ${s.selectedSceneIdx === i && s.selectedTrack === 'caption' ? 'sel' : ''}" data-cutix-tl-clip="caption:${i}" data-cutix-drag-idx="${i}" style="left:${pct(sc.startSec)};width:${widthPct(sc.endSec - sc.startSec)};">
+              <span style="overflow:hidden;text-overflow:ellipsis;pointer-events:none;">⋮⋮ ${sc.overlayText ? `✦ ` : ''}${esc(sc.text || '(Tap to edit)')}</span>
+              ${!s.audioUrl ? `<span class="cutix-mt-resize-r" data-cutix-resize-idx="${i}" title="Drag edge to trim duration"></span>` : ''}
             </div>`).join('')}
         </div>
         <div class="cutix-mt-lane">
@@ -2625,6 +3928,7 @@ function renderMultiTrackTimelineHtml() {
             ? `<div class="cutix-mt-clip" data-cutix-tl-clip="logo:0" style="left:2%;width:24%;background:rgba(15,23,42,0.85);z-index:2;">Logo: ${esc(s.logoPos)}</div>`
             : ''}
         </div>
+        <div id="cutix-mt-drop-line" class="cutix-mt-drop-line"></div>
         <div id="cutix-tl-playhead" class="cutix-mt-playhead" style="left:${pct(s.currentTime)};"></div>
       </div>
     </div>
@@ -2649,6 +3953,7 @@ function renderUi() {
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button type="button" id="cutix-btn-guide" class="cutix-btn cutix-btn-ghost" style="padding:6px 10px;font-size:11.5px;">? Guide</button>
           <button type="button" id="cutix-btn-api-toggle" class="cutix-api-toggle ${keyConnected ? 'connected' : ''}"><span>${keyConnected ? '● API Ready' : '⚙ API Key'}</span></button>
+          <span style="font-family:ui-monospace,monospace;font-size:10.5px;font-weight:800;padding:5px 8px;border-radius:8px;background:rgba(16,185,129,0.1);color:#047857;border:1px solid rgba(16,185,129,0.35);">${esc(s.exportRes)} · ${s.exportFps}fps · ${s.exportBitrateMbps}Mbps${s.exportAudio ? '' : ' · Silent'}</span>
           <button type="button" id="cutix-btn-export" class="cutix-btn cutix-btn-emerald" style="padding:7px 12px;" ${s.exporting ? 'disabled' : ''}><span>↓ Export (${esc(s.aspect)})</span></button>
         </div>
       </div>
@@ -2685,7 +3990,7 @@ function renderUi() {
             <canvas id="cutix-preview-canvas"></canvas>
             ${s.busy || s.exporting ? `<div class="cutix-busy-overlay">
               <div class="cutix-spinner"></div>
-              <div style="font-size:14px;font-weight:800;">${esc(s.exporting ? (s.exportLabel || 'Exporting video...') : s.busyLabel)}</div>
+              <div id="cutix-export-txt" style="font-size:14px;font-weight:800;">${esc(s.exporting ? (s.exportLabel || 'Exporting video...') : s.busyLabel)}</div>
               ${s.exporting ? `<div style="width:min(320px,80%);height:8px;border-radius:99px;background:rgba(255,255,255,0.2);overflow:hidden;"><div id="cutix-export-bar" style="height:100%;width:${s.exportProgress}%;background:linear-gradient(90deg,#38bdf8,#a855f7);"></div></div>
                 <button type="button" id="cutix-btn-cancel-export" class="cutix-btn cutix-btn-danger" style="padding:6px 14px;">Cancel</button>` : ''}
             </div>` : ''}
@@ -2703,6 +4008,7 @@ function renderUi() {
         </section>
       </div>
     </div>
+    <div id="cutix-paste-badge" class="cutix-paste-badge ${s.pasteStatus ? `show ${s.pasteLoading ? 'loading' : 'ok'}` : ''}">${s.pasteLoading ? `<span class="cutix-mini-spin"></span>` : '✓ '}<span>${esc(s.pasteStatus)}</span></div>
     <div id="cutix-toast" class="cutix-toast ${s.toast ? `show ${s.toastTone}` : ''}">${esc(s.toast)}</div>
   `;
 
@@ -2755,11 +4061,18 @@ function bindEvents(root) {
   on('cutix-dur', 'change', (e) => { s.targetDuration = Number(e.target.value || 30); savePrefs(); });
   on('cutix-purpose', 'change', (e) => { s.purpose = e.target.value; savePrefs(); });
   on('cutix-style', 'change', (e) => { s.editStyle = e.target.value; savePrefs(); });
+  on('cutix-voice-mode', 'change', (e) => {
+    s.voiceMode = e.target.value;
+    if (s.voiceMode === 'none') clearAllProjectAudio(true);
+    savePrefs(); renderUi();
+  });
   on('cutix-voice-name', 'change', (e) => { s.voiceName = e.target.value; savePrefs(); });
   on('cutix-voice-style', 'change', (e) => { s.voiceStyle = e.target.value; savePrefs(); });
   on('cutix-brief-text', 'input', (e) => { s.briefText = e.target.value; });
   on('cutix-auto-online', 'change', (e) => { s.autoOnlineVisuals = e.target.checked; });
   on('cutix-btn-mic', 'click', () => toggleMicRecording());
+  on('cutix-btn-paste-brief', 'click', () => handleManualClipboardRead());
+  on('cutix-btn-paste-media', 'click', () => handleManualClipboardRead());
   on('cutix-btn-send-auto', 'click', () => handleAutoEditFullVideo());
   on('cutix-btn-auto-build', 'click', () => handleAutoEditFullVideo());
 
@@ -2790,6 +4103,7 @@ function bindEvents(root) {
     if (m) { try { URL.revokeObjectURL(m.url); } catch {} s.imageCache.delete(m.url); s.videoCache.delete(m.url); }
     s.media = s.media.filter((x) => x.id !== id);
     s.scenes.forEach((sc) => { if (sc.mediaId === id) sc.mediaId = ''; });
+    if (s.chromaBgMediaId === id) s.chromaBgMediaId = '';
     renderUi();
   }));
   on('cutix-btn-online-search', 'click', () => handleOnlineSearch(root.querySelector('#cutix-online-query')?.value || '', s.onlinePickSceneIdx));
@@ -2817,6 +4131,43 @@ function bindEvents(root) {
     });
     on('cutix-scene-motion', 'change', (e) => { sc.motion = e.target.value; renderCanvasFrame(s.currentTime); });
     on('cutix-scene-trans', 'change', (e) => { sc.transition = e.target.value; });
+    on('cutix-scene-vfx', 'change', (e) => { sc.vectorFx = e.target.value; renderCanvasFrame(s.currentTime); });
+    on('cutix-chroma-en', 'change', async (e) => {
+      sc.chromaEnabled = e.target.checked;
+      s.chromaWarned = false;
+      if (sc.chromaEnabled && sc.mediaId) {
+        const m = s.media.find((x) => x.id === sc.mediaId);
+        if (m && (!sc.chromaColor || sc.chromaColor === '#00d900')) {
+          sc.chromaColor = await detectMediaCornerColor(m);
+        }
+      }
+      renderUi();
+    });
+    on('cutix-chroma-color', 'input', (e) => { sc.chromaColor = e.target.value; s.chromaWarned = false; renderCanvasFrame(s.currentTime); });
+    on('cutix-btn-chroma-auto', 'click', async () => {
+      const m = sc.mediaId ? s.media.find((x) => x.id === sc.mediaId) : null;
+      if (!m) return showToast('Assign an image or video to this scene first.', 'info');
+      sc.chromaColor = await detectMediaCornerColor(m);
+      showToast(`Detected screen color ${sc.chromaColor}!`, 'ok');
+      renderUi();
+    });
+    on('cutix-chroma-bg', 'change', (e) => { s.chromaBgMode = e.target.value; savePrefs(); renderUi(); });
+    on('cutix-chroma-bg-col', 'input', (e) => { s.chromaBgColor = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
+    on('cutix-chroma-bg-media', 'change', (e) => { s.chromaBgMediaId = e.target.value; syncVideoElements(s.currentTime, s.playing); renderCanvasFrame(s.currentTime); });
+    on('cutix-chroma-sim', 'input', (e) => { sc.chromaSimilarity = Number(e.target.value || 0.34); renderCanvasFrame(s.currentTime); });
+    on('cutix-chroma-smooth', 'input', (e) => { sc.chromaSmoothness = Number(e.target.value || 0.14); renderCanvasFrame(s.currentTime); });
+    on('cutix-chroma-spill', 'input', (e) => { sc.chromaSpill = Number(e.target.value || 0.4); renderCanvasFrame(s.currentTime); });
+    on('cutix-btn-chroma-all', 'click', () => {
+      s.scenes.forEach((item) => {
+        item.chromaEnabled = sc.chromaEnabled;
+        item.chromaColor = sc.chromaColor;
+        item.chromaSimilarity = sc.chromaSimilarity;
+        item.chromaSmoothness = sc.chromaSmoothness;
+        item.chromaSpill = sc.chromaSpill;
+      });
+      showToast('Applied Chroma Key settings to all scenes!', 'ok');
+      renderUi();
+    });
     on('cutix-scene-dur', 'change', (e) => {
       if (s.audioUrl) return;
       sc.hasExactTiming = false;
@@ -2828,6 +4179,17 @@ function bindEvents(root) {
       syncVideoElements(s.currentTime, false);
       renderCanvasFrame(s.currentTime);
     });
+    on('cutix-scene-speed', 'change', (e) => { sc.speed = Number(e.target.value || 1); syncVideoElements(s.currentTime, s.playing); showToast(`Clip speed set to ${sc.speed}x`, 'ok'); });
+    on('cutix-scene-zoom', 'input', (e) => {
+      sc.zoom = Number(e.target.value || 1);
+      const lbl = e.target.previousElementSibling;
+      if (lbl) lbl.textContent = `Manual Zoom (${Math.round(sc.zoom * 100)}%)`;
+      renderCanvasFrame(s.currentTime);
+    });
+    on('cutix-btn-flip-h', 'click', () => { sc.flipH = !sc.flipH; renderUi(); });
+    on('cutix-btn-flip-v', 'click', () => { sc.flipV = !sc.flipV; renderUi(); });
+    on('cutix-btn-rotate', 'click', () => { sc.rotation = (Number(sc.rotation || 0) + 90) % 360; renderUi(); });
+    on('cutix-btn-split-scene', 'click', () => splitSelectedSceneAtPlayhead());
     on('cutix-btn-scene-find-online', 'click', () => handleOnlineSearch(sc.searchQuery || sc.text.split(' ').slice(0, 4).join(' '), s.selectedSceneIdx));
     on('cutix-btn-regen-voice', 'click', () => handleRefreshVoiceoverOnly());
   }
@@ -2859,6 +4221,7 @@ function bindEvents(root) {
     renderUi();
   }));
   on('cutix-btn-dup-scene', 'click', duplicateSelectedScene);
+  on('cutix-tl-split-scene', 'click', () => splitSelectedSceneAtPlayhead());
   on('cutix-tl-dup-scene', 'click', duplicateSelectedScene);
   on('cutix-btn-del-scene', 'click', deleteSelectedScene);
   on('cutix-tl-del-scene', 'click', deleteSelectedScene);
@@ -2887,12 +4250,59 @@ function bindEvents(root) {
   on('cutix-cap-pos', 'change', (e) => { s.captionPos = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-hl-color', 'input', (e) => { s.highlightColor = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-cap-scale', 'input', (e) => { s.captionScale = Number(e.target.value || 1); savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-crop-bot', 'input', (e) => { s.cropBottomPct = Number(e.target.value || 0); savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-crop-top', 'input', (e) => { s.cropTopPct = Number(e.target.value || 0); savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-band-style', 'change', (e) => { s.bottomBandStyle = e.target.value; savePrefs(); renderUi(); });
+  on('cutix-band-color', 'input', (e) => { s.bottomBandColor = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-band-h', 'input', (e) => { s.bottomBandHeightPct = Number(e.target.value || 22); savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-bgm-mood', 'change', (e) => { s.bgmMood = e.target.value; savePrefs(); if (s.playing) { const ac = ensureAudioGraph(); if (ac) startBgm(ac, ac.destination, s.bgmMood, s.bgmVolume); } });
   on('cutix-bgm-vol', 'input', (e) => { s.bgmVolume = Number(e.target.value || 0); savePrefs(); if (bgmNodes) bgmNodes.gain.gain.value = Math.min(0.45, Math.max(0.001, s.bgmVolume * 0.45)); });
   on('cutix-voice-vol', 'input', (e) => { s.voiceVolume = Number(e.target.value || 1); savePrefs(); if (s.audioEl) s.audioEl.volume = Math.max(0, Math.min(1, s.voiceVolume)); });
-  on('cutix-mute-clips', 'change', (e) => { s.muteVideoAudio = e.target.checked; });
+  on('cutix-mute-clips', 'change', (e) => { s.muteVideoAudio = e.target.checked; syncVideoElements(s.currentTime, s.playing); });
   on('cutix-logo-pos', 'change', (e) => { s.logoPos = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-logo-scale', 'input', (e) => { s.logoScale = Number(e.target.value || 0.13); savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-btn-color-reset', 'click', () => {
+    s.brightness = 100; s.contrast = 100; s.saturation = 100; s.blurPx = 0; s.colorGrade = 'none';
+    savePrefs(); renderUi();
+  });
+  on('cutix-adj-bright', 'input', (e) => {
+    s.brightness = Number(e.target.value || 100); savePrefs();
+    const sp = e.target.previousElementSibling?.querySelector('span:last-child');
+    if (sp) sp.textContent = `${s.brightness}%`;
+    renderCanvasFrame(s.currentTime);
+  });
+  on('cutix-adj-contrast', 'input', (e) => {
+    s.contrast = Number(e.target.value || 100); savePrefs();
+    const sp = e.target.previousElementSibling?.querySelector('span:last-child');
+    if (sp) sp.textContent = `${s.contrast}%`;
+    renderCanvasFrame(s.currentTime);
+  });
+  on('cutix-adj-sat', 'input', (e) => {
+    s.saturation = Number(e.target.value || 100); savePrefs();
+    const sp = e.target.previousElementSibling?.querySelector('span:last-child');
+    if (sp) sp.textContent = `${s.saturation}%`;
+    renderCanvasFrame(s.currentTime);
+  });
+  on('cutix-adj-blur', 'input', (e) => {
+    s.blurPx = Number(e.target.value || 0); savePrefs();
+    const sp = e.target.previousElementSibling?.querySelector('span:last-child');
+    if (sp) sp.textContent = `${s.blurPx}px`;
+    renderCanvasFrame(s.currentTime);
+  });
+  on('cutix-export-preset', 'change', (e) => { applyExportPreset(e.target.value, false); renderUi(); });
+  on('cutix-export-res', 'change', (e) => { s.exportRes = e.target.value; s.exportPreset = 'custom'; savePrefs(); renderUi(); });
+  on('cutix-export-fps', 'change', (e) => { s.exportFps = Number(e.target.value || 30); s.exportPreset = 'custom'; savePrefs(); renderUi(); });
+  on('cutix-export-mbps', 'input', (e) => { s.exportBitrateMbps = Number(e.target.value || 12); s.exportPreset = 'custom'; savePrefs(); const lbl = e.target.previousElementSibling?.querySelector('span:last-child'); if (lbl) lbl.textContent = `${s.exportBitrateMbps} Mbps`; });
+  on('cutix-export-mbps', 'change', () => renderUi());
+  on('cutix-export-fmt', 'change', (e) => { s.exportFormat = e.target.value; savePrefs(); });
+  on('cutix-export-audio', 'change', (e) => { s.exportAudio = e.target.checked; if (!s.exportAudio) s.muteVideoAudio = true; savePrefs(); renderUi(); });
+  on('cutix-btn-gen-stock-meta', 'click', () => generateStockMetadataOnly());
+  on('cutix-btn-copy-stock', 'click', async () => {
+    if (!s.stockMeta) return;
+    const txt = `Title: ${s.stockMeta.title}\nCategory: ${s.stockMeta.category}\nKeywords: ${s.stockMeta.keywords}`;
+    try { await navigator.clipboard.writeText(txt); showToast('Copied Adobe Stock Title & Keywords!', 'ok'); }
+    catch { showToast('Select & copy the text box manually.', 'info'); }
+  });
   on('cutix-btn-dl-srt', 'click', () => {
     const lines = s.scenes.map((scItem, i) => `${i + 1}\n${fmtSrtTime(scItem.startSec)} --> ${fmtSrtTime(scItem.endSec)}\n${String(scItem.text || '').trim()}\n`);
     downloadBlob(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'cutix-captions.srt');
@@ -2904,7 +4314,8 @@ function bindEvents(root) {
     const visuals = s.media.filter((m) => m.kind !== 'audio');
     const idx = s.scenes.length;
     s.scenes.push({
-      id: `sc_new_${Date.now()}`, text: 'New caption text', overlayText: '', overlayAnim: 'pop',
+      id: `sc_new_${Date.now()}`, text: 'New caption text', overlayText: '', overlayAnim: 'pop', vectorFx: 'none',
+      chromaEnabled: false, chromaColor: '#00d900', chromaSimilarity: 0.34, chromaSmoothness: 0.14, chromaSpill: 0.4,
       startSec: 0, endSec: 3.5, clipStartSec: 0,
       mediaId: visuals.length ? visuals[idx % visuals.length].id : '', onlineUrl: '', onlineLabel: '',
       searchQuery: '', motion: 'zoom-in', transition: 'whip', paletteIdx: idx % GRADIENT_PALETTES.length, words: [],
@@ -2915,29 +4326,126 @@ function bindEvents(root) {
   on('cutix-tl-add-audio', 'click', () => { s.activeTab = 'media'; renderUi(); setTimeout(() => document.getElementById('cutix-file-input')?.click(), 60); });
   on('cutix-tl-add-logo', 'click', () => { s.activeTab = 'media'; renderUi(); setTimeout(() => document.getElementById('cutix-logo-input')?.click(), 60); });
 
-  root.querySelectorAll('[data-cutix-tl-clip]').forEach((el) => el.addEventListener('click', (e) => {
-    e.stopPropagation();
+  root.querySelectorAll('[data-cutix-tl-clip]').forEach((el) => {
     const [track, rawIdx] = String(el.getAttribute('data-cutix-tl-clip') || '').split(':');
     const idx = Number(rawIdx || 0);
-    s.selectedTrack = track;
-    if (track === 'video' || track === 'caption') {
-      s.selectedSceneIdx = idx;
-      s.activeTab = 'scene';
-      if (s.scenes[idx]) {
-        s.currentTime = s.scenes[idx].startSec + 0.05;
-        if (s.audioEl && s.audioUrl) { try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {} }
-      }
-    } else if (track === 'voice') {
-      s.activeTab = 'media';
-    } else {
-      s.activeTab = 'style';
+    const isDraggable = (track === 'video' || track === 'caption') && el.hasAttribute('data-cutix-drag-idx');
+
+    if (!isDraggable) {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        s.selectedTrack = track;
+        s.activeTab = track === 'voice' ? 'media' : 'style';
+        renderUi();
+      });
+      return;
     }
-    renderUi();
-  }));
+
+    el.addEventListener('pointerdown', (e) => {
+      // Right-edge trim handle (when audio isn't locking durations)
+      if (e.target?.hasAttribute?.('data-cutix-resize-idx') && !s.audioUrl) {
+        e.stopPropagation();
+        e.preventDefault();
+        const lanesEl = root.querySelector('#cutix-mt-lanes');
+        const total = Math.max(4, getTotalDuration());
+        const startX = e.clientX;
+        const origDur = Math.max(1.2, s.scenes[idx].endSec - s.scenes[idx].startSec);
+        const lanesW = Math.max(1, lanesEl?.getBoundingClientRect().width || 500);
+        const onMove = (mv) => {
+          const dSec = ((mv.clientX - startX) / lanesW) * total;
+          const nextDur = Math.max(1.2, Math.min(20, origDur + dSec));
+          el.style.width = `${Math.max(2, Math.min(100, (nextDur / total) * 100)).toFixed(2)}%`;
+          s.scenes[idx].endSec = s.scenes[idx].startSec + nextDur;
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          s.scenes[idx].hasExactTiming = false;
+          s.selectedSceneIdx = idx; s.selectedTrack = track;
+          recomputeTimings(0);
+          renderUi();
+          showToast(`Layer #${idx + 1} duration set to ${(s.scenes[idx].endSec - s.scenes[idx].startSec).toFixed(1)}s`, 'ok');
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        return;
+      }
+
+      if (e.button && e.button !== 0) return;
+      e.stopPropagation();
+      const lanesEl = root.querySelector('#cutix-mt-lanes');
+      const dropLine = root.querySelector('#cutix-mt-drop-line');
+      const startX = e.clientX;
+      let dragged = false;
+      let targetInsertIdx = idx;
+      const laneRect = lanesEl?.getBoundingClientRect();
+
+      const onMove = (mv) => {
+        const dx = mv.clientX - startX;
+        if (!dragged && Math.abs(dx) < 7) return;
+        dragged = true;
+        el.classList.add('dragging');
+        el.style.transform = `translateX(${dx}px) translateY(-2px) scale(1.03)`;
+        if (laneRect && dropLine) {
+          const total = Math.max(0.1, getTotalDuration());
+          const ratio = Math.max(0, Math.min(1, (mv.clientX - laneRect.left) / Math.max(1, laneRect.width)));
+          const hoverT = ratio * total;
+          let ins = s.scenes.length;
+          for (let k = 0; k < s.scenes.length; k += 1) {
+            const mid = (s.scenes[k].startSec + s.scenes[k].endSec) / 2;
+            if (hoverT < mid) { ins = k; break; }
+          }
+          targetInsertIdx = ins;
+          const markerT = ins >= s.scenes.length ? total : s.scenes[ins].startSec;
+          dropLine.style.display = 'block';
+          dropLine.style.left = `${Math.max(0, Math.min(100, (markerT / total) * 100)).toFixed(2)}%`;
+        }
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        el.classList.remove('dragging');
+        el.style.transform = '';
+        if (dropLine) dropLine.style.display = 'none';
+
+        if (!dragged) {
+          s.selectedTrack = track;
+          s.selectedSceneIdx = idx;
+          s.activeTab = 'scene';
+          if (s.scenes[idx]) {
+            s.currentTime = s.scenes[idx].startSec + 0.05;
+            if (s.audioEl && s.audioUrl) { try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {} }
+          }
+          renderUi();
+          return;
+        }
+
+        const finalIdx = targetInsertIdx > idx ? targetInsertIdx - 1 : targetInsertIdx;
+        if (finalIdx !== idx && finalIdx >= 0 && finalIdx < s.scenes.length) {
+          const [moved] = s.scenes.splice(idx, 1);
+          s.scenes.splice(finalIdx, 0, moved);
+          s.scenes.forEach((x) => { x.hasExactTiming = false; });
+          s.selectedSceneIdx = finalIdx;
+          s.selectedTrack = track;
+          s.activeTab = 'scene';
+          recomputeTimings(s.audioDuration || 0);
+          s.currentTime = s.scenes[finalIdx].startSec + 0.05;
+          if (s.audioEl && s.audioUrl) { try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {} }
+          renderUi();
+          showToast(`Moved Layer #${idx + 1} → #${finalIdx + 1}!`, 'ok');
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  });
 
   const lanes = root.querySelector('#cutix-mt-lanes');
   if (lanes) {
     lanes.addEventListener('click', (e) => {
+      if (e.target?.closest?.('[data-cutix-tl-clip]')) return;
       const rect = lanes.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
       s.currentTime = ratio * getTotalDuration();
@@ -2967,8 +4475,10 @@ export function mountVideoEditorStudio() {
     if (e.code === 'Space') { e.preventDefault(); if (ctxState?.playing) stopPlayback(); else startPlayback(false); }
   };
   window.addEventListener('keydown', onKey);
+  window.addEventListener('paste', handleGlobalPaste);
   activeCleanup = () => {
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('paste', handleGlobalPaste);
     stopPlayback(); stopMicTimer(); stopLiveRecognition();
     if (micRecorder && micRecorder.state !== 'inactive') { try { micRecorder.stop(); } catch {} }
     micStream?.getTracks().forEach((t) => t.stop()); micStream = null;

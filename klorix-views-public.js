@@ -5,7 +5,8 @@ import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261227b';
 import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261230c';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
 import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230e';
-import { renderVideoEditorWorkspaceHtml } from './klorix-video-editor.js?v=20261230k';
+import { renderVideoEditorWorkspaceHtml } from './klorix-video-editor.js?v=20261230n';
+import { renderCaptionStudioWorkspaceHtml } from './klorix-caption-studio.js?v=20261230o';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261230e';
 
@@ -32,6 +33,7 @@ const CLEAN_TOOL_SLUGS = {
   tool_inhouse_qr_studio: 'qr-code-studio',
   tool_inhouse_pdf_studio: 'pdf-studio',
   tool_inhouse_video_editor: 'cutix',
+  tool_inhouse_captionix: 'captionix',
   tool_inhouse_flowrix: 'flowrix',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
@@ -964,6 +966,7 @@ export function isInteractiveInHouseTool(item) {
     item.actionUrl === 'builtin:qr' ||
     item.actionUrl === 'builtin:pdf-studio' ||
     item.actionUrl === 'builtin:video-editor' ||
+    item.actionUrl === 'builtin:captionix' ||
     item.actionUrl === 'builtin:flowrix';
   return hasCustomCode || isBuiltIn;
 }
@@ -1005,6 +1008,14 @@ function getOfferingCardTheme(item, isExternalTool, isFreeInHouse, isFreeDigital
         'border-[3px] border-violet-500/90 shadow-[0_8px_22px_-6px_rgba(124,58,237,0.26)] hover:border-violet-600 hover:shadow-[0_16px_32px_-6px_rgba(124,58,237,0.36)] dark:border-violet-400/85 dark:shadow-[0_8px_24px_-6px_rgba(139,92,246,0.3)] dark:hover:border-violet-300',
       divider: 'border-violet-200/90 dark:border-violet-500/30',
       catText: 'text-violet-600 dark:text-violet-400',
+    };
+  }
+  if (txt.includes('captionix') || txt.includes('tool_inhouse_captionix')) {
+    return {
+      frame:
+        'border-[3px] border-cyan-500/90 shadow-[0_8px_22px_-6px_rgba(6,182,212,0.26)] hover:border-cyan-600 hover:shadow-[0_16px_32px_-6px_rgba(6,182,212,0.36)] dark:border-cyan-400/85 dark:shadow-[0_8px_24px_-6px_rgba(0,210,255,0.3)] dark:hover:border-cyan-300',
+      divider: 'border-cyan-200/90 dark:border-cyan-500/30',
+      catText: 'text-cyan-600 dark:text-cyan-400',
     };
   }
   if (isFreeInHouse || isFreeDigital) {
@@ -1765,6 +1776,17 @@ function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
       iconBox: 'border border-violet-300 bg-white text-violet-600 shadow-sm dark:border-violet-400/50 dark:bg-violet-500/15 dark:text-violet-300',
       accentText: 'text-violet-600 dark:text-violet-400',
       divider: 'border-violet-200/90 dark:border-violet-500/30',
+    };
+  }
+  if (text.includes('captionix') || text.includes('caption_generator') || text.includes('caption-generator')) {
+    return {
+      icon: 'subtitles',
+      cardFrame:
+        'border-[3px] border-cyan-500/90 shadow-[0_8px_22px_-6px_rgba(6,182,212,0.26)] hover:border-cyan-600 hover:shadow-[0_16px_32px_-6px_rgba(6,182,212,0.36)] dark:border-cyan-400/85 dark:shadow-[0_8px_24px_-6px_rgba(0,210,255,0.3)] dark:hover:border-cyan-300',
+      topBg: 'bg-gradient-to-br from-cyan-50 via-sky-50/70 to-white dark:from-[#082233] dark:via-[#0d1930] dark:to-[#0f172a]',
+      iconBox: 'border border-cyan-300 bg-white text-cyan-600 shadow-sm dark:border-cyan-400/50 dark:bg-cyan-500/15 dark:text-cyan-300',
+      accentText: 'text-cyan-600 dark:text-cyan-400',
+      divider: 'border-cyan-200/90 dark:border-cyan-500/30',
     };
   }
   if (isFreeInHouse) {
@@ -3788,6 +3810,7 @@ export function renderToolWorkspacePage(state, tool) {
   const isQrMakerTool = tool.actionUrl === 'builtin:qr' || tool.id === 'tool_inhouse_qr_studio';
   const isPdfStudioTool = tool.actionUrl === 'builtin:pdf-studio' || tool.id === 'tool_inhouse_pdf_studio';
   const isVideoEditorTool = tool.actionUrl === 'builtin:video-editor' || tool.id === 'tool_inhouse_video_editor';
+  const isCaptionStudioTool = tool.actionUrl === 'builtin:captionix' || tool.id === 'tool_inhouse_captionix';
   const isFlowrixTool = tool.actionUrl === 'builtin:flowrix' || tool.id === 'tool_inhouse_flowrix';
   const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
 
@@ -3955,6 +3978,11 @@ export function renderToolWorkspacePage(state, tool) {
   // 3B-2c. BUILT-IN 100% FREE AI VIDEO EDITOR STUDIO (KLORIX Cutix)
   if (isVideoEditorTool) {
     return renderVideoEditorWorkspaceHtml(state, tool);
+  }
+
+  // 3B-2d. BUILT-IN 100% FREE AI CAPTION & SUBTITLE STUDIO (Captionix)
+  if (isCaptionStudioTool) {
+    return renderCaptionStudioWorkspaceHtml(state, tool);
   }
 
   // 3B-3. BUILT-IN n8n-STYLE FLOWRIX MOTION AI REELS AUTOMATION STUDIO
