@@ -960,6 +960,7 @@ export function isInteractiveInHouseTool(item) {
     item.actionUrl === 'builtin:cv' ||
     item.actionUrl === 'builtin:reels-maker' ||
     item.actionUrl === 'builtin:qr' ||
+    item.actionUrl === 'builtin:pdf-studio' ||
     item.actionUrl === 'builtin:flowrix';
   return hasCustomCode || isBuiltIn;
 }

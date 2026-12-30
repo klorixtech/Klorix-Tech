@@ -98,7 +98,7 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261230c';
+} from './klorix-views-public.js?v=20261230d';
 import {
   renderAdminView,
   renderDashboardView,
@@ -2817,6 +2817,7 @@ document.addEventListener('click', async (e) => {
     if (kind === 'builtin:cv') navigate('/tools/cv-maker');
     if (kind === 'builtin:reels-maker') navigate('/tools/reels-maker');
     if (kind === 'builtin:qr') navigate('/tools/qr-code-studio');
+    if (kind === 'builtin:pdf-studio') navigate('/tools/pdf-studio');
     if (kind === 'builtin:flowrix') navigate('/tools/flowrix');
     if (kind === 'builtin:keyword-research') navigate('/tools/keyword-research');
     return;
