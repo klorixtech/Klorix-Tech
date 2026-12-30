@@ -905,7 +905,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_keyword_research',
     order: 32,
     itemType: 'tool',
-    title: 'KLORIX Free Keyword Research Tool',
+    title: 'Keyword Research Tool',
     category: 'In-House Tool',
     description:
       'Discover real present-time keywords live from Google Web, YouTube, Shopping & News with 12-month Wikimedia trend data, Search Intent, Difficulty (KD), CPC estimates, Topic Clusters, and 1-click CSV export. 100% Free with zero API keys.',
@@ -922,7 +922,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_cv_maker',
     order: 33,
     itemType: 'tool',
-    title: 'KLORIX CV & Resume Maker',
+    title: 'CV & Resume Maker',
     category: 'In-House Tool',
     description:
       'Full-screen A4 CV & Resume Studio with 12 modern & ATS templates, complete A-to-Z live customization, photo upload, Gemini AI Auto-Fill (3 free uses per Gmail), and instant PNG & PDF export. 100% Free for KLORIX account holders.',
@@ -939,7 +939,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_reels_maker',
     order: 34,
     itemType: 'tool',
-    title: 'KLORIX Reels Maker Studio',
+    title: 'Reels Maker Studio',
     category: 'In-House Tool',
     description:
       'Full-screen 1-screen Animated Reels Studio to generate viral Bangla Story or Comparison voiceover scripts with Free Gemini AI, upload your voiceover audio, auto-sync animated characters & word-highlighted captions, and export crisp 1080×1920 MP4 Reels completely Free.',
@@ -956,7 +956,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_qr_studio',
     order: 35,
     itemType: 'tool',
-    title: 'KLORIX QR Code Studio',
+    title: 'QR Code Studio',
     category: 'In-House Tool',
     description:
       'Clean & Dynamic 100% Free QR Code Studio: start with a crisp classic QR code with your name/brand label, or switch to modern gradients, shapes, and center logos. Save QR codes to KLORIX to update destinations anytime.',
@@ -973,7 +973,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_pdf_studio',
     order: 36,
     itemType: 'tool',
-    title: 'KLORIX PDFix',
+    title: 'PDFix — PDF Studio',
     category: 'In-House Tool',
     description:
       'All-in-one private browser PDF editor & converter: visually edit PDFs with text, whiteout & images, turn multiple images into crisp serial PDFs, extract PDF pages to PNG/JPG/WEBP/ZIP, merge, split, rotate, compress, lock/unlock, add watermarks & page numbers, convert Bangla/English text to PDF, and extract text & metadata.',
@@ -990,7 +990,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_video_editor',
     order: 37,
     itemType: 'tool',
-    title: 'KLORIX Cutix',
+    title: 'Cutix — AI Video Editor',
     category: 'In-House Tool',
     description:
       '100% Free AI Video Editor Studio: upload videos, images & audio, speak your editing instructions via live mic, generate Gemini AI scripts & voiceover (BYOK), auto-sync word-highlighted captions, fetch free online visuals, pick 9:16/16:9/1:1/4:5 shape, and export crisp edited video right in your browser.',
@@ -2488,9 +2488,15 @@ export async function fetchPublicBundle() {
           const def = defaultById.get('svc_digital_marketing');
           if (def) return { ...raw, ...def };
         }
+        const rawCleanTitle = cleanEmDashText(raw.title, true);
+        const defForTool = defaultById.get(raw.id);
+        const isInHouseToolDoc = raw.itemType === 'tool' && String(raw.id || '').startsWith('tool_inhouse_');
+        const cleanedTitle = isInHouseToolDoc
+          ? (defForTool?.title || rawCleanTitle.replace(/^KLORIX\s+(?:Free\s+)?/i, '').trim() || rawCleanTitle)
+          : rawCleanTitle;
         const cleaned = {
           ...raw,
-          title: cleanEmDashText(raw.title, true),
+          title: cleanedTitle,
           description: cleanEmDashText(raw.description, false),
           imageUrl: hostedImg,
         };

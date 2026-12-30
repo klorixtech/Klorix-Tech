@@ -1,15 +1,14 @@
-// KLORIX TECH — KLORIX Cutix (AI Video Editor Studio)
-// 100% Free Browser-Based AI Video Editor (BYOK Google AI Studio Gemini API — shared `rms_key`).
+// KLORIX TECH — Cutix (AI Video Editor Studio)
+// 100% Free Browser-Based CapCut-Style AI Video Editor (Zero DB · BYOK Google AI Studio Gemini API).
 // Features:
-//   1. Multi-Media Upload Bin (Videos, Images, Audio/Voiceover) with reorder & duration readout
-//   2. Creative Brief Form + Live Voice Dictation (Web Speech API + Gemini Audio Transcription fallback)
-//   3. AI Edit Blueprint & Script Generator (Gemini JSON scene planner matched to your uploads)
-//   4. Online Visual Layer Search (Free Wikimedia Commons CORS-enabled stock visuals, no API key needed)
-//   5. AI Voiceover Generator (Gemini TTS -> real WAV audio) + Audio-Synced Active-Word Highlighted Captions
-//   6. Multi-Shape Output (9:16 Vertical, 16:9 Horizontal, 1:1 Square, 4:5 Portrait)
-//   7. Interactive Scene Timeline (reorder, swap media, edit captions, motion, transitions, duration)
-//   8. Built-in Royalty-Free WebAudio Background Music Beds
-//   9. Real-Time Canvas Preview + Direct WebM/MP4 Video Export, WAV Voiceover Export & SRT Subtitles
+//   - Single Chat-Style Brief Box with continuous Push-to-Record Mic (MediaRecorder -> Gemini Transcription)
+//   - Smart 1-Click "Auto-Edit Video": scans uploaded images/video frames with Gemini Vision, writes script,
+//     selects matching clips, generates AI voiceover (Male/Female + Style), and syncs word-highlighted captions
+//   - CapCut-Style Multi-Track Timeline (Ruler + Playhead + V1 Video Clips, T1 Captions, A1 Voiceover, A2 Music/Logo)
+//   - Optional Own Brand Logo Overlay (NO forced watermark or bottom progress line on video!)
+//   - 14 Languages, 5s–120s length, 9:16 / 16:9 / 1:1 / 4:5 shapes, smooth pro transitions
+//   - Free Wikimedia Commons stock photo search for any missing scene
+//   - Real-time Canvas Preview + Direct MP4/WebM Video Export & SRT subtitles
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,20 +16,30 @@ const esc = (s) =>
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const SHARED_KEY_LS = 'rms_key';
 const CV_KEY_LS = 'klorix.cvmaker.gemini_key';
-const CUTIX_PREFS_LS = 'klorix.cutix.prefs.v1';
+const CUTIX_PREFS_LS = 'klorix.cutix.prefs.v2';
 
 const ASPECT_PRESETS = {
-  '9:16': { label: '9:16 Vertical', sub: 'Reels / Shorts / TikTok', w: 720, h: 1280, exportW: 1080, exportH: 1920, css: '9 / 16' },
-  '16:9': { label: '16:9 Horizontal', sub: 'YouTube / Website / TV', w: 1280, h: 720, exportW: 1920, exportH: 1080, css: '16 / 9' },
-  '1:1': { label: '1:1 Square', sub: 'Facebook / Instagram Feed', w: 1080, h: 1080, exportW: 1080, exportH: 1080, css: '1 / 1' },
-  '4:5': { label: '4:5 Portrait', sub: 'Instagram / LinkedIn Post', w: 864, h: 1080, exportW: 1080, exportH: 1350, css: '4 / 5' },
+  '9:16': { label: '9:16 Vertical', sub: 'Reels / Shorts', w: 720, h: 1280, exportW: 1080, exportH: 1920 },
+  '16:9': { label: '16:9 Horizontal', sub: 'YouTube / TV', w: 1280, h: 720, exportW: 1920, exportH: 1080 },
+  '1:1': { label: '1:1 Square', sub: 'Feed Post', w: 1080, h: 1080, exportW: 1080, exportH: 1080 },
+  '4:5': { label: '4:5 Portrait', sub: 'Instagram', w: 864, h: 1080, exportW: 1080, exportH: 1350 },
 };
 
 const LANGUAGES = [
-  { code: 'bn', label: 'বাংলা (Bangla)', speechLang: 'bn-BD', endPunct: '।' },
-  { code: 'en', label: 'English', speechLang: 'en-US', endPunct: '.' },
-  { code: 'hi', label: 'हिन्दी (Hindi)', speechLang: 'hi-IN', endPunct: '।' },
-  { code: 'ar', label: 'العربية (Arabic)', speechLang: 'ar-SA', endPunct: '.' },
+  { code: 'bn', label: 'বাংলা (Bangla)', endPunct: '।' },
+  { code: 'en', label: 'English', endPunct: '.' },
+  { code: 'hi', label: 'हिन्दी (Hindi)', endPunct: '।' },
+  { code: 'ur', label: 'اردو (Urdu)', endPunct: '۔' },
+  { code: 'ar', label: 'العربية (Arabic)', endPunct: '.' },
+  { code: 'es', label: 'Español (Spanish)', endPunct: '.' },
+  { code: 'fr', label: 'Français (French)', endPunct: '.' },
+  { code: 'de', label: 'Deutsch (German)', endPunct: '.' },
+  { code: 'pt', label: 'Português (Portuguese)', endPunct: '.' },
+  { code: 'id', label: 'Bahasa Indonesia', endPunct: '.' },
+  { code: 'tr', label: 'Türkçe (Turkish)', endPunct: '.' },
+  { code: 'ja', label: '日本語 (Japanese)', endPunct: '。' },
+  { code: 'ko', label: '한국어 (Korean)', endPunct: '.' },
+  { code: 'zh', label: '中文 (Chinese)', endPunct: '。' },
 ];
 
 const PURPOSES = [
@@ -45,25 +54,25 @@ const PURPOSES = [
 ];
 
 const EDIT_STYLES = [
-  { id: 'dynamic', label: 'Dynamic Viral Hook', desc: 'Fast cuts, punchy zoom & bold captions' },
-  { id: 'cinematic', label: 'Cinematic Story', desc: 'Smooth pans, warm fade transitions & mood' },
-  { id: 'promo', label: 'Clean Product Promo', desc: 'Crisp pacing, clear call-to-action' },
-  { id: 'explainer', label: 'Calm Explainer', desc: 'Steady rhythm, readable subtitle sync' },
+  { id: 'dynamic', label: 'Dynamic Viral Hook' },
+  { id: 'cinematic', label: 'Cinematic Story' },
+  { id: 'promo', label: 'Clean Product Promo' },
+  { id: 'explainer', label: 'Calm Explainer' },
 ];
 
 const VOICES = [
-  { id: 'Puck', label: 'Puck (Male · Energetic)' },
-  { id: 'Charon', label: 'Charon (Male · Deep Cinematic)' },
-  { id: 'Fenrir', label: 'Fenrir (Male · Bold Promo)' },
-  { id: 'Orus', label: 'Orus (Male · Clear Narrator)' },
-  { id: 'Kore', label: 'Kore (Female · Warm Natural)' },
-  { id: 'Aoede', label: 'Aoede (Female · Expressive Story)' },
-  { id: 'Leda', label: 'Leda (Female · Soft Clear)' },
-  { id: 'Zephyr', label: 'Zephyr (Female · Bright Friendly)' },
+  { id: 'Puck', label: 'Puck — Male (Energetic)' },
+  { id: 'Charon', label: 'Charon — Male (Deep Cinematic)' },
+  { id: 'Fenrir', label: 'Fenrir — Male (Bold Ad)' },
+  { id: 'Orus', label: 'Orus — Male (Clear Narrator)' },
+  { id: 'Kore', label: 'Kore — Female (Warm Natural)' },
+  { id: 'Aoede', label: 'Aoede — Female (Expressive Story)' },
+  { id: 'Leda', label: 'Leda — Female (Soft Clear)' },
+  { id: 'Zephyr', label: 'Zephyr — Female (Bright Friendly)' },
 ];
 
 const VOICE_STYLES = [
-  { id: 'reels', label: 'Energetic Narrator', prompt: 'Clear, energetic narrator voice with crisp pronunciation and natural short pauses between sentences.' },
+  { id: 'reels', label: 'Energetic Promo', prompt: 'Clear, energetic narrator voice with crisp pronunciation and natural short pauses between sentences.' },
   { id: 'story', label: 'Warm Storyteller', prompt: 'Warm, expressive storytelling voice with genuine emotion and clear half-second pauses between sentences.' },
   { id: 'dramatic', label: 'Deep Cinematic', prompt: 'Deep, cinematic, dramatic narrator voice with steady pacing and impactful pauses.' },
   { id: 'teacher', label: 'Calm Explainer', prompt: 'Calm, friendly, clear educational presenter voice easy to follow word by word.' },
@@ -97,7 +106,9 @@ const MOTIONS = [
 const TRANSITIONS = [
   { id: 'fade', label: 'Crossfade' },
   { id: 'slide-left', label: 'Slide Left' },
+  { id: 'slide-up', label: 'Slide Up' },
   { id: 'zoom', label: 'Zoom Cut' },
+  { id: 'flash', label: 'Light Flash' },
   { id: 'cut', label: 'Hard Cut' },
 ];
 
@@ -110,21 +121,20 @@ const GRADIENT_PALETTES = [
   ['#0f172a', '#155e75', '#6366f1'],
 ];
 
-function lsGet(k) {
-  try { return localStorage.getItem(k); } catch { return null; }
-}
-function lsSet(k, v) {
-  try { localStorage.setItem(k, v); } catch {}
-}
-function lsDel(k) {
-  try { localStorage.removeItem(k); } catch {}
-}
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch {} }
+
 function fmtTime(sec) {
   const s = Math.max(0, Number(sec || 0));
   const m = Math.floor(s / 60);
   const r = Math.floor(s % 60);
   const ms = Math.floor((s - Math.floor(s)) * 10);
   return `${m}:${String(r).padStart(2, '0')}.${ms}`;
+}
+function fmtClock(sec) {
+  const s = Math.max(0, Math.floor(Number(sec || 0)));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 function fmtSrtTime(sec) {
   const totalMs = Math.max(0, Math.round(Number(sec || 0) * 1000));
@@ -152,21 +162,13 @@ function parseJsonSafe(text) {
   if (end > 0) t = t.slice(0, end + 1);
   try { return JSON.parse(t); } catch { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1')); }
 }
-function readStoredApiKey() {
-  return String(lsGet(SHARED_KEY_LS) || lsGet(CV_KEY_LS) || '').trim();
-}
+function readStoredApiKey() { return String(lsGet(SHARED_KEY_LS) || lsGet(CV_KEY_LS) || '').trim(); }
 function saveStoredApiKey(key) {
   const clean = String(key || '').trim();
-  if (clean) {
-    lsSet(SHARED_KEY_LS, clean);
-    lsSet(CV_KEY_LS, clean);
-  } else {
-    lsDel(SHARED_KEY_LS);
-    lsDel(CV_KEY_LS);
-  }
+  if (clean) { lsSet(SHARED_KEY_LS, clean); lsSet(CV_KEY_LS, clean); }
+  else { lsDel(SHARED_KEY_LS); lsDel(CV_KEY_LS); }
 }
 
-// Convert base64 raw 16-bit signed PCM (24kHz mono from Gemini TTS) into a valid WAV Blob
 function pcmBase64ToWavBlob(b64, sampleRate = 24000) {
   const bin = atob(b64);
   const len = bin.length;
@@ -175,19 +177,11 @@ function pcmBase64ToWavBlob(b64, sampleRate = 24000) {
   const wav = new ArrayBuffer(44 + len);
   const view = new DataView(wav);
   const writeStr = (off, str) => { for (let i = 0; i < str.length; i += 1) view.setUint8(off + i, str.charCodeAt(i)); };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + len, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, len, true);
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + len, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, len, true);
   new Uint8Array(wav, 44).set(pcm);
   return new Blob([wav], { type: 'audio/wav' });
 }
@@ -200,8 +194,47 @@ function fileToBase64(fileOrBlob) {
       const idx = res.indexOf(',');
       resolve(idx >= 0 ? res.slice(idx + 1) : res);
     };
-    reader.onerror = () => reject(new Error('Could not read audio file.'));
+    reader.onerror = () => reject(new Error('Could not read file.'));
     reader.readAsDataURL(fileOrBlob);
+  });
+}
+
+// Capture a small JPEG thumbnail from an uploaded image/video so Gemini Vision can scan what's inside!
+async function sampleMediaThumbnailBase64(mediaItem) {
+  const maxDim = 384;
+  return new Promise((resolve) => {
+    const drawResized = (el, sw, sh) => {
+      if (!sw || !sh) return resolve('');
+      const scale = Math.min(1, maxDim / Math.max(sw, sh));
+      const c = document.createElement('canvas');
+      c.width = Math.max(32, Math.round(sw * scale));
+      c.height = Math.max(32, Math.round(sh * scale));
+      const cx = c.getContext('2d');
+      cx.drawImage(el, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', 0.7);
+      const idx = dataUrl.indexOf(',');
+      resolve(idx >= 0 ? dataUrl.slice(idx + 1) : '');
+    };
+    if (mediaItem.kind === 'image') {
+      const img = new Image();
+      img.onload = () => drawResized(img, img.naturalWidth, img.naturalHeight);
+      img.onerror = () => resolve('');
+      img.src = mediaItem.url;
+    } else if (mediaItem.kind === 'video') {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      let done = false;
+      const finish = () => { if (!done) { done = true; drawResized(v, v.videoWidth, v.videoHeight); } };
+      v.onseeked = finish;
+      v.onloadeddata = () => {
+        try { v.currentTime = Math.min(1, (v.duration || 0) * 0.25); } catch { finish(); }
+      };
+      v.onerror = () => { if (!done) { done = true; resolve(''); } };
+      setTimeout(() => { if (!done) { done = true; resolve(''); } }, 2200);
+      v.src = mediaItem.url;
+    } else {
+      resolve('');
+    }
   });
 }
 
@@ -209,10 +242,11 @@ function fileToBase64(fileOrBlob) {
 let ctxState = null;
 let rafId = null;
 let activeCleanup = null;
-let recognition = null;
 let micRecorder = null;
 let micStream = null;
 let micChunks = [];
+let micTimerId = null;
+let micStartedMs = 0;
 let bgmNodes = null;
 let exportCancelled = false;
 
@@ -222,11 +256,12 @@ function createInitialState() {
   return {
     apiKey: readStoredApiKey(),
     apiPanelOpen: !readStoredApiKey(),
+    guideOpen: false,
     apiStatus: '',
     apiStatusTone: '',
     textModels: [],
     ttsModels: [],
-    activeTab: 'brief', // 'brief' | 'media' | 'script' | 'style'
+    activeTab: 'brief', // 'brief' | 'media' | 'scene' | 'style'
     // Brief settings
     aspect: ASPECT_PRESETS[prefs.aspect] ? prefs.aspect : '9:16',
     language: LANGUAGES.some((l) => l.code === prefs.language) ? prefs.language : 'bn',
@@ -234,31 +269,37 @@ function createInitialState() {
     editStyle: prefs.editStyle || 'dynamic',
     targetDuration: Number(prefs.targetDuration || 30),
     briefText: '',
-    // Voice & Dictation
+    // Push-to-Record continuous mic
+    micRecording: false,
+    micElapsedSec: 0,
+    micTranscribing: false,
+    // Voiceover settings
     voiceName: prefs.voiceName || 'Puck',
     voiceStyle: prefs.voiceStyle || 'reels',
-    voiceDictating: false,
-    voiceInterim: '',
-    micRecording: false,
-    // Style & Captions
+    // Captions & Music & Logo
     captionStyle: prefs.captionStyle || 'hormozi',
     captionPos: prefs.captionPos || 'bottom',
     highlightColor: prefs.highlightColor || '#FACC15',
     captionScale: Number(prefs.captionScale || 1),
     bgmMood: prefs.bgmMood || 'ambient',
-    bgmVolume: Number(prefs.bgmVolume ?? 0.16),
+    bgmVolume: Number(prefs.bgmVolume ?? 0.14),
     voiceVolume: Number(prefs.voiceVolume ?? 1.0),
     muteVideoAudio: true,
-    showBadge: true,
     autoOnlineVisuals: true,
-    // Media & Online stock
-    media: [], // { id, kind:'video'|'image'|'audio', name, url, file, duration, width, height, el, isOnline }
+    // Optional user brand logo (zero forced watermark!)
+    logoUrl: '',
+    logoName: '',
+    logoPos: prefs.logoPos || 'top-right',
+    logoScale: Number(prefs.logoScale || 0.13),
+    logoOpacity: Number(prefs.logoOpacity ?? 0.92),
+    // Media & Stock
+    media: [], // { id, kind, name, url, file, duration, width, height }
     onlineQuery: '',
     onlineResults: [],
     onlineLoading: false,
     onlinePickSceneIdx: null,
-    // Project / Edit Plan
-    projectTitle: 'KLORIX Cutix Video',
+    // Project & Scenes
+    projectTitle: 'My Cutix Video',
     voiceoverScript: '',
     audioUrl: '',
     audioBlob: null,
@@ -267,36 +308,35 @@ function createInitialState() {
     scenes: [
       {
         id: 'sc_init_1',
-        text: 'Upload your clips or speak your idea to start editing',
+        text: 'Upload your clips & speak how you want this video edited',
         startSec: 0,
         endSec: 4.5,
         mediaId: '',
         onlineUrl: '',
         onlineLabel: '',
-        searchQuery: 'video editing studio neon',
+        searchQuery: 'modern creative studio video editing',
         motion: 'zoom-in',
         transition: 'fade',
-        badge: 'KLORIX CUTIX',
         paletteIdx: 0,
         words: [],
       },
       {
         id: 'sc_init_2',
-        text: 'AI generates voiceover, highlights every spoken word & exports HD video',
+        text: 'Tap Auto-Edit to get AI voiceover, transitions & highlighted captions',
         startSec: 4.5,
-        endSec: 9.5,
+        endSec: 9.0,
         mediaId: '',
         onlineUrl: '',
         onlineLabel: '',
-        searchQuery: 'cinematic film production timeline',
+        searchQuery: 'cinematic film production',
         motion: 'pan-right',
-        transition: 'fade',
-        badge: '100% FREE',
+        transition: 'slide-left',
         paletteIdx: 1,
         words: [],
       },
     ],
     selectedSceneIdx: 0,
+    selectedTrack: 'video', // 'video' | 'caption' | 'voice' | 'music' | 'logo'
     // Playback & Export
     playing: false,
     currentTime: 0,
@@ -310,9 +350,9 @@ function createInitialState() {
     lastExportName: '',
     toast: '',
     toastTone: 'info',
-    // Element caches
-    imageCache: new Map(), // url -> HTMLImageElement
-    videoCache: new Map(), // url -> HTMLVideoElement
+    // Caches
+    imageCache: new Map(),
+    videoCache: new Map(),
     audioEl: null,
     audioCtx: null,
     audioSourceNode: null,
@@ -322,20 +362,13 @@ function createInitialState() {
 function savePrefs() {
   if (!ctxState) return;
   lsSet(CUTIX_PREFS_LS, JSON.stringify({
-    aspect: ctxState.aspect,
-    language: ctxState.language,
-    purpose: ctxState.purpose,
-    editStyle: ctxState.editStyle,
-    targetDuration: ctxState.targetDuration,
-    voiceName: ctxState.voiceName,
-    voiceStyle: ctxState.voiceStyle,
-    captionStyle: ctxState.captionStyle,
-    captionPos: ctxState.captionPos,
-    highlightColor: ctxState.highlightColor,
-    captionScale: ctxState.captionScale,
-    bgmMood: ctxState.bgmMood,
-    bgmVolume: ctxState.bgmVolume,
-    voiceVolume: ctxState.voiceVolume,
+    aspect: ctxState.aspect, language: ctxState.language, purpose: ctxState.purpose,
+    editStyle: ctxState.editStyle, targetDuration: ctxState.targetDuration,
+    voiceName: ctxState.voiceName, voiceStyle: ctxState.voiceStyle,
+    captionStyle: ctxState.captionStyle, captionPos: ctxState.captionPos,
+    highlightColor: ctxState.highlightColor, captionScale: ctxState.captionScale,
+    bgmMood: ctxState.bgmMood, bgmVolume: ctxState.bgmVolume, voiceVolume: ctxState.voiceVolume,
+    logoPos: ctxState.logoPos, logoScale: ctxState.logoScale, logoOpacity: ctxState.logoOpacity,
   }));
 }
 
@@ -344,7 +377,7 @@ async function discoverModels(apiKey) {
   const res = await fetch(`${GEMINI_API_BASE}models?pageSize=200&key=${encodeURIComponent(apiKey)}`);
   if (!res.ok) {
     const d = await res.json().catch(() => ({}));
-    throw new Error(d?.error?.message || `API key verification failed (${res.status})`);
+    throw new Error(d?.error?.message || `API key check failed (${res.status})`);
   }
   const data = await res.json();
   const models = Array.isArray(data?.models) ? data.models : [];
@@ -353,19 +386,17 @@ async function discoverModels(apiKey) {
     .filter((m) => {
       const methods = m.supportedGenerationMethods || [];
       const n = String(m.name || '');
-      if (!methods.includes('generateContent')) return false;
-      if (!/flash/i.test(n)) return false;
-      if (/(tts|image|embedding|aqa|live|transcribe|robotics|computer-use|omni|banana)/i.test(n)) return false;
-      return true;
+      return methods.includes('generateContent') && /flash/i.test(n) &&
+        !/(tts|image|embedding|aqa|live|transcribe|robotics|computer-use|omni|banana)/i.test(n);
     })
     .map((m) => String(m.name));
 
   const textTier = (n) => {
     const l = n.toLowerCase();
-    if (/gemini-2\.5-flash-lite/.test(l) || /gemini-3\.5-flash-lite/.test(l)) return 0;
-    if (/gemini-3\.1-flash-lite/.test(l) || /flash-lite-latest/.test(l)) return 1;
+    if (/gemini-2\.5-flash-lite|gemini-3\.5-flash-lite/.test(l)) return 0;
+    if (/gemini-3\.1-flash-lite|flash-lite-latest/.test(l)) return 1;
     if (/gemini-2\.5-flash$/.test(l)) return 2;
-    if (/gemini-3-flash/.test(l) || /gemini-3\.5-flash$/.test(l)) return 3;
+    if (/gemini-3-flash|gemini-3\.5-flash$/.test(l)) return 3;
     if (/gemini-flash-latest/.test(l)) return 4;
     if (/2\.0-flash/.test(l)) return 8;
     return 10;
@@ -398,12 +429,12 @@ async function discoverModels(apiKey) {
 async function ensureModelsDiscovered() {
   if (!ctxState?.apiKey) throw new Error('Please paste your Google AI Studio Gemini API Key first.');
   if (ctxState.textModels.length && ctxState.ttsModels.length) return;
-  const discovered = await discoverModels(ctxState.apiKey);
-  ctxState.textModels = discovered.textModels;
-  ctxState.ttsModels = discovered.ttsModels;
+  const d = await discoverModels(ctxState.apiKey);
+  ctxState.textModels = d.textModels;
+  ctxState.ttsModels = d.ttsModels;
 }
 
-async function callGeminiText(parts, jsonMode = false, systemInstruction = '') {
+async function callGeminiText(parts, jsonMode = false) {
   await ensureModelsDiscovered();
   let lastErr = null;
   for (const modelName of ctxState.textModels) {
@@ -411,11 +442,8 @@ async function callGeminiText(parts, jsonMode = false, systemInstruction = '') {
       const cleanModel = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
       const body = {
         contents: [{ role: 'user', parts }],
-        generationConfig: jsonMode ? { responseMimeType: 'application/json', temperature: 0.7 } : { temperature: 0.6 },
+        generationConfig: jsonMode ? { responseMimeType: 'application/json', temperature: 0.7 } : { temperature: 0.5 },
       };
-      if (systemInstruction) {
-        body.systemInstruction = { parts: [{ text: systemInstruction }] };
-      }
       const res = await fetch(`${GEMINI_API_BASE}${cleanModel}:generateContent?key=${encodeURIComponent(ctxState.apiKey)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -424,7 +452,7 @@ async function callGeminiText(parts, jsonMode = false, systemInstruction = '') {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         lastErr = new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
-        if (res.status === 429 || res.status === 404 || res.status === 503 || res.status === 400) continue;
+        if ([400, 404, 429, 503].includes(res.status)) continue;
         throw lastErr;
       }
       const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
@@ -440,7 +468,7 @@ async function callGeminiText(parts, jsonMode = false, systemInstruction = '') {
 async function callGeminiTts(text, voiceName, stylePrompt) {
   await ensureModelsDiscovered();
   let lastErr = null;
-  const prompt = `${stylePrompt}\n\nRead the following script aloud naturally without adding extra commentary:\n\n${text}`;
+  const prompt = `${stylePrompt}\n\nRead this exact script naturally aloud without extra commentary:\n\n${text}`;
   for (const modelName of ctxState.ttsModels) {
     try {
       const cleanModel = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
@@ -448,11 +476,7 @@ async function callGeminiTts(text, voiceName, stylePrompt) {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voiceName || 'Puck' },
-            },
-          },
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Puck' } } },
         },
       };
       const res = await fetch(`${GEMINI_API_BASE}${cleanModel}:generateContent?key=${encodeURIComponent(ctxState.apiKey)}`, {
@@ -463,7 +487,7 @@ async function callGeminiTts(text, voiceName, stylePrompt) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         lastErr = new Error(data?.error?.message || `TTS HTTP ${res.status}`);
-        if (res.status === 429 || res.status === 404 || res.status === 503 || res.status === 400) continue;
+        if ([400, 404, 429, 503].includes(res.status)) continue;
         throw lastErr;
       }
       const parts = data?.candidates?.[0]?.content?.parts || [];
@@ -488,59 +512,38 @@ async function callGeminiTts(text, voiceName, stylePrompt) {
       lastErr = err;
     }
   }
-  throw lastErr || new Error('Voiceover TTS failed. Try a different API key or upload your own audio.');
+  throw lastErr || new Error('Voiceover generation failed. Try again or upload your own audio.');
 }
 
-// Free CORS-enabled Wikimedia Commons stock image search (no API key needed!)
 async function fetchOnlineStockImages(query, limit = 8) {
   const q = String(query || '').trim();
   if (!q) return [];
   const params = new URLSearchParams({
-    action: 'query',
-    generator: 'search',
-    gsrnamespace: '6',
-    gsrsearch: `${q} filetype:bitmap`,
-    gsrlimit: String(limit),
-    prop: 'imageinfo',
-    iiprop: 'url|size|mime',
-    iiurlwidth: '960',
-    format: 'json',
-    origin: '*',
+    action: 'query', generator: 'search', gsrnamespace: '6',
+    gsrsearch: `${q} filetype:bitmap`, gsrlimit: String(limit),
+    prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '960',
+    format: 'json', origin: '*',
   });
   const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params.toString()}`);
   if (!res.ok) return [];
   const data = await res.json().catch(() => ({}));
-  const pages = Object.values(data?.query?.pages || {});
-  return pages
+  return Object.values(data?.query?.pages || {})
     .map((p) => {
       const info = p?.imageinfo?.[0];
-      if (!info) return null;
-      const mime = String(info.mime || '');
-      if (!/jpeg|jpg|png|webp/i.test(mime)) return null;
+      if (!info || !/jpeg|jpg|png|webp/i.test(String(info.mime || ''))) return null;
       const url = info.thumburl || info.url;
-      if (!url) return null;
-      return {
-        title: String(p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').slice(0, 60),
-        url,
-        width: info.thumbwidth || info.width || 0,
-        height: info.thumbheight || info.height || 0,
-      };
+      return url ? { title: String(p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').slice(0, 60), url } : null;
     })
     .filter(Boolean);
 }
 
 // ---------- TIMING & WORD HIGHLIGHT SYNC ----------
-function splitWords(text) {
-  return String(text || '').trim().split(/\s+/).filter(Boolean);
-}
+function splitWords(text) { return String(text || '').trim().split(/\s+/).filter(Boolean); }
 
 function recomputeTimings(totalAudioDur = 0) {
-  if (!ctxState) return;
+  if (!ctxState?.scenes?.length) return;
   const scenes = ctxState.scenes;
-  if (!scenes.length) return;
-
   if (totalAudioDur > 0.5) {
-    // Distribute actual audio duration proportionally by word/character weight
     const weights = scenes.map((sc) => {
       const txt = String(sc.text || '').trim();
       return Math.max(8, txt.replace(/\s+/g, '').length + splitWords(txt).length * 2.2);
@@ -562,27 +565,18 @@ function recomputeTimings(totalAudioDur = 0) {
       cursor = sc.endSec;
     });
   }
-
-  // Compute word-by-word highlight timings inside each scene
   scenes.forEach((sc) => {
     const words = splitWords(sc.text);
     const dur = Math.max(0.5, sc.endSec - sc.startSec);
-    if (!words.length) {
-      sc.words = [];
-      return;
-    }
+    if (!words.length) { sc.words = []; return; }
     const leadPad = Math.min(0.12, dur * 0.04);
     const trailPad = Math.min(0.15, dur * 0.05);
     const speakDur = Math.max(0.3, dur - leadPad - trailPad);
-    const wWeights = words.map((w) => {
-      let base = Math.max(2, w.replace(/[.,!?।;:'"()]/g, '').length);
-      if (/[.,!?।;:]$/.test(w)) base += 3.2; // natural pause after punctuation
-      return base;
-    });
-    const totalWw = wWeights.reduce((a, b) => a + b, 0) || 1;
+    const ww = words.map((w) => Math.max(2, w.replace(/[.,!?।;:'"()]/g, '').length) + (/[.,!?।;:]$/.test(w) ? 3.2 : 0));
+    const totalWw = ww.reduce((a, b) => a + b, 0) || 1;
     let c = sc.startSec + leadPad;
     sc.words = words.map((word, idx) => {
-      const wd = (wWeights[idx] / totalWw) * speakDur;
+      const wd = (ww[idx] / totalWw) * speakDur;
       const item = { word, start: c, end: c + wd };
       c += wd;
       return item;
@@ -603,30 +597,21 @@ function getCachedImage(url) {
   const img = new Image();
   if (/^https?:\/\//i.test(url)) img.crossOrigin = 'anonymous';
   img.referrerPolicy = 'no-referrer';
-  img.onload = () => {
-    img._kxReady = true;
-    renderCanvasFrame(ctxState?.currentTime || 0);
-  };
+  img.onload = () => { img._kxReady = true; renderCanvasFrame(ctxState?.currentTime || 0); };
   img.onerror = () => { img._kxError = true; };
   img.src = url;
   ctxState.imageCache.set(url, img);
   return img;
 }
-
 function getCachedVideo(mediaItem) {
   if (!mediaItem?.url || !ctxState) return null;
   let v = ctxState.videoCache.get(mediaItem.url);
   if (v) return v;
   v = document.createElement('video');
-  v.src = mediaItem.url;
-  v.muted = true;
-  v.playsInline = true;
-  v.preload = 'auto';
-  v.loop = true;
+  v.src = mediaItem.url; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.loop = true;
   ctxState.videoCache.set(mediaItem.url, v);
   return v;
 }
-
 function resolveSceneVisual(sc) {
   if (!sc || !ctxState) return null;
   if (sc.mediaId) {
@@ -637,14 +622,13 @@ function resolveSceneVisual(sc) {
   return null;
 }
 
-// ---------- WEBAUDIO ROYALTY-FREE BGM SYNTHESIZER ----------
+// ---------- WEBAUDIO BGM SYNTHESIZER ----------
 function stopBgm() {
   if (!bgmNodes) return;
   try {
     bgmNodes.gain.gain.setTargetAtTime(0.0001, bgmNodes.ctx.currentTime, 0.08);
     const oldOscs = bgmNodes.oscs || [];
-    const oldTimer = bgmNodes.timer;
-    if (oldTimer) clearInterval(oldTimer);
+    if (bgmNodes.timer) clearInterval(bgmNodes.timer);
     setTimeout(() => {
       oldOscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch {} });
       try { bgmNodes?.gain?.disconnect(); } catch {}
@@ -652,20 +636,16 @@ function stopBgm() {
   } catch {}
   bgmNodes = null;
 }
-
 function startBgm(audioCtx, destNode, mood, volume) {
   stopBgm();
   if (!audioCtx || !mood || mood === 'none' || volume <= 0.005) return;
   const masterGain = audioCtx.createGain();
   masterGain.gain.value = Math.min(0.45, Math.max(0.001, volume * 0.45));
   masterGain.connect(destNode);
-
   const filter = audioCtx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.value = mood === 'upbeat' ? 1400 : mood === 'cinematic' ? 680 : 520;
   filter.connect(masterGain);
-
-  const oscs = [];
   const chords = {
     ambient: [[130.81, 196.0, 246.94], [146.83, 220.0, 261.63], [110.0, 164.81, 220.0], [98.0, 146.83, 196.0]],
     cinematic: [[82.41, 123.47, 164.81], [98.0, 146.83, 196.0], [73.42, 110.0, 146.83], [65.41, 98.0, 130.81]],
@@ -673,34 +653,24 @@ function startBgm(audioCtx, destNode, mood, volume) {
     lofi: [[174.61, 220.0, 261.63], [164.81, 196.0, 246.94], [146.83, 174.61, 220.0], [130.81, 164.81, 196.0]],
   };
   const seq = chords[mood] || chords.ambient;
-  let chordIdx = 0;
-
-  seq[0].forEach((freq, i) => {
+  let idx = 0;
+  const oscs = seq[0].map((freq, i) => {
     const o = audioCtx.createOscillator();
     o.type = mood === 'cinematic' ? 'sawtooth' : mood === 'upbeat' ? 'triangle' : 'sine';
     o.frequency.value = freq;
     const g = audioCtx.createGain();
     g.gain.value = i === 0 ? 0.42 : 0.24;
-    o.connect(g);
-    g.connect(filter);
-    o.start();
-    oscs.push(o);
+    o.connect(g); g.connect(filter); o.start();
+    return o;
   });
-
-  const intervalMs = mood === 'upbeat' ? 1600 : mood === 'cinematic' ? 3200 : 4000;
   const timer = setInterval(() => {
     if (!audioCtx || audioCtx.state === 'closed') { clearInterval(timer); return; }
-    chordIdx = (chordIdx + 1) % seq.length;
-    const freqs = seq[chordIdx];
-    const now = audioCtx.currentTime;
-    oscs.forEach((o, i) => {
-      if (freqs[i]) o.frequency.exponentialRampToValueAtTime(freqs[i], now + 0.5);
-    });
-  }, intervalMs);
-
+    idx = (idx + 1) % seq.length;
+    const freqs = seq[idx];
+    oscs.forEach((o, i) => { if (freqs[i]) o.frequency.exponentialRampToValueAtTime(freqs[i], audioCtx.currentTime + 0.5); });
+  }, mood === 'upbeat' ? 1600 : mood === 'cinematic' ? 3200 : 4000);
   bgmNodes = { ctx: audioCtx, gain: masterGain, oscs, timer };
 }
-
 function ensureAudioGraph() {
   if (!ctxState) return null;
   if (!ctxState.audioCtx) {
@@ -708,9 +678,7 @@ function ensureAudioGraph() {
     if (!AC) return null;
     ctxState.audioCtx = new AC();
   }
-  if (ctxState.audioCtx.state === 'suspended') {
-    ctxState.audioCtx.resume().catch(() => {});
-  }
+  if (ctxState.audioCtx.state === 'suspended') ctxState.audioCtx.resume().catch(() => {});
   if (ctxState.audioEl && !ctxState.audioSourceNode) {
     try {
       ctxState.audioSourceNode = ctxState.audioCtx.createMediaElementSource(ctxState.audioEl);
@@ -720,83 +688,44 @@ function ensureAudioGraph() {
   return ctxState.audioCtx;
 }
 
-// ---------- CANVAS RENDERER ----------
+// ---------- CANVAS RENDERER (Clean Cinema Output — ZERO Forced Watermark, ZERO Progress Line!) ----------
 function drawCoverMedia(ctx, source, srcW, srcH, dx, dy, dw, dh, motion, progress) {
   if (!srcW || !srcH) return;
-  let scale = 1.0;
-  let offsetX = 0;
-  let offsetY = 0;
+  let scale = 1.0, offsetX = 0;
   const p = Math.max(0, Math.min(1, progress));
   if (motion === 'zoom-in') scale = 1.02 + p * 0.12;
   else if (motion === 'zoom-out') scale = 1.14 - p * 0.12;
   else if (motion === 'pan-left') { scale = 1.12; offsetX = (0.5 - p) * 0.08 * dw; }
   else if (motion === 'pan-right') { scale = 1.12; offsetX = (p - 0.5) * 0.08 * dw; }
-
   const cover = Math.max(dw / srcW, dh / srcH) * scale;
-  const rw = srcW * cover;
-  const rh = srcH * cover;
-  const x = dx + (dw - rw) / 2 + offsetX;
-  const y = dy + (dh - rh) / 2 + offsetY;
-  ctx.drawImage(source, x, y, rw, rh);
+  const rw = srcW * cover, rh = srcH * cover;
+  ctx.drawImage(source, dx + (dw - rw) / 2 + offsetX, dy + (dh - rh) / 2, rw, rh);
 }
-
 function drawGradientBackdrop(ctx, w, h, paletteIdx, t) {
   const pal = GRADIENT_PALETTES[Math.abs(paletteIdx || 0) % GRADIENT_PALETTES.length];
   const shift = Math.sin(t * 0.45) * 0.12;
   const g = ctx.createLinearGradient(0, h * shift, w, h * (1 - shift));
-  g.addColorStop(0, pal[0]);
-  g.addColorStop(0.55, pal[1]);
-  g.addColorStop(1, pal[2]);
+  g.addColorStop(0, pal[0]); g.addColorStop(0.55, pal[1]); g.addColorStop(1, pal[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-
-  // Subtle glowing kinetic circles
-  ctx.save();
-  ctx.globalAlpha = 0.22;
-  const r = Math.min(w, h) * 0.42;
-  const cx = w * (0.28 + Math.sin(t * 0.6) * 0.14);
-  const cy = h * (0.34 + Math.cos(t * 0.45) * 0.08);
-  const rg = ctx.createRadialGradient(cx, cy, 10, cx, cy, r);
-  rg.addColorStop(0, '#38bdf8');
-  rg.addColorStop(1, 'transparent');
-  ctx.fillStyle = rg;
-  ctx.fillRect(0, 0, w, h);
-  ctx.restore();
-
-  // Subtle studio film grid overlay
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-  ctx.lineWidth = 1;
-  const step = Math.round(Math.min(w, h) / 10);
-  for (let x = step; x < w; x += step) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-  }
-  for (let y = step; y < h; y += step) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-  }
-  ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.22;
+  const rg = ctx.createRadialGradient(w * (0.3 + Math.sin(t * 0.6) * 0.14), h * 0.35, 10, w * 0.3, h * 0.35, Math.min(w, h) * 0.45);
+  rg.addColorStop(0, '#38bdf8'); rg.addColorStop(1, 'transparent');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h); ctx.restore();
 }
-
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const rad = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-  ctx.lineTo(x + rad, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-  ctx.lineTo(x, y + rad);
-  ctx.quadraticCurveTo(x, y, x + rad, y);
-  ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(x + rad, y); ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad); ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h); ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad); ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y); ctx.closePath();
 }
-
-function drawSceneVisual(ctx, w, h, sc, t, progress, offsetX = 0, extraScale = 1, alpha = 1) {
+function drawSceneVisual(ctx, w, h, sc, t, progress, offsetX = 0, offsetY = 0, extraScale = 1, alpha = 1) {
   ctx.save();
-  ctx.globalAlpha = alpha;
-  if (offsetX !== 0 || extraScale !== 1) {
-    ctx.translate(w / 2 + offsetX, h / 2);
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  if (offsetX !== 0 || offsetY !== 0 || extraScale !== 1) {
+    ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
     ctx.scale(extraScale, extraScale);
     ctx.translate(-w / 2, -h / 2);
   }
@@ -828,29 +757,20 @@ function drawActiveWordCaptions(ctx, w, h, sc, t) {
   const isWide = w > h;
   const baseFontSize = Math.round((isWide ? h * 0.068 : w * 0.066) * (ctxState.captionScale || 1));
   const maxWidth = w * (isWide ? 0.78 : 0.86);
-  const fontFamily = '"Hind Siliguri", "Plus Jakarta Sans", "Space Grotesk", sans-serif';
-  ctx.font = `800 ${baseFontSize}px ${fontFamily}`;
+  ctx.font = `800 ${baseFontSize}px "Hind Siliguri", "Plus Jakarta Sans", "Space Grotesk", sans-serif`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
 
-  // Window chunk so only ~4–7 words stay cleanly visible at once (viral reels readability)
   const chunkSize = isWide ? 8 : 5;
-  const chunkIdx = resolvedActive >= 0 ? Math.floor(resolvedActive / chunkSize) : 0;
-  const sliceStart = chunkIdx * chunkSize;
+  const sliceStart = (resolvedActive >= 0 ? Math.floor(resolvedActive / chunkSize) : 0) * chunkSize;
   const visible = words.slice(sliceStart, sliceStart + chunkSize);
 
-  // Word wrap into lines
   const spaceW = ctx.measureText(' ').width + baseFontSize * 0.14;
   const lines = [];
-  let line = [];
-  let lineW = 0;
+  let line = [], lineW = 0;
   visible.forEach((wd, i) => {
     const ww = ctx.measureText(wd.word).width;
-    if (line.length && lineW + ww > maxWidth) {
-      lines.push({ items: line, width: lineW });
-      line = [];
-      lineW = 0;
-    }
+    if (line.length && lineW + ww > maxWidth) { lines.push({ items: line, width: lineW }); line = []; lineW = 0; }
     line.push({ word: wd.word, width: ww, isActive: sliceStart + i === resolvedActive });
     lineW += ww + spaceW;
   });
@@ -858,27 +778,21 @@ function drawActiveWordCaptions(ctx, w, h, sc, t) {
 
   const lineH = baseFontSize * 1.42;
   const totalH = lines.length * lineH;
-  let anchorY;
-  if (ctxState.captionPos === 'top') anchorY = h * 0.18 + totalH / 2;
-  else if (ctxState.captionPos === 'center') anchorY = h * 0.52;
-  else anchorY = h * (isWide ? 0.82 : 0.76);
+  const anchorY = ctxState.captionPos === 'top' ? h * 0.18 + totalH / 2
+    : ctxState.captionPos === 'center' ? h * 0.52
+      : h * (isWide ? 0.82 : 0.77);
 
   const style = ctxState.captionStyle;
   const hl = ctxState.highlightColor || '#FACC15';
 
-  // Backing box for cinema-box style
   if (style === 'cinema-box') {
     const maxLineW = Math.max(...lines.map((l) => l.width));
-    const padX = baseFontSize * 0.55;
-    const padY = baseFontSize * 0.32;
+    const padX = baseFontSize * 0.55, padY = baseFontSize * 0.3;
     ctx.save();
     ctx.fillStyle = 'rgba(6, 12, 26, 0.78)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2;
     drawRoundedRect(ctx, (w - maxLineW) / 2 - padX, anchorY - totalH / 2 - padY, maxLineW + padX * 2, totalH + padY * 2, baseFontSize * 0.35);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    ctx.fill(); ctx.stroke(); ctx.restore();
   }
 
   lines.forEach((ln, li) => {
@@ -887,38 +801,28 @@ function drawActiveWordCaptions(ctx, w, h, sc, t) {
     ln.items.forEach((it) => {
       ctx.save();
       if (it.isActive && style === 'neon-pill') {
-        const px = baseFontSize * 0.22;
-        const ph = baseFontSize * 1.18;
+        const px = baseFontSize * 0.22, ph = baseFontSize * 1.18;
         ctx.fillStyle = hl;
         drawRoundedRect(ctx, x - px, y - ph / 2, it.width + px * 2, ph, baseFontSize * 0.26);
         ctx.fill();
         ctx.fillStyle = '#081024';
         ctx.fillText(it.word, x, y);
       } else if (it.isActive && (style === 'hormozi' || style === 'cinema-box')) {
-        const cx = x + it.width / 2;
-        ctx.translate(cx, y);
+        ctx.translate(x + it.width / 2, y);
         const pop = style === 'hormozi' ? 1.12 : 1.04;
         ctx.scale(pop, pop);
-        ctx.lineWidth = Math.max(5, baseFontSize * 0.16);
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#000000';
-        ctx.strokeText(it.word, -it.width / 2, 0);
-        ctx.fillStyle = hl;
-        ctx.fillText(it.word, -it.width / 2, 0);
+        ctx.lineWidth = Math.max(5, baseFontSize * 0.16); ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#000000'; ctx.strokeText(it.word, -it.width / 2, 0);
+        ctx.fillStyle = hl; ctx.fillText(it.word, -it.width / 2, 0);
       } else if (it.isActive && style === 'minimal') {
-        ctx.fillStyle = hl;
-        ctx.shadowColor = 'rgba(0,0,0,0.85)';
-        ctx.shadowBlur = 10;
+        ctx.fillStyle = hl; ctx.shadowColor = 'rgba(0,0,0,0.88)'; ctx.shadowBlur = 10;
         ctx.fillText(it.word, x, y);
       } else {
         if (style === 'hormozi' || style === 'neon-pill') {
-          ctx.lineWidth = Math.max(4, baseFontSize * 0.14);
-          ctx.lineJoin = 'round';
-          ctx.strokeStyle = 'rgba(0,0,0,0.92)';
-          ctx.strokeText(it.word, x, y);
+          ctx.lineWidth = Math.max(4, baseFontSize * 0.14); ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(0,0,0,0.92)'; ctx.strokeText(it.word, x, y);
         } else {
-          ctx.shadowColor = 'rgba(0,0,0,0.8)';
-          ctx.shadowBlur = 8;
+          ctx.shadowColor = 'rgba(0,0,0,0.82)'; ctx.shadowBlur = 8;
         }
         ctx.fillStyle = '#FFFFFF';
         ctx.fillText(it.word, x, y);
@@ -927,6 +831,25 @@ function drawActiveWordCaptions(ctx, w, h, sc, t) {
       x += it.width + spaceW;
     });
   });
+}
+
+function drawUserLogo(ctx, w, h) {
+  if (!ctxState?.logoUrl) return;
+  const img = getCachedImage(ctxState.logoUrl);
+  if (!img || !img._kxReady || !img.naturalWidth) return;
+  const maxW = Math.min(w, h) * (ctxState.logoScale || 0.13);
+  const ratio = img.naturalHeight / img.naturalWidth;
+  const lw = maxW;
+  const lh = lw * ratio;
+  const pad = Math.round(Math.min(w, h) * 0.045);
+  let x = w - lw - pad, y = pad;
+  if (ctxState.logoPos === 'top-left') { x = pad; y = pad; }
+  else if (ctxState.logoPos === 'bottom-left') { x = pad; y = h - lh - pad; }
+  else if (ctxState.logoPos === 'bottom-right') { x = w - lw - pad; y = h - lh - pad; }
+  ctx.save();
+  ctx.globalAlpha = Math.max(0.1, Math.min(1, ctxState.logoOpacity ?? 0.92));
+  ctx.drawImage(img, x, y, lw, lh);
+  ctx.restore();
 }
 
 function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOverride = 0) {
@@ -943,10 +866,7 @@ function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOver
 
   ctx.clearRect(0, 0, w, h);
   const scenes = ctxState.scenes;
-  if (!scenes.length) {
-    drawGradientBackdrop(ctx, w, h, 0, t);
-    return;
-  }
+  if (!scenes.length) { drawGradientBackdrop(ctx, w, h, 0, t); return; }
 
   let idx = scenes.findIndex((s) => t >= s.startSec && t < s.endSec);
   if (idx < 0) idx = t >= scenes[scenes.length - 1].endSec ? scenes.length - 1 : 0;
@@ -955,74 +875,46 @@ function renderCanvasFrame(t, targetCanvas = null, widthOverride = 0, heightOver
   const localT = Math.max(0, Math.min(dur, t - sc.startSec));
   const progress = localT / dur;
 
-  const transDur = sc.transition === 'cut' ? 0 : Math.min(0.45, dur * 0.25);
+  const transDur = sc.transition === 'cut' ? 0 : Math.min(0.48, dur * 0.28);
   const prevSc = idx > 0 ? scenes[idx - 1] : null;
   if (prevSc && transDur > 0 && localT < transDur) {
     const tp = localT / transDur;
+    const ease = 1 - Math.pow(1 - tp, 3);
     if (sc.transition === 'slide-left') {
-      drawSceneVisual(ctx, w, h, prevSc, t, 1, -w * tp, 1, 1);
-      drawSceneVisual(ctx, w, h, sc, t, progress, w * (1 - tp), 1, 1);
+      drawSceneVisual(ctx, w, h, prevSc, t, 1, -w * ease, 0, 1, 1);
+      drawSceneVisual(ctx, w, h, sc, t, progress, w * (1 - ease), 0, 1, 1);
+    } else if (sc.transition === 'slide-up') {
+      drawSceneVisual(ctx, w, h, prevSc, t, 1, 0, -h * ease, 1, 1);
+      drawSceneVisual(ctx, w, h, sc, t, progress, 0, h * (1 - ease), 1, 1);
     } else if (sc.transition === 'zoom') {
-      drawSceneVisual(ctx, w, h, prevSc, t, 1, 0, 1 + tp * 0.25, 1 - tp);
-      drawSceneVisual(ctx, w, h, sc, t, progress, 0, 1.15 - tp * 0.15, tp);
+      drawSceneVisual(ctx, w, h, prevSc, t, 1, 0, 0, 1 + ease * 0.28, 1 - ease);
+      drawSceneVisual(ctx, w, h, sc, t, progress, 0, 0, 1.18 - ease * 0.18, ease);
+    } else if (sc.transition === 'flash') {
+      drawSceneVisual(ctx, w, h, tp < 0.5 ? prevSc : sc, t, tp < 0.5 ? 1 : progress, 0, 0, 1, 1);
+      ctx.save(); ctx.fillStyle = `rgba(255,255,255,${Math.sin(tp * Math.PI) * 0.85})`; ctx.fillRect(0, 0, w, h); ctx.restore();
     } else {
-      drawSceneVisual(ctx, w, h, prevSc, t, 1, 0, 1, 1);
-      drawSceneVisual(ctx, w, h, sc, t, progress, 0, 1, tp);
+      drawSceneVisual(ctx, w, h, prevSc, t, 1, 0, 0, 1, 1);
+      drawSceneVisual(ctx, w, h, sc, t, progress, 0, 0, 1, ease);
     }
   } else {
     drawSceneVisual(ctx, w, h, sc, t, progress);
   }
 
-  // Readability vignette (top & bottom soft gradient)
-  const botGrad = ctx.createLinearGradient(0, h * 0.55, 0, h);
+  // Subtle bottom readability gradient (cinema style — zero harsh lines or progress bar!)
+  const botGrad = ctx.createLinearGradient(0, h * 0.58, 0, h);
   botGrad.addColorStop(0, 'rgba(0,0,0,0)');
-  botGrad.addColorStop(1, 'rgba(0,0,0,0.62)');
+  botGrad.addColorStop(1, 'rgba(0,0,0,0.58)');
   ctx.fillStyle = botGrad;
-  ctx.fillRect(0, h * 0.55, w, h * 0.45);
+  ctx.fillRect(0, h * 0.58, w, h * 0.42);
 
-  const topGrad = ctx.createLinearGradient(0, 0, 0, h * 0.18);
-  topGrad.addColorStop(0, 'rgba(0,0,0,0.42)');
-  topGrad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = topGrad;
-  ctx.fillRect(0, 0, w, h * 0.18);
-
-  // Optional Top Badge / Callout
-  if (ctxState.showBadge && sc.badge && String(sc.badge).trim()) {
-    const label = String(sc.badge).trim().toUpperCase().slice(0, 26);
-    const fs = Math.round(Math.min(w, h) * 0.028);
-    ctx.save();
-    ctx.font = `800 ${fs}px "Plus Jakarta Sans", sans-serif`;
-    const tw = ctx.measureText(label).width;
-    const bx = Math.round(w * 0.055);
-    const by = Math.round(h * 0.048);
-    const pw = fs * 0.9;
-    const ph = fs * 0.95;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-    ctx.strokeStyle = ctxState.highlightColor || '#FACC15';
-    ctx.lineWidth = Math.max(2, fs * 0.1);
-    drawRoundedRect(ctx, bx, by, tw + pw * 2, ph + fs * 0.75, fs * 0.45);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillText(label, bx + pw, by + (ph + fs * 0.75) / 2);
-    ctx.restore();
-  }
+  // User's own uploaded brand logo only (never forced!)
+  drawUserLogo(ctx, w, h);
 
   // Active Word Captions
   drawActiveWordCaptions(ctx, w, h, sc, t);
-
-  // Subtle progress bar at very bottom
-  const totalDur = Math.max(0.1, getTotalDuration());
-  const pct = Math.max(0, Math.min(1, t / totalDur));
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.fillRect(0, h - 6, w, 6);
-  ctx.fillStyle = ctxState.highlightColor || '#FACC15';
-  ctx.fillRect(0, h - 6, w * pct, 6);
 }
 
-// Keep HTMLVideoElement playback synced with timeline time
+// ---------- PLAYBACK & SYNC ----------
 function syncVideoElements(t, playing) {
   if (!ctxState) return;
   const scenes = ctxState.scenes;
@@ -1031,15 +923,12 @@ function syncVideoElements(t, playing) {
   const activeSc = scenes[activeIdx];
   const activeVis = resolveSceneVisual(activeSc);
   const activeUrl = activeVis?.type === 'video' ? activeVis.url : '';
-
   ctxState.videoCache.forEach((v, url) => {
     if (url === activeUrl) {
       v.muted = ctxState.muteVideoAudio;
       const localT = Math.max(0, t - (activeSc?.startSec || 0));
       const desired = v.duration > 0 ? localT % v.duration : localT;
-      if (Math.abs((v.currentTime || 0) - desired) > 0.35) {
-        try { v.currentTime = desired; } catch {}
-      }
+      if (Math.abs((v.currentTime || 0) - desired) > 0.35) { try { v.currentTime = desired; } catch {} }
       if (playing && v.paused) v.play().catch(() => {});
       if (!playing && !v.paused) v.pause();
     } else if (!v.paused) {
@@ -1048,25 +937,39 @@ function syncVideoElements(t, playing) {
   });
 }
 
+function updatePlayheadUi() {
+  if (!ctxState) return;
+  const total = Math.max(0.1, getTotalDuration());
+  const pct = Math.max(0, Math.min(100, (ctxState.currentTime / total) * 100));
+  const ph = document.getElementById('cutix-tl-playhead');
+  if (ph) ph.style.left = `${pct}%`;
+  const timeLbl = document.getElementById('cutix-time-label');
+  if (timeLbl) timeLbl.textContent = `${fmtTime(ctxState.currentTime)} / ${fmtTime(total)}`;
+  const scrubber = document.getElementById('cutix-scrubber');
+  if (scrubber) { scrubber.max = String(total.toFixed(2)); scrubber.value = String(Math.min(total, ctxState.currentTime).toFixed(2)); }
+  const playBtn = document.getElementById('cutix-btn-play');
+  if (playBtn) {
+    playBtn.innerHTML = ctxState.playing
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>Pause</span>`
+      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg><span>Play</span>`;
+  }
+}
+
 function stopPlayback() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   if (!ctxState) return;
   ctxState.playing = false;
-  if (ctxState.audioEl) {
-    try { ctxState.audioEl.pause(); } catch {}
-  }
+  if (ctxState.audioEl) { try { ctxState.audioEl.pause(); } catch {} }
   stopBgm();
   syncVideoElements(ctxState.currentTime, false);
-  updateTransportUi();
+  updatePlayheadUi();
 }
 
 function startPlayback(fromStart = false) {
   if (!ctxState) return;
   const total = getTotalDuration();
   if (total <= 0) return;
-  if (fromStart || ctxState.currentTime >= total - 0.05) {
-    ctxState.currentTime = 0;
-  }
+  if (fromStart || ctxState.currentTime >= total - 0.05) ctxState.currentTime = 0;
   ctxState.playing = true;
   ctxState.lastTickMs = performance.now();
 
@@ -1076,58 +979,36 @@ function startPlayback(fromStart = false) {
     ctxState.audioEl.play().catch(() => {});
   }
   const ac = ensureAudioGraph();
-  if (ac && ctxState.bgmMood !== 'none' && ctxState.bgmVolume > 0.005) {
-    startBgm(ac, ac.destination, ctxState.bgmMood, ctxState.bgmVolume);
-  }
+  if (ac && ctxState.bgmMood !== 'none' && ctxState.bgmVolume > 0.005) startBgm(ac, ac.destination, ctxState.bgmMood, ctxState.bgmVolume);
   syncVideoElements(ctxState.currentTime, true);
-  updateTransportUi();
+  updatePlayheadUi();
 
   const loop = (now) => {
     if (!ctxState?.playing) return;
     const dt = Math.min(0.1, (now - ctxState.lastTickMs) / 1000);
     ctxState.lastTickMs = now;
-
     if (ctxState.audioEl && ctxState.audioUrl && !ctxState.audioEl.paused && !ctxState.audioEl.ended) {
       ctxState.currentTime = ctxState.audioEl.currentTime;
     } else {
       ctxState.currentTime += dt;
     }
-
     const endDur = getTotalDuration();
     if (ctxState.currentTime >= endDur) {
       ctxState.currentTime = endDur;
-      renderCanvasFrame(ctxState.currentTime);
-      updateTransportUi();
+      renderCanvasFrame(endDur);
+      updatePlayheadUi();
       stopPlayback();
       return;
     }
     syncVideoElements(ctxState.currentTime, true);
     renderCanvasFrame(ctxState.currentTime);
-    updateTransportUi();
+    updatePlayheadUi();
     rafId = requestAnimationFrame(loop);
   };
   rafId = requestAnimationFrame(loop);
 }
 
-function updateTransportUi() {
-  const playBtn = document.getElementById('cutix-btn-play');
-  const timeLbl = document.getElementById('cutix-time-label');
-  const scrubber = document.getElementById('cutix-scrubber');
-  if (!ctxState) return;
-  const total = Math.max(0.1, getTotalDuration());
-  if (playBtn) {
-    playBtn.innerHTML = ctxState.playing
-      ? `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>Pause</span>`
-      : `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg><span>Play</span>`;
-  }
-  if (timeLbl) timeLbl.textContent = `${fmtTime(ctxState.currentTime)} / ${fmtTime(total)}`;
-  if (scrubber) {
-    scrubber.max = String(total.toFixed(2));
-    scrubber.value = String(Math.min(total, ctxState.currentTime).toFixed(2));
-  }
-}
-
-// ---------- EXPORT FULL VIDEO (Canvas + Voiceover + BGM -> WebM/MP4) ----------
+// ---------- EXPORT VIDEO (MP4 / WEBM) ----------
 async function exportEditedVideo() {
   if (!ctxState || ctxState.exporting) return;
   const total = getTotalDuration();
@@ -1138,7 +1019,6 @@ async function exportEditedVideo() {
   const expCanvas = document.createElement('canvas');
   expCanvas.width = preset.exportW;
   expCanvas.height = preset.exportH;
-
   if (typeof expCanvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
     return showToast('Your browser does not support video export. Try Chrome or Edge.', 'err');
   }
@@ -1146,60 +1026,38 @@ async function exportEditedVideo() {
   exportCancelled = false;
   ctxState.exporting = true;
   ctxState.exportProgress = 0;
-  ctxState.exportLabel = 'Preparing video & audio tracks...';
+  ctxState.exportLabel = 'Preparing HD export...';
   renderUi();
 
   let exportAudioCtx = null;
-  let recorder = null;
-  let expBgmTimer = null;
   try {
     const canvasStream = expCanvas.captureStream(30);
     const tracks = [...canvasStream.getVideoTracks()];
-
     const AC = window.AudioContext || window.webkitAudioContext;
-    let voiceSrc = null;
     let expAudioEl = null;
     if (AC && (ctxState.audioUrl || (ctxState.bgmMood !== 'none' && ctxState.bgmVolume > 0.005))) {
       exportAudioCtx = new AC();
       await exportAudioCtx.resume().catch(() => {});
       const dest = exportAudioCtx.createMediaStreamDestination();
-
       if (ctxState.audioUrl) {
         expAudioEl = new Audio(ctxState.audioUrl);
         expAudioEl.crossOrigin = 'anonymous';
         expAudioEl.volume = Math.max(0, Math.min(1, ctxState.voiceVolume));
         await new Promise((r) => { expAudioEl.oncanplay = r; expAudioEl.onerror = r; setTimeout(r, 1500); });
-        voiceSrc = exportAudioCtx.createMediaElementSource(expAudioEl);
-        voiceSrc.connect(dest);
+        exportAudioCtx.createMediaElementSource(expAudioEl).connect(dest);
       }
-      if (ctxState.bgmMood !== 'none' && ctxState.bgmVolume > 0.005) {
-        startBgm(exportAudioCtx, dest, ctxState.bgmMood, ctxState.bgmVolume);
-      }
+      if (ctxState.bgmMood !== 'none' && ctxState.bgmVolume > 0.005) startBgm(exportAudioCtx, dest, ctxState.bgmMood, ctxState.bgmVolume);
       dest.stream.getAudioTracks().forEach((tr) => tracks.push(tr));
     }
 
-    const mimeCandidates = [
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-      'video/mp4',
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
-      'video/webm',
-    ];
+    const mimeCandidates = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     const pickedMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
     const isMp4 = pickedMime.startsWith('video/mp4');
-    const combined = new MediaStream(tracks);
     const chunks = [];
-    recorder = new MediaRecorder(combined, {
-      ...(pickedMime ? { mimeType: pickedMime } : {}),
-      videoBitsPerSecond: 4500000,
-    });
-    recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+    const recorder = new MediaRecorder(new MediaStream(tracks), { ...(pickedMime ? { mimeType: pickedMime } : {}), videoBitsPerSecond: 4500000 });
+    recorder.ondataavailable = (ev) => { if (ev.data?.size > 0) chunks.push(ev.data); };
+    const donePromise = new Promise((resolve) => { recorder.onstop = () => resolve(new Blob(chunks, { type: pickedMime || 'video/webm' })); });
 
-    const donePromise = new Promise((resolve) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: pickedMime || 'video/webm' }));
-    });
-
-    // Seek videos back to 0 and start rendering
     ctxState.videoCache.forEach((v) => { try { v.currentTime = 0; } catch {} });
     renderCanvasFrame(0, expCanvas, preset.exportW, preset.exportH);
     recorder.start(250);
@@ -1209,20 +1067,17 @@ async function exportEditedVideo() {
     await new Promise((resolve) => {
       const step = () => {
         if (exportCancelled || !ctxState) return resolve();
-        const elapsed = expAudioEl && !expAudioEl.paused && !expAudioEl.ended
-          ? expAudioEl.currentTime
-          : (performance.now() - startedMs) / 1000;
+        const elapsed = expAudioEl && !expAudioEl.paused && !expAudioEl.ended ? expAudioEl.currentTime : (performance.now() - startedMs) / 1000;
         const t = Math.min(total, elapsed);
         syncVideoElements(t, true);
         renderCanvasFrame(t, expCanvas, preset.exportW, preset.exportH);
         const pct = Math.min(99, Math.round((t / total) * 100));
         ctxState.exportProgress = pct;
-        ctxState.exportLabel = `Rendering ${preset.exportW}×${preset.exportH} · ${fmtTime(t)} / ${fmtTime(total)}`;
+        ctxState.exportLabel = `Exporting ${preset.exportW}×${preset.exportH} · ${pct}%`;
         const bar = document.getElementById('cutix-export-bar');
         const txt = document.getElementById('cutix-export-txt');
         if (bar) bar.style.width = `${pct}%`;
         if (txt) txt.textContent = ctxState.exportLabel;
-
         if (elapsed >= total) return resolve();
         requestAnimationFrame(step);
       };
@@ -1235,14 +1090,14 @@ async function exportEditedVideo() {
     if (recorder.state !== 'inactive') recorder.stop();
     const blob = await donePromise;
 
-    if (!exportCancelled && blob && blob.size > 0) {
+    if (!exportCancelled && blob?.size > 0) {
       if (ctxState.lastExportUrl) URL.revokeObjectURL(ctxState.lastExportUrl);
       const ext = isMp4 ? 'mp4' : 'webm';
-      const safeTitle = String(ctxState.projectTitle || 'klorix-cutix-video').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'klorix-cutix-video';
+      const safeTitle = String(ctxState.projectTitle || 'cutix-video').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cutix-video';
       ctxState.lastExportName = `${safeTitle}-${ctxState.aspect.replace(':', 'x')}.${ext}`;
       ctxState.lastExportUrl = URL.createObjectURL(blob);
       downloadBlob(blob, ctxState.lastExportName);
-      showToast(`Export complete! Downloaded ${ctxState.lastExportName} (${(blob.size / (1024 * 1024)).toFixed(1)} MB)`, 'ok');
+      showToast(`Exported ${ctxState.lastExportName} (${(blob.size / (1024 * 1024)).toFixed(1)} MB)!`, 'ok');
     } else if (exportCancelled) {
       showToast('Export cancelled.', 'info');
     }
@@ -1250,22 +1105,9 @@ async function exportEditedVideo() {
     stopBgm();
     showToast(`Export failed: ${err?.message || err}`, 'err');
   } finally {
-    if (expBgmTimer) clearInterval(expBgmTimer);
     try { await exportAudioCtx?.close(); } catch {}
-    if (ctxState) {
-      ctxState.exporting = false;
-      ctxState.exportProgress = 100;
-      ctxState.exportLabel = '';
-      renderUi();
-    }
+    if (ctxState) { ctxState.exporting = false; ctxState.exportLabel = ''; renderUi(); }
   }
-}
-
-function exportSrt() {
-  if (!ctxState?.scenes?.length) return;
-  const lines = ctxState.scenes.map((sc, i) => `${i + 1}\n${fmtSrtTime(sc.startSec)} --> ${fmtSrtTime(sc.endSec)}\n${String(sc.text || '').trim()}\n`);
-  downloadBlob(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'klorix-cutix-captions.srt');
-  showToast('Downloaded .SRT caption file.', 'ok');
 }
 
 // ---------- TOAST ----------
@@ -1276,10 +1118,7 @@ function showToast(msg, tone = 'info') {
   ctxState.toastTone = tone;
   if (toastTimer) clearTimeout(toastTimer);
   const el = document.getElementById('cutix-toast');
-  if (el) {
-    el.textContent = ctxState.toast;
-    el.className = `cutix-toast show ${tone}`;
-  }
+  if (el) { el.textContent = ctxState.toast; el.className = `cutix-toast show ${tone}`; }
   toastTimer = setTimeout(() => {
     if (ctxState) ctxState.toast = '';
     const t = document.getElementById('cutix-toast');
@@ -1287,91 +1126,21 @@ function showToast(msg, tone = 'info') {
   }, 4200);
 }
 
-// ---------- VOICE DICTATION (Speech-to-Text Brief + Mic Record Transcribe) ----------
-function stopDictation() {
-  if (recognition) {
-    try { recognition.onend = null; recognition.stop(); } catch {}
-    recognition = null;
-  }
-  if (ctxState) {
-    ctxState.voiceDictating = false;
-    ctxState.voiceInterim = '';
-    updateVoiceButtonUi();
-  }
+// ---------- RELIABLE CONTINUOUS PUSH-TO-RECORD MIC (Never stops mid-sentence!) ----------
+function stopMicTimer() {
+  if (micTimerId) { clearInterval(micTimerId); micTimerId = null; }
 }
-
-function toggleDictation() {
-  if (!ctxState) return;
-  if (ctxState.voiceDictating) {
-    stopDictation();
-    return;
-  }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    showToast('Live browser dictation unavailable here. Use "Record Audio Note" or Chrome/Edge.', 'err');
-    return;
-  }
-  const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
-  recognition = new SR();
-  recognition.lang = langObj.speechLang;
-  recognition.continuous = true;
-  recognition.interimResults = true;
-
-  ctxState.voiceDictating = true;
-  ctxState.voiceInterim = '';
-  updateVoiceButtonUi();
-  showToast(`Listening in ${langObj.label}... Speak your video editing instructions!`, 'ok');
-
-  recognition.onresult = (ev) => {
-    if (!ctxState) return;
-    let interim = '';
-    let finalText = '';
-    for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
-      const tr = ev.results[i][0]?.transcript || '';
-      if (ev.results[i].isFinal) finalText += tr + ' ';
-      else interim += tr;
-    }
-    if (finalText.trim()) {
-      const cur = ctxState.briefText.trim();
-      ctxState.briefText = cur ? `${cur} ${finalText.trim()}` : finalText.trim();
-      const ta = document.getElementById('cutix-brief-text');
-      if (ta) ta.value = ctxState.briefText;
-    }
-    ctxState.voiceInterim = interim.trim();
-    const prev = document.getElementById('cutix-voice-interim');
-    if (prev) prev.textContent = ctxState.voiceInterim ? `Hearing: "${ctxState.voiceInterim}"` : '';
-  };
-  recognition.onerror = (ev) => {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-      showToast('Microphone permission denied. Please allow mic access in browser settings.', 'err');
-    } else if (ev.error !== 'aborted') {
-      showToast(`Mic error: ${ev.error}`, 'err');
-    }
-    stopDictation();
-  };
-  recognition.onend = () => {
-    if (ctxState?.voiceDictating) {
-      try { recognition.start(); } catch { stopDictation(); }
-    }
-  };
-  try {
-    recognition.start();
-  } catch (err) {
-    stopDictation();
-    showToast(`Could not start mic: ${err?.message || err}`, 'err');
-  }
-}
-
-async function toggleMicRecordTranscribe() {
+async function toggleMicRecording() {
   if (!ctxState) return;
   if (ctxState.micRecording) {
+    stopMicTimer();
     try { micRecorder?.stop(); } catch {}
     return;
   }
   if (!ctxState.apiKey) {
     ctxState.apiPanelOpen = true;
     renderUi();
-    return showToast('Paste your Google AI Studio API Key first to transcribe voice notes.', 'err');
+    return showToast('Paste your free Google AI Studio API Key first to use voice mic.', 'err');
   }
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1380,97 +1149,97 @@ async function toggleMicRecordTranscribe() {
     micRecorder = new MediaRecorder(micStream, { mimeType: mime });
     micRecorder.ondataavailable = (ev) => { if (ev.data?.size > 0) micChunks.push(ev.data); };
     micRecorder.onstop = async () => {
+      stopMicTimer();
       micStream?.getTracks().forEach((t) => t.stop());
       micStream = null;
       const blob = new Blob(micChunks, { type: mime });
+      if (!ctxState) return;
       ctxState.micRecording = false;
-      updateVoiceButtonUi();
-      if (blob.size < 400) return;
-      await runBusy('Transcribing your voice instructions with Gemini...', async () => {
+      ctxState.micElapsedSec = 0;
+      if (blob.size < 400) { renderUi(); return; }
+      ctxState.micTranscribing = true;
+      renderUi();
+      try {
         const b64 = await fileToBase64(blob);
         const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
         const { text } = await callGeminiText([
           { inlineData: { mimeType: blob.type || 'audio/webm', data: b64 } },
-          { text: `Transcribe this spoken video-editing instruction clearly in ${langObj.label}. Return only the exact clean transcription text with punctuation, no extra commentary.` },
+          { text: `Transcribe this spoken video-editing instruction accurately in ${langObj.label}. Keep every detail the speaker mentioned. Return ONLY the clean transcription text with natural punctuation.` },
         ]);
         const cur = ctxState.briefText.trim();
         ctxState.briefText = cur ? `${cur} ${text.trim()}` : text.trim();
-        showToast('Voice instructions added to your brief!', 'ok');
-      });
+        showToast('Voice converted to text! Review or tap Auto-Edit Video →', 'ok');
+      } catch (err) {
+        showToast(`Transcription error: ${err?.message || err}`, 'err');
+      } finally {
+        if (ctxState) { ctxState.micTranscribing = false; renderUi(); }
+      }
     };
+    micStartedMs = Date.now();
     ctxState.micRecording = true;
-    updateVoiceButtonUi();
-    micRecorder.start();
-    showToast('Recording voice note... Click again when done.', 'ok');
+    ctxState.micElapsedSec = 0;
+    micRecorder.start(250);
+    micTimerId = setInterval(() => {
+      if (!ctxState?.micRecording) return stopMicTimer();
+      ctxState.micElapsedSec = Math.floor((Date.now() - micStartedMs) / 1000);
+      const pill = document.getElementById('cutix-mic-pill');
+      if (pill) pill.textContent = `● Listening ${fmtClock(ctxState.micElapsedSec)} — Tap ✓ when done`;
+    }, 500);
+    renderUi();
   } catch (err) {
+    stopMicTimer();
     ctxState.micRecording = false;
-    updateVoiceButtonUi();
-    showToast(`Microphone error: ${err?.message || err}`, 'err');
-  }
-}
-
-function updateVoiceButtonUi() {
-  const b1 = document.getElementById('cutix-btn-dictate');
-  const b2 = document.getElementById('cutix-btn-rec-note');
-  if (b1) {
-    b1.className = `cutix-voice-btn ${ctxState?.voiceDictating ? 'active' : ''}`;
-    b1.innerHTML = ctxState?.voiceDictating
-      ? `<span class="cutix-dot"></span><span>Stop Listening</span>`
-      : `<span>🎙️ Speak Your Brief</span>`;
-  }
-  if (b2) {
-    b2.className = `cutix-voice-note-btn ${ctxState?.micRecording ? 'active' : ''}`;
-    b2.innerHTML = ctxState?.micRecording
-      ? `<span class="cutix-dot"></span><span>Stop &amp; Transcribe</span>`
-      : `<span>● Voice Note (AI)</span>`;
+    renderUi();
+    showToast(`Mic permission error: ${err?.message || err}`, 'err');
   }
 }
 
 // ---------- BUSY WRAPPER ----------
 async function runBusy(label, fn) {
   if (!ctxState) return;
-  ctxState.busy = true;
-  ctxState.busyLabel = label;
-  renderUi();
-  try {
-    await fn();
-  } catch (err) {
-    showToast(String(err?.message || err || 'Action failed.'), 'err');
-  } finally {
+  ctxState.busy = true; ctxState.busyLabel = label; renderUi();
+  try { await fn(); }
+  catch (err) { showToast(String(err?.message || err || 'Action failed.'), 'err'); }
+  finally {
     if (ctxState) {
-      ctxState.busy = false;
-      ctxState.busyLabel = '';
-      renderUi();
+      ctxState.busy = false; ctxState.busyLabel = '';
       recomputeTimings(ctxState.audioDuration || 0);
-      renderCanvasFrame(ctxState.currentTime || 0);
+      renderUi();
     }
   }
 }
 
-// ---------- MEDIA UPLOAD HANDLER ----------
-async function handleFilesUpload(fileList) {
+// ---------- MEDIA UPLOAD ----------
+async function handleFilesUpload(fileList, asLogo = false) {
   if (!ctxState || !fileList?.length) return;
   const files = Array.from(fileList);
-  let addedVisual = 0;
-  let addedAudio = 0;
+  if (asLogo) {
+    const f = files[0];
+    if (!f) return;
+    if (ctxState.logoUrl) { try { URL.revokeObjectURL(ctxState.logoUrl); } catch {} }
+    ctxState.logoUrl = URL.createObjectURL(f);
+    ctxState.logoName = f.name;
+    getCachedImage(ctxState.logoUrl);
+    showToast(`Brand logo "${f.name}" added! Adjust corner in Style.`, 'ok');
+    renderUi();
+    return;
+  }
 
+  let addedV = 0, addedA = 0;
   for (const file of files) {
     const type = String(file.type || '');
     const name = String(file.name || 'media');
     const url = URL.createObjectURL(file);
     const id = `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-
     if (type.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)) {
       const meta = await new Promise((resolve) => {
-        const v = document.createElement('video');
-        v.preload = 'metadata';
-        v.muted = true;
+        const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
         v.onloadedmetadata = () => resolve({ duration: v.duration || 0, width: v.videoWidth || 0, height: v.videoHeight || 0 });
         v.onerror = () => resolve({ duration: 0, width: 0, height: 0 });
         v.src = url;
       });
       ctxState.media.push({ id, kind: 'video', name, url, file, ...meta });
-      addedVisual += 1;
+      addedV += 1;
     } else if (type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(name)) {
       const meta = await new Promise((resolve) => {
         const img = new Image();
@@ -1479,48 +1248,31 @@ async function handleFilesUpload(fileList) {
         img.src = url;
       });
       ctxState.media.push({ id, kind: 'image', name, url, file, ...meta });
-      addedVisual += 1;
+      addedV += 1;
     } else if (type.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac)$/i.test(name)) {
       const dur = await new Promise((resolve) => {
-        const a = new Audio();
-        a.preload = 'metadata';
+        const a = new Audio(); a.preload = 'metadata';
         a.onloadedmetadata = () => resolve(a.duration || 0);
         a.onerror = () => resolve(0);
         a.src = url;
       });
       ctxState.media.push({ id, kind: 'audio', name, url, file, duration: dur, width: 0, height: 0 });
       setProjectAudio(url, file, dur, 'upload');
-      addedAudio += 1;
+      addedA += 1;
     }
   }
-
-  // If user still has default starter scenes and uploaded visuals, auto-attach them immediately!
-  if (addedVisual > 0 && ctxState.scenes.every((s) => s.id.startsWith('sc_init_'))) {
+  if (addedV > 0 && ctxState.scenes.every((s) => s.id.startsWith('sc_init_'))) {
     const visuals = ctxState.media.filter((m) => m.kind === 'video' || m.kind === 'image');
     ctxState.scenes = visuals.map((m, i) => ({
-      id: `sc_${Date.now()}_${i}`,
-      text: ctxState.scenes[i]?.text || (i === 0 ? ctxState.projectTitle : ''),
-      startSec: i * 4,
-      endSec: (i + 1) * 4,
-      mediaId: m.id,
-      onlineUrl: '',
-      onlineLabel: '',
-      searchQuery: '',
-      motion: i % 2 === 0 ? 'zoom-in' : 'pan-right',
-      transition: 'fade',
-      badge: i === 0 ? 'PREVIEW' : '',
-      paletteIdx: i % GRADIENT_PALETTES.length,
-      words: [],
+      id: `sc_${Date.now()}_${i}`, text: ctxState.scenes[i]?.text || '',
+      startSec: i * 4, endSec: (i + 1) * 4, mediaId: m.id, onlineUrl: '', onlineLabel: '',
+      searchQuery: '', motion: i % 2 === 0 ? 'zoom-in' : 'pan-right', transition: 'fade',
+      paletteIdx: i % GRADIENT_PALETTES.length, words: [],
     }));
     recomputeTimings(ctxState.audioDuration || 0);
   }
-
-  const parts = [];
-  if (addedVisual) parts.push(`${addedVisual} visual${addedVisual > 1 ? 's' : ''}`);
-  if (addedAudio) parts.push(`${addedAudio} audio track`);
-  showToast(parts.length ? `Added ${parts.join(' & ')} to your project!` : 'No supported media files found.', parts.length ? 'ok' : 'err');
+  showToast(addedV || addedA ? `Added ${addedV ? `${addedV} visual(s)` : ''}${addedV && addedA ? ' & ' : ''}${addedA ? `${addedA} audio` : ''}!` : 'No supported files.', addedV || addedA ? 'ok' : 'err');
   renderUi();
-  renderCanvasFrame(ctxState.currentTime || 0);
 }
 
 function setProjectAudio(url, blob, duration, source) {
@@ -1528,27 +1280,24 @@ function setProjectAudio(url, blob, duration, source) {
   if (ctxState.audioUrl && ctxState.audioSource === 'tts' && ctxState.audioUrl !== url) {
     try { URL.revokeObjectURL(ctxState.audioUrl); } catch {}
   }
-  ctxState.audioUrl = url;
-  ctxState.audioBlob = blob;
-  ctxState.audioDuration = Number(duration || 0);
-  ctxState.audioSource = source;
+  ctxState.audioUrl = url; ctxState.audioBlob = blob;
+  ctxState.audioDuration = Number(duration || 0); ctxState.audioSource = source;
   if (!ctxState.audioEl) ctxState.audioEl = new Audio();
-  ctxState.audioEl.src = url;
-  ctxState.audioEl.preload = 'auto';
+  ctxState.audioEl.src = url; ctxState.audioEl.preload = 'auto';
   ctxState.audioEl.onloadedmetadata = () => {
     if (ctxState && ctxState.audioEl.duration > 0) {
       ctxState.audioDuration = ctxState.audioEl.duration;
       recomputeTimings(ctxState.audioDuration);
       renderCanvasFrame(ctxState.currentTime || 0);
-      updateTransportUi();
+      updatePlayheadUi();
     }
   };
   ctxState.audioSourceNode = null;
   recomputeTimings(ctxState.audioDuration || 0);
 }
 
-// ---------- AI EDIT PLANNER, AUDIO TRANSCRIBER & TTS ----------
-async function handleAiGeneratePlan() {
+// ---------- ONE-CLICK SMART AUTO-EDIT (Scans Uploaded Media with Vision + Plans + Generates Voice + Syncs Captions!) ----------
+async function handleAutoEditFullVideo() {
   if (!ctxState) return;
   if (!ctxState.apiKey) {
     ctxState.apiPanelOpen = true;
@@ -1556,84 +1305,100 @@ async function handleAiGeneratePlan() {
     return showToast('Paste your Google AI Studio API Key first.', 'err');
   }
   const brief = ctxState.briefText.trim();
-  if (!brief && !ctxState.media.length) {
-    return showToast('Speak or type your video brief (or upload clips) first.', 'err');
+  const visuals = ctxState.media.filter((m) => m.kind === 'video' || m.kind === 'image');
+  if (!brief && !visuals.length && !ctxState.audioUrl) {
+    return showToast('Speak or type what video you want (or upload clips first).', 'err');
   }
 
-  await runBusy('Planning scenes, voiceover script & captions with Gemini AI...', async () => {
+  await runBusy('1/3 Scanning your uploaded clips & planning scenes...', async () => {
     const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
     const preset = ASPECT_PRESETS[ctxState.aspect] || ASPECT_PRESETS['9:16'];
     const styleObj = EDIT_STYLES.find((s) => s.id === ctxState.editStyle) || EDIT_STYLES[0];
-    const visuals = ctxState.media.filter((m) => m.kind === 'video' || m.kind === 'image');
-    const mediaManifest = visuals.length
-      ? visuals.map((m, i) => `index ${i}: ${m.kind.toUpperCase()} "${m.name}"${m.duration ? ` (${m.duration.toFixed(1)}s)` : ''}`).join('\n')
-      : 'No uploaded videos or images yet — use relevant online stock image search queries.';
 
-    const targetScenes = Math.max(3, Math.min(14, Math.round(ctxState.targetDuration / 4.2)));
-    const prompt = `You are KLORIX Cutix, an expert social-media video director & editor.
-Build a complete, high-retention video editing blueprint in strict JSON format.
+    // If user uploaded their own audio and no script yet, transcribe it first so scenes match their exact spoken words!
+    if (ctxState.audioSource === 'upload' && ctxState.audioBlob && !brief) {
+      ctxState.busyLabel = '1/2 Transcribing your uploaded audio...';
+      renderUi();
+    }
+
+    // Sample thumbnails of up to 6 uploaded visuals so Gemini Vision actually SEES each clip/photo
+    const parts = [];
+    const scannedMeta = [];
+    for (let i = 0; i < Math.min(6, visuals.length); i += 1) {
+      const m = visuals[i];
+      const b64 = await sampleMediaThumbnailBase64(m);
+      if (b64) {
+        parts.push({ text: `Uploaded Visual #${i}: ${m.kind.toUpperCase()} "${m.name}"${m.duration ? ` (${m.duration.toFixed(1)}s)` : ''}` });
+        parts.push({ inlineData: { mimeType: 'image/jpeg', data: b64 } });
+      }
+      scannedMeta.push(`index ${i}: ${m.kind.toUpperCase()} "${m.name}"${m.duration ? ` (${m.duration.toFixed(1)}s)` : ''}`);
+    }
+    for (let i = 6; i < visuals.length; i += 1) {
+      const m = visuals[i];
+      scannedMeta.push(`index ${i}: ${m.kind.toUpperCase()} "${m.name}"`);
+    }
+
+    const targetScenes = Math.max(2, Math.min(14, Math.round(ctxState.targetDuration / 4)));
+    parts.push({
+      text: `You are Cutix, a senior commercial video editor. Carefully examine the attached visual frames from the user's uploaded clips/photos (if any), understand the product/subject/story, and build a polished, high-retention video edit plan in strict JSON.
 
 SETTINGS:
-- Output Shape: ${preset.label} (${preset.sub})
+- Shape: ${preset.label}
 - Language for voiceoverScript & scene captions: ${langObj.label}
-- Video Purpose: ${ctxState.purpose}
-- Editing Style: ${styleObj.label} — ${styleObj.desc}
+- Purpose: ${ctxState.purpose}
+- Style: ${styleObj.label}
 - Target Total Duration: ~${ctxState.targetDuration} seconds (~${targetScenes} crisp scenes)
-- User Uploaded Visual Assets:
-${mediaManifest}
-- Allow Online Stock Images when asset missing: ${ctxState.autoOnlineVisuals ? 'YES' : 'NO'}
+- Uploaded Visuals List:
+${scannedMeta.length ? scannedMeta.join('\n') : 'None yet — provide English stock image searchQuery for every scene.'}
+- Allow free stock photos if clips missing: ${ctxState.autoOnlineVisuals ? 'YES' : 'NO'}
 
-USER CREATIVE BRIEF:
+USER INSTRUCTIONS:
 """
-${brief || `Create an engaging ${ctxState.purpose} video showcasing the uploaded assets clearly with a strong hook and call to action.`}
+${brief || `Create a crisp, engaging ${ctxState.purpose} video highlighting the uploaded visuals with smooth transitions and a clear ending CTA.`}
 """
 
-RETURN STRICT JSON WITH THIS EXACT SCHEMA:
+RETURN STRICT JSON:
 {
-  "title": "Short punchy project title",
-  "voiceoverScript": "Full natural spoken script in ${langObj.label}, matching total scene texts word-for-word.",
+  "title": "Short project title",
+  "voiceoverScript": "Full natural spoken script in ${langObj.label}, matching all scene texts smoothly.",
   "scenes": [
     {
-      "text": "Spoken sentence / caption for this scene in ${langObj.label} (5–14 crisp words)",
-      "durationSec": 4.0,
+      "text": "Short punchy spoken caption for this scene in ${langObj.label} (4–12 words)",
+      "durationSec": 3.5,
       "mediaIndex": 0,
-      "searchQuery": "clean English 2-4 word visual photo query for Wikimedia Commons if online image needed",
+      "searchQuery": "clean English 2-4 word visual photo query if mediaIndex is -1",
       "motion": "zoom-in",
-      "transition": "fade",
-      "badge": "SHORT HOOK"
+      "transition": "fade"
     }
   ]
 }
 
 Rules:
-- Use valid mediaIndex (0 to ${Math.max(0, visuals.length - 1)}) when user uploaded visuals exist; spread uploaded clips naturally across scenes. Set mediaIndex to -1 only when requesting an online stock image for a scene with no matching upload.
-- "motion" must be one of: zoom-in, zoom-out, pan-left, pan-right, static.
-- "transition" must be one of: fade, slide-left, zoom, cut.
-- "badge" is optional short 1–3 word English/Bangla overlay (or empty string "").
-- "searchQuery" must ALWAYS be in English for accurate stock image lookup.`;
+- Match mediaIndex intelligently based on WHAT YOU SAW in each frame! Spread visuals nicely across scenes. Use -1 only if requesting a stock photo for a scene with no suitable upload.
+- "motion": zoom-in | zoom-out | pan-left | pan-right | static
+- "transition": fade | slide-left | slide-up | zoom | flash | cut (vary transitions professionally!)`,
+    });
 
-    const { text } = await callGeminiText([{ text: prompt }], true);
+    const { text } = await callGeminiText(parts, true);
     const parsed = parseJsonSafe(text);
     const rawScenes = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
-    if (!rawScenes.length) throw new Error('AI did not return valid scenes. Please try again.');
+    if (!rawScenes.length) throw new Error('AI could not generate scenes. Please try again.');
 
-    ctxState.projectTitle = String(parsed.title || ctxState.projectTitle).slice(0, 80);
+    ctxState.projectTitle = String(parsed.title || ctxState.projectTitle).slice(0, 70);
     const nextScenes = rawScenes.slice(0, 18).map((rs, i) => {
       const mIdx = Number.isInteger(rs.mediaIndex) ? rs.mediaIndex : -1;
       const picked = mIdx >= 0 && mIdx < visuals.length ? visuals[mIdx] : null;
-      const dur = Math.max(1.8, Math.min(12, Number(rs.durationSec) || 4));
       return {
         id: `sc_${Date.now()}_${i}`,
         text: String(rs.text || '').trim(),
         startSec: 0,
-        endSec: dur,
+        endSec: Math.max(1.5, Math.min(12, Number(rs.durationSec) || 3.8)),
         mediaId: picked ? picked.id : '',
         onlineUrl: '',
         onlineLabel: '',
         searchQuery: String(rs.searchQuery || '').trim(),
         motion: MOTIONS.some((m) => m.id === rs.motion) ? rs.motion : (i % 2 === 0 ? 'zoom-in' : 'pan-right'),
         transition: TRANSITIONS.some((t) => t.id === rs.transition) ? rs.transition : 'fade',
-        badge: String(rs.badge || '').trim().slice(0, 24),
         paletteIdx: i % GRADIENT_PALETTES.length,
         words: [],
       };
@@ -1643,141 +1408,107 @@ Rules:
     ctxState.voiceoverScript = String(parsed.voiceoverScript || nextScenes.map((s) => s.text).join(' ')).trim();
     ctxState.selectedSceneIdx = 0;
     ctxState.currentTime = 0;
-    recomputeTimings(ctxState.audioDuration || 0);
 
-    // Auto-fetch online stock images for scenes missing local uploads
+    // Fetch free stock photos for missing scenes
     if (ctxState.autoOnlineVisuals) {
       const missing = nextScenes.filter((s) => !s.mediaId && s.searchQuery);
-      await Promise.all(
-        missing.slice(0, 8).map(async (sc) => {
+      if (missing.length) {
+        ctxState.busyLabel = '2/3 Fetching matching stock visuals...';
+        renderUi();
+        await Promise.all(missing.slice(0, 8).map(async (sc) => {
           try {
             const imgs = await fetchOnlineStockImages(sc.searchQuery, 4);
-            if (imgs[0]?.url) {
-              sc.onlineUrl = imgs[0].url;
-              sc.onlineLabel = imgs[0].title;
-              getCachedImage(imgs[0].url);
-            }
+            if (imgs[0]?.url) { sc.onlineUrl = imgs[0].url; sc.onlineLabel = imgs[0].title; getCachedImage(imgs[0].url); }
           } catch {}
-        }),
-      );
+        }));
+      }
     }
 
-    ctxState.activeTab = 'script';
-    showToast(`AI built ${nextScenes.length} scenes & script! Now generate voiceover or tweak captions.`, 'ok');
+    // Auto-generate AI Voiceover (unless user uploaded their own audio track!)
+    if (ctxState.audioSource !== 'upload' && ctxState.voiceoverScript.trim()) {
+      ctxState.busyLabel = `3/3 Generating ${ctxState.voiceName} AI voiceover & syncing captions...`;
+      renderUi();
+      const styleObjV = VOICE_STYLES.find((s) => s.id === ctxState.voiceStyle) || VOICE_STYLES[0];
+      const { blob } = await callGeminiTts(ctxState.voiceoverScript, ctxState.voiceName, `Language accent: ${langObj.label}. ${styleObjV.prompt}`);
+      const url = URL.createObjectURL(blob);
+      const dur = await new Promise((resolve) => {
+        const a = new Audio(url);
+        a.onloadedmetadata = () => resolve(a.duration || 0);
+        a.onerror = () => resolve(0);
+      });
+      setProjectAudio(url, blob, dur, 'tts');
+    }
+
+    recomputeTimings(ctxState.audioDuration || 0);
+    ctxState.activeTab = 'scene';
+    ctxState.selectedTrack = 'caption';
+    showToast(`Video ready! ${nextScenes.length} synced scenes & captions built. Press Play or Export!`, 'ok');
   });
 }
 
-async function handleGenerateVoiceover() {
+async function handleRefreshVoiceoverOnly() {
   if (!ctxState) return;
-  if (!ctxState.apiKey) {
-    ctxState.apiPanelOpen = true;
-    renderUi();
-    return showToast('Paste your Google AI Studio API Key first.', 'err');
-  }
-  const script = String(ctxState.voiceoverScript || ctxState.scenes.map((s) => s.text).join(' ')).trim();
-  if (!script) return showToast('Write or generate a voiceover script first.', 'err');
-
-  await runBusy('Generating studio AI voiceover & syncing word highlights...', async () => {
+  if (!ctxState.apiKey) { ctxState.apiPanelOpen = true; renderUi(); return showToast('Paste your API Key first.', 'err'); }
+  const script = String(ctxState.scenes.map((s) => s.text).join(' ') || ctxState.voiceoverScript).trim();
+  if (!script) return showToast('Add caption/script text first.', 'err');
+  await runBusy(`Generating ${ctxState.voiceName} voiceover...`, async () => {
     const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
-    const styleObj = VOICE_STYLES.find((s) => s.id === ctxState.voiceStyle) || VOICE_STYLES[0];
-    const stylePrompt = `Language accent: ${langObj.label}. ${styleObj.prompt}`;
-    const { blob, modelUsed } = await callGeminiTts(script, ctxState.voiceName, stylePrompt);
+    const styleObjV = VOICE_STYLES.find((s) => s.id === ctxState.voiceStyle) || VOICE_STYLES[0];
+    const { blob } = await callGeminiTts(script, ctxState.voiceName, `Language accent: ${langObj.label}. ${styleObjV.prompt}`);
     const url = URL.createObjectURL(blob);
     const dur = await new Promise((resolve) => {
-      const a = new Audio(url);
-      a.onloadedmetadata = () => resolve(a.duration || 0);
-      a.onerror = () => resolve(0);
+      const a = new Audio(url); a.onloadedmetadata = () => resolve(a.duration || 0); a.onerror = () => resolve(0);
     });
+    ctxState.voiceoverScript = script;
     setProjectAudio(url, blob, dur, 'tts');
-    ctxState.currentTime = 0;
-    showToast(`Voiceover ready (${fmtTime(dur)}) via ${modelUsed.replace('models/', '')}! Captions synced word-by-word.`, 'ok');
+    showToast(`Voiceover updated (${fmtTime(dur)})!`, 'ok');
   });
 }
 
 async function handleTranscribeUploadedAudio() {
   if (!ctxState) return;
-  if (!ctxState.apiKey) {
-    ctxState.apiPanelOpen = true;
-    renderUi();
-    return showToast('Paste your Google AI Studio API Key first.', 'err');
-  }
+  if (!ctxState.apiKey) { ctxState.apiPanelOpen = true; renderUi(); return showToast('Paste your API Key first.', 'err'); }
   const audioFile = ctxState.audioBlob || ctxState.media.find((m) => m.kind === 'audio')?.file;
-  if (!audioFile) return showToast('Upload an audio/voiceover file first.', 'err');
-
-  await runBusy('Transcribing your uploaded audio into word-synced scenes...', async () => {
+  if (!audioFile) return showToast('Upload an audio file first.', 'err');
+  await runBusy('Syncing your uploaded audio into caption layers...', async () => {
     const langObj = LANGUAGES.find((l) => l.code === ctxState.language) || LANGUAGES[0];
     const b64 = await fileToBase64(audioFile);
-    const mime = audioFile.type || 'audio/mp3';
-    const prompt = `Listen to this audio track carefully and transcribe it in ${langObj.label}, split into crisp natural subtitle scenes (each 4–12 words). Return strict JSON:
-{ "voiceoverScript": "full transcript", "scenes": [{ "text": "scene caption", "searchQuery": "English 2-4 word visual query" }] }`;
     const { text } = await callGeminiText([
-      { inlineData: { mimeType: mime, data: b64 } },
-      { text: prompt },
+      { inlineData: { mimeType: audioFile.type || 'audio/mp3', data: b64 } },
+      { text: `Transcribe this audio in ${langObj.label} split into crisp subtitle scenes (4–12 words each). Return strict JSON: { "voiceoverScript": "...", "scenes": [{ "text": "...", "searchQuery": "English 2-4 words" }] }` },
     ], true);
     const parsed = parseJsonSafe(text);
     const arr = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
-    if (!arr.length) throw new Error('Could not segment audio transcript.');
-
-    const visuals = ctxState.media.filter((m) => m.kind === 'video' || m.kind === 'image');
+    if (!arr.length) throw new Error('Could not segment audio.');
+    const visuals = ctxState.media.filter((m) => m.kind !== 'audio');
     ctxState.voiceoverScript = String(parsed.voiceoverScript || arr.map((x) => x.text).join(' ')).trim();
     ctxState.scenes = arr.map((rs, i) => ({
-      id: `sc_tr_${Date.now()}_${i}`,
-      text: String(rs.text || '').trim(),
-      startSec: 0,
-      endSec: 4,
-      mediaId: visuals.length ? visuals[i % visuals.length].id : '',
-      onlineUrl: '',
-      onlineLabel: '',
-      searchQuery: String(rs.searchQuery || '').trim(),
-      motion: i % 2 === 0 ? 'zoom-in' : 'pan-left',
-      transition: 'fade',
-      badge: '',
-      paletteIdx: i % GRADIENT_PALETTES.length,
-      words: [],
+      id: `sc_tr_${Date.now()}_${i}`, text: String(rs.text || '').trim(),
+      startSec: 0, endSec: 4, mediaId: visuals.length ? visuals[i % visuals.length].id : '',
+      onlineUrl: '', onlineLabel: '', searchQuery: String(rs.searchQuery || '').trim(),
+      motion: i % 2 === 0 ? 'zoom-in' : 'pan-left', transition: 'fade',
+      paletteIdx: i % GRADIENT_PALETTES.length, words: [],
     }));
     recomputeTimings(ctxState.audioDuration || 0);
-    ctxState.activeTab = 'script';
-    showToast(`Created ${ctxState.scenes.length} synced caption scenes from your audio!`, 'ok');
+    ctxState.activeTab = 'scene';
+    showToast(`Synced ${ctxState.scenes.length} caption layers from your audio!`, 'ok');
   });
-}
-
-// One-click pipeline: Plan + Auto Voiceover + Ready to Preview/Export
-async function handleAutoBuildFullVideo() {
-  if (!ctxState) return;
-  if (!ctxState.apiKey) {
-    ctxState.apiPanelOpen = true;
-    renderUi();
-    return showToast('Paste your Google AI Studio API Key first.', 'err');
-  }
-  await handleAiGeneratePlan();
-  if (!ctxState.audioUrl && ctxState.voiceoverScript.trim()) {
-    await handleGenerateVoiceover();
-  }
 }
 
 async function handleOnlineSearch(query, forSceneIdx = null) {
   if (!ctxState) return;
   const q = String(query || '').trim();
   if (!q) return;
-  ctxState.onlineQuery = q;
-  ctxState.onlinePickSceneIdx = forSceneIdx;
-  ctxState.onlineLoading = true;
-  ctxState.activeTab = 'media';
-  renderUi();
+  ctxState.onlineQuery = q; ctxState.onlinePickSceneIdx = forSceneIdx;
+  ctxState.onlineLoading = true; ctxState.activeTab = 'media'; renderUi();
   try {
     ctxState.onlineResults = await fetchOnlineStockImages(q, 12);
-    if (!ctxState.onlineResults.length) showToast('No free stock images found for that keyword. Try English words.', 'info');
-  } catch (err) {
-    showToast(`Stock search error: ${err?.message || err}`, 'err');
-  } finally {
-    if (ctxState) {
-      ctxState.onlineLoading = false;
-      renderUi();
-    }
-  }
+    if (!ctxState.onlineResults.length) showToast('No free stock images found. Try simple English keywords.', 'info');
+  } catch (err) { showToast(`Search failed: ${err?.message || err}`, 'err'); }
+  finally { if (ctxState) { ctxState.onlineLoading = false; renderUi(); } }
 }
 
-// ---------- STYLES ----------
+// ---------- STYLES (Clean CapCut-Inspired Studio + Mobile-First Responsive) ----------
 function ensureCutixStyles() {
   if (document.getElementById('klorix-cutix-styles')) return;
   const style = document.createElement('style');
@@ -1791,257 +1522,202 @@ body.klorix-cutix-fullscreen #whatsapp-float-btn,
 body.klorix-cutix-fullscreen .whatsapp-float { display: none !important; }
 
 .cutix-shell {
-  position: fixed;
-  top: 64px; left: 0; right: 0; bottom: 0;
-  height: calc(100dvh - 64px);
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  background: #f1f5f9;
-  color: #0f172a;
-  overflow: hidden;
+  position: fixed; top: 64px; left: 0; right: 0; bottom: 0; height: calc(100dvh - 64px);
+  z-index: 30; display: flex; flex-direction: column;
+  background: #f1f5f9; color: #0f172a; overflow: hidden;
   font-family: "Plus Jakarta Sans", "Hind Siliguri", sans-serif;
 }
 html.dark .cutix-shell { background: #070d1b; color: #e2e8f0; }
 @media (min-width: 640px) { .cutix-shell { top: 72px; height: calc(100dvh - 72px); } }
 
 .cutix-topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 14px; flex: none;
-  background: #ffffff;
-  border-bottom: 2px solid #e2e8f0;
-  flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 14px; flex: none; background: #fff; border-bottom: 2px solid #e2e8f0; flex-wrap: wrap;
 }
 html.dark .cutix-topbar { background: #0c1529; border-bottom-color: #1e293b; }
 
-.cutix-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cutix-back {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 5px 10px; border-radius: 8px;
-  border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a;
-  font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 8px;
+  border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-size: 12px; font-weight: 700; text-decoration: none;
 }
 html.dark .cutix-back { background: #16213a; border-color: #334155; color: #e2e8f0; }
-.cutix-back:hover { border-color: #7c3aed; color: #7c3aed; }
-
-.cutix-title-badge {
-  display: flex; align-items: center; gap: 8px;
-  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  font-weight: 800; font-size: 15px; letter-spacing: -0.02em;
-}
-.cutix-pill-free {
-  font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800;
-  padding: 2px 7px; border-radius: 6px; background: #10b981; color: #fff;
-}
+.cutix-pill-free { font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #10b981; color: #fff; }
 .cutix-api-toggle {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
   border: 1.5px solid #7c3aed; background: rgba(124,58,237,0.08); color: #6d28d9;
 }
-html.dark .cutix-api-toggle { background: rgba(139,92,246,0.16); color: #c4b5fd; border-color: #8b5cf6; }
 .cutix-api-toggle.connected { border-color: #10b981; background: rgba(16,185,129,0.12); color: #047857; }
-html.dark .cutix-api-toggle.connected { color: #6ee7b7; border-color: #34d399; }
+html.dark .cutix-api-toggle { color: #c4b5fd; }
+html.dark .cutix-api-toggle.connected { color: #6ee7b7; }
 
-.cutix-api-drawer {
-  padding: 10px 14px; flex: none;
-  background: linear-gradient(90deg, #f5f3ff, #ecfeff);
-  border-bottom: 2px solid #c4b5fd;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+.cutix-drawer {
+  padding: 10px 14px; flex: none; background: linear-gradient(90deg, #f5f3ff, #ecfeff);
+  border-bottom: 2px solid #c4b5fd; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 }
-html.dark .cutix-api-drawer { background: linear-gradient(90deg, #17122e, #0c1f35); border-bottom-color: #5b21b6; }
-.cutix-api-drawer input {
-  flex: 1; min-width: 220px; padding: 7px 11px; border-radius: 8px;
+html.dark .cutix-drawer { background: linear-gradient(90deg, #17122e, #0c1f35); border-bottom-color: #5b21b6; }
+.cutix-drawer input {
+  flex: 1; min-width: 200px; padding: 7px 11px; border-radius: 8px;
   border: 1.5px solid #a78bfa; background: #fff; color: #0f172a; font-size: 12.5px;
 }
-html.dark .cutix-api-drawer input { background: #091224; color: #f8fafc; border-color: #6d28d9; }
+html.dark .cutix-drawer input { background: #091224; color: #f8fafc; border-color: #6d28d9; }
 
-.cutix-main {
-  flex: 1; min-height: 0;
-  display: grid; grid-template-columns: 380px minmax(0, 1fr);
-  overflow: hidden;
-}
-@media (max-width: 980px) {
-  .cutix-shell { position: relative; top: 0; height: auto; min-height: calc(100dvh - 72px); overflow: auto; }
-  body.klorix-cutix-fullscreen { overflow: auto !important; }
-  .cutix-main { grid-template-columns: 1fr; overflow: visible; }
-}
-
-.cutix-sidebar {
-  display: flex; flex-direction: column; min-height: 0;
-  background: #ffffff; border-right: 2px solid #e2e8f0;
-}
+.cutix-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 375px minmax(0, 1fr); overflow: hidden; }
+.cutix-sidebar { display: flex; flex-direction: column; min-height: 0; background: #fff; border-right: 2px solid #e2e8f0; }
 html.dark .cutix-sidebar { background: #0b1326; border-right-color: #1e293b; }
 
-.cutix-tabs {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  border-bottom: 2px solid #e2e8f0; flex: none;
-}
+.cutix-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 2px solid #e2e8f0; flex: none; }
 html.dark .cutix-tabs { border-bottom-color: #1e293b; }
 .cutix-tab {
-  padding: 10px 4px; font-size: 11px; font-weight: 800; cursor: pointer;
-  background: transparent; border: none; border-bottom: 3px solid transparent;
-  color: #64748b; transition: all 0.15s;
+  padding: 10px 4px; font-size: 11px; font-weight: 800; cursor: pointer; background: transparent;
+  border: none; border-bottom: 3px solid transparent; color: #64748b;
 }
-.cutix-tab:hover { color: #7c3aed; }
 .cutix-tab.active { color: #7c3aed; border-bottom-color: #7c3aed; background: rgba(124,58,237,0.06); }
 html.dark .cutix-tab.active { color: #c4b5fd; border-bottom-color: #8b5cf6; background: rgba(139,92,246,0.12); }
 
-.cutix-panel {
-  flex: 1; min-height: 0; overflow-y: auto; padding: 14px;
-  display: flex; flex-direction: column; gap: 12px;
-}
-
-.cutix-lbl { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; margin-bottom: 5px; }
+.cutix-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 13px; display: flex; flex-direction: column; gap: 11px; }
+.cutix-lbl { display: block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; margin-bottom: 4px; }
 html.dark .cutix-lbl { color: #94a3b8; }
-
-.cutix-input, .cutix-select, .cutix-textarea {
-  width: 100%; padding: 8px 10px; border-radius: 9px;
-  border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a;
-  font-size: 12.5px; font-family: inherit; outline: none;
+.cutix-input, .cutix-select {
+  width: 100%; padding: 8px 10px; border-radius: 9px; border: 1.5px solid #cbd5e1;
+  background: #f8fafc; color: #0f172a; font-size: 12.5px; font-family: inherit; outline: none;
 }
-html.dark .cutix-input, html.dark .cutix-select, html.dark .cutix-textarea {
-  background: #0f1b33; border-color: #334155; color: #f1f5f9;
-}
-.cutix-input:focus, .cutix-select:focus, .cutix-textarea:focus { border-color: #7c3aed; }
-
+html.dark .cutix-input, html.dark .cutix-select { background: #0f1b33; border-color: #334155; color: #f1f5f9; }
+.cutix-input:focus, .cutix-select:focus { border-color: #7c3aed; }
 .cutix-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
 .cutix-shape-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cutix-shape-btn {
-  padding: 7px 4px; border-radius: 9px; border: 1.5px solid #cbd5e1;
-  background: #f8fafc; color: #334155; cursor: pointer; text-align: center;
-  font-size: 11px; font-weight: 800; transition: all 0.15s;
+  padding: 7px 3px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #f8fafc;
+  color: #334155; cursor: pointer; text-align: center; font-size: 11px; font-weight: 800;
 }
 html.dark .cutix-shape-btn { background: #0f1b33; border-color: #334155; color: #cbd5e1; }
 .cutix-shape-btn.active { border-color: #7c3aed; background: #7c3aed; color: #fff; }
 
-.cutix-voice-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 6px; }
-.cutix-voice-btn, .cutix-voice-note-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 8px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 800; cursor: pointer;
-  border: 1.5px solid #0ea5e9; background: rgba(14,165,233,0.1); color: #0369a1;
+/* Chat-Style Prompt Box with Corner Mic & Send Arrow */
+.cutix-chatbox {
+  position: relative; border-radius: 14px; border: 2px solid #cbd5e1; background: #f8fafc;
+  padding: 10px 10px 46px 12px; transition: border-color 0.15s;
 }
-.cutix-voice-note-btn { border-color: #8b5cf6; background: rgba(139,92,246,0.1); color: #6d28d9; }
-html.dark .cutix-voice-btn { color: #38bdf8; }
-html.dark .cutix-voice-note-btn { color: #c4b5fd; }
-.cutix-voice-btn.active, .cutix-voice-note-btn.active {
-  background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important;
-  animation: cutixPulse 1.2s infinite;
+html.dark .cutix-chatbox { background: #0f1b33; border-color: #334155; }
+.cutix-chatbox:focus-within, .cutix-chatbox.recording { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.14); }
+.cutix-chatbox.recording { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,0.18); }
+.cutix-chatbox textarea {
+  width: 100%; border: none; background: transparent; color: inherit; resize: vertical;
+  font-size: 12.5px; line-height: 1.45; font-family: inherit; outline: none; min-height: 82px;
 }
-.cutix-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: inline-block; }
-@keyframes cutixPulse { 0%,100%{opacity:1} 50%{opacity:0.72} }
+.cutix-chatbox-bar {
+  position: absolute; left: 8px; right: 8px; bottom: 7px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.cutix-mic-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px;
+  border: 1.5px solid #0284c7; background: rgba(2,132,199,0.1); color: #0369a1;
+  font-size: 11.5px; font-weight: 800; cursor: pointer;
+}
+html.dark .cutix-mic-btn { color: #38bdf8; }
+.cutix-mic-btn.recording { background: #dc2626; border-color: #dc2626; color: #fff; animation: cutixPulse 1.1s infinite; }
+.cutix-send-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: none; cursor: pointer;
+  background: linear-gradient(135deg, #7c3aed, #0284c7); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900;
+  box-shadow: 0 4px 12px rgba(124,58,237,0.4);
+}
+@keyframes cutixPulse { 0%,100%{opacity:1} 50%{opacity:0.75} }
 
 .cutix-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 9px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
-  border: none; cursor: pointer; transition: transform 0.1s, opacity 0.15s;
+  padding: 9px 13px; border-radius: 10px; font-size: 12px; font-weight: 800; border: none; cursor: pointer;
 }
-.cutix-btn:active { transform: scale(0.98); }
-.cutix-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.cutix-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .cutix-btn-primary { background: linear-gradient(135deg, #7c3aed, #0284c7); color: #fff; box-shadow: 0 6px 16px -6px rgba(124,58,237,0.55); }
 .cutix-btn-violet { background: #7c3aed; color: #fff; }
 .cutix-btn-emerald { background: #059669; color: #fff; }
-.cutix-btn-cyan { background: #0284c7; color: #fff; }
 .cutix-btn-ghost { background: #f1f5f9; color: #0f172a; border: 1.5px solid #cbd5e1; }
 html.dark .cutix-btn-ghost { background: #16213a; color: #e2e8f0; border-color: #334155; }
 .cutix-btn-danger { background: #dc2626; color: #fff; }
 
-.cutix-stage {
-  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-  background: radial-gradient(circle at top, #e2e8f0, #cbd5e1);
-}
+.cutix-stage { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: radial-gradient(circle at top, #e2e8f0, #cbd5e1); }
 html.dark .cutix-stage { background: radial-gradient(circle at top, #101b36, #050914); }
+.cutix-canvas-wrap { flex: 1; min-height: 190px; padding: 12px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+#cutix-preview-canvas { max-width: 100%; max-height: 100%; border-radius: 12px; background: #020617; box-shadow: 0 18px 46px rgba(2,6,23,0.45); }
 
-.cutix-canvas-wrap {
-  flex: 1; min-height: 220px; padding: 14px;
-  display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
-}
-#cutix-preview-canvas {
-  max-width: 100%; max-height: 100%;
-  border-radius: 14px; background: #020617;
-  box-shadow: 0 18px 46px rgba(2,6,23,0.45), 0 0 0 2px rgba(124,58,237,0.45);
-}
-
-.cutix-transport {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 9px 14px; background: #ffffff; border-top: 2px solid #e2e8f0; flex: none;
-}
+.cutix-transport { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #fff; border-top: 2px solid #e2e8f0; flex: none; flex-wrap: wrap; }
 html.dark .cutix-transport { background: #0c1529; border-top-color: #1e293b; }
-#cutix-scrubber { flex: 1; min-width: 120px; accent-color: #7c3aed; }
+#cutix-scrubber { flex: 1; min-width: 110px; accent-color: #7c3aed; }
 
-.cutix-timeline {
-  height: 142px; flex: none; background: #f8fafc;
-  border-top: 2px solid #cbd5e1; padding: 8px 12px;
-  display: flex; flex-direction: column; gap: 6px;
+/* CapCut-Style Multi-Track Layered Timeline */
+.cutix-mt { flex: none; height: 214px; background: #f8fafc; border-top: 2px solid #cbd5e1; display: flex; flex-direction: column; overflow: hidden; }
+html.dark .cutix-mt { background: #091122; border-top-color: #1e293b; }
+.cutix-mt-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px;
+  border-bottom: 1.5px solid #cbd5e1; flex: none; flex-wrap: wrap;
 }
-html.dark .cutix-timeline { background: #091122; border-top-color: #1e293b; }
-.cutix-tl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cutix-tl-strip {
-  flex: 1; min-height: 0; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; align-items: stretch;
+html.dark .cutix-mt-head { border-bottom-color: #1e293b; }
+.cutix-mt-body { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; position: relative; display: grid; grid-template-columns: 96px minmax(520px, 1fr); }
+.cutix-mt-labels { background: #e2e8f0; border-right: 1.5px solid #cbd5e1; display: flex; flex-direction: column; position: sticky; left: 0; z-index: 6; }
+html.dark .cutix-mt-labels { background: #0f172a; border-right-color: #1e293b; }
+.cutix-mt-lbl-row {
+  height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 7px;
+  font-size: 10px; font-weight: 800; border-bottom: 1px solid rgba(100,116,139,0.22);
 }
-.cutix-scene-card {
-  width: 168px; flex: none; border-radius: 11px; padding: 7px;
-  border: 2px solid #cbd5e1; background: #ffffff; cursor: pointer;
-  display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
-  position: relative;
+.cutix-mt-lbl-ruler { height: 20px; border-bottom: 1px solid rgba(100,116,139,0.25); font-size: 9px; font-weight: 800; color: #64748b; display: flex; align-items: center; padding-left: 7px; }
+.cutix-mt-lanes { position: relative; display: flex; flex-direction: column; cursor: pointer; }
+.cutix-mt-ruler { height: 20px; position: relative; border-bottom: 1px solid rgba(100,116,139,0.25); background: rgba(148,163,184,0.1); }
+.cutix-mt-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(100,116,139,0.35); font-size: 9px; font-family: ui-monospace, monospace; font-weight: 700; color: #64748b; padding: 2px 0 0 3px; pointer-events: none; }
+.cutix-mt-lane { height: 36px; position: relative; border-bottom: 1px solid rgba(100,116,139,0.18); display: flex; align-items: center; }
+.cutix-mt-clip {
+  position: absolute; top: 3px; bottom: 3px; border-radius: 6px; overflow: hidden;
+  display: flex; align-items: center; gap: 4px; padding: 0 5px; font-size: 10px; font-weight: 800;
+  color: #fff; cursor: pointer; border: 1.5px solid rgba(255,255,255,0.28); white-space: nowrap;
 }
-html.dark .cutix-scene-card { background: #101b33; border-color: #334155; }
-.cutix-scene-card.selected { border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124,58,237,0.28); }
-.cutix-scene-thumb {
-  height: 44px; border-radius: 7px; overflow: hidden;
-  background: linear-gradient(135deg, #1e1b4b, #0e7490);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 800; color: #fff;
-}
-.cutix-scene-thumb img, .cutix-scene-thumb video { width: 100%; height: 100%; object-fit: cover; }
+.cutix-mt-clip.sel { outline: 2.5px solid #facc15; z-index: 3; }
+.cutix-mt-clip img, .cutix-mt-clip video { height: 100%; width: 26px; object-fit: cover; border-radius: 3px; flex: none; margin-left: -3px; }
+.cutix-mt-clip-v { background: linear-gradient(90deg, #4f46e5, #0284c7); }
+.cutix-mt-clip-c { background: linear-gradient(90deg, #7c3aed, #a855f7); }
+.cutix-mt-clip-a { background: linear-gradient(90deg, #059669, #0d9488); }
+.cutix-mt-clip-m { background: linear-gradient(90deg, #d97706, #ea580c); }
+.cutix-mt-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #ef4444; z-index: 5; pointer-events: none; }
+.cutix-mt-playhead::before { content: ''; position: absolute; top: 0; left: -5px; width: 12px; height: 12px; border-radius: 3px 3px 50% 50%; background: #ef4444; }
 
-.cutix-dropzone {
-  border: 2px dashed #8b5cf6; border-radius: 12px; padding: 16px 12px; text-align: center;
-  background: rgba(124,58,237,0.05); cursor: pointer; transition: background 0.15s;
-}
-.cutix-dropzone:hover { background: rgba(124,58,237,0.11); }
-
-.cutix-media-item {
-  display: flex; align-items: center; gap: 8px; padding: 7px;
-  border-radius: 10px; border: 1.5px solid #cbd5e1; background: #f8fafc;
-}
+.cutix-dropzone { border: 2px dashed #8b5cf6; border-radius: 12px; padding: 13px 10px; text-align: center; background: rgba(124,58,237,0.05); cursor: pointer; }
+.cutix-media-item { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
 html.dark .cutix-media-item { background: #0f1b33; border-color: #334155; }
-.cutix-media-thumb { width: 46px; height: 46px; border-radius: 7px; overflow: hidden; flex: none; background: #0f172a; display:flex; align-items:center; justify-content:center; color:#38bdf8; font-weight:800; font-size:10px; }
+.cutix-media-thumb { width: 42px; height: 42px; border-radius: 6px; overflow: hidden; flex: none; background: #0f172a; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 9.5px; font-weight: 800; }
 .cutix-media-thumb img, .cutix-media-thumb video { width: 100%; height: 100%; object-fit: cover; }
-
-.cutix-stock-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.cutix-stock-card {
-  border: 1.5px solid #cbd5e1; border-radius: 9px; overflow: hidden; cursor: pointer;
-  background: #f8fafc; transition: border-color 0.15s;
-}
+.cutix-stock-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.cutix-stock-card { border: 1.5px solid #cbd5e1; border-radius: 8px; overflow: hidden; cursor: pointer; background: #f8fafc; }
 html.dark .cutix-stock-card { background: #0f1b33; border-color: #334155; }
-.cutix-stock-card:hover { border-color: #7c3aed; }
-.cutix-stock-card img { width: 100%; height: 76px; object-fit: cover; display: block; }
+.cutix-stock-card img { width: 100%; height: 70px; object-fit: cover; display: block; }
 
-.cutix-busy-overlay {
-  position: absolute; inset: 0; z-index: 40;
-  background: rgba(6, 12, 26, 0.78); backdrop-filter: blur(4px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  color: #fff; text-align: center; padding: 20px;
-}
-.cutix-spinner {
-  width: 38px; height: 38px; border-radius: 50%;
-  border: 4px solid rgba(255,255,255,0.2); border-top-color: #38bdf8;
-  animation: cutixSpin 0.8s linear infinite;
-}
+.cutix-busy-overlay { position: absolute; inset: 0; z-index: 40; background: rgba(6,12,26,0.8); backdrop-filter: blur(4px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #fff; text-align: center; padding: 18px; }
+.cutix-spinner { width: 36px; height: 36px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.2); border-top-color: #38bdf8; animation: cutixSpin 0.8s linear infinite; }
 @keyframes cutixSpin { to { transform: rotate(360deg); } }
 
 .cutix-toast {
-  position: fixed; bottom: 20px; right: 20px; z-index: 99;
-  padding: 10px 15px; border-radius: 11px; font-size: 12.5px; font-weight: 700;
-  background: #0f172a; color: #fff; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-  opacity: 0; transform: translateY(12px); pointer-events: none; transition: all 0.2s;
+  position: fixed; bottom: 20px; right: 20px; z-index: 99; padding: 10px 15px; border-radius: 11px;
+  font-size: 12.5px; font-weight: 700; background: #0f172a; color: #fff;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.35); opacity: 0; transform: translateY(12px); pointer-events: none; transition: all 0.2s;
   max-width: min(380px, calc(100vw - 32px));
 }
 .cutix-toast.show { opacity: 1; transform: translateY(0); }
 .cutix-toast.ok { background: #047857; }
 .cutix-toast.err { background: #b91c1c; }
-.cutix-toast.info { background: #1e293b; }
+
+@media (max-width: 980px) {
+  .cutix-shell { position: relative; top: 0; height: auto; min-height: calc(100dvh - 64px); overflow: visible; padding-top: 64px; }
+  body.klorix-cutix-fullscreen { overflow: auto !important; }
+  .cutix-main { display: flex; flex-direction: column; overflow: visible; }
+  .cutix-stage { order: 1; overflow: visible; }
+  .cutix-canvas-wrap { min-height: 250px; max-height: 48dvh; }
+  #cutix-preview-canvas { max-height: 44dvh; width: auto; }
+  .cutix-mt { height: auto; }
+  .cutix-sidebar { order: 2; border-right: none; border-top: 2px solid #cbd5e1; }
+  html.dark .cutix-sidebar { border-top-color: #1e293b; }
+  .cutix-panel { overflow-y: visible; }
+}
+@media (max-width: 480px) {
+  .cutix-shape-grid { grid-template-columns: repeat(2, 1fr); }
+  .cutix-grid2 { grid-template-columns: 1fr; }
+}
 `;
   document.head.appendChild(style);
 }
@@ -2052,16 +1728,10 @@ function renderLeftPanelHtml() {
   if (s.activeTab === 'brief') {
     return `
       <div>
-        <span class="cutix-lbl">Video Shape (Aspect Ratio)</span>
+        <span class="cutix-lbl">Video Shape</span>
         <div class="cutix-shape-grid">
           ${Object.entries(ASPECT_PRESETS)
-            .map(
-              ([k, v]) => `
-            <button type="button" data-cutix-aspect="${k}" class="cutix-shape-btn ${s.aspect === k ? 'active' : ''}">
-              <div>${k}</div>
-              <div style="font-size:9px;opacity:0.8;font-weight:600">${k === '9:16' ? 'Vertical' : k === '16:9' ? 'Horizontal' : k === '1:1' ? 'Square' : 'Portrait'}</div>
-            </button>`,
-            )
+            .map(([k]) => `<button type="button" data-cutix-aspect="${k}" class="cutix-shape-btn ${s.aspect === k ? 'active' : ''}"><div>${k}</div><div style="font-size:9px;opacity:0.8;font-weight:600">${k === '9:16' ? 'Vertical' : k === '16:9' ? 'Horizontal' : k === '1:1' ? 'Square' : 'Portrait'}</div></button>`)
             .join('')}
         </div>
       </div>
@@ -2076,232 +1746,187 @@ function renderLeftPanelHtml() {
         <div>
           <label class="cutix-lbl" for="cutix-dur">Target Length</label>
           <select id="cutix-dur" class="cutix-select">
-            ${[15, 30, 45, 60, 90].map((d) => `<option value="${d}" ${s.targetDuration === d ? 'selected' : ''}>~${d} seconds</option>`).join('')}
+            ${[5, 10, 15, 30, 45, 60, 90, 120].map((d) => `<option value="${d}" ${s.targetDuration === d ? 'selected' : ''}>~${d} sec</option>`).join('')}
           </select>
         </div>
       </div>
 
-      <div>
-        <label class="cutix-lbl" for="cutix-purpose">Video Purpose</label>
-        <select id="cutix-purpose" class="cutix-select">
-          ${PURPOSES.map((p) => `<option value="${esc(p)}" ${s.purpose === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
-        </select>
-      </div>
-
-      <div>
-        <label class="cutix-lbl" for="cutix-style">Editing Style</label>
-        <select id="cutix-style" class="cutix-select">
-          ${EDIT_STYLES.map((st) => `<option value="${st.id}" ${s.editStyle === st.id ? 'selected' : ''}>${esc(st.label)} — ${esc(st.desc)}</option>`).join('')}
-        </select>
-      </div>
-
-      <div>
-        <span class="cutix-lbl">Tell Cutix How to Edit (Speak or Type)</span>
-        <div class="cutix-voice-bar">
-          <button type="button" id="cutix-btn-dictate" class="cutix-voice-btn ${s.voiceDictating ? 'active' : ''}">
-            ${s.voiceDictating ? '<span class="cutix-dot"></span><span>Stop Listening</span>' : '<span>🎙️ Speak Your Brief</span>'}
-          </button>
-          <button type="button" id="cutix-btn-rec-note" class="cutix-voice-note-btn ${s.micRecording ? 'active' : ''}">
-            ${s.micRecording ? '<span class="cutix-dot"></span><span>Stop &amp; Transcribe</span>' : '<span>● Voice Note (AI)</span>'}
-          </button>
+      <div class="cutix-grid2">
+        <div>
+          <label class="cutix-lbl" for="cutix-purpose">Video Purpose</label>
+          <select id="cutix-purpose" class="cutix-select">
+            ${PURPOSES.map((p) => `<option value="${esc(p)}" ${s.purpose === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+          </select>
         </div>
-        <div id="cutix-voice-interim" style="font-size:11px;color:#7c3aed;font-weight:700;min-height:14px;margin-bottom:4px;">${s.voiceInterim ? `Hearing: "${esc(s.voiceInterim)}"` : ''}</div>
-        <textarea id="cutix-brief-text" class="cutix-textarea" rows="4" placeholder="Example: Make a 30s energetic promo reel for my new gadget shop in Bangla. Start with a bold hook, show my uploaded clips clearly, add yellow highlighted captions, and finish with 'Order now!'">${esc(s.briefText)}</textarea>
-      </div>
-
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;">
-        <input type="checkbox" id="cutix-auto-online" ${s.autoOnlineVisuals ? 'checked' : ''} style="accent-color:#7c3aed;" />
-        <span>Auto-fetch free online stock images for missing scenes</span>
-      </label>
-
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" id="cutix-btn-auto-build" class="cutix-btn cutix-btn-primary">
-          <span>✨ Auto-Edit Full Video (Plan + Voice)</span>
-        </button>
-        <div class="cutix-grid2">
-          <button type="button" id="cutix-btn-gen-plan" class="cutix-btn cutix-btn-violet" style="font-size:11.5px;">1. Plan Script &amp; Scenes</button>
-          <button type="button" id="cutix-btn-gen-voice" class="cutix-btn cutix-btn-cyan" style="font-size:11.5px;">2. Generate Voiceover</button>
+        <div>
+          <label class="cutix-lbl" for="cutix-style">Editing Style</label>
+          <select id="cutix-style" class="cutix-select">
+            ${EDIT_STYLES.map((st) => `<option value="${st.id}" ${s.editStyle === st.id ? 'selected' : ''}>${esc(st.label)}</option>`).join('')}
+          </select>
         </div>
-      </div>
-    `;
-  }
-
-  if (s.activeTab === 'media') {
-    const visuals = s.media.filter((m) => m.kind !== 'audio');
-    const audios = s.media.filter((m) => m.kind === 'audio');
-    return `
-      <div class="cutix-dropzone" id="cutix-dropzone">
-        <input type="file" id="cutix-file-input" multiple accept="video/*,image/*,audio/*" style="display:none;" />
-        <div style="font-weight:800;font-size:13px;color:#6d28d9;">+ Upload Videos, Images &amp; Audio</div>
-        <div style="font-size:11px;opacity:0.75;margin-top:3px;">Drop MP4, WEBM, PNG, JPG, MP3, WAV here</div>
-      </div>
-
-      ${
-        audios.length || s.audioUrl
-          ? `<div style="padding:9px;border-radius:10px;border:1.5px solid #10b981;background:rgba(16,185,129,0.08);">
-               <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#047857;">
-                 <span>Active Voiceover (${s.audioSource === 'tts' ? 'AI Generated' : 'Uploaded'})</span>
-                 <span>${fmtTime(s.audioDuration)}</span>
-               </div>
-               <audio controls src="${esc(s.audioUrl)}" style="width:100%;height:32px;margin-top:6px;"></audio>
-               ${
-                 s.audioSource === 'upload'
-                   ? `<button type="button" id="cutix-btn-transcribe-audio" class="cutix-btn cutix-btn-emerald" style="width:100%;margin-top:6px;padding:6px;font-size:11px;">Transcribe Audio → Word-Synced Captions</button>`
-                   : ''
-               }
-             </div>`
-          : ''
-      }
-
-      <div>
-        <span class="cutix-lbl">Uploaded Visuals (${visuals.length})</span>
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          ${
-            visuals.length
-              ? visuals
-                  .map(
-                    (m) => `
-            <div class="cutix-media-item">
-              <div class="cutix-media-thumb">
-                ${m.kind === 'image' ? `<img src="${esc(m.url)}" alt="${esc(m.name)}" />` : `<video src="${esc(m.url)}" muted></video>`}
-              </div>
-              <div style="min-width:0;flex:1;">
-                <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.name)}</div>
-                <div style="font-size:10px;opacity:0.7;text-transform:uppercase;">${m.kind}${m.duration ? ` · ${fmtTime(m.duration)}` : ''}</div>
-              </div>
-              <button type="button" data-cutix-assign-media="${esc(m.id)}" title="Use on selected scene" class="cutix-btn cutix-btn-ghost" style="padding:5px 8px;font-size:10px;">Use</button>
-              <button type="button" data-cutix-del-media="${esc(m.id)}" title="Remove" class="cutix-btn cutix-btn-ghost" style="padding:5px 8px;font-size:10px;color:#dc2626;">×</button>
-            </div>`,
-                  )
-                  .join('')
-              : `<div style="font-size:11.5px;opacity:0.65;text-align:center;padding:8px;">No uploads yet. AI can still pull free online visuals or stylish motion backdrops.</div>`
-          }
-        </div>
-      </div>
-
-      <div style="border-top:1.5px solid #cbd5e1;padding-top:10px;">
-        <span class="cutix-lbl">Free Online Visual Layers (Wikimedia)</span>
-        <div style="display:flex;gap:6px;">
-          <input id="cutix-online-query" class="cutix-input" value="${esc(s.onlineQuery)}" placeholder="e.g. Dhaka city night, laptop coding..." />
-          <button type="button" id="cutix-btn-online-search" class="cutix-btn cutix-btn-cyan" style="padding:7px 11px;font-size:11px;">Find</button>
-        </div>
-        ${
-          s.onlinePickSceneIdx !== null
-            ? `<div style="font-size:10.5px;color:#7c3aed;font-weight:700;margin-top:4px;">Click an image below to apply to Scene #${s.onlinePickSceneIdx + 1}</div>`
-            : `<div style="font-size:10.5px;opacity:0.7;margin-top:4px;">Click any result to place on selected Scene #${s.selectedSceneIdx + 1}</div>`
-        }
-        ${
-          s.onlineLoading
-            ? `<div style="font-size:11.5px;padding:12px;text-align:center;font-weight:700;color:#7c3aed;">Searching free online visuals...</div>`
-            : s.onlineResults.length
-              ? `<div class="cutix-stock-grid" style="margin-top:8px;">
-                  ${s.onlineResults
-                    .map(
-                      (r, ri) => `
-                    <div class="cutix-stock-card" data-cutix-pick-stock="${ri}">
-                      <img src="${esc(r.url)}" alt="${esc(r.title)}" referrerpolicy="no-referrer" crossorigin="anonymous" />
-                      <div style="padding:4px 6px;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(r.title)}</div>
-                    </div>`,
-                    )
-                    .join('')}
-                 </div>`
-              : ''
-        }
-      </div>
-    `;
-  }
-
-  if (s.activeTab === 'script') {
-    const sc = s.scenes[s.selectedSceneIdx] || s.scenes[0];
-    return `
-      <div>
-        <label class="cutix-lbl" for="cutix-proj-title">Project Title</label>
-        <input id="cutix-proj-title" class="cutix-input" value="${esc(s.projectTitle)}" />
-      </div>
-
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <span class="cutix-lbl" style="margin:0;">Full Voiceover Script</span>
-          <button type="button" id="cutix-btn-script-to-scenes" class="cutix-btn cutix-btn-ghost" style="padding:3px 7px;font-size:10px;">Split → Scenes</button>
-        </div>
-        <textarea id="cutix-vo-script" class="cutix-textarea" rows="4" placeholder="Paste or AI-generate your voiceover script here...">${esc(s.voiceoverScript)}</textarea>
       </div>
 
       <div class="cutix-grid2">
         <div>
-          <label class="cutix-lbl" for="cutix-voice-name">AI Voice</label>
+          <label class="cutix-lbl" for="cutix-voice-name">AI Voice (Male / Female)</label>
           <select id="cutix-voice-name" class="cutix-select">
             ${VOICES.map((v) => `<option value="${v.id}" ${s.voiceName === v.id ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="cutix-lbl" for="cutix-voice-style">Delivery Style</label>
+          <label class="cutix-lbl" for="cutix-voice-style">Voice Mood</label>
           <select id="cutix-voice-style" class="cutix-select">
             ${VOICE_STYLES.map((vs) => `<option value="${vs.id}" ${s.voiceStyle === vs.id ? 'selected' : ''}>${esc(vs.label)}</option>`).join('')}
           </select>
         </div>
       </div>
 
-      <div class="cutix-grid2">
-        <button type="button" id="cutix-btn-gen-voice" class="cutix-btn cutix-btn-primary" style="font-size:11.5px;">🎙️ Generate AI Voiceover</button>
-        <button type="button" id="cutix-btn-dl-wav" class="cutix-btn cutix-btn-ghost" style="font-size:11.5px;" ${s.audioBlob ? '' : 'disabled'}>↓ Audio (.WAV)</button>
+      <div>
+        <span class="cutix-lbl">Describe Your Video (Type or Tap Mic)</span>
+        <div class="cutix-chatbox ${s.micRecording ? 'recording' : ''}">
+          <textarea id="cutix-brief-text" placeholder="Tell Cutix how to edit your video, tone, hook, logo placement, call-to-action...">${esc(s.briefText)}</textarea>
+          <div class="cutix-chatbox-bar">
+            <button type="button" id="cutix-btn-mic" class="cutix-mic-btn ${s.micRecording ? 'recording' : ''}" ${s.micTranscribing ? 'disabled' : ''}>
+              <span id="cutix-mic-pill">${s.micTranscribing ? 'Converting to text...' : s.micRecording ? `● Listening ${fmtClock(s.micElapsedSec)} — Tap ✓` : '🎙 Speak'}</span>
+            </button>
+            <button type="button" id="cutix-btn-send-auto" class="cutix-send-btn" title="Auto-Edit Video">→</button>
+          </div>
+        </div>
+        <div style="font-size:10.5px;opacity:0.68;margin-top:4px;">Mic keeps listening continuously until you tap it again — never cuts off mid-sentence!</div>
       </div>
 
-      ${
-        sc
-          ? `<div style="border-top:2px solid #cbd5e1;padding-top:10px;display:flex;flex-direction:column;gap:8px;">
-               <div style="display:flex;justify-content:space-between;align-items:center;">
-                 <span class="cutix-lbl" style="margin:0;color:#7c3aed;">Editing Scene #${s.selectedSceneIdx + 1} (${fmtTime(sc.endSec - sc.startSec)})</span>
-                 <div style="display:flex;gap:4px;">
-                   <button type="button" data-cutix-scene-move="-1" class="cutix-btn cutix-btn-ghost" style="padding:3px 7px;font-size:11px;">←</button>
-                   <button type="button" data-cutix-scene-move="1" class="cutix-btn cutix-btn-ghost" style="padding:3px 7px;font-size:11px;">→</button>
-                   <button type="button" id="cutix-btn-del-scene" class="cutix-btn cutix-btn-ghost" style="padding:3px 7px;font-size:11px;color:#dc2626;">×</button>
-                 </div>
-               </div>
-               <textarea id="cutix-scene-text" class="cutix-textarea" rows="2" placeholder="Scene caption text...">${esc(sc.text)}</textarea>
-               <div class="cutix-grid2">
-                 <div>
-                   <label class="cutix-lbl" for="cutix-scene-motion">Motion</label>
-                   <select id="cutix-scene-motion" class="cutix-select">
-                     ${MOTIONS.map((m) => `<option value="${m.id}" ${sc.motion === m.id ? 'selected' : ''}>${m.label}</option>`).join('')}
-                   </select>
-                 </div>
-                 <div>
-                   <label class="cutix-lbl" for="cutix-scene-trans">Transition</label>
-                   <select id="cutix-scene-trans" class="cutix-select">
-                     ${TRANSITIONS.map((t) => `<option value="${t.id}" ${sc.transition === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
-                   </select>
-                 </div>
-               </div>
-               <div class="cutix-grid2">
-                 <div>
-                   <label class="cutix-lbl" for="cutix-scene-badge">Overlay Badge</label>
-                   <input id="cutix-scene-badge" class="cutix-input" value="${esc(sc.badge || '')}" placeholder="e.g. PRO TIP" />
-                 </div>
-                 <div>
-                   <label class="cutix-lbl" for="cutix-scene-dur">Duration (sec)</label>
-                   <input id="cutix-scene-dur" type="number" min="1.2" max="20" step="0.5" class="cutix-input" value="${(sc.endSec - sc.startSec).toFixed(1)}" ${s.audioUrl ? 'disabled title="Auto-synced to active voiceover"' : ''} />
-                 </div>
-               </div>
-               <button type="button" id="cutix-btn-scene-find-online" class="cutix-btn cutix-btn-ghost" style="font-size:11px;">🔍 Find Online Visual for This Scene</button>
-             </div>`
-          : ''
-      }
+      <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;cursor:pointer;">
+        <input type="checkbox" id="cutix-auto-online" ${s.autoOnlineVisuals ? 'checked' : ''} style="accent-color:#7c3aed;" />
+        <span>Auto-add free stock photos if any scene needs a visual</span>
+      </label>
+
+      <button type="button" id="cutix-btn-auto-build" class="cutix-btn cutix-btn-primary" style="padding:11px;font-size:13px;">
+        <span>✨ Auto-Edit Video</span>
+      </button>
     `;
   }
 
-  // style tab
+  if (s.activeTab === 'media') {
+    const visuals = s.media.filter((m) => m.kind !== 'audio');
+    return `
+      <div class="cutix-dropzone" id="cutix-dropzone">
+        <input type="file" id="cutix-file-input" multiple accept="video/*,image/*,audio/*" style="display:none;" />
+        <div style="font-weight:800;font-size:13px;color:#6d28d9;">+ Add Videos, Images &amp; Audio</div>
+        <div style="font-size:10.5px;opacity:0.72;margin-top:3px;">Runs 100% on your device · zero database usage</div>
+      </div>
+
+      <div style="padding:9px;border-radius:10px;border:1.5px dashed #0284c7;background:rgba(2,132,199,0.05);">
+        <input type="file" id="cutix-logo-input" accept="image/*" style="display:none;" />
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:11.5px;font-weight:800;color:#0369a1;">Your Brand Logo (Optional)</div>
+            <div style="font-size:10px;opacity:0.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.logoName ? esc(s.logoName) : 'No watermark unless you upload your logo'}</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button type="button" id="cutix-btn-upload-logo" class="cutix-btn cutix-btn-ghost" style="padding:5px 9px;font-size:10.5px;">${s.logoUrl ? 'Change' : '+ Logo'}</button>
+            ${s.logoUrl ? `<button type="button" id="cutix-btn-clear-logo" class="cutix-btn cutix-btn-ghost" style="padding:5px 8px;font-size:10.5px;color:#dc2626;">×</button>` : ''}
+          </div>
+        </div>
+      </div>
+
+      ${
+        s.audioUrl
+          ? `<div style="padding:8px;border-radius:10px;border:1.5px solid #10b981;background:rgba(16,185,129,0.08);">
+               <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#047857;">
+                 <span>Voiceover (${s.audioSource === 'tts' ? 'AI Generated' : 'Uploaded'})</span>
+                 <span>${fmtTime(s.audioDuration)}</span>
+               </div>
+               <audio controls src="${esc(s.audioUrl)}" style="width:100%;height:30px;margin-top:5px;"></audio>
+               ${s.audioSource === 'upload' ? `<button type="button" id="cutix-btn-transcribe-audio" class="cutix-btn cutix-btn-emerald" style="width:100%;margin-top:6px;padding:6px;font-size:11px;">Generate Captions From This Audio</button>` : ''}
+             </div>`
+          : ''
+      }
+
+      <div>
+        <span class="cutix-lbl">Project Clips &amp; Photos (${visuals.length})</span>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${visuals.length
+            ? visuals.map((m) => `
+                <div class="cutix-media-item">
+                  <div class="cutix-media-thumb">${m.kind === 'image' ? `<img src="${esc(m.url)}" alt="" />` : `<video src="${esc(m.url)}" muted></video>`}</div>
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.name)}</div>
+                    <div style="font-size:10px;opacity:0.68;text-transform:uppercase;">${m.kind}${m.duration ? ` · ${fmtTime(m.duration)}` : ''}</div>
+                  </div>
+                  <button type="button" data-cutix-assign-media="${esc(m.id)}" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:10px;">Use</button>
+                  <button type="button" data-cutix-del-media="${esc(m.id)}" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:10px;color:#dc2626;">×</button>
+                </div>`).join('')
+            : `<div style="font-size:11px;opacity:0.65;text-align:center;padding:8px;">Upload videos or images here to edit them.</div>`}
+        </div>
+      </div>
+
+      <div style="border-top:1.5px solid #cbd5e1;padding-top:9px;">
+        <span class="cutix-lbl">Free Stock Photos (Wikimedia Commons)</span>
+        <div style="display:flex;gap:6px;">
+          <input id="cutix-online-query" class="cutix-input" value="${esc(s.onlineQuery)}" placeholder="Search in English..." />
+          <button type="button" id="cutix-btn-online-search" class="cutix-btn cutix-btn-violet" style="padding:7px 11px;font-size:11px;">Find</button>
+        </div>
+        ${s.onlineLoading ? `<div style="font-size:11px;padding:10px;text-align:center;font-weight:700;color:#7c3aed;">Searching...</div>` : ''}
+        ${!s.onlineLoading && s.onlineResults.length ? `<div class="cutix-stock-grid" style="margin-top:8px;">${s.onlineResults.map((r, ri) => `<div class="cutix-stock-card" data-cutix-pick-stock="${ri}"><img src="${esc(r.url)}" alt="${esc(r.title)}" referrerpolicy="no-referrer" crossorigin="anonymous" /><div style="padding:4px;font-size:9.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(r.title)}</div></div>`).join('')}</div>` : ''}
+      </div>
+    `;
+  }
+
+  if (s.activeTab === 'scene') {
+    const sc = s.scenes[s.selectedSceneIdx] || s.scenes[0];
+    return sc ? `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="cutix-lbl" style="margin:0;color:#7c3aed;">Layer Inspector · Scene #${s.selectedSceneIdx + 1}</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" data-cutix-scene-move="-1" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:11px;">←</button>
+          <button type="button" data-cutix-scene-move="1" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:11px;">→</button>
+          <button type="button" id="cutix-btn-del-scene" class="cutix-btn cutix-btn-ghost" style="padding:4px 8px;font-size:11px;color:#dc2626;">×</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="cutix-lbl" for="cutix-scene-text">Caption Text (Click any T1 block below)</label>
+        <textarea id="cutix-scene-text" class="cutix-input" rows="3" style="resize:vertical;">${esc(sc.text)}</textarea>
+      </div>
+
+      <div class="cutix-grid2">
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-motion">Camera Motion</label>
+          <select id="cutix-scene-motion" class="cutix-select">
+            ${MOTIONS.map((m) => `<option value="${m.id}" ${sc.motion === m.id ? 'selected' : ''}>${m.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="cutix-lbl" for="cutix-scene-trans">Transition In</label>
+          <select id="cutix-scene-trans" class="cutix-select">
+            ${TRANSITIONS.map((t) => `<option value="${t.id}" ${sc.transition === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="cutix-lbl" for="cutix-scene-dur">Duration (seconds)</label>
+        <input id="cutix-scene-dur" type="number" min="1.2" max="20" step="0.5" class="cutix-input" value="${(sc.endSec - sc.startSec).toFixed(1)}" ${s.audioUrl ? 'disabled title="Auto-synced to active voiceover"' : ''} />
+      </div>
+
+      <div class="cutix-grid2">
+        <button type="button" id="cutix-btn-scene-find-online" class="cutix-btn cutix-btn-ghost" style="font-size:11px;">🔍 Stock Photo</button>
+        <button type="button" id="cutix-btn-regen-voice" class="cutix-btn cutix-btn-violet" style="font-size:11px;">↻ Update Voice</button>
+      </div>
+    ` : '';
+  }
+
+  // style tab (Captions, Music & Logo Overlay)
   return `
     <div>
-      <label class="cutix-lbl" for="cutix-cap-style">Caption Style (Word Highlight)</label>
+      <label class="cutix-lbl" for="cutix-cap-style">Caption Animation</label>
       <select id="cutix-cap-style" class="cutix-select">
         ${CAPTION_STYLES.map((c) => `<option value="${c.id}" ${s.captionStyle === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
       </select>
     </div>
-
     <div class="cutix-grid2">
       <div>
-        <label class="cutix-lbl" for="cutix-cap-pos">Caption Position</label>
+        <label class="cutix-lbl" for="cutix-cap-pos">Position</label>
         <select id="cutix-cap-pos" class="cutix-select">
           <option value="bottom" ${s.captionPos === 'bottom' ? 'selected' : ''}>Bottom</option>
           <option value="center" ${s.captionPos === 'center' ? 'selected' : ''}>Center</option>
@@ -2309,87 +1934,110 @@ function renderLeftPanelHtml() {
         </select>
       </div>
       <div>
-        <label class="cutix-lbl" for="cutix-hl-color">Active Word Color</label>
+        <label class="cutix-lbl" for="cutix-hl-color">Highlight Color</label>
         <input id="cutix-hl-color" type="color" value="${esc(s.highlightColor)}" class="cutix-input" style="height:36px;padding:3px;" />
       </div>
     </div>
-
     <div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
-        <span>Caption Size</span><span>${Math.round(s.captionScale * 100)}%</span>
-      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;"><span>Caption Size</span><span>${Math.round(s.captionScale * 100)}%</span></div>
       <input id="cutix-cap-scale" type="range" min="0.7" max="1.45" step="0.05" value="${s.captionScale}" style="width:100%;accent-color:#7c3aed;" />
     </div>
 
-    <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;">
-      <input type="checkbox" id="cutix-show-badge" ${s.showBadge ? 'checked' : ''} style="accent-color:#7c3aed;" />
-      <span>Show Top Hook / Scene Badges</span>
-    </label>
-
-    <div style="border-top:1.5px solid #cbd5e1;padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+    <div style="border-top:1.5px solid #cbd5e1;padding-top:9px;display:flex;flex-direction:column;gap:8px;">
       <div>
-        <label class="cutix-lbl" for="cutix-bgm-mood">Background Music (Copyright-Free)</label>
-        <select id="cutix-bgm-mood" class="cutix-select">
-          ${BGM_MOODS.map((b) => `<option value="${b.id}" ${s.bgmMood === b.id ? 'selected' : ''}>${esc(b.label)}</option>`).join('')}
-        </select>
+        <label class="cutix-lbl" for="cutix-bgm-mood">Background Music</label>
+        <select id="cutix-bgm-mood" class="cutix-select">${BGM_MOODS.map((b) => `<option value="${b.id}" ${s.bgmMood === b.id ? 'selected' : ''}>${esc(b.label)}</option>`).join('')}</select>
       </div>
       <div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
-          <span>Music Volume</span><span>${Math.round(s.bgmVolume * 100)}%</span>
-        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;"><span>Music Volume</span><span>${Math.round(s.bgmVolume * 100)}%</span></div>
         <input id="cutix-bgm-vol" type="range" min="0" max="1" step="0.05" value="${s.bgmVolume}" style="width:100%;accent-color:#7c3aed;" />
       </div>
       <div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
-          <span>Voiceover Volume</span><span>${Math.round(s.voiceVolume * 100)}%</span>
-        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;"><span>Voiceover Volume</span><span>${Math.round(s.voiceVolume * 100)}%</span></div>
         <input id="cutix-voice-vol" type="range" min="0" max="1" step="0.05" value="${s.voiceVolume}" style="width:100%;accent-color:#7c3aed;" />
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;cursor:pointer;">
         <input type="checkbox" id="cutix-mute-clips" ${s.muteVideoAudio ? 'checked' : ''} style="accent-color:#7c3aed;" />
-        <span>Mute original sound of uploaded video clips</span>
+        <span>Mute original sound of uploaded clips</span>
       </label>
     </div>
 
-    <div style="border-top:1.5px solid #cbd5e1;padding-top:10px;">
-      <button type="button" id="cutix-btn-dl-srt" class="cutix-btn cutix-btn-ghost" style="width:100%;">↓ Export Subtitles (.SRT)</button>
-    </div>
+    ${s.logoUrl ? `
+      <div style="border-top:1.5px solid #cbd5e1;padding-top:9px;display:flex;flex-direction:column;gap:7px;">
+        <span class="cutix-lbl" style="margin:0;">Logo Overlay</span>
+        <select id="cutix-logo-pos" class="cutix-select">
+          <option value="top-right" ${s.logoPos === 'top-right' ? 'selected' : ''}>Top Right</option>
+          <option value="top-left" ${s.logoPos === 'top-left' ? 'selected' : ''}>Top Left</option>
+          <option value="bottom-right" ${s.logoPos === 'bottom-right' ? 'selected' : ''}>Bottom Right</option>
+          <option value="bottom-left" ${s.logoPos === 'bottom-left' ? 'selected' : ''}>Bottom Left</option>
+        </select>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;"><span>Logo Size</span><span>${Math.round(s.logoScale * 100)}%</span></div>
+        <input id="cutix-logo-scale" type="range" min="0.06" max="0.28" step="0.01" value="${s.logoScale}" style="width:100%;accent-color:#7c3aed;" />
+      </div>` : ''}
+
+    <button type="button" id="cutix-btn-dl-srt" class="cutix-btn cutix-btn-ghost" style="width:100%;margin-top:4px;">↓ Export Subtitles (.SRT)</button>
   `;
 }
 
-function renderTimelineHtml() {
+function renderMultiTrackTimelineHtml() {
   const s = ctxState;
+  const total = Math.max(4, getTotalDuration());
+  const pct = (sec) => `${Math.max(0, Math.min(100, (sec / total) * 100)).toFixed(2)}%`;
+  const widthPct = (dur) => `${Math.max(2, Math.min(100, (dur / total) * 100)).toFixed(2)}%`;
+
+  const stepSec = total <= 12 ? 2 : total <= 30 ? 5 : total <= 70 ? 10 : 15;
+  const ticks = [];
+  for (let t = 0; t <= Math.floor(total); t += stepSec) {
+    ticks.push(`<div class="cutix-mt-tick" style="left:${pct(t)};">${t}s</div>`);
+  }
+
   return `
-    <div class="cutix-tl-head">
-      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;">
-        Timeline · ${s.scenes.length} Scene${s.scenes.length === 1 ? '' : 's'} · Total ${fmtTime(getTotalDuration())}
-      </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" id="cutix-btn-add-scene" class="cutix-btn cutix-btn-ghost" style="padding:4px 9px;font-size:11px;">+ Add Scene</button>
+    <div class="cutix-mt-head">
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.03em;">MULTI-LAYER TIMELINE · ${s.scenes.length} Scenes · ${fmtTime(total)}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button type="button" id="cutix-btn-add-scene" class="cutix-btn cutix-btn-ghost" style="padding:3px 9px;font-size:10.5px;">+ Clip / Text</button>
+        <button type="button" id="cutix-tl-add-audio" class="cutix-btn cutix-btn-ghost" style="padding:3px 9px;font-size:10.5px;">+ Audio</button>
+        <button type="button" id="cutix-tl-add-logo" class="cutix-btn cutix-btn-ghost" style="padding:3px 9px;font-size:10.5px;">+ Logo</button>
       </div>
     </div>
-    <div class="cutix-tl-strip">
-      ${s.scenes
-        .map((sc, i) => {
-          const vis = resolveSceneVisual(sc);
-          const thumbHtml = vis?.type === 'image'
-            ? `<img src="${esc(vis.url)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" />`
-            : vis?.type === 'video'
-              ? `<video src="${esc(vis.url)}" muted></video>`
-              : `<span>Scene ${i + 1}</span>`;
-          return `
-            <div class="cutix-scene-card ${i === s.selectedSceneIdx ? 'selected' : ''}" data-cutix-select-scene="${i}">
-              <div class="cutix-scene-thumb">${thumbHtml}</div>
-              <div style="font-size:10.5px;font-weight:700;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">
-                ${esc(sc.text || '(No caption)')}
-              </div>
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:800;opacity:0.7;">
-                <span>#${i + 1} · ${esc(sc.motion)}</span>
-                <span>${(sc.endSec - sc.startSec).toFixed(1)}s</span>
-              </div>
-            </div>`;
-        })
-        .join('')}
+    <div class="cutix-mt-body">
+      <div class="cutix-mt-labels">
+        <div class="cutix-mt-lbl-ruler">TIME</div>
+        <div class="cutix-mt-lbl-row" style="color:#0284c7;"><span>V1 Clips</span></div>
+        <div class="cutix-mt-lbl-row" style="color:#7c3aed;"><span>T1 Captions</span></div>
+        <div class="cutix-mt-lbl-row" style="color:#059669;"><span>A1 Voice</span></div>
+        <div class="cutix-mt-lbl-row" style="color:#d97706;"><span>A2 Music/Logo</span></div>
+      </div>
+      <div class="cutix-mt-lanes" id="cutix-mt-lanes">
+        <div class="cutix-mt-ruler">${ticks.join('')}</div>
+        <div class="cutix-mt-lane">
+          ${s.scenes.map((sc, i) => {
+            const vis = resolveSceneVisual(sc);
+            const th = vis?.type === 'image' ? `<img src="${esc(vis.url)}" alt="" referrerpolicy="no-referrer" crossorigin="anonymous" />` : vis?.type === 'video' ? `<video src="${esc(vis.url)}" muted></video>` : '';
+            return `<div class="cutix-mt-clip cutix-mt-clip-v ${s.selectedSceneIdx === i && s.selectedTrack === 'video' ? 'sel' : ''}" data-cutix-tl-clip="video:${i}" style="left:${pct(sc.startSec)};width:${widthPct(sc.endSec - sc.startSec)};">${th}<span style="overflow:hidden;text-overflow:ellipsis;">#${i + 1} ${esc(sc.transition)}</span></div>`;
+          }).join('')}
+        </div>
+        <div class="cutix-mt-lane">
+          ${s.scenes.map((sc, i) => `
+            <div class="cutix-mt-clip cutix-mt-clip-c ${s.selectedSceneIdx === i && s.selectedTrack === 'caption' ? 'sel' : ''}" data-cutix-tl-clip="caption:${i}" style="left:${pct(sc.startSec)};width:${widthPct(sc.endSec - sc.startSec)};">
+              <span style="overflow:hidden;text-overflow:ellipsis;">${esc(sc.text || '(Tap to edit)')}</span>
+            </div>`).join('')}
+        </div>
+        <div class="cutix-mt-lane">
+          ${s.audioUrl
+            ? `<div class="cutix-mt-clip cutix-mt-clip-a ${s.selectedTrack === 'voice' ? 'sel' : ''}" data-cutix-tl-clip="voice:0" style="left:0%;width:${widthPct(s.audioDuration || total)};">🎙 ${s.audioSource === 'tts' ? `${esc(s.voiceName)} AI Voiceover` : 'Uploaded Audio'} · ${fmtTime(s.audioDuration || total)}</div>`
+            : `<div style="padding-left:10px;font-size:10px;opacity:0.55;font-weight:700;">Tap Auto-Edit or "+ Audio" to add voiceover</div>`}
+        </div>
+        <div class="cutix-mt-lane">
+          ${s.bgmMood !== 'none'
+            ? `<div class="cutix-mt-clip cutix-mt-clip-m" data-cutix-tl-clip="music:0" style="left:0%;width:100%;opacity:0.82;">♪ ${esc(BGM_MOODS.find((b) => b.id === s.bgmMood)?.label || s.bgmMood)} (${Math.round(s.bgmVolume * 100)}%)</div>`
+            : ''}
+          ${s.logoUrl
+            ? `<div class="cutix-mt-clip" data-cutix-tl-clip="logo:0" style="left:2%;width:24%;background:rgba(15,23,42,0.85);z-index:2;">Logo: ${esc(s.logoPos)}</div>`
+            : ''}
+        </div>
+        <div id="cutix-tl-playhead" class="cutix-mt-playhead" style="left:${pct(s.currentTime)};"></div>
+      </div>
     </div>
   `;
 }
@@ -2404,87 +2052,65 @@ function renderUi() {
   root.innerHTML = `
     <div class="cutix-shell">
       <div class="cutix-topbar">
-        <div class="cutix-brand">
+        <div style="display:flex;align-items:center;gap:8px;">
           <a href="/tools" class="cutix-back">← Tools</a>
-          <div class="cutix-title-badge">
-            <span style="background:linear-gradient(135deg,#7c3aed,#0284c7);-webkit-background-clip:text;background-clip:text;color:transparent;">KLORIX Cutix</span>
-            <span class="cutix-pill-free">FREE</span>
-          </div>
+          <span style="font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:15px;background:linear-gradient(135deg,#7c3aed,#0284c7);-webkit-background-clip:text;background-clip:text;color:transparent;">Cutix</span>
+          <span class="cutix-pill-free">FREE</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="cutix-btn-api-toggle" class="cutix-api-toggle ${keyConnected ? 'connected' : ''}">
-            <span>${keyConnected ? '● AI Studio API Connected' : '⚙ Add AI Studio API Key'}</span>
-          </button>
-          <button type="button" id="cutix-btn-export" class="cutix-btn cutix-btn-emerald" ${s.exporting ? 'disabled' : ''}>
-            <span>↓ Export Video (${esc(s.aspect)})</span>
-          </button>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="cutix-btn-guide" class="cutix-btn cutix-btn-ghost" style="padding:6px 10px;font-size:11.5px;">? Guide</button>
+          <button type="button" id="cutix-btn-api-toggle" class="cutix-api-toggle ${keyConnected ? 'connected' : ''}"><span>${keyConnected ? '● API Ready' : '⚙ API Key'}</span></button>
+          <button type="button" id="cutix-btn-export" class="cutix-btn cutix-btn-emerald" style="padding:7px 12px;" ${s.exporting ? 'disabled' : ''}><span>↓ Export (${esc(s.aspect)})</span></button>
         </div>
       </div>
 
-      ${
-        s.apiPanelOpen
-          ? `<div class="cutix-api-drawer">
-               <input type="password" id="cutix-api-input" value="${esc(s.apiKey)}" placeholder="Paste your Google AI Studio Gemini API Key (AIza...)" autocomplete="off" />
-               <button type="button" id="cutix-btn-api-save" class="cutix-btn cutix-btn-violet" style="padding:7px 12px;font-size:12px;">Save &amp; Test</button>
-               ${s.apiKey ? `<button type="button" id="cutix-btn-api-clear" class="cutix-btn cutix-btn-ghost" style="padding:7px 10px;font-size:11.5px;">Clear</button>` : ''}
-               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;font-weight:800;color:#6d28d9;text-decoration:underline;white-space:nowrap;">Get Free Key ↗</a>
-               ${s.apiStatus ? `<span style="width:100%;font-size:11px;font-weight:700;color:${s.apiStatusTone === 'err' ? '#b91c1c' : '#047857'};">${esc(s.apiStatus)}</span>` : ''}
-             </div>`
-          : ''
-      }
+      ${s.guideOpen ? `<div class="cutix-drawer" style="display:block;font-size:12px;line-height:1.55;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong style="color:#6d28d9;">How to Use Cutix (Zero Database · 100% Private)</strong><button type="button" id="cutix-btn-guide-close" class="cutix-btn cutix-btn-ghost" style="padding:3px 9px;font-size:11px;">Close</button></div>
+        <div>1) Add your free <b>Google AI Studio API Key</b> once (stored only on your device).</div>
+        <div>2) Upload your videos, images, audio or optional <b>brand logo</b> in <b>Media</b>.</div>
+        <div>3) Pick shape, language &amp; male/female voice in <b>Brief</b>, <b>speak or type</b> what you want, and tap <b>Auto-Edit Video</b>.</div>
+        <div>4) Click any clip or caption block in the <b>Multi-Layer Timeline</b> below to customize, then tap <b>↓ Export</b>!</div>
+      </div>` : ''}
+
+      ${s.apiPanelOpen ? `<div class="cutix-drawer">
+        <input type="password" id="cutix-api-input" value="${esc(s.apiKey)}" placeholder="Paste your Google AI Studio Gemini API Key (AIza...)" autocomplete="off" />
+        <button type="button" id="cutix-btn-api-save" class="cutix-btn cutix-btn-violet" style="padding:7px 12px;">Save &amp; Test</button>
+        ${s.apiKey ? `<button type="button" id="cutix-btn-api-clear" class="cutix-btn cutix-btn-ghost" style="padding:7px 10px;">Clear</button>` : ''}
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;font-weight:800;color:#6d28d9;text-decoration:underline;">Get Free Key ↗</a>
+        ${s.apiStatus ? `<span style="width:100%;font-size:11px;font-weight:700;color:${s.apiStatusTone === 'err' ? '#b91c1c' : '#047857'};">${esc(s.apiStatus)}</span>` : ''}
+      </div>` : ''}
 
       <div class="cutix-main">
         <aside class="cutix-sidebar">
           <div class="cutix-tabs">
-            <button type="button" data-cutix-tab="brief" class="cutix-tab ${s.activeTab === 'brief' ? 'active' : ''}">Brief &amp; Voice</button>
+            <button type="button" data-cutix-tab="brief" class="cutix-tab ${s.activeTab === 'brief' ? 'active' : ''}">Brief</button>
             <button type="button" data-cutix-tab="media" class="cutix-tab ${s.activeTab === 'media' ? 'active' : ''}">Media (${s.media.length})</button>
-            <button type="button" data-cutix-tab="script" class="cutix-tab ${s.activeTab === 'script' ? 'active' : ''}">Script &amp; Cuts</button>
-            <button type="button" data-cutix-tab="style" class="cutix-tab ${s.activeTab === 'style' ? 'active' : ''}">Style &amp; Audio</button>
+            <button type="button" data-cutix-tab="scene" class="cutix-tab ${s.activeTab === 'scene' ? 'active' : ''}">Scene</button>
+            <button type="button" data-cutix-tab="style" class="cutix-tab ${s.activeTab === 'style' ? 'active' : ''}">Style</button>
           </div>
-          <div class="cutix-panel">
-            ${renderLeftPanelHtml()}
-          </div>
+          <div class="cutix-panel">${renderLeftPanelHtml()}</div>
         </aside>
 
         <section class="cutix-stage">
           <div class="cutix-canvas-wrap">
             <canvas id="cutix-preview-canvas"></canvas>
-            ${
-              s.busy || s.exporting
-                ? `<div class="cutix-busy-overlay">
-                     <div class="cutix-spinner"></div>
-                     <div style="font-size:14px;font-weight:800;">${esc(s.exporting ? (s.exportLabel || 'Rendering video...') : s.busyLabel)}</div>
-                     ${
-                       s.exporting
-                         ? `<div style="width:min(340px,80%);height:8px;border-radius:99px;background:rgba(255,255,255,0.18);overflow:hidden;">
-                              <div id="cutix-export-bar" style="height:100%;width:${s.exportProgress}%;background:linear-gradient(90deg,#38bdf8,#a855f7);"></div>
-                            </div>
-                            <div id="cutix-export-txt" style="font-size:11.5px;opacity:0.85;">${esc(s.exportLabel)}</div>
-                            <button type="button" id="cutix-btn-cancel-export" class="cutix-btn cutix-btn-danger" style="padding:6px 14px;font-size:11.5px;">Cancel Export</button>`
-                         : ''
-                     }
-                   </div>`
-                : ''
-            }
+            ${s.busy || s.exporting ? `<div class="cutix-busy-overlay">
+              <div class="cutix-spinner"></div>
+              <div style="font-size:14px;font-weight:800;">${esc(s.exporting ? (s.exportLabel || 'Exporting video...') : s.busyLabel)}</div>
+              ${s.exporting ? `<div style="width:min(320px,80%);height:8px;border-radius:99px;background:rgba(255,255,255,0.2);overflow:hidden;"><div id="cutix-export-bar" style="height:100%;width:${s.exportProgress}%;background:linear-gradient(90deg,#38bdf8,#a855f7);"></div></div>
+                <button type="button" id="cutix-btn-cancel-export" class="cutix-btn cutix-btn-danger" style="padding:6px 14px;">Cancel</button>` : ''}
+            </div>` : ''}
           </div>
-
           <div class="cutix-transport">
-            <button type="button" id="cutix-btn-play" class="cutix-btn cutix-btn-violet" style="padding:7px 13px;font-size:12px;">
-              ${s.playing ? '<span>Pause</span>' : '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg><span>Play</span>'}
+            <button type="button" id="cutix-btn-play" class="cutix-btn cutix-btn-violet" style="padding:6px 12px;">
+              ${s.playing ? '<span>Pause</span>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg><span>Play</span>'}
             </button>
-            <button type="button" id="cutix-btn-restart" class="cutix-btn cutix-btn-ghost" style="padding:7px 10px;font-size:11.5px;" title="Jump to start">↺</button>
+            <button type="button" id="cutix-btn-restart" class="cutix-btn cutix-btn-ghost" style="padding:6px 10px;">↺</button>
             <input id="cutix-scrubber" type="range" min="0" max="${total.toFixed(2)}" step="0.05" value="${Math.min(total, s.currentTime).toFixed(2)}" />
             <span id="cutix-time-label" style="font-family:ui-monospace,monospace;font-size:11.5px;font-weight:700;min-width:86px;text-align:right;">${fmtTime(s.currentTime)} / ${fmtTime(total)}</span>
-            ${
-              s.lastExportUrl
-                ? `<a href="${esc(s.lastExportUrl)}" download="${esc(s.lastExportName)}" class="cutix-btn cutix-btn-emerald" style="padding:6px 11px;font-size:11px;text-decoration:none;">↓ Re-download</a>`
-                : ''
-            }
+            ${s.lastExportUrl ? `<a href="${esc(s.lastExportUrl)}" download="${esc(s.lastExportName)}" class="cutix-btn cutix-btn-emerald" style="padding:6px 10px;font-size:11px;text-decoration:none;">↓ Save Again</a>` : ''}
           </div>
-
-          <div class="cutix-timeline">
-            ${renderTimelineHtml()}
-          </div>
+          <div class="cutix-mt">${renderMultiTrackTimelineHtml()}</div>
         </section>
       </div>
     </div>
@@ -2495,303 +2121,196 @@ function renderUi() {
   renderCanvasFrame(s.currentTime || 0);
 }
 
-// ---------- EVENT BINDINGS ----------
+// ---------- EVENTS ----------
 function bindEvents(root) {
-  const s = ctxState;
-  if (!s) return;
+  const s = ctxState; if (!s) return;
+  const on = (id, ev, fn) => { const el = root.querySelector(`#${id}`); if (el) el.addEventListener(ev, fn); };
 
-  const on = (id, ev, fn) => {
-    const el = root.querySelector(`#${id}`);
-    if (el) el.addEventListener(ev, fn);
-  };
-
+  on('cutix-btn-guide', 'click', () => { s.guideOpen = !s.guideOpen; renderUi(); });
+  on('cutix-btn-guide-close', 'click', () => { s.guideOpen = false; renderUi(); });
   on('cutix-btn-api-toggle', 'click', () => { s.apiPanelOpen = !s.apiPanelOpen; renderUi(); });
   on('cutix-btn-api-save', 'click', async () => {
-    const inp = root.querySelector('#cutix-api-input');
-    const key = String(inp?.value || '').trim();
-    if (!key) { s.apiStatus = 'Please paste a valid Google AI Studio key.'; s.apiStatusTone = 'err'; return renderUi(); }
-    s.apiStatus = 'Verifying key with Google AI Studio...';
-    s.apiStatusTone = 'ok';
-    renderUi();
+    const key = String(root.querySelector('#cutix-api-input')?.value || '').trim();
+    if (!key) { s.apiStatus = 'Paste a valid Google AI Studio key.'; s.apiStatusTone = 'err'; return renderUi(); }
+    s.apiStatus = 'Checking key...'; s.apiStatusTone = 'ok'; renderUi();
     try {
-      const discovered = await discoverModels(key);
-      s.apiKey = key;
-      s.textModels = discovered.textModels;
-      s.ttsModels = discovered.ttsModels;
-      saveStoredApiKey(key);
-      s.apiStatus = `Connected! Text: ${discovered.textModels[0].replace('models/', '')} · TTS ready`;
-      s.apiStatusTone = 'ok';
-      showToast('Google AI Studio API Key connected & saved!', 'ok');
-      setTimeout(() => { if (ctxState && ctxState.apiKey) { ctxState.apiPanelOpen = false; renderUi(); } }, 900);
-    } catch (err) {
-      s.apiStatus = `Failed: ${err?.message || err}`;
-      s.apiStatusTone = 'err';
-    }
+      const d = await discoverModels(key);
+      s.apiKey = key; s.textModels = d.textModels; s.ttsModels = d.ttsModels; saveStoredApiKey(key);
+      s.apiStatus = `Connected! (${d.textModels[0].replace('models/', '')})`; s.apiStatusTone = 'ok';
+      showToast('API Key connected!', 'ok');
+      setTimeout(() => { if (ctxState?.apiKey) { ctxState.apiPanelOpen = false; renderUi(); } }, 800);
+    } catch (err) { s.apiStatus = `Failed: ${err?.message || err}`; s.apiStatusTone = 'err'; }
     renderUi();
   });
   on('cutix-btn-api-clear', 'click', () => {
-    s.apiKey = '';
-    s.textModels = [];
-    s.ttsModels = [];
-    saveStoredApiKey('');
-    s.apiStatus = 'API key removed from this browser.';
-    s.apiStatusTone = 'info';
-    renderUi();
+    s.apiKey = ''; s.textModels = []; s.ttsModels = []; saveStoredApiKey('');
+    s.apiStatus = 'Key removed.'; s.apiStatusTone = 'info'; renderUi();
   });
 
   on('cutix-btn-export', 'click', () => exportEditedVideo());
   on('cutix-btn-cancel-export', 'click', () => { exportCancelled = true; });
   on('cutix-btn-play', 'click', () => (s.playing ? stopPlayback() : startPlayback(false)));
-  on('cutix-btn-restart', 'click', () => { stopPlayback(); s.currentTime = 0; renderCanvasFrame(0); updateTransportUi(); });
+  on('cutix-btn-restart', 'click', () => { stopPlayback(); s.currentTime = 0; renderCanvasFrame(0); updatePlayheadUi(); });
   on('cutix-scrubber', 'input', (e) => {
     s.currentTime = Number(e.target.value || 0);
-    if (s.audioEl && s.audioUrl) {
-      try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {}
-    }
+    if (s.audioEl && s.audioUrl) { try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {} }
     syncVideoElements(s.currentTime, s.playing);
     renderCanvasFrame(s.currentTime);
-    updateTransportUi();
+    updatePlayheadUi();
   });
 
-  // Tabs
-  root.querySelectorAll('[data-cutix-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      s.activeTab = btn.getAttribute('data-cutix-tab') || 'brief';
-      renderUi();
-    });
-  });
+  root.querySelectorAll('[data-cutix-tab]').forEach((b) => b.addEventListener('click', () => { s.activeTab = b.getAttribute('data-cutix-tab') || 'brief'; renderUi(); }));
+  root.querySelectorAll('[data-cutix-aspect]').forEach((b) => b.addEventListener('click', () => { s.aspect = b.getAttribute('data-cutix-aspect') || '9:16'; savePrefs(); renderUi(); }));
 
-  // Aspect ratio
-  root.querySelectorAll('[data-cutix-aspect]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      s.aspect = btn.getAttribute('data-cutix-aspect') || '9:16';
-      savePrefs();
-      renderUi();
-    });
-  });
-
-  // Brief inputs
-  on('cutix-lang', 'change', (e) => { s.language = e.target.value; savePrefs(); if (s.voiceDictating) { stopDictation(); toggleDictation(); } });
+  on('cutix-lang', 'change', (e) => { s.language = e.target.value; savePrefs(); });
   on('cutix-dur', 'change', (e) => { s.targetDuration = Number(e.target.value || 30); savePrefs(); });
   on('cutix-purpose', 'change', (e) => { s.purpose = e.target.value; savePrefs(); });
   on('cutix-style', 'change', (e) => { s.editStyle = e.target.value; savePrefs(); });
-  on('cutix-brief-text', 'input', (e) => { s.briefText = e.target.value; });
-  on('cutix-auto-online', 'change', (e) => { s.autoOnlineVisuals = e.target.checked; });
-  on('cutix-btn-dictate', 'click', () => toggleDictation());
-  on('cutix-btn-rec-note', 'click', () => toggleMicRecordTranscribe());
-  on('cutix-btn-auto-build', 'click', () => handleAutoBuildFullVideo());
-  on('cutix-btn-gen-plan', 'click', () => handleAiGeneratePlan());
-  on('cutix-btn-gen-voice', 'click', () => handleGenerateVoiceover());
-
-  // Media tab
-  const dropzone = root.querySelector('#cutix-dropzone');
-  const fileInp = root.querySelector('#cutix-file-input');
-  if (dropzone && fileInp) {
-    dropzone.addEventListener('click', () => fileInp.click());
-    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.style.background = 'rgba(124,58,237,0.16)'; });
-    dropzone.addEventListener('dragleave', () => { dropzone.style.background = ''; });
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.style.background = '';
-      handleFilesUpload(e.dataTransfer?.files);
-    });
-    fileInp.addEventListener('change', (e) => handleFilesUpload(e.target.files));
-  }
-  on('cutix-btn-transcribe-audio', 'click', () => handleTranscribeUploadedAudio());
-  root.querySelectorAll('[data-cutix-assign-media]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-cutix-assign-media');
-      const sc = s.scenes[s.selectedSceneIdx];
-      if (!sc) return;
-      sc.mediaId = id;
-      sc.onlineUrl = '';
-      renderUi();
-      showToast(`Applied clip to Scene #${s.selectedSceneIdx + 1}.`, 'ok');
-    });
-  });
-  root.querySelectorAll('[data-cutix-del-media]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-cutix-del-media');
-      const m = s.media.find((x) => x.id === id);
-      if (m) {
-        try { URL.revokeObjectURL(m.url); } catch {}
-        s.imageCache.delete(m.url);
-        s.videoCache.delete(m.url);
-      }
-      s.media = s.media.filter((x) => x.id !== id);
-      s.scenes.forEach((sc) => { if (sc.mediaId === id) sc.mediaId = ''; });
-      renderUi();
-    });
-  });
-  on('cutix-btn-online-search', 'click', () => {
-    const q = root.querySelector('#cutix-online-query')?.value || '';
-    handleOnlineSearch(q, s.onlinePickSceneIdx);
-  });
-  on('cutix-online-query', 'keydown', (e) => {
-    if (e.key === 'Enter') handleOnlineSearch(e.target.value, s.onlinePickSceneIdx);
-  });
-  root.querySelectorAll('[data-cutix-pick-stock]').forEach((el) => {
-    el.addEventListener('click', () => {
-      const idx = Number(el.getAttribute('data-cutix-pick-stock'));
-      const item = s.onlineResults[idx];
-      const scIdx = s.onlinePickSceneIdx !== null ? s.onlinePickSceneIdx : s.selectedSceneIdx;
-      const sc = s.scenes[scIdx];
-      if (!item || !sc) return;
-      sc.mediaId = '';
-      sc.onlineUrl = item.url;
-      sc.onlineLabel = item.title;
-      getCachedImage(item.url);
-      s.onlinePickSceneIdx = null;
-      showToast(`Applied online visual to Scene #${scIdx + 1}!`, 'ok');
-      renderUi();
-    });
-  });
-
-  // Script & Scene editor
-  on('cutix-proj-title', 'input', (e) => { s.projectTitle = e.target.value; });
-  on('cutix-vo-script', 'input', (e) => { s.voiceoverScript = e.target.value; });
   on('cutix-voice-name', 'change', (e) => { s.voiceName = e.target.value; savePrefs(); });
   on('cutix-voice-style', 'change', (e) => { s.voiceStyle = e.target.value; savePrefs(); });
-  on('cutix-btn-dl-wav', 'click', () => {
-    if (s.audioBlob) downloadBlob(s.audioBlob, 'klorix-cutix-voiceover.wav');
-  });
-  on('cutix-btn-script-to-scenes', 'click', () => {
-    const chunks = String(s.voiceoverScript || '').split(/(?<=[.!?।])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
-    if (!chunks.length) return showToast('Write your script first.', 'err');
-    const visuals = s.media.filter((m) => m.kind !== 'audio');
-    s.scenes = chunks.map((txt, i) => ({
-      id: `sc_sp_${Date.now()}_${i}`,
-      text: txt,
-      startSec: 0,
-      endSec: 4,
-      mediaId: visuals.length ? visuals[i % visuals.length].id : '',
-      onlineUrl: s.scenes[i]?.onlineUrl || '',
-      onlineLabel: s.scenes[i]?.onlineLabel || '',
-      searchQuery: '',
-      motion: i % 2 === 0 ? 'zoom-in' : 'pan-right',
-      transition: 'fade',
-      badge: i === 0 ? (s.projectTitle || '').slice(0, 18) : '',
-      paletteIdx: i % GRADIENT_PALETTES.length,
-      words: [],
-    }));
-    s.selectedSceneIdx = 0;
-    recomputeTimings(s.audioDuration || 0);
-    renderUi();
-    showToast(`Split into ${s.scenes.length} scenes!`, 'ok');
-  });
+  on('cutix-brief-text', 'input', (e) => { s.briefText = e.target.value; });
+  on('cutix-auto-online', 'change', (e) => { s.autoOnlineVisuals = e.target.checked; });
+  on('cutix-btn-mic', 'click', () => toggleMicRecording());
+  on('cutix-btn-send-auto', 'click', () => handleAutoEditFullVideo());
+  on('cutix-btn-auto-build', 'click', () => handleAutoEditFullVideo());
 
-  const activeSc = s.scenes[s.selectedSceneIdx];
-  if (activeSc) {
+  // Media tab + Logo upload
+  const dz = root.querySelector('#cutix-dropzone'), fi = root.querySelector('#cutix-file-input');
+  if (dz && fi) {
+    dz.addEventListener('click', () => fi.click());
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); });
+    dz.addEventListener('drop', (e) => { e.preventDefault(); handleFilesUpload(e.dataTransfer?.files); });
+    fi.addEventListener('change', (e) => handleFilesUpload(e.target.files));
+  }
+  const logoInp = root.querySelector('#cutix-logo-input');
+  if (logoInp) logoInp.addEventListener('change', (e) => handleFilesUpload(e.target.files, true));
+  on('cutix-btn-upload-logo', 'click', () => logoInp?.click());
+  on('cutix-btn-clear-logo', 'click', () => {
+    if (s.logoUrl) { try { URL.revokeObjectURL(s.logoUrl); } catch {} }
+    s.logoUrl = ''; s.logoName = ''; renderUi();
+  });
+  on('cutix-btn-transcribe-audio', 'click', () => handleTranscribeUploadedAudio());
+  root.querySelectorAll('[data-cutix-assign-media]').forEach((b) => b.addEventListener('click', () => {
+    const sc = s.scenes[s.selectedSceneIdx]; if (!sc) return;
+    sc.mediaId = b.getAttribute('data-cutix-assign-media'); sc.onlineUrl = ''; renderUi();
+    showToast(`Applied clip to Scene #${s.selectedSceneIdx + 1}!`, 'ok');
+  }));
+  root.querySelectorAll('[data-cutix-del-media]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.getAttribute('data-cutix-del-media');
+    const m = s.media.find((x) => x.id === id);
+    if (m) { try { URL.revokeObjectURL(m.url); } catch {} s.imageCache.delete(m.url); s.videoCache.delete(m.url); }
+    s.media = s.media.filter((x) => x.id !== id);
+    s.scenes.forEach((sc) => { if (sc.mediaId === id) sc.mediaId = ''; });
+    renderUi();
+  }));
+  on('cutix-btn-online-search', 'click', () => handleOnlineSearch(root.querySelector('#cutix-online-query')?.value || '', s.onlinePickSceneIdx));
+  on('cutix-online-query', 'keydown', (e) => { if (e.key === 'Enter') handleOnlineSearch(e.target.value, s.onlinePickSceneIdx); });
+  root.querySelectorAll('[data-cutix-pick-stock]').forEach((el) => el.addEventListener('click', () => {
+    const item = s.onlineResults[Number(el.getAttribute('data-cutix-pick-stock'))];
+    const scIdx = s.onlinePickSceneIdx !== null ? s.onlinePickSceneIdx : s.selectedSceneIdx;
+    const sc = s.scenes[scIdx]; if (!item || !sc) return;
+    sc.mediaId = ''; sc.onlineUrl = item.url; sc.onlineLabel = item.title; getCachedImage(item.url);
+    s.onlinePickSceneIdx = null; showToast(`Applied stock photo to Scene #${scIdx + 1}!`, 'ok'); renderUi();
+  }));
+
+  // Scene Inspector
+  const sc = s.scenes[s.selectedSceneIdx];
+  if (sc) {
     on('cutix-scene-text', 'input', (e) => {
-      activeSc.text = e.target.value;
-      recomputeTimings(s.audioDuration || 0);
-      renderCanvasFrame(s.currentTime);
+      sc.text = e.target.value; recomputeTimings(s.audioDuration || 0); renderCanvasFrame(s.currentTime);
     });
-    on('cutix-scene-motion', 'change', (e) => { activeSc.motion = e.target.value; renderCanvasFrame(s.currentTime); });
-    on('cutix-scene-trans', 'change', (e) => { activeSc.transition = e.target.value; });
-    on('cutix-scene-badge', 'input', (e) => { activeSc.badge = e.target.value; renderCanvasFrame(s.currentTime); });
+    on('cutix-scene-motion', 'change', (e) => { sc.motion = e.target.value; renderCanvasFrame(s.currentTime); });
+    on('cutix-scene-trans', 'change', (e) => { sc.transition = e.target.value; });
     on('cutix-scene-dur', 'change', (e) => {
       if (s.audioUrl) return;
-      const d = Math.max(1.2, Math.min(20, Number(e.target.value) || 3.5));
-      activeSc.endSec = activeSc.startSec + d;
-      recomputeTimings(0);
-      renderUi();
+      sc.endSec = sc.startSec + Math.max(1.2, Math.min(20, Number(e.target.value) || 3.5));
+      recomputeTimings(0); renderUi();
     });
-    on('cutix-btn-scene-find-online', 'click', () => {
-      const q = activeSc.searchQuery || activeSc.text.split(' ').slice(0, 4).join(' ');
-      handleOnlineSearch(q, s.selectedSceneIdx);
-    });
+    on('cutix-btn-scene-find-online', 'click', () => handleOnlineSearch(sc.searchQuery || sc.text.split(' ').slice(0, 4).join(' '), s.selectedSceneIdx));
+    on('cutix-btn-regen-voice', 'click', () => handleRefreshVoiceoverOnly());
   }
-  root.querySelectorAll('[data-cutix-scene-move]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const dir = Number(btn.getAttribute('data-cutix-scene-move'));
-      const ni = s.selectedSceneIdx + dir;
-      if (ni < 0 || ni >= s.scenes.length) return;
-      const tmp = s.scenes[s.selectedSceneIdx];
-      s.scenes[s.selectedSceneIdx] = s.scenes[ni];
-      s.scenes[ni] = tmp;
-      s.selectedSceneIdx = ni;
-      recomputeTimings(s.audioDuration || 0);
-      renderUi();
-    });
-  });
+  root.querySelectorAll('[data-cutix-scene-move]').forEach((b) => b.addEventListener('click', () => {
+    const ni = s.selectedSceneIdx + Number(b.getAttribute('data-cutix-scene-move'));
+    if (ni < 0 || ni >= s.scenes.length) return;
+    [s.scenes[s.selectedSceneIdx], s.scenes[ni]] = [s.scenes[ni], s.scenes[s.selectedSceneIdx]];
+    s.selectedSceneIdx = ni; recomputeTimings(s.audioDuration || 0); renderUi();
+  }));
   on('cutix-btn-del-scene', 'click', () => {
-    if (s.scenes.length <= 1) return showToast('Keep at least 1 scene on the timeline.', 'info');
-    s.scenes.splice(s.selectedSceneIdx, 1);
-    s.selectedSceneIdx = Math.max(0, s.selectedSceneIdx - 1);
-    recomputeTimings(s.audioDuration || 0);
-    renderUi();
+    if (s.scenes.length <= 1) return showToast('Keep at least 1 scene.', 'info');
+    s.scenes.splice(s.selectedSceneIdx, 1); s.selectedSceneIdx = Math.max(0, s.selectedSceneIdx - 1);
+    recomputeTimings(s.audioDuration || 0); renderUi();
   });
 
-  // Style & Audio
+  // Style
   on('cutix-cap-style', 'change', (e) => { s.captionStyle = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-cap-pos', 'change', (e) => { s.captionPos = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-hl-color', 'input', (e) => { s.highlightColor = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
   on('cutix-cap-scale', 'input', (e) => { s.captionScale = Number(e.target.value || 1); savePrefs(); renderCanvasFrame(s.currentTime); });
-  on('cutix-show-badge', 'change', (e) => { s.showBadge = e.target.checked; renderCanvasFrame(s.currentTime); });
-  on('cutix-bgm-mood', 'change', (e) => {
-    s.bgmMood = e.target.value; savePrefs();
-    if (s.playing) {
-      const ac = ensureAudioGraph();
-      if (ac) startBgm(ac, ac.destination, s.bgmMood, s.bgmVolume);
-    }
-  });
-  on('cutix-bgm-vol', 'input', (e) => {
-    s.bgmVolume = Number(e.target.value || 0); savePrefs();
-    if (bgmNodes) bgmNodes.gain.gain.value = Math.min(0.45, Math.max(0.001, s.bgmVolume * 0.45));
-  });
-  on('cutix-voice-vol', 'input', (e) => {
-    s.voiceVolume = Number(e.target.value || 1); savePrefs();
-    if (s.audioEl) s.audioEl.volume = Math.max(0, Math.min(1, s.voiceVolume));
-  });
+  on('cutix-bgm-mood', 'change', (e) => { s.bgmMood = e.target.value; savePrefs(); if (s.playing) { const ac = ensureAudioGraph(); if (ac) startBgm(ac, ac.destination, s.bgmMood, s.bgmVolume); } });
+  on('cutix-bgm-vol', 'input', (e) => { s.bgmVolume = Number(e.target.value || 0); savePrefs(); if (bgmNodes) bgmNodes.gain.gain.value = Math.min(0.45, Math.max(0.001, s.bgmVolume * 0.45)); });
+  on('cutix-voice-vol', 'input', (e) => { s.voiceVolume = Number(e.target.value || 1); savePrefs(); if (s.audioEl) s.audioEl.volume = Math.max(0, Math.min(1, s.voiceVolume)); });
   on('cutix-mute-clips', 'change', (e) => { s.muteVideoAudio = e.target.checked; });
-  on('cutix-btn-dl-srt', 'click', () => exportSrt());
+  on('cutix-logo-pos', 'change', (e) => { s.logoPos = e.target.value; savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-logo-scale', 'input', (e) => { s.logoScale = Number(e.target.value || 0.13); savePrefs(); renderCanvasFrame(s.currentTime); });
+  on('cutix-btn-dl-srt', 'click', () => {
+    const lines = s.scenes.map((scItem, i) => `${i + 1}\n${fmtSrtTime(scItem.startSec)} --> ${fmtSrtTime(scItem.endSec)}\n${String(scItem.text || '').trim()}\n`);
+    downloadBlob(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'cutix-captions.srt');
+    showToast('Downloaded .SRT captions.', 'ok');
+  });
 
-  // Timeline selection & Add
+  // Timeline buttons & track clip selection
   on('cutix-btn-add-scene', 'click', () => {
     const visuals = s.media.filter((m) => m.kind !== 'audio');
     const idx = s.scenes.length;
     s.scenes.push({
-      id: `sc_new_${Date.now()}`,
-      text: 'New scene caption text',
-      startSec: 0,
-      endSec: 3.5,
-      mediaId: visuals.length ? visuals[idx % visuals.length].id : '',
-      onlineUrl: '',
-      onlineLabel: '',
-      searchQuery: '',
-      motion: 'zoom-in',
-      transition: 'fade',
-      badge: '',
-      paletteIdx: idx % GRADIENT_PALETTES.length,
-      words: [],
+      id: `sc_new_${Date.now()}`, text: 'New caption text', startSec: 0, endSec: 3.5,
+      mediaId: visuals.length ? visuals[idx % visuals.length].id : '', onlineUrl: '', onlineLabel: '',
+      searchQuery: '', motion: 'zoom-in', transition: 'fade', paletteIdx: idx % GRADIENT_PALETTES.length, words: [],
     });
-    s.selectedSceneIdx = s.scenes.length - 1;
-    recomputeTimings(s.audioDuration || 0);
-    renderUi();
+    s.selectedSceneIdx = idx; s.selectedTrack = 'caption'; s.activeTab = 'scene';
+    recomputeTimings(s.audioDuration || 0); renderUi();
   });
-  root.querySelectorAll('[data-cutix-select-scene]').forEach((el) => {
-    el.addEventListener('click', () => {
-      const idx = Number(el.getAttribute('data-cutix-select-scene'));
+  on('cutix-tl-add-audio', 'click', () => { s.activeTab = 'media'; renderUi(); setTimeout(() => document.getElementById('cutix-file-input')?.click(), 60); });
+  on('cutix-tl-add-logo', 'click', () => { s.activeTab = 'media'; renderUi(); setTimeout(() => document.getElementById('cutix-logo-input')?.click(), 60); });
+
+  root.querySelectorAll('[data-cutix-tl-clip]').forEach((el) => el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const [track, rawIdx] = String(el.getAttribute('data-cutix-tl-clip') || '').split(':');
+    const idx = Number(rawIdx || 0);
+    s.selectedTrack = track;
+    if (track === 'video' || track === 'caption') {
       s.selectedSceneIdx = idx;
-      const sc = s.scenes[idx];
-      if (sc) {
-        s.currentTime = sc.startSec + 0.05;
-        if (s.audioEl && s.audioUrl) {
-          try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {}
-        }
+      s.activeTab = 'scene';
+      if (s.scenes[idx]) {
+        s.currentTime = s.scenes[idx].startSec + 0.05;
+        if (s.audioEl && s.audioUrl) { try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {} }
       }
-      renderUi();
-      updateTransportUi();
+    } else if (track === 'voice') {
+      s.activeTab = 'media';
+    } else {
+      s.activeTab = 'style';
+    }
+    renderUi();
+  }));
+
+  const lanes = root.querySelector('#cutix-mt-lanes');
+  if (lanes) {
+    lanes.addEventListener('click', (e) => {
+      const rect = lanes.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      s.currentTime = ratio * getTotalDuration();
+      if (s.audioEl && s.audioUrl) { try { s.audioEl.currentTime = Math.min(s.currentTime, s.audioEl.duration || s.currentTime); } catch {} }
+      syncVideoElements(s.currentTime, s.playing);
+      renderCanvasFrame(s.currentTime);
+      updatePlayheadUi();
     });
-  });
+  }
 }
 
 // ---------- PUBLIC EXPORTS ----------
 export function renderVideoEditorWorkspaceHtml() {
   return `<div id="cutix-workspace-root" style="min-height:calc(100dvh - 72px);"></div>`;
 }
-
 export function mountVideoEditorStudio() {
   unmountVideoEditorStudio();
   ensureCutixStyles();
@@ -2802,24 +2321,19 @@ export function mountVideoEditorStudio() {
 
   const onKey = (e) => {
     const tag = String(e.target?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-    if (e.code === 'Space') {
-      e.preventDefault();
-      if (ctxState?.playing) stopPlayback();
-      else startPlayback(false);
-    }
+    if (['input', 'textarea', 'select'].includes(tag)) return;
+    if (e.code === 'Space') { e.preventDefault(); if (ctxState?.playing) stopPlayback(); else startPlayback(false); }
   };
   window.addEventListener('keydown', onKey);
   activeCleanup = () => {
     window.removeEventListener('keydown', onKey);
-    stopPlayback();
-    stopDictation();
+    stopPlayback(); stopMicTimer();
     if (micRecorder && micRecorder.state !== 'inactive') { try { micRecorder.stop(); } catch {} }
-    micStream?.getTracks().forEach((t) => t.stop());
-    micStream = null;
+    micStream?.getTracks().forEach((t) => t.stop()); micStream = null;
     if (ctxState) {
       ctxState.media.forEach((m) => { try { URL.revokeObjectURL(m.url); } catch {} });
       if (ctxState.audioUrl && ctxState.audioSource === 'tts') { try { URL.revokeObjectURL(ctxState.audioUrl); } catch {} }
+      if (ctxState.logoUrl) { try { URL.revokeObjectURL(ctxState.logoUrl); } catch {} }
       if (ctxState.lastExportUrl) { try { URL.revokeObjectURL(ctxState.lastExportUrl); } catch {} }
       try { ctxState.audioCtx?.close(); } catch {}
     }
@@ -2827,12 +2341,7 @@ export function mountVideoEditorStudio() {
     document.body.classList.remove('klorix-cutix-fullscreen');
   };
 }
-
 export function unmountVideoEditorStudio() {
-  if (activeCleanup) {
-    activeCleanup();
-    activeCleanup = null;
-  } else {
-    document.body.classList.remove('klorix-cutix-fullscreen');
-  }
+  if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+  else document.body.classList.remove('klorix-cutix-fullscreen');
 }
