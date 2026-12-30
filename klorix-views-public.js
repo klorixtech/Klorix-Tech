@@ -977,6 +977,81 @@ export function hasUnlockedToolAccess(state, tool) {
   );
 }
 
+// Distinct bold box-border theme for Service & Home Offering cards
+function getOfferingCardTheme(item, isExternalTool, isFreeInHouse, isFreeDigital) {
+  const txt = `${item.id || ''} ${item.category || ''} ${item.title || ''}`.toLowerCase();
+  if (isExternalTool) {
+    return {
+      frame:
+        'border-[3px] border-orange-500/85 shadow-[0_8px_22px_-6px_rgba(234,88,12,0.22)] hover:border-orange-600 hover:shadow-[0_16px_32px_-6px_rgba(234,88,12,0.32)] dark:border-orange-400/85 dark:shadow-[0_8px_24px_-6px_rgba(255,122,51,0.26)] dark:hover:border-[#FF7A33]',
+      divider: 'border-orange-200/90 dark:border-orange-500/30',
+      catText: 'text-orange-600 dark:text-[#FF7A33]',
+    };
+  }
+  if (txt.includes('pdfix') || (item.itemType === 'tool' && txt.includes('pdf'))) {
+    return {
+      frame:
+        'border-[3px] border-red-500/90 shadow-[0_8px_22px_-6px_rgba(220,38,38,0.24)] hover:border-red-600 hover:shadow-[0_16px_32px_-6px_rgba(220,38,38,0.34)] dark:border-red-500/85 dark:shadow-[0_8px_24px_-6px_rgba(239,68,68,0.28)] dark:hover:border-red-400',
+      divider: 'border-red-200/90 dark:border-red-500/30',
+      catText: 'text-red-600 dark:text-red-400',
+    };
+  }
+  if (isFreeInHouse || isFreeDigital) {
+    return {
+      frame:
+        'border-[3px] border-emerald-500/85 shadow-[0_8px_22px_-6px_rgba(16,185,129,0.22)] hover:border-emerald-600 hover:shadow-[0_16px_32px_-6px_rgba(16,185,129,0.32)] dark:border-emerald-400/85 dark:shadow-[0_8px_24px_-6px_rgba(16,185,129,0.26)] dark:hover:border-emerald-300',
+      divider: 'border-emerald-200/90 dark:border-emerald-500/30',
+      catText: 'text-emerald-600 dark:text-emerald-400',
+    };
+  }
+  if (txt.includes('graphic') || txt.includes('design') || txt.includes('logo') || txt.includes('banner') || txt.includes('mockup') || txt.includes('billboard')) {
+    return {
+      frame:
+        'border-[3px] border-fuchsia-500/80 shadow-[0_8px_22px_-6px_rgba(192,38,211,0.2)] hover:border-fuchsia-600 hover:shadow-[0_16px_32px_-6px_rgba(192,38,211,0.3)] dark:border-fuchsia-400/80 dark:shadow-[0_8px_24px_-6px_rgba(232,121,249,0.24)] dark:hover:border-fuchsia-300',
+      divider: 'border-fuchsia-200/90 dark:border-fuchsia-500/30',
+      catText: 'text-fuchsia-600 dark:text-fuchsia-400',
+    };
+  }
+  if (txt.includes('video') || txt.includes('reel') || txt.includes('vlog') || txt.includes('motion')) {
+    return {
+      frame:
+        'border-[3px] border-amber-500/85 shadow-[0_8px_22px_-6px_rgba(217,119,6,0.2)] hover:border-amber-600 hover:shadow-[0_16px_32px_-6px_rgba(217,119,6,0.3)] dark:border-amber-400/85 dark:shadow-[0_8px_24px_-6px_rgba(251,191,36,0.24)] dark:hover:border-amber-300',
+      divider: 'border-amber-200/90 dark:border-amber-500/30',
+      catText: 'text-amber-600 dark:text-amber-400',
+    };
+  }
+  if (txt.includes('mobile') || txt.includes('desktop') || txt.includes('app_')) {
+    return {
+      frame:
+        'border-[3px] border-indigo-500/85 shadow-[0_8px_22px_-6px_rgba(79,70,229,0.22)] hover:border-indigo-600 hover:shadow-[0_16px_32px_-6px_rgba(79,70,229,0.32)] dark:border-indigo-400/85 dark:shadow-[0_8px_24px_-6px_rgba(129,140,248,0.26)] dark:hover:border-indigo-300',
+      divider: 'border-indigo-200/90 dark:border-indigo-500/30',
+      catText: 'text-indigo-600 dark:text-indigo-400',
+    };
+  }
+  if (txt.includes('management') || txt.includes('web') || txt.includes('erp') || txt.includes('school') || txt.includes('college') || txt.includes('university')) {
+    return {
+      frame:
+        'border-[3px] border-teal-500/85 shadow-[0_8px_22px_-6px_rgba(13,148,136,0.22)] hover:border-teal-600 hover:shadow-[0_16px_32px_-6px_rgba(13,148,136,0.32)] dark:border-teal-400/85 dark:shadow-[0_8px_24px_-6px_rgba(45,212,191,0.26)] dark:hover:border-teal-300',
+      divider: 'border-teal-200/90 dark:border-teal-500/30',
+      catText: 'text-teal-600 dark:text-teal-400',
+    };
+  }
+  if (item.itemType === 'digital-product') {
+    return {
+      frame:
+        'border-[3px] border-orange-500/80 shadow-[0_8px_22px_-6px_rgba(234,88,12,0.2)] hover:border-orange-600 hover:shadow-[0_16px_32px_-6px_rgba(234,88,12,0.3)] dark:border-[#FF5500]/80 dark:shadow-[0_8px_24px_-6px_rgba(255,85,0,0.24)] dark:hover:border-[#FF7A33]',
+      divider: 'border-orange-200/90 dark:border-orange-500/30',
+      catText: 'text-orange-600 dark:text-[#FF5500]',
+    };
+  }
+  return {
+    frame:
+      'border-[3px] border-sky-500/85 shadow-[0_8px_22px_-6px_rgba(2,132,199,0.22)] hover:border-sky-600 hover:shadow-[0_16px_32px_-6px_rgba(2,132,199,0.32)] dark:border-[#00D2FF]/85 dark:shadow-[0_8px_24px_-6px_rgba(0,210,255,0.26)] dark:hover:border-[#38DDFF]',
+    divider: 'border-sky-200/90 dark:border-[#00D2FF]/30',
+    catText: 'text-sky-600 dark:text-[#00D2FF]',
+  };
+}
+
 // Reusable Card for Services & Tools
 export function renderOfferingCard(item, state = null) {
   const hasCustomCode = Boolean(String(item.toolHtmlCode || '').trim());
@@ -1078,14 +1153,15 @@ export function renderOfferingCard(item, state = null) {
   const isBloggerTpl = String(item.category || '').toLowerCase().includes('blogger');
   const isLogoBanner = item.id === 'tool_ext_klorix_stock' || item.id === 'tool_ext_klorix_panel' || /Gemini_Generated_Image_p6i9bkp6i9bkp6i9/i.test(String(item.imageUrl || ''));
   const cardBrand = !hasPreview && isFreeDigital ? getProductBrandVisual(item) : null;
+  const theme = getOfferingCardTheme(item, isExternalTool, isFreeInHouse, isFreeDigital);
   return `
-    <article class="hud-frame flex h-full flex-col justify-between overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1">
+    <article class="flex h-full flex-col justify-between overflow-hidden rounded-[18px] bg-white transition-all duration-200 hover:-translate-y-1 dark:bg-[#0d162b] ${theme.frame}">
       <div>
         ${
           hasPreview
-            ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative block h-44 w-full overflow-hidden border-b kx-border ${isBloggerTpl ? 'bg-[#080808]' : isLogoBanner ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-4 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : ''}">
-                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isBloggerTpl ? 'object-cover object-top' : isLogoBanner ? 'object-contain drop-shadow-sm' : 'object-cover'} transition-transform duration-300 group-hover/img:scale-105" />
-                ${isLogoBanner ? '' : '<div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/35 to-transparent"></div>'}
+            ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative block h-48 w-full overflow-hidden border-b-2 ${theme.divider} ${isBloggerTpl ? 'bg-[#080808]' : isLogoBanner ? 'bg-gradient-to-br from-white via-sky-50 to-slate-100 p-4 dark:from-[#0b152a] dark:via-[#0d1b36] dark:to-[#081022]' : 'bg-[#041022]'}">
+                <img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full ${isBloggerTpl ? 'object-cover object-top' : isLogoBanner ? 'object-contain drop-shadow-sm' : 'object-cover object-center'} transition-transform duration-300 group-hover/img:scale-105" />
+                ${isLogoBanner ? '' : '<div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-slate-950/35 to-transparent"></div>'}
                 ${
                   isFreeInHouse || isFreeDigital
                     ? `<span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">FREE</span>`
@@ -1097,7 +1173,7 @@ export function renderOfferingCard(item, state = null) {
                 }
               </a>`
             : cardBrand
-              ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative flex h-44 w-full flex-col items-center justify-center overflow-hidden border-b kx-border bg-gradient-to-br ${cardBrand.bg} p-4 text-center text-white">
+              ? `<a href="${cardTargetHref}" ${cardTargetAttrs} class="group/img relative flex h-48 w-full flex-col items-center justify-center overflow-hidden border-b-2 ${theme.divider} bg-gradient-to-br ${cardBrand.bg} p-4 text-center text-white">
                   <span class="absolute top-3 left-3 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">FREE</span>
                   <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/95 shadow-lg transition-transform duration-300 group-hover/img:scale-105">
                     ${cardBrand.icon}
@@ -1108,9 +1184,9 @@ export function renderOfferingCard(item, state = null) {
                 </a>`
               : renderAutoTechVisual(item, isExternalTool, cardTargetHref, cardTargetAttrs)
         }
-        <div class="p-6">
+        <div class="p-5 sm:p-6">
           <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-semibold ${isFreeInHouse || isFreeDigital ? 'text-emerald-600 dark:text-emerald-400' : isExternalTool || item.itemType === 'digital-product' ? 'text-orange-600 dark:text-[#FF5500]' : 'text-sky-600 dark:text-[#00D2FF]'}">${esc(item.category)}</span>
+            <span class="font-bold ${theme.catText}">${esc(item.category)}</span>
             ${
               isFreeInHouse || isFreeDigital
                 ? `<span class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">FREE · ৳0</span>`
@@ -1124,7 +1200,7 @@ export function renderOfferingCard(item, state = null) {
           ${deliverables ? `<p class="mt-3.5 text-xs kx-subtle">${deliverables}</p>` : ''}
         </div>
       </div>
-      <div class="flex items-center justify-between border-t kx-border px-6 py-4">
+      <div class="flex items-center justify-between border-t-2 ${theme.divider} px-5 py-4 sm:px-6">
         <span class="text-xs kx-subtle">${directFreeDl ? 'Instant 1-Click XML Download' : isExternalTool ? 'Opens External Site ↗' : isFreeInHouse ? 'Free · Account Required' : isWorkspaceTool && isUnlocked ? 'Ready in Workspace' : 'Wallet / bKash / Nagad'}</span>
         ${actionHtml}
       </div>
@@ -1362,9 +1438,13 @@ export function renderProductCompactCard(item) {
   const badgePill = brand.sublabel || deliveryLabel;
 
   return `
-    <article class="kx-card group flex flex-col justify-between overflow-hidden rounded-xl transition-all duration-200 hover:-translate-y-1 ${isFreeProduct ? 'border-emerald-500/45 hover:border-emerald-500' : 'hover:border-sky-500/50'}">
+    <article class="group flex flex-col justify-between overflow-hidden rounded-[18px] border-[3px] bg-white transition-all duration-200 hover:-translate-y-1 dark:bg-[#0d162b] ${
+      isFreeProduct
+        ? 'border-emerald-500/85 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.22)] hover:border-emerald-600 hover:shadow-[0_14px_28px_-6px_rgba(16,185,129,0.32)] dark:border-emerald-400/80 dark:shadow-[0_8px_22px_-6px_rgba(16,185,129,0.26)]'
+        : 'border-sky-500/80 shadow-[0_8px_20px_-6px_rgba(2,132,199,0.18)] hover:border-sky-600 hover:shadow-[0_14px_28px_-6px_rgba(2,132,199,0.28)] dark:border-[#00D2FF]/75 dark:shadow-[0_8px_22px_-6px_rgba(0,210,255,0.22)] dark:hover:border-[#38DDFF]'
+    }">
       <div>
-        <a href="${cleanProductPath(item.id)}" class="relative block h-36 w-full overflow-hidden border-b kx-border">
+        <a href="${cleanProductPath(item.id)}" class="relative block h-36 w-full overflow-hidden border-b-2 ${isFreeProduct ? 'border-emerald-200/90 dark:border-emerald-500/30' : 'border-sky-200/90 dark:border-[#00D2FF]/25'}">
           ${
             item.imageUrl
               ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.title)}" referrerpolicy="no-referrer" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
@@ -1392,7 +1472,7 @@ export function renderProductCompactCard(item) {
         </div>
       </div>
 
-      <div class="border-t kx-border p-4 pt-3">
+      <div class="border-t-2 ${isFreeProduct ? 'border-emerald-200/90 dark:border-emerald-500/30' : 'border-sky-200/90 dark:border-[#00D2FF]/25'} p-4 pt-3">
         <div class="flex items-baseline justify-between">
           ${
             isFreeProduct
@@ -1647,43 +1727,43 @@ function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
     return {
       icon,
       cardFrame:
-        'border-2 border-orange-500/80 shadow-[0_6px_18px_-4px_rgba(234,88,12,0.18)] hover:border-orange-600 hover:shadow-[0_14px_28px_-4px_rgba(234,88,12,0.28)] dark:border-orange-400/80 dark:shadow-[0_6px_20px_-4px_rgba(255,122,51,0.22)] dark:hover:border-[#FF7A33]',
+        'border-[3px] border-orange-500/85 shadow-[0_8px_22px_-6px_rgba(234,88,12,0.22)] hover:border-orange-600 hover:shadow-[0_16px_32px_-6px_rgba(234,88,12,0.32)] dark:border-orange-400/85 dark:shadow-[0_8px_24px_-6px_rgba(255,122,51,0.26)] dark:hover:border-[#FF7A33]',
       topBg: 'bg-gradient-to-br from-orange-50 via-amber-50/70 to-white dark:from-[#23150e] dark:via-[#17192b] dark:to-[#0f172a]',
       iconBox: 'border border-orange-300 bg-white text-orange-600 shadow-sm dark:border-orange-400/50 dark:bg-orange-500/15 dark:text-[#FF7A33]',
       accentText: 'text-orange-600 dark:text-[#FF7A33]',
-      divider: 'border-orange-200/75 dark:border-orange-500/20',
+      divider: 'border-orange-200/90 dark:border-orange-500/30',
     };
   }
   if (text.includes('pdf') || text.includes('pdfix')) {
     return {
       icon: 'file-text',
       cardFrame:
-        'border-2 border-red-500/85 shadow-[0_6px_18px_-4px_rgba(220,38,38,0.22)] hover:border-red-600 hover:shadow-[0_14px_28px_-4px_rgba(220,38,38,0.32)] dark:border-red-500/80 dark:shadow-[0_6px_20px_-4px_rgba(239,68,68,0.26)] dark:hover:border-red-400',
+        'border-[3px] border-red-500/90 shadow-[0_8px_22px_-6px_rgba(220,38,38,0.26)] hover:border-red-600 hover:shadow-[0_16px_32px_-6px_rgba(220,38,38,0.36)] dark:border-red-500/85 dark:shadow-[0_8px_24px_-6px_rgba(239,68,68,0.3)] dark:hover:border-red-400',
       topBg: 'bg-gradient-to-br from-red-50 via-rose-50/70 to-white dark:from-[#260d14] dark:via-[#1b1224] dark:to-[#0f172a]',
       iconBox: 'border border-red-300 bg-white text-red-600 shadow-sm dark:border-red-400/50 dark:bg-red-500/15 dark:text-red-400',
       accentText: 'text-red-600 dark:text-red-400',
-      divider: 'border-red-200/80 dark:border-red-500/25',
+      divider: 'border-red-200/90 dark:border-red-500/30',
     };
   }
   if (isFreeInHouse) {
     return {
       icon,
       cardFrame:
-        'border-2 border-emerald-500/80 shadow-[0_6px_18px_-4px_rgba(16,185,129,0.18)] hover:border-emerald-600 hover:shadow-[0_14px_28px_-4px_rgba(16,185,129,0.28)] dark:border-emerald-400/80 dark:shadow-[0_6px_20px_-4px_rgba(16,185,129,0.22)] dark:hover:border-emerald-300',
+        'border-[3px] border-emerald-500/85 shadow-[0_8px_22px_-6px_rgba(16,185,129,0.22)] hover:border-emerald-600 hover:shadow-[0_16px_32px_-6px_rgba(16,185,129,0.32)] dark:border-emerald-400/85 dark:shadow-[0_8px_24px_-6px_rgba(16,185,129,0.26)] dark:hover:border-emerald-300',
       topBg: 'bg-gradient-to-br from-emerald-50 via-teal-50/65 to-white dark:from-[#0a2320] dark:via-[#101c2d] dark:to-[#0f172a]',
       iconBox: 'border border-emerald-300 bg-white text-emerald-600 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-300',
       accentText: 'text-emerald-600 dark:text-emerald-400',
-      divider: 'border-emerald-200/75 dark:border-emerald-500/20',
+      divider: 'border-emerald-200/90 dark:border-emerald-500/30',
     };
   }
   return {
     icon,
     cardFrame:
-      'border-2 border-sky-500/80 shadow-[0_6px_18px_-4px_rgba(2,132,199,0.18)] hover:border-sky-600 hover:shadow-[0_14px_28px_-4px_rgba(2,132,199,0.28)] dark:border-[#00D2FF]/80 dark:shadow-[0_6px_20px_-4px_rgba(0,210,255,0.22)] dark:hover:border-[#38DDFF]',
+      'border-[3px] border-sky-500/85 shadow-[0_8px_22px_-6px_rgba(2,132,199,0.22)] hover:border-sky-600 hover:shadow-[0_16px_32px_-6px_rgba(2,132,199,0.32)] dark:border-[#00D2FF]/85 dark:shadow-[0_8px_24px_-6px_rgba(0,210,255,0.26)] dark:hover:border-[#38DDFF]',
     topBg: 'bg-gradient-to-br from-sky-50 via-cyan-50/65 to-white dark:from-[#0b1f38] dark:via-[#101a30] dark:to-[#0f172a]',
     iconBox: 'border border-sky-300 bg-white text-sky-600 shadow-sm dark:border-[#00D2FF]/50 dark:bg-[#00D2FF]/15 dark:text-[#00D2FF]',
     accentText: 'text-sky-600 dark:text-[#00D2FF]',
-    divider: 'border-sky-200/75 dark:border-[#00D2FF]/20',
+    divider: 'border-sky-200/90 dark:border-[#00D2FF]/30',
   };
 }
 
@@ -1774,7 +1854,7 @@ function renderToolSquareCard(item, state = null) {
   }
 
   return `
-    <article class="group mx-auto flex aspect-square w-full max-w-[320px] flex-col overflow-hidden rounded-2xl bg-white transition-all duration-200 hover:-translate-y-1 dark:bg-[#0d162b] sm:max-w-none ${visual.cardFrame}">
+    <article class="group mx-auto flex aspect-square w-full max-w-[320px] flex-col overflow-hidden rounded-[18px] bg-white transition-all duration-200 hover:-translate-y-1 dark:bg-[#0d162b] sm:max-w-none ${visual.cardFrame}">
       ${
         item.imageUrl && item.imageUrl.trim()
           ? (() => {
