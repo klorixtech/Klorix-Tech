@@ -80,7 +80,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261230i';
+} from './klorix-firebase.js?v=20261230j';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -98,13 +98,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261230o';
+} from './klorix-views-public.js?v=20261230p';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261230o';
+} from './klorix-views-workspace.js?v=20261230p';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261230c';
 import {
@@ -116,7 +116,8 @@ import {
 } from './klorix-qr-maker.js?v=20261227b';
 import { mountPdfStudio, unmountPdfStudio } from './klorix-pdf-studio.js?v=20261230e';
 import { mountVideoEditorStudio, unmountVideoEditorStudio } from './klorix-video-editor.js?v=20261230n';
-import { mountCaptionStudio, unmountCaptionStudio } from './klorix-caption-studio.js?v=20261230o';
+import { mountCaptionStudio, unmountCaptionStudio } from './klorix-caption-studio.js?v=20261230p';
+import { mountLeadStudio, unmountLeadStudio } from './klorix-lead-studio.js?v=20261230p';
 import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261227b';
 import {
   mountKeywordResearchStudio,
@@ -433,6 +434,7 @@ const TOOL_ID_TO_SLUG = {
   tool_inhouse_pdf_studio: 'pdf-studio',
   tool_inhouse_video_editor: 'cutix',
   tool_inhouse_captionix: 'captionix',
+  tool_inhouse_leadix: 'leadix',
   tool_inhouse_flowrix: 'flowrix',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
@@ -444,6 +446,8 @@ const TOOL_SLUG_TO_ID = {
   'video-editor': 'tool_inhouse_video_editor',
   'caption-generator': 'tool_inhouse_captionix',
   'subtitle-generator': 'tool_inhouse_captionix',
+  'lead-generator': 'tool_inhouse_leadix',
+  leads: 'tool_inhouse_leadix',
 };
 
 const PRODUCT_ID_TO_SLUG = {
@@ -664,6 +668,7 @@ const STATIC_TOOL_SEO_PATHS = {
   tool_inhouse_pdf_studio: 'tools/pdf-studio',
   tool_inhouse_video_editor: 'tools/cutix',
   tool_inhouse_captionix: 'tools/captionix',
+  tool_inhouse_leadix: 'tools/leadix',
   tool_inhouse_flowrix: 'tools/flowrix',
   tool_ext_klorix_panel: 'tools/klorix-panel',
   tool_ext_klorix_stock: 'tools/klorix-stock',
@@ -1096,6 +1101,7 @@ function render() {
   unmountPdfStudio();
   unmountVideoEditorStudio();
   unmountCaptionStudio();
+  unmountLeadStudio();
   unmountFlowrixStudio();
   unmountKeywordResearchStudio();
   updateNavbarUI();
@@ -1196,6 +1202,7 @@ function render() {
     const isPdfStudioTool = activeTool.actionUrl === 'builtin:pdf-studio' || activeTool.id === 'tool_inhouse_pdf_studio';
     const isVideoEditorTool = activeTool.actionUrl === 'builtin:video-editor' || activeTool.id === 'tool_inhouse_video_editor';
     const isCaptionStudioTool = activeTool.actionUrl === 'builtin:captionix' || activeTool.id === 'tool_inhouse_captionix';
+    const isLeadStudioTool = activeTool.actionUrl === 'builtin:leadix' || activeTool.id === 'tool_inhouse_leadix';
     const isFlowrixTool = activeTool.actionUrl === 'builtin:flowrix' || activeTool.id === 'tool_inhouse_flowrix';
     const isKeywordTool =
       activeTool.actionUrl === 'builtin:keyword-research' || activeTool.id === 'tool_inhouse_keyword_research';
@@ -1211,6 +1218,8 @@ function render() {
       mountVideoEditorStudio(state);
     } else if (isCaptionStudioTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountCaptionStudio(state);
+    } else if (isLeadStudioTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountLeadStudio(state);
     } else if (isFlowrixTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountFlowrixStudio(state);
     } else if (isKeywordTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
@@ -2838,6 +2847,7 @@ document.addEventListener('click', async (e) => {
     if (kind === 'builtin:pdf-studio') navigate('/tools/pdf-studio');
     if (kind === 'builtin:video-editor') navigate('/tools/cutix');
     if (kind === 'builtin:captionix') navigate('/tools/captionix');
+    if (kind === 'builtin:leadix') navigate('/tools/leadix');
     if (kind === 'builtin:flowrix') navigate('/tools/flowrix');
     if (kind === 'builtin:keyword-research') navigate('/tools/keyword-research');
     return;

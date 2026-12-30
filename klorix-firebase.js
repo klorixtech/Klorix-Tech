@@ -973,7 +973,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_pdf_studio',
     order: 36,
     itemType: 'tool',
-    title: 'PDFix — PDF Studio',
+    title: 'PDFix - PDF Studio',
     category: 'In-House Tool',
     description:
       'All-in-one private browser PDF editor & converter: visually edit PDFs with text, whiteout & images, turn multiple images into crisp serial PDFs, extract PDF pages to PNG/JPG/WEBP/ZIP, merge, split, rotate, compress, lock/unlock, add watermarks & page numbers, convert Bangla/English text to PDF, and extract text & metadata.',
@@ -990,7 +990,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_video_editor',
     order: 37,
     itemType: 'tool',
-    title: 'Cutix — AI Video Editor',
+    title: 'Cutix - AI Video Editor',
     category: 'In-House Tool',
     description:
       '100% Free AI Video Editor Studio: upload videos, images & audio, speak your editing instructions via live mic, generate Gemini AI scripts & voiceover (BYOK), auto-sync word-highlighted captions, fetch free online visuals, pick 9:16/16:9/1:1/4:5 shape, and export crisp edited video right in your browser.',
@@ -1007,7 +1007,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_captionix',
     order: 38,
     itemType: 'tool',
-    title: 'Captionix — AI Caption Generator',
+    title: 'Captionix - AI Caption Generator',
     category: 'In-House Tool',
     description:
       '100% Free AI Auto-Caption & Subtitle Generator: upload any video or audio (Bangla, English & 14+ languages), auto-sync word-level timestamps with Gemini, pick from 12 viral subtitle templates (Active Pop, Neon Pill, One Word Only, Typewriter, Karaoke Fill & more), drag captions anywhere on screen, edit inline, and export burn-in video with original audio or .SRT / .VTT.',
@@ -1016,6 +1016,23 @@ export const DEFAULT_CATALOG = [
     billingUnit: 'Free · Account Required',
     actionUrl: 'builtin:captionix',
     imageUrl: '/src/assets/images/klorix_captionix_banner_v2_1798654967435.jpg',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
+  {
+    id: 'tool_inhouse_leadix',
+    order: 39,
+    itemType: 'tool',
+    title: 'Leadix - AI Lead Generator',
+    category: 'In-House Tool',
+    description:
+      'Professional AI local & B2B lead finder powered by Gemini Google Search Grounding (BYOK): speak your request via live voice mic or pick any area & niche (Education, Clinic, Restaurant, Agency & more) to collect verified publicly listed businesses, phone numbers, WhatsApp, websites, Facebook pages, emails, agency sales tips, and export Excel-ready CSV.',
+    deliverables: ['Voice Brief + Area Search', 'Phone, WA, Web & FB', 'No-Website Hot Lead Filter', 'Excel CSV & Saved Lists'],
+    price: 100,
+    billingUnit: 'Per Day (24h Pass)',
+    actionUrl: 'builtin:leadix',
+    imageUrl: '/src/assets/images/klorix_leadix_banner_1798655738756.jpg',
     toolHtmlCode: '',
     featured: true,
     isActive: true,
@@ -2375,6 +2392,7 @@ export async function fetchPublicBundle() {
         tool_inhouse_pdf_studio: '/src/assets/images/klorix_pdfix_banner_1798637355108.jpg',
         tool_inhouse_video_editor: '/src/assets/images/klorix_cutix_banner_1798640822550.jpg',
         tool_inhouse_captionix: '/src/assets/images/klorix_captionix_banner_v2_1798654967435.jpg',
+        tool_inhouse_leadix: '/src/assets/images/klorix_leadix_banner_1798655738756.jpg',
         // Service Banners (auto-applied to Firestore records that have empty imageUrl)
         svc_digital_marketing: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',
         svc_google_ads: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',
@@ -2510,8 +2528,8 @@ export async function fetchPublicBundle() {
         const defForTool = defaultById.get(raw.id);
         const isInHouseToolDoc = raw.itemType === 'tool' && String(raw.id || '').startsWith('tool_inhouse_');
         const cleanedTitle = isInHouseToolDoc
-          ? (defForTool?.title || rawCleanTitle.replace(/^KLORIX\s+(?:Free\s+)?/i, '').trim() || rawCleanTitle)
-          : rawCleanTitle;
+          ? (defForTool?.title || rawCleanTitle.replace(/^KLORIX\s+(?:Free\s+)?/i, '').trim() || rawCleanTitle).replace(/\s*[—–]\s*/g, ' - ')
+          : rawCleanTitle.replace(/\s*[—–]\s*/g, ' - ');
         const cleaned = {
           ...raw,
           title: cleanedTitle,

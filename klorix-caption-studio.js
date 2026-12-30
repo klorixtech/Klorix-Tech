@@ -297,36 +297,41 @@ function ensureFontsAndStyles() {
   const st = document.createElement('style');
   st.id = 'capix-styles';
   st.textContent = `
-    body.klorix-captionix-fullscreen { overflow: hidden; }
-    body.klorix-captionix-fullscreen #site-footer { display: none !important; }
-    body.klorix-captionix-fullscreen #site-header { display: none !important; }
+    body.klorix-captionix-fullscreen { overflow: hidden !important; }
+    body.klorix-captionix-fullscreen footer,
+    body.klorix-captionix-fullscreen #site-footer,
+    body.klorix-captionix-fullscreen #floating-whatsapp-btn,
+    body.klorix-captionix-fullscreen #whatsapp-float-btn,
+    body.klorix-captionix-fullscreen .whatsapp-float { display: none !important; }
     .capix-shell {
-      height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+      position: fixed; top: 64px; left: 0; right: 0; bottom: 0; height: calc(100dvh - 64px);
+      z-index: 30; display: flex; flex-direction: column; overflow: hidden;
       background: #f1f5f9; color: #0f172a; font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
     }
+    @media (min-width: 640px) { .capix-shell { top: 74px; height: calc(100dvh - 74px); } }
     html.dark .capix-shell { background: #050a18; color: #f1f5f9; }
     .capix-topbar {
-      height: 54px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 0 14px; border-bottom: 1px solid rgba(15,23,42,.08);
-      background: rgba(255,255,255,.94); backdrop-filter: blur(14px);
+      height: 52px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 0 14px; border-bottom: 1px solid rgba(15,23,42,.1);
+      background: rgba(255,255,255,.97); backdrop-filter: blur(14px);
     }
-    html.dark .capix-topbar { background: rgba(9,16,36,.94); border-color: rgba(148,163,184,.15); }
+    html.dark .capix-topbar { background: rgba(9,16,36,.97); border-color: rgba(148,163,184,.16); }
     .capix-body {
-      flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 380px minmax(0, 1fr);
+      flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 368px minmax(0, 1fr);
       overflow: hidden;
     }
     .capix-sidebar {
       display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-      background: #ffffff; border-right: 1px solid rgba(15,23,42,.09);
+      background: #ffffff; border-right: 1px solid rgba(15,23,42,.1);
     }
-    html.dark .capix-sidebar { background: #0b1328; border-color: rgba(148,163,184,.15); }
+    html.dark .capix-sidebar { background: #0b1328; border-color: rgba(148,163,184,.16); }
     .capix-tabs {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px;
       border-bottom: 1px solid rgba(15,23,42,.08); flex: 0 0 auto;
     }
     html.dark .capix-tabs { border-color: rgba(148,163,184,.14); }
     .capix-tab {
-      border-radius: 10px; padding: 8px 4px; font-size: 11px; font-weight: 700;
+      border-radius: 10px; padding: 7px 4px; font-size: 10.5px; font-weight: 700; line-height: 1.2;
       display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
       color: #475569; background: transparent; border: 1px solid transparent; transition: all .15s;
     }
@@ -338,22 +343,22 @@ function ensureFontsAndStyles() {
     }
     html.dark .capix-tab.active { color: #38bdf8; border-color: rgba(56,189,248,.45); }
     .capix-panel-scroll {
-      flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
     }
     .capix-stage {
-      display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 12px 16px 10px; gap: 10px;
-      background: radial-gradient(circle at 50% 25%, rgba(0,210,255,.07), transparent 62%), #e2e8f0;
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 10px 14px 10px; gap: 9px;
+      background: radial-gradient(circle at 50% 25%, rgba(0,210,255,.08), transparent 62%), #e2e8f0;
     }
     html.dark .capix-stage {
       background: radial-gradient(circle at 50% 25%, rgba(0,210,255,.10), transparent 62%), #040814;
     }
     .capix-canvas-wrap {
-      flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
-      position: relative; overflow: hidden;
+      flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; padding: 4px;
     }
     #capix-preview-canvas {
-      max-width: 100%; max-height: 100%; border-radius: 14px;
-      box-shadow: 0 24px 60px -18px rgba(2,6,23,.55), 0 0 0 1px rgba(148,163,184,.25);
+      max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; border-radius: 14px;
+      box-shadow: 0 22px 54px -18px rgba(2,6,23,.55), 0 0 0 1px rgba(148,163,184,.25);
       cursor: grab; touch-action: none; background: #070d1d;
     }
     #capix-preview-canvas.dragging { cursor: grabbing; }
@@ -463,13 +468,13 @@ function ensureFontsAndStyles() {
       background: #0284c7; color: #fff; border-color: #0284c7;
     }
     @media (max-width: 920px) {
-      body.klorix-captionix-fullscreen { overflow: auto; }
-      .capix-shell { height: auto; min-height: 100dvh; overflow: visible; }
+      body.klorix-captionix-fullscreen { overflow: auto !important; }
+      .capix-shell { position: relative; top: 0; height: auto; min-height: calc(100dvh - 64px); margin-top: 64px; overflow: visible; }
       .capix-body { grid-template-columns: 1fr; overflow: visible; }
-      .capix-stage { order: -1; min-height: 52vh; }
+      .capix-stage { order: -1; min-height: 50vh; }
       .capix-sidebar { border-right: 0; border-top: 1px solid rgba(15,23,42,.12); overflow: visible; }
       .capix-panel-scroll { max-height: none; overflow: visible; }
-      .capix-canvas-wrap { min-height: 300px; max-height: 60vh; }
+      .capix-canvas-wrap { min-height: 280px; max-height: 56vh; }
     }
   `;
   document.head.appendChild(st);
@@ -500,6 +505,7 @@ function savePrefs() {
     boxRadius: ctxState.boxRadius,
     shadowBlur: ctxState.shadowBlur,
     uppercase: ctxState.uppercase,
+    timingOffsetSec: ctxState.timingOffsetSec,
     exportFps: ctxState.exportFps,
     exportMbps: ctxState.exportMbps,
   }));
@@ -546,6 +552,7 @@ function createInitialState() {
     boxRadius: Number.isFinite(p.boxRadius) ? p.boxRadius : tpl.defaults.boxRadius,
     shadowBlur: Number.isFinite(p.shadowBlur) ? p.shadowBlur : tpl.defaults.shadowBlur,
     uppercase: Boolean(p.uppercase ?? tpl.defaults.uppercase),
+    timingOffsetSec: Number.isFinite(p.timingOffsetSec) ? p.timingOffsetSec : 0,
     // Playback & Drag
     playing: false,
     currentTime: 0.9,
@@ -771,37 +778,77 @@ function normalizeWordsList(rawSegments, maxDur) {
   const allWords = [];
   rawSegments.forEach((seg) => {
     const sStart = Math.max(0, Math.min(maxDur, Number(seg.start) || 0));
-    const sEnd = Math.max(sStart + 0.15, Math.min(maxDur + 0.1, Number(seg.end) || sStart + 1.5));
+    const sEnd = Math.max(sStart + 0.18, Math.min(maxDur + 0.1, Number(seg.end) || sStart + 1.6));
     const text = String(seg.text || '').trim();
     if (!text) return;
-    if (Array.isArray(seg.words) && seg.words.length) {
-      let lastEnd = sStart;
-      seg.words.forEach((w) => {
-        const wt = String(w.word || w.text || '').trim();
+    const textTokens = text.split(/\s+/).filter(Boolean);
+    const hasValidWordTimings =
+      Array.isArray(seg.words) &&
+      seg.words.length === textTokens.length &&
+      seg.words.every((w) => Number.isFinite(Number(w.start)) && Number.isFinite(Number(w.end)) && Number(w.end) > Number(w.start));
+    if (hasValidWordTimings) {
+      // Ensure word timings stay tightly anchored inside [sStart, sEnd] without drifting
+      let prevEnd = sStart;
+      seg.words.forEach((w, idx) => {
+        const wt = String(w.word || w.text || textTokens[idx] || '').trim();
         if (!wt) return;
-        const ws = Math.max(lastEnd, Math.min(sEnd, Number(w.start) || lastEnd));
-        const we = Math.max(ws + 0.06, Math.min(sEnd + 0.05, Number(w.end) || ws + 0.28));
+        const rawS = Number(w.start);
+        const rawE = Number(w.end);
+        const ws = Math.max(prevEnd, Math.min(sEnd - 0.04, rawS));
+        const we = Math.max(ws + 0.05, Math.min(sEnd, rawE));
         allWords.push({ word: wt, start: Number(ws.toFixed(3)), end: Number(we.toFixed(3)) });
-        lastEnd = ws + 0.02;
+        prevEnd = ws + 0.02;
       });
     } else {
       allWords.push(...buildWordsForText(text, sStart, sEnd));
     }
   });
-  // Ensure strictly non-negative, ordered timings
+  // Strictly order and eliminate backward drift
   allWords.sort((a, b) => a.start - b.start);
   for (let i = 0; i < allWords.length; i += 1) {
     if (i > 0 && allWords[i].start < allWords[i - 1].start) {
       allWords[i].start = allWords[i - 1].start;
     }
     if (allWords[i].end <= allWords[i].start) {
-      allWords[i].end = allWords[i].start + 0.22;
+      allWords[i].end = allWords[i].start + 0.2;
     }
-    if (i < allWords.length - 1 && allWords[i].end > allWords[i + 1].start + 0.05) {
-      allWords[i].end = Math.max(allWords[i].start + 0.08, allWords[i + 1].start);
+    if (i < allWords.length - 1 && allWords[i].end > allWords[i + 1].start + 0.04) {
+      allWords[i].end = Math.max(allWords[i].start + 0.06, allWords[i + 1].start);
     }
   }
   return allWords;
+}
+
+// Keep Gemini's exact segment boundaries & voice timestamps intact when first generated
+function buildSyncedSegmentsFromRaw(rawSegments, maxDur) {
+  const out = [];
+  rawSegments.forEach((seg) => {
+    const text = String(seg.text || '').trim();
+    if (!text) return;
+    const sStart = Math.max(0, Math.min(maxDur, Number(seg.start) || 0));
+    const sEnd = Math.max(sStart + 0.2, Math.min(maxDur + 0.1, Number(seg.end) || sStart + 1.8));
+    const textTokens = text.split(/\s+/).filter(Boolean);
+    const hasValidWordTimings =
+      Array.isArray(seg.words) &&
+      seg.words.length === textTokens.length &&
+      seg.words.every((w) => Number.isFinite(Number(w.start)) && Number.isFinite(Number(w.end)) && Number(w.end) > Number(w.start));
+    const words = hasValidWordTimings
+      ? seg.words.map((w, idx) => ({
+        word: String(w.word || w.text || textTokens[idx]).trim(),
+        start: Math.max(sStart, Math.min(sEnd - 0.03, Number(w.start))),
+        end: Math.max(sStart + 0.05, Math.min(sEnd, Number(w.end))),
+      }))
+      : buildWordsForText(text, sStart, sEnd);
+    out.push({ id: uid(), start: Number(sStart.toFixed(3)), end: Number(sEnd.toFixed(3)), text, words });
+  });
+  out.sort((a, b) => a.start - b.start);
+  for (let i = 0; i < out.length - 1; i += 1) {
+    if (out[i].end > out[i + 1].start) {
+      out[i].end = Math.max(out[i].start + 0.12, out[i + 1].start);
+      out[i].words = buildWordsForText(out[i].text, out[i].start, out[i].end);
+    }
+  }
+  return out;
 }
 
 function regroupSegmentsFromWords(words, wordsPerChunk) {
@@ -1080,21 +1127,23 @@ async function handleGenerateCaptions() {
       throw new Error('বড় ভিডিওটি ডিকোড করা যায়নি। দয়া করে ছোট MP4 অথবা MP3/WAV অডিও ফাইল আপলোড করুন।');
     }
 
+    const syncedSegs = buildSyncedSegmentsFromRaw(collected, ctxState.duration);
     const words = normalizeWordsList(collected, ctxState.duration);
-    if (!words.length) {
+    if (!syncedSegs.length || !words.length) {
       showToast('ভিডিওতে কোনো স্পষ্ট কথা পাওয়া যায়নি। অন্য ভিডিও বা ভাষা চেক করুন।', 'error', 4600);
       return;
     }
 
     ctxState.rawWords = words;
-    ctxState.segments = regroupSegmentsFromWords(words, ctxState.wordsPerChunk);
+    // Keep Gemini's exact phrase-to-voice timing by default; only re-chunk if user explicitly clicked 1/2/3/5 words
+    ctxState.segments = syncedSegs;
     ctxState.isDemo = false;
     ctxState.currentTime = ctxState.segments[0]?.start || 0;
     if (ctxState.videoEl) {
       try { ctxState.videoEl.currentTime = ctxState.currentTime; } catch {}
     }
     ctxState.activeTab = 'templates';
-    showToast(`সফল! ${words.length} টি শব্দ / ${ctxState.segments.length} টি ক্যাপশন তৈরি হয়েছে — এবার নিচে থেকে যেকোনো স্টাইল সিলেক্ট করুন।`, 'success', 4800);
+    showToast(`সফল! ${ctxState.segments.length} টি ভয়েস-সিঙ্কড ক্যাপশন তৈরি হয়েছে — যেকোনো স্টাইল সিলেক্ট করুন।`, 'success', 4800);
   } catch (err) {
     showToast(err?.message || 'ক্যাপশন তৈরি করতে সমস্যা হয়েছে।', 'error', 5200);
   } finally {
@@ -1152,7 +1201,9 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, alpha))})`;
 }
 
-function renderCaptionOverlay(ctx, cw, ch, t, opts) {
+function renderCaptionOverlay(ctx, cw, ch, rawT, opts) {
+  // Apply optional user timing offset so every single template shares the exact same synced timestamp
+  const t = Math.max(0, rawT - (Number(opts.timingOffsetSec) || 0));
   const found = getActiveSegment(t);
   if (!found) return null;
   const seg = found.seg;
@@ -1207,14 +1258,19 @@ function renderCaptionOverlay(ctx, cw, ch, t, opts) {
     return { x: cx - (tw * pop) / 2 - 16, y: cy - (lineH * pop) / 2 - 10, w: tw * pop + 32, h: lineH * pop + 20 };
   }
 
-  // --- TEMPLATE: TYPEWRITER ---
+  // --- TEMPLATE: TYPEWRITER (Word-timestamp synced!) ---
   if (tpl === 'typewriter') {
-    const fullText = words.map((w) => w.display).join(' ');
-    const segDur = Math.max(0.3, seg.end - seg.start);
-    const progress = Math.max(0, Math.min(1, (t - seg.start) / (segDur * 0.84)));
-    const charCount = Math.max(1, Math.round(fullText.length * progress));
-    const shown = fullText.slice(0, charCount);
-    const showCursor = Math.floor(t * 3.6) % 2 === 0 || progress < 0.99;
+    const built = [];
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      if (t < w.start - 0.02) break;
+      const wDur = Math.max(0.08, w.end - w.start);
+      const wProg = Math.max(0, Math.min(1, (t - w.start) / (wDur * 0.78)));
+      const chars = Math.max(1, Math.round(w.display.length * wProg));
+      built.push(w.display.slice(0, chars));
+    }
+    const shown = built.length ? built.join(' ') : words[0].display.slice(0, 1);
+    const showCursor = Math.floor(t * 3.8) % 2 === 0;
     const displayWords = shown.split(/\s+/);
     const lines = [];
     let cur = '';
@@ -1519,7 +1575,7 @@ function updatePlaybackUi() {
   if (ph) ph.style.left = `${pct}%`;
   const tc = document.getElementById('capix-timecode');
   if (tc) tc.textContent = `${fmtTime(ctxState.currentTime)} / ${fmtTime(ctxState.duration)}`;
-  const active = getActiveSegment(ctxState.currentTime);
+  const active = getActiveSegment(ctxState.currentTime - (Number(ctxState.timingOffsetSec) || 0));
   const segEls = document.querySelectorAll('[data-capix-seg-id]');
   segEls.forEach((el) => {
     const isAct = active && el.getAttribute('data-capix-seg-id') === active.seg.id;
@@ -1935,6 +1991,11 @@ function renderSidebarBody() {
         <input id="capix-font-scale" type="range" min="0.5" max="2.0" step="0.02" value="${s.fontScale}" style="width:100%;" />
         <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;opacity:.75;margin-top:5px;"><span>Max Line Width</span><span>${Math.round(s.maxWidthPct)}%</span></div>
         <input id="capix-max-w" type="range" min="48" max="96" step="2" value="${s.maxWidthPct}" style="width:100%;" />
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;opacity:.75;margin-top:6px;">
+          <span>Voice Sync Offset</span>
+          <span id="capix-off-lbl">${(Number(s.timingOffsetSec) >= 0 ? '+' : '') + Number(s.timingOffsetSec || 0).toFixed(2)}s</span>
+        </div>
+        <input id="capix-sync-offset" type="range" min="-1" max="1" step="0.05" value="${Number(s.timingOffsetSec || 0)}" style="width:100%;" />
         <label style="display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;margin-top:7px;cursor:pointer;">
           <input id="capix-uppercase" type="checkbox" ${s.uppercase ? 'checked' : ''} />
           <span>UPPERCASE (English বড় হাতের অক্ষর)</span>
@@ -2002,7 +2063,7 @@ function renderUi() {
             <span style="width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0284c7,#00d2ff);color:#fff;font-weight:900;font-size:13px;">CC</span>
             <div style="min-width:0;">
               <div style="font-size:14px;font-weight:900;letter-spacing:-.02em;line-height:1.1;">Captionix</div>
-              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">AI Auto-Caption &amp; Subtitle Studio</div>
+              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Captionix - AI Subtitle Studio</div>
             </div>
           </div>
         </div>
@@ -2176,19 +2237,32 @@ function bindEvents(root) {
     renderUi();
   });
 
-  // Templates
+  // Templates — STRICTLY switch visual styling ONLY, NEVER mutate segment/word timestamps!
   root.querySelectorAll('[data-capix-tpl]').forEach((card) => {
     card.addEventListener('click', () => {
       const id = card.getAttribute('data-capix-tpl');
       const tpl = TEMPLATES.find((t) => t.id === id);
       if (!tpl) return;
       s.templateId = tpl.id;
-      Object.assign(s, tpl.defaults);
-      if (!s.rawWords.length) syncRawWordsFromSegments();
-      s.segments = regroupSegmentsFromWords(s.rawWords, s.wordsPerChunk);
+      const { wordsPerChunk: _ignoreChunk, ...visualDefaults } = tpl.defaults;
+      Object.assign(s, visualDefaults);
+      // If playhead is currently sitting outside any spoken caption (e.g. at end of video), preview the nearest segment
+      if (s.segments.length && !getActiveSegment(s.currentTime - (Number(s.timingOffsetSec) || 0))) {
+        seekTo(s.segments[0].start + 0.08);
+      }
       savePrefs();
       renderUi();
     });
+  });
+
+  // Timing offset slider
+  on('capix-sync-offset', 'input', (e) => {
+    s.timingOffsetSec = Number(e.target.value || 0);
+    const l = root.querySelector('#capix-off-lbl');
+    if (l) l.textContent = `${(s.timingOffsetSec >= 0 ? '+' : '') + s.timingOffsetSec.toFixed(2)}s`;
+    savePrefs();
+    drawPreviewFrame(s.currentTime);
+    updatePlaybackUi();
   });
 
   // Position presets & sliders
