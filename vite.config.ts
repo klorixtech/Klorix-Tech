@@ -38,6 +38,7 @@ export default defineConfig(() => {
               'klorix-video-editor.js',
               'klorix-caption-studio.js',
               'klorix-lead-studio.js',
+              'klorix-agent-studio.js',
               'klorix-flowrix.js',
               'klorix-keyword-research.js',
               'robots.txt',

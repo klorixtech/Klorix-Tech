@@ -1037,6 +1037,23 @@ export const DEFAULT_CATALOG = [
     featured: true,
     isActive: true,
   },
+  {
+    id: 'tool_inhouse_agentix',
+    order: 40,
+    itemType: 'tool',
+    title: 'Agentix - AI Builder Agent',
+    category: 'In-House Tool',
+    description:
+      'Multi-model AI website & file builder agent: connect 3-4+ Gemini or OpenAI-compatible API keys with round-robin failover, upload/edit project files with live sandboxed preview, dictate tasks via live voice mic, connect Firebase config, run multi-pass auto-refine loops with version rollback, and export HTML or GitHub Actions worker YAML. Free for Admin & Official KLORIX Members.',
+    deliverables: ['Multi-API Key Pool (3-4+ Keys)', 'File Tree + Live Preview', 'Auto-Refine Passes & Rollback', 'Firebase Config & Voice Brief'],
+    price: 500,
+    billingUnit: 'Per Month (30d Pass)',
+    actionUrl: 'builtin:agentix',
+    imageUrl: '/src/assets/images/klorix_agentix_banner_1798659108224.jpg',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
 
   // === DIGITAL PRODUCTS STORE (Complete KLORIX Digital Catalog + Free Templates) ===
   {
@@ -2393,6 +2410,7 @@ export async function fetchPublicBundle() {
         tool_inhouse_video_editor: '/src/assets/images/klorix_cutix_banner_1798640822550.jpg',
         tool_inhouse_captionix: '/src/assets/images/klorix_captionix_banner_v2_1798654967435.jpg',
         tool_inhouse_leadix: '/src/assets/images/klorix_leadix_banner_1798655738756.jpg',
+        tool_inhouse_agentix: '/src/assets/images/klorix_agentix_banner_1798659108224.jpg',
         // Service Banners (auto-applied to Firestore records that have empty imageUrl)
         svc_digital_marketing: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',
         svc_google_ads: '/src/assets/images/klorix_svc_marketing_1798638383958.jpg',

@@ -7,7 +7,8 @@ import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
 import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230e';
 import { renderVideoEditorWorkspaceHtml } from './klorix-video-editor.js?v=20261230n';
 import { renderCaptionStudioWorkspaceHtml } from './klorix-caption-studio.js?v=20261230p';
-import { renderLeadStudioWorkspaceHtml } from './klorix-lead-studio.js?v=20261230r';
+import { renderLeadStudioWorkspaceHtml } from './klorix-lead-studio.js?v=20261230s';
+import { renderAgentStudioWorkspaceHtml } from './klorix-agent-studio.js?v=20261230s';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261230e';
 
@@ -36,6 +37,7 @@ const CLEAN_TOOL_SLUGS = {
   tool_inhouse_video_editor: 'cutix',
   tool_inhouse_captionix: 'captionix',
   tool_inhouse_leadix: 'leadix',
+  tool_inhouse_agentix: 'agentix',
   tool_inhouse_flowrix: 'flowrix',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
@@ -970,24 +972,47 @@ export function isInteractiveInHouseTool(item) {
     item.actionUrl === 'builtin:video-editor' ||
     item.actionUrl === 'builtin:captionix' ||
     item.actionUrl === 'builtin:leadix' ||
+    item.actionUrl === 'builtin:agentix' ||
     item.actionUrl === 'builtin:flowrix';
   return hasCustomCode || isBuiltIn;
+}
+
+export function isOfficialKlorixMember(state) {
+  if (!state?.user) return false;
+  if (state.isAdmin) return true;
+  if (state.ownMember && state.ownMember.status === 'approved' && state.ownMember.memberTier !== 'community') {
+    return true;
+  }
+  const uid = String(state.user.uid || '').trim();
+  const email = String(state.user.email || '').trim().toLowerCase();
+  return (Array.isArray(state.members) ? state.members : []).some((m) => {
+    if (!m || m.memberTier === 'community' || (m.status && m.status !== 'approved')) return false;
+    return (uid && (m.id === uid || m.uid === uid)) || (email && String(m.email || '').trim().toLowerCase() === email);
+  });
 }
 
 export function hasUnlockedToolAccess(state, tool) {
   if (!state?.user || !tool) return false;
   if (state.isAdmin) return true;
   if (Number(tool.price || 0) <= 0) return true;
+  const isMemberFreeTool =
+    tool.id === 'tool_inhouse_leadix' ||
+    tool.id === 'tool_inhouse_agentix' ||
+    tool.actionUrl === 'builtin:leadix' ||
+    tool.actionUrl === 'builtin:agentix';
+  if (isMemberFreeTool && isOfficialKlorixMember(state)) return true;
   const orders = Array.isArray(state.orders) ? state.orders : [];
   const isDayPassTool = tool.id === 'tool_inhouse_leadix' || /per\s*day|24\s*h/i.test(String(tool.billingUnit || ''));
+  const isMonthPassTool = tool.id === 'tool_inhouse_agentix' || /per\s*month|30\s*d/i.test(String(tool.billingUnit || ''));
   const nowMs = Date.now();
   return orders.some((o) => {
     if (String(o.serviceId || '') !== String(tool.id || '')) return false;
     if (!['delivered', 'processing', 'paid'].includes(String(o.status || '').toLowerCase())) return false;
-    if (!isDayPassTool) return true;
+    if (!isDayPassTool && !isMonthPassTool) return true;
     const raw = o.updatedAt || o.createdAt;
     const tsMs = raw?.toMillis ? raw.toMillis() : (raw?.seconds ? raw.seconds * 1000 : Date.parse(raw || '') || 0);
-    return tsMs > 0 && nowMs - tsMs < 24 * 60 * 60 * 1000;
+    const durationMs = isMonthPassTool ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    return tsMs > 0 && nowMs - tsMs < durationMs;
   });
 }
 
@@ -1032,6 +1057,14 @@ function getOfferingCardTheme(item, isExternalTool, isFreeInHouse, isFreeDigital
         'border-[3px] border-emerald-500/95 shadow-[0_8px_22px_-6px_rgba(16,185,129,0.28)] hover:border-emerald-600 hover:shadow-[0_16px_32px_-6px_rgba(16,185,129,0.38)] dark:border-emerald-400/90 dark:shadow-[0_8px_24px_-6px_rgba(16,185,129,0.32)] dark:hover:border-emerald-300',
       divider: 'border-emerald-200/90 dark:border-emerald-500/30',
       catText: 'text-emerald-600 dark:text-emerald-400',
+    };
+  }
+  if (txt.includes('agentix') || txt.includes('tool_inhouse_agentix')) {
+    return {
+      frame:
+        'border-[3px] border-indigo-500/95 shadow-[0_8px_22px_-6px_rgba(99,102,241,0.28)] hover:border-indigo-600 hover:shadow-[0_16px_32px_-6px_rgba(99,102,241,0.38)] dark:border-indigo-400/90 dark:shadow-[0_8px_24px_-6px_rgba(99,102,241,0.32)] dark:hover:border-indigo-300',
+      divider: 'border-indigo-200/90 dark:border-indigo-500/30',
+      catText: 'text-indigo-600 dark:text-indigo-400',
     };
   }
   if (isFreeInHouse || isFreeDigital) {
@@ -1814,6 +1847,17 @@ function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
       iconBox: 'border border-emerald-300 bg-white text-emerald-600 shadow-sm dark:border-emerald-400/50 dark:bg-emerald-500/15 dark:text-emerald-300',
       accentText: 'text-emerald-600 dark:text-emerald-400',
       divider: 'border-emerald-200/90 dark:border-emerald-500/30',
+    };
+  }
+  if (text.includes('agentix') || text.includes('ai_builder') || text.includes('ai-agent')) {
+    return {
+      icon: 'bot',
+      cardFrame:
+        'border-[3px] border-indigo-500/95 shadow-[0_8px_22px_-6px_rgba(99,102,241,0.28)] hover:border-indigo-600 hover:shadow-[0_16px_32px_-6px_rgba(99,102,241,0.38)] dark:border-indigo-400/90 dark:shadow-[0_8px_24px_-6px_rgba(99,102,241,0.32)] dark:hover:border-indigo-300',
+      topBg: 'bg-gradient-to-br from-indigo-50 via-sky-50/70 to-white dark:from-[#12163b] dark:via-[#0d1930] dark:to-[#0f172a]',
+      iconBox: 'border border-indigo-300 bg-white text-indigo-600 shadow-sm dark:border-indigo-400/50 dark:bg-indigo-500/15 dark:text-indigo-300',
+      accentText: 'text-indigo-600 dark:text-indigo-400',
+      divider: 'border-indigo-200/90 dark:border-indigo-500/30',
     };
   }
   if (isFreeInHouse) {
@@ -3839,6 +3883,7 @@ export function renderToolWorkspacePage(state, tool) {
   const isVideoEditorTool = tool.actionUrl === 'builtin:video-editor' || tool.id === 'tool_inhouse_video_editor';
   const isCaptionStudioTool = tool.actionUrl === 'builtin:captionix' || tool.id === 'tool_inhouse_captionix';
   const isLeadStudioTool = tool.actionUrl === 'builtin:leadix' || tool.id === 'tool_inhouse_leadix';
+  const isAgentStudioTool = tool.actionUrl === 'builtin:agentix' || tool.id === 'tool_inhouse_agentix';
   const isFlowrixTool = tool.actionUrl === 'builtin:flowrix' || tool.id === 'tool_inhouse_flowrix';
   const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
 
@@ -4013,9 +4058,13 @@ export function renderToolWorkspacePage(state, tool) {
     return renderCaptionStudioWorkspaceHtml(state, tool);
   }
 
-  // 3B-2e. BUILT-IN AI LEAD GENERATOR (Leadix - Free for Admin, ৳100/24h Day Pass for Clients)
+  // 3B-2e. BUILT-IN LEAD GENERATOR (Leadix - Free for Admin & Official Members, ৳100/24h Day Pass for Clients)
   if (isLeadStudioTool) {
     return renderLeadStudioWorkspaceHtml(state, tool);
+  }
+  // 3B-2f. BUILT-IN AI BUILDER AGENT (Agentix - Free for Admin & Official Members, ৳500/30d Month Pass for Clients)
+  if (isAgentStudioTool) {
+    return renderAgentStudioWorkspaceHtml(state, tool);
   }
 
   // 3B-3. BUILT-IN n8n-STYLE FLOWRIX MOTION AI REELS AUTOMATION STUDIO

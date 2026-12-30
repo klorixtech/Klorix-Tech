@@ -522,6 +522,15 @@ function ensureStyles() {
 function getPassRemainingText(appState) {
   if (!appState) return '';
   if (appState.isAdmin) return 'ADMIN FREE';
+  const own = appState.ownMember;
+  if (own && own.status === 'approved' && own.memberTier !== 'community') return 'MEMBER FREE';
+  const uidStr = String(appState.user?.uid || '').trim();
+  const emailStr = String(appState.user?.email || '').trim().toLowerCase();
+  const isOfficial = (Array.isArray(appState.members) ? appState.members : []).some((m) => {
+    if (!m || m.memberTier === 'community' || (m.status && m.status !== 'approved')) return false;
+    return (uidStr && (m.id === uidStr || m.uid === uidStr)) || (emailStr && String(m.email || '').trim().toLowerCase() === emailStr);
+  });
+  if (isOfficial) return 'MEMBER FREE';
   const orders = Array.isArray(appState.orders) ? appState.orders : [];
   const now = Date.now();
   const valid = orders
