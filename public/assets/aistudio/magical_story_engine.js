@@ -15,7 +15,7 @@ import {
   kick,
   blinkAt,
   idle,
-} from './motion.js?v=20261231d';
+} from './motion.js?v=20261231f';
 import {
   rng,
   tint,
@@ -30,7 +30,7 @@ import {
   leafTex,
   flatTex,
   cloudCanvas,
-} from './paint.js?v=20261231d';
+} from './paint.js?v=20261231f';
 import {
   INK,
   Pen,
@@ -48,8 +48,8 @@ import {
   fxGlow,
   fxBird,
   fxSmoke,
-} from './toon.js?v=20261231d';
-import * as BASE_CAST from './castdefs.js?v=20261231d';
+} from './toon.js?v=20261231f';
+import * as BASE_CAST from './castdefs.js?v=20261231f';
 import {
   STICK_OUTFITS,
   STICK_SETTINGS,
@@ -64,7 +64,7 @@ import {
   drawStyledPropsAndFx,
   drawStylizedWorld,
   drawBoldViralCaption,
-} from './style_characters.js?v=20261231d';
+} from './style_characters.js?v=20261231f';
 
 const W = 1080;
 const H = 1920;
@@ -375,29 +375,35 @@ export function buildAutoStoryboard(lines, opts = {}) {
     const shot = shotKind === 'two_shot' ? 'medium' : shotKind;
     const camera = isTwist ? 'push_in' : isFirst ? 'push_in' : camSeq[(i + Math.floor(r() * 3)) % camSeq.length];
 
-    const actorCount = isFirst || shot === 'closeup' ? 1 : isLast || shotKind === 'two_shot' ? 2 : r() < 0.35 ? 3 : 2;
+    const isHugScene = /hug|embrace|hold\s+tight|comfort|জড়ি|জড়ি|আলিঙ্গন|বুকে\s*টেনে|কোলে/i.test(line);
+    const isCryScene = /cry|cried|crying|tear|sob|weep|কাঁদ|কান্না|অশ্রু|চোখের\s*জল|চোখ\s*ভিজে/i.test(line);
+    const actorCount = isHugScene ? 2 : (isFirst || shot === 'closeup' ? 1 : isLast || shotKind === 'two_shot' ? 2 : r() < 0.35 ? 3 : 2);
     const actors = [];
     for (let a = 0; a < actorCount; a++) {
-      const xPos = actorCount === 1 ? 0.5 : actorCount === 2 ? (a === 0 ? 0.34 : 0.66) : [0.24, 0.5, 0.76][a];
+      const xPos = isHugScene ? (a === 0 ? 0.41 : 0.59) : (actorCount === 1 ? 0.5 : actorCount === 2 ? (a === 0 ? 0.34 : 0.66) : [0.24, 0.5, 0.76][a]);
       const depth = actorCount === 3 && a === 1 ? 1.08 : 1 - a * 0.06;
-      const mode = /হাতুড়ি|কাজ|ভাঙ|hammer|build/.test(line) && a === 0
-        ? 'hammer'
-        : /হাঁট|চল|যাও|walk|run|go|travel/.test(line)
-          ? 'walk'
-          : /বস|বিশ্রাম|sit|rest|think/.test(line)
-            ? 'sit'
-            : 'stand';
-      const view = mode === 'walk' || mode === 'hammer' ? 'side' : (a === 1 && actorCount === 2 && r() < 0.45 ? 'side' : 'front');
+      const mode = isHugScene
+        ? 'stand'
+        : /হাতুড়ি|হাতুড়ি|কাজ|ভাঙ|hammer|build/.test(line) && a === 0
+          ? 'hammer'
+          : /হাঁট|হেঁটে|চল|যাও|walk|run|go|travel/.test(line)
+            ? 'walk'
+            : /বস|বিশ্রাম|sit|rest|think/.test(line)
+              ? 'sit'
+              : 'stand';
+      const view = mode === 'walk' || mode === 'hammer' ? 'side' : (a === 1 && actorCount === 2 && !isHugScene && r() < 0.45 ? 'side' : 'front');
       const arms = ['hip', 'point', 'chin', 'up', 'belly', 'hang', 'shoulder'];
       actors.push({
         outfit: castRoster[(i === 0 ? 0 : a + (r() < 0.25 ? 1 : 0)) % castRoster.length],
         x: xPos,
         depth,
         view,
-        expr: pickExprFromText(line, isTwist && a === 0, i + a),
-        armL: a === 0 && !isFirst ? arms[(i + 1) % arms.length] : 'hang',
-        armR: isTwist ? 'temple' : /দেখ|বল|শোন|look|point|say/.test(line) ? 'point' : /জয়|খুশি|win|up|celebrate/.test(line) ? 'up' : arms[(i + a + 2) % arms.length],
+        expr: isCryScene && a === 0 ? 'sad' : (isHugScene ? 'soft' : pickExprFromText(line, isTwist && a === 0, i + a)),
+        armL: isHugScene ? 'shoulder' : (isCryScene && a === 0 ? 'temple' : (a === 0 && !isFirst ? arms[(i + 1) % arms.length] : 'hang')),
+        armR: isHugScene ? 'shoulder' : (isCryScene && a === 0 ? 'temple' : (isTwist ? 'temple' : /দেখ|বল|শোন|look|point|say/.test(line) ? 'point' : /জয়|জয়|খুশি|win|up|celebrate/.test(line) ? 'up' : arms[(i + a + 2) % arms.length])),
         mode,
+        isHug: isHugScene,
+        isCry: isCryScene && a === 0,
         pot: /কলস|পানি|water|pot/.test(line) && a === 1,
         facing: actorCount === 2 ? (a === 0 ? 1 : -1) : 0,
       });
@@ -423,6 +429,8 @@ export function buildAutoStoryboard(lines, opts = {}) {
       shot,
       camera,
       isTwist,
+      isHug: isHugScene,
+      isCry: isCryScene,
       timeJump: i > 0 && i % 4 === 0 && !isTwist,
       actors,
       fx,
@@ -902,15 +910,23 @@ export function renderMagicalFrame(ctx, opts) {
     const enterT = clamp(fLocal / 14, 0, 1);
     const enterPop = lerp(0.92, 1, spring(enterT, 10, 0.42));
 
-    actors.forEach((ac, ai) => {
+    const hugScene = Boolean(sc.isHug || /hug|embrace|hold\s+tight|comfort|জড়ি|জড়ি|আলিঙ্গন|বুকে\s*টেনে|কোলে/i.test(sc.narration || ''));
+    const cryScene = Boolean(sc.isCry || /cry|cried|crying|tear|sob|weep|কাঁদ|কান্না|অশ্রু|চোখের\s*জল|চোখ\s*ভিজে/i.test(sc.narration || ''));
+    const renderActors = hugScene && actors.length < 2
+      ? [actors[0], { ...actors[0], x: 0.59, facing: -1 }]
+      : actors;
+
+    renderActors.forEach((ac, ai) => {
       const aSeed = seed + ai * 97 + 11; // Consistent actor identity across all scenes of the same video
-      const walkShift = ac.mode === 'walk' ? lerp(-75, 75, u) : 0;
-      const ax = W * clamp(ac.x ?? 0.5, 0.22, 0.78) + walkShift;
+      const walkShift = !hugScene && ac.mode === 'walk' ? lerp(-75, 75, u) : 0;
+      const ax = hugScene
+        ? (ai === 0 ? 540 - 92 : 540 + 92)
+        : W * clamp(ac.x ?? 0.5, 0.22, 0.78) + walkShift;
       const aScale = (sc.shot === 'closeup' ? 1.10 : sc.shot === 'wide' ? 0.84 : 0.98) * (ac.depth || 1) * enterPop;
       const bl = blinkAt(f, aSeed + sceneIndex * 5);
-      const chosenPose = normalizeStyledPose(ac.mode, ac.armR, sc.isTwist, styleSetting, ai, sc.narration);
-      const chosenExpr = normalizeStyledExpr(ac.expr, sc.isTwist, styleId);
-      const facing = ac.facing || (actors.length > 1 ? (ai === 0 ? 1 : -1) : 1);
+      const chosenPose = hugScene ? 'hug' : (cryScene && ai === 0 ? 'cry' : normalizeStyledPose(ac.mode, ac.armR, sc.isTwist, styleSetting, ai, sc.narration));
+      const chosenExpr = hugScene ? 'happy' : (cryScene && ai === 0 ? 'crying' : normalizeStyledExpr(ac.expr, sc.isTwist, styleId));
+      const facing = hugScene ? (ai === 0 ? 1 : -1) : (ac.facing || (renderActors.length > 1 ? (ai === 0 ? 1 : -1) : 1));
 
       if (styleId === 'stick_toon') {
         const outfit = STICK_OUTFITS[Math.floor(rng(seed + ai * 131 + 11)() * STICK_OUTFITS.length)];
@@ -923,6 +939,25 @@ export function renderMagicalFrame(ctx, opts) {
         drawNoirActor(ctx, outfit, { x: ax, y: groundY, scale: aScale * 1.08, t, pose: chosenPose, facing, blink: bl, expr: chosenExpr, seed: aSeed });
       }
     });
+
+    // Warm floating hearts between hugging characters
+    if (hugScene) {
+      ctx.save();
+      for (let hi = 0; hi < 3; hi++) {
+        const hp = (t * 0.65 + hi * 0.33) % 1;
+        const hx = 540 + Math.sin(t * 2.5 + hi * 2.1) * 44;
+        const hy = groundY - 460 - hp * 180;
+        const hs = 18 + (hi % 2) * 8;
+        ctx.globalAlpha = Math.sin(hp * Math.PI) * 0.92;
+        ctx.fillStyle = hi % 2 === 0 ? '#f43f5e' : '#fb7185';
+        ctx.beginPath();
+        ctx.moveTo(hx, hy + hs * 0.35);
+        ctx.bezierCurveTo(hx - hs, hy - hs * 0.4, hx - hs, hy - hs * 1.1, hx, hy - hs * 0.4);
+        ctx.bezierCurveTo(hx + hs, hy - hs * 1.1, hx + hs, hy - hs * 0.4, hx, hy + hs * 0.35);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // Foreground dynamic FX sprites (stars, dust/puff, splash)
     drawStyledPropsAndFx(ctx, styleId, {
@@ -1125,7 +1160,7 @@ export function renderMagicalFrame(ctx, opts) {
     const enterPop = lerp(0.92, 1, spring(enterT, 10, 0.42));
     const walkShift = ac.mode === 'walk' ? lerp(-85, 85, u) : 0;
 
-    const footX = W * ac.x + walkShift;
+    const footX = sc.isHug ? (ai === 0 ? 540 - 92 : 540 + 92) : (W * ac.x + walkShift);
     const footY = groundY + 75 + (ac.depth - 1) * 140;
 
     // Soft contact shadow under soles
@@ -1177,6 +1212,42 @@ export function renderMagicalFrame(ctx, opts) {
         bob: idl.bob * 200,
         pot: ac.pot,
       });
+    }
+    ctx.restore();
+
+    // Animated tears for crying characters in Magical Bean-Head mode
+    if (ac.isCry || (sc.isCry && ai === 0)) {
+      ctx.save();
+      for (const s of [-1, 1]) {
+        const tx = footX + s * 28 * charScale;
+        const ty = footY - 640 * charScale;
+        for (let d = 0; d < 2; d++) {
+          const dp = (t * 2.0 + d * 0.5) % 1;
+          ctx.fillStyle = `rgba(125,211,252,${(1 - dp * 0.7).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(tx, ty + dp * 64 * charScale, 7 * charScale, 11 * charScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  // Floating warm hearts on hug scenes in Magical Bean-Head mode
+  if (sc.isHug) {
+    ctx.save();
+    for (let hi = 0; hi < 3; hi++) {
+      const hp = (t * 0.65 + hi * 0.33) % 1;
+      const hx = 540 + Math.sin(t * 2.4 + hi * 2.0) * 44;
+      const hy = groundY - 480 - hp * 170;
+      const hs = 18 + (hi % 2) * 8;
+      ctx.globalAlpha = Math.sin(hp * Math.PI) * 0.92;
+      ctx.fillStyle = hi % 2 === 0 ? '#f43f5e' : '#fb7185';
+      ctx.beginPath();
+      ctx.moveTo(hx, hy + hs * 0.35);
+      ctx.bezierCurveTo(hx - hs, hy - hs * 0.4, hx - hs, hy - hs * 1.1, hx, hy - hs * 0.4);
+      ctx.bezierCurveTo(hx + hs, hy - hs * 1.1, hx + hs, hy - hs * 0.4, hx, hy + hs * 0.35);
+      ctx.fill();
     }
     ctx.restore();
   }

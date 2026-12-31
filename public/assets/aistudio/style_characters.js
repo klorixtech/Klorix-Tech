@@ -149,15 +149,17 @@ export function mapStorySettingToStyleSetting(setting, narration, styleId, seed,
 
 export function normalizeStyledPose(mode, armR, isTwist, setting, actorIdx, narration) {
   const narr = String(narration || '').toLowerCase();
+  if (/hug|embrace|hold\s+tight|comfort|জড়ি|জড়ি|আলিঙ্গন|বুকে\s*টেনে|কোলে/.test(narr)) return 'hug';
+  if (/cry|cried|crying|tear|sob|weep|কাঁদ|কান্না|অশ্রু|চোখের\s*জল|চোখ\s*ভিজে/.test(narr)) return 'cry';
   if (isTwist && actorIdx === 0) return 'shock';
   if (/paint|রঙ/.test(narr) || (setting === 'prison_cell' && actorIdx === 0)) return 'paint';
-  if (/drive|car|গাড়ি/.test(narr)) return 'drive';
-  if (/dig|mine|খুঁড়|খনি/.test(narr) || (setting === 'mine_tunnel' && actorIdx === 0)) return 'dig';
-  if (mode === 'hammer' || /hammer|হাতুড়ি|ভাঙ/.test(narr)) return 'hammer';
-  if (mode === 'walk' || /walk|run|হাঁট|দৌড়/.test(narr)) return 'walk';
+  if (/drive|car|গাড়ি|গাড়ি/.test(narr)) return 'drive';
+  if (/dig|mine|খুঁড়|খুঁড়|খনি/.test(narr) || (setting === 'mine_tunnel' && actorIdx === 0)) return 'dig';
+  if (mode === 'hammer' || /hammer|হাতুড়ি|হাতুড়ি|ভাঙ/.test(narr)) return 'hammer';
+  if (mode === 'walk' || /walk|run|stroll|হাঁট|হেঁটে|দৌড়|দৌড়/.test(narr)) return 'walk';
   if (mode === 'sit' || /sit|বস/.test(narr)) return 'sit';
-  if (/win|celebrate|joy|জয়|খুশি|সফল/.test(narr) || armR === 'up') return 'celebrate';
-  if (/cry|sad|দুঃখ|কাঁদ|কষ্ট/.test(narr)) return 'sad';
+  if (/win|celebrate|joy|জয়|জয়|খুশি|সফল/.test(narr) || armR === 'up') return 'celebrate';
+  if (/sad|hurt|lonely|দুঃখ|কষ্ট|একা/.test(narr)) return 'sad';
   if (/think|why|how|ভাব|কেন|চিন্তা|রহস্য/.test(narr) || armR === 'chin' || armR === 'temple') return 'think';
   if (/look|see|show|point|search|clue|দেখ|বল|শোন|খোঁজ/.test(narr) || armR === 'point') return 'point';
   if (setting === 'theme_park' && actorIdx === 0) return 'wave';
@@ -165,6 +167,7 @@ export function normalizeStyledPose(mode, armR, isTwist, setting, actorIdx, narr
 }
 
 export function normalizeStyledExpr(expr, isTwist, styleId) {
+  if (expr === 'crying' || expr === 'cry') return 'crying';
   if (isTwist || expr === 'shock') return 'shock';
   if (expr === 'laugh' || expr === 'grin') return styleId === 'stick_toon' ? 'happy_grin' : 'laugh';
   if (expr === 'sad' || expr === 'worried' || expr === 'nervous') return 'worried';
@@ -317,7 +320,7 @@ function drawStickFace(ctx, expr, hx, hy, blink, moustache, t) {
       ctx.fillStyle = DARK_INK;
     }
     ctx.lineWidth = 7;
-    if (expr === 'sad' || expr === 'worried') {
+    if (expr === 'sad' || expr === 'worried' || expr === 'crying') {
       ctx.beginPath(); ctx.moveTo(hx - exOff - 18, ey - 22); ctx.lineTo(hx - exOff + 18, ey - 32);
       ctx.moveTo(hx + exOff - 18, ey - 32); ctx.lineTo(hx + exOff + 18, ey - 22); ctx.stroke();
     } else if (expr === 'angry') {
@@ -327,6 +330,27 @@ function drawStickFace(ctx, expr, hx, hy, blink, moustache, t) {
       ctx.beginPath(); ctx.moveTo(hx - exOff - 18, ey - 30);
       ctx.quadraticCurveTo(hx - exOff, ey - 42, hx - exOff + 18, ey - 30); ctx.stroke();
     }
+  }
+
+  // Animated falling tears for crying expression
+  if (expr === 'crying' || expr === 'cry') {
+    for (const s of [-1, 1]) {
+      const tx = hx + s * exOff;
+      // Wet glistening stream line
+      ctx.strokeStyle = 'rgba(56,189,248,0.68)'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(tx, ey + 14); ctx.lineTo(tx + s * 4, ey + 66); ctx.stroke();
+      for (let d = 0; d < 2; d++) {
+        const dp = ((t * 1.9 + d * 0.5) % 1);
+        const dy = ey + 20 + dp * 64;
+        ctx.fillStyle = `rgba(125,211,252,${(1 - dp * 0.7).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(tx, dy - 10);
+        ctx.quadraticCurveTo(tx + 9, dy + 4, tx, dy + 11);
+        ctx.quadraticCurveTo(tx - 9, dy + 4, tx, dy - 10);
+        ctx.fill();
+      }
+    }
+    ctx.strokeStyle = DARK_INK; ctx.fillStyle = DARK_INK;
   }
 
   if (moustache) {
@@ -343,6 +367,9 @@ function drawStickFace(ctx, expr, hx, hy, blink, moustache, t) {
     ctx.beginPath(); ctx.moveTo(hx - 36, mouthY + 8); ctx.lineTo(hx + 36, mouthY + 8);
     for (const gx of [-18, 0, 18]) { ctx.moveTo(hx + gx, mouthY - 5); ctx.lineTo(hx + gx, mouthY + 22); }
     ctx.stroke();
+  } else if (expr === 'crying' || expr === 'cry') {
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath(); ctx.ellipse(hx, mouthY + 14, 24, 15 + Math.sin(t * 14) * 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   } else if (expr === 'shock') {
     ctx.fillStyle = DARK_INK; ctx.beginPath(); ctx.ellipse(hx, mouthY + 6, 18, 22, 0, 0, Math.PI * 2); ctx.fill();
   } else if (expr === 'sad' || expr === 'worried' || expr === 'angry') {
@@ -353,7 +380,7 @@ function drawStickFace(ctx, expr, hx, hy, blink, moustache, t) {
   } else {
     ctx.beginPath(); ctx.arc(hx, mouthY - 10, 26, Math.PI * 0.16, Math.PI * 0.84); ctx.stroke();
   }
-  if (Math.sin(t * 9) > 0.65 && expr !== 'happy_grin') {
+  if (Math.sin(t * 9) > 0.65 && expr !== 'happy_grin' && expr !== 'crying' && expr !== 'cry') {
     ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.ellipse(hx, mouthY + 8, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
@@ -361,9 +388,19 @@ function drawStickFace(ctx, expr, hx, hy, blink, moustache, t) {
 
 export function drawStickToonActor(ctx, outfit, opts = {}) {
   const { x = 540, y = 1480, scale = 1, t = 0, pose = 'stand', expr = '', facing = 1, blink = false, seed = 1 } = opts;
-  const bob = pose === 'walk' ? Math.abs(Math.sin(t * 7)) * -18 : pose === 'celebrate' ? Math.abs(Math.sin(t * 5.2 + seed)) * -24 : pose === 'sit' ? 46 : Math.sin(t * 2.5 + seed) * 7;
-  const tilt = pose === 'dig' || pose === 'hammer' ? 0.28 + Math.sin(t * 7) * 0.12 : pose === 'sad' ? 0.10 : pose === 'walk' ? Math.sin(t * 7) * 0.05 : Math.sin(t * 1.6 + seed) * 0.025;
-  const useExpr = expr || outfit.face || 'smug';
+  const isCry = pose === 'cry' || expr === 'crying' || expr === 'cry';
+  const isHug = pose === 'hug';
+  const bob = pose === 'walk' ? Math.abs(Math.sin(t * 7)) * -20
+    : pose === 'celebrate' ? Math.abs(Math.sin(t * 5.2 + seed)) * -24
+      : isCry ? Math.sin(t * 14 + seed) * 5 + 10
+        : isHug ? Math.sin(t * 2.6 + seed) * 5
+          : pose === 'sit' ? 46 : Math.sin(t * 2.5 + seed) * 7;
+  const tilt = pose === 'dig' || pose === 'hammer' ? 0.28 + Math.sin(t * 7) * 0.12
+    : isHug ? 0.16
+      : isCry ? 0.12 + Math.sin(t * 10) * 0.025
+        : pose === 'sad' ? 0.10
+          : pose === 'walk' ? 0.06 + Math.sin(t * 7) * 0.04 : Math.sin(t * 1.6 + seed) * 0.025;
+  const useExpr = isCry ? 'crying' : (isHug ? 'happy' : (expr || outfit.face || 'smug'));
 
   ctx.save();
   ctx.translate(x, y + bob);
@@ -427,14 +464,21 @@ export function drawStickToonActor(ctx, outfit, opts = {}) {
 
   ctx.strokeStyle = DARK_INK; ctx.lineWidth = 16;
   const waveA = Math.sin(t * 7) * 28;
+  const walkSwing = pose === 'walk' ? Math.sin(t * 7) * 52 : 0;
   ctx.beginPath(); ctx.moveTo(-tw / 2 + 8, -th + 78);
-  if (pose === 'wave' || pose === 'celebrate' || pose === 'shock') ctx.quadraticCurveTo(-158, -th + 35, -146 + waveA * 0.4, -th - 72);
+  if (isHug) ctx.quadraticCurveTo(30, -th + 100, 158, -th + 72 + Math.sin(t * 3) * 8);
+  else if (isCry) ctx.quadraticCurveTo(-152, -th - 18, -42, -th - 96 + Math.sin(t * 10) * 10);
+  else if (pose === 'wave' || pose === 'celebrate' || pose === 'shock') ctx.quadraticCurveTo(-158, -th + 35, -146 + waveA * 0.4, -th - 72);
+  else if (pose === 'walk') ctx.quadraticCurveTo(-128, -th + 135, -96 - walkSwing, -th + 208);
   else if (pose === 'think' || pose === 'point') ctx.quadraticCurveTo(-132, -th + 130, -92, -th + 182);
   else ctx.quadraticCurveTo(-138, -th + 145, -104, -th + 215);
   ctx.stroke();
 
   ctx.beginPath(); ctx.moveTo(tw / 2 - 8, -th + 78);
-  if (pose === 'celebrate' || pose === 'shock') ctx.quadraticCurveTo(160, -th + 35, 146 - waveA * 0.35, -th - 74);
+  if (isHug) ctx.quadraticCurveTo(168, -th + 60, 186, -th + 94 + Math.sin(t * 3) * 8);
+  else if (isCry) ctx.quadraticCurveTo(156, -th - 16, 44, -th - 96 - Math.sin(t * 10) * 10);
+  else if (pose === 'celebrate' || pose === 'shock') ctx.quadraticCurveTo(160, -th + 35, 146 - waveA * 0.35, -th - 74);
+  else if (pose === 'walk') ctx.quadraticCurveTo(132, -th + 135, 98 + walkSwing, -th + 205);
   else if (pose === 'think') ctx.quadraticCurveTo(156, -th + 40, 74, -th - 42);
   else if (pose === 'point' || pose === 'paint') ctx.quadraticCurveTo(168, -th + 40, 178, -th - 55 + Math.sin(t * 5) * 22);
   else if (pose === 'hammer' || pose === 'dig') ctx.quadraticCurveTo(175, -th + 40, 172, -th + 10 + Math.sin(t * 8) * 62);
@@ -489,13 +533,20 @@ export const CHIBI_OUTFITS = [
 
 export function drawChibiActor(ctx, outfit, opts = {}) {
   const { x = 540, y = 1480, scale = 1, t = 0, facing = 1, blink = false, expr = 'happy', pose = 'stand', seed = 1 } = opts;
-  const bob = pose === 'walk' ? Math.abs(Math.sin(t * 7.2)) * -18 : pose === 'celebrate' ? Math.abs(Math.sin(t * 5.6 + seed)) * -26 : pose === 'sit' ? 44 : Math.sin(t * 3 + seed) * 9;
+  const isCry = pose === 'cry' || expr === 'crying' || expr === 'cry';
+  const isHug = pose === 'hug';
+  const bob = pose === 'walk' ? Math.abs(Math.sin(t * 7.2)) * -18
+    : pose === 'celebrate' ? Math.abs(Math.sin(t * 5.6 + seed)) * -26
+      : isCry ? Math.sin(t * 14 + seed) * 5 + 8
+        : isHug ? Math.sin(t * 2.8 + seed) * 5
+          : pose === 'sit' ? 44 : Math.sin(t * 3 + seed) * 9;
   const ink = '#1e1233';
-  const stride = pose === 'walk' ? Math.sin(t * 7.2) * 26 : 0;
+  const stride = pose === 'walk' ? Math.sin(t * 7.2) * 28 : 0;
 
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.scale(scale * (facing < 0 ? -1 : 1), scale);
+  if (isHug) ctx.rotate(0.10);
 
   const g = ctx.createRadialGradient(0, -bob, 10, 0, -bob, 130);
   g.addColorStop(0, outfit.eyeCol ? `${outfit.eyeCol}66` : 'rgba(56,189,248,0.38)');
@@ -511,8 +562,8 @@ export function drawChibiActor(ctx, outfit, opts = {}) {
 
   ctx.strokeStyle = ink; ctx.lineWidth = 10; ctx.fillStyle = outfit.pants;
   const legY = pose === 'sit' ? -78 : -105;
-  ctx.beginPath(); ctx.roundRect(-52 - stride * 0.6, legY, 40, pose === 'sit' ? 68 : 100, 18); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(12 + stride * 0.6, legY, 40, pose === 'sit' ? 68 : 100, 18); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(-52 - stride * 0.65, legY, 40, pose === 'sit' ? 68 : 100, 18); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(12 + stride * 0.65, legY, 40, pose === 'sit' ? 68 : 100, 18); ctx.fill(); ctx.stroke();
 
   ctx.fillStyle = outfit.top;
   ctx.beginPath(); ctx.moveTo(-72, -100); ctx.quadraticCurveTo(-84, -235, -36, -268); ctx.lineTo(36, -268); ctx.quadraticCurveTo(84, -235, 72, -100); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -521,10 +572,18 @@ export function drawChibiActor(ctx, outfit, opts = {}) {
   ctx.fillRect(-10, -242, 20, 138);
 
   ctx.fillStyle = outfit.top;
-  const lAng = pose === 'celebrate' || pose === 'shock' || pose === 'wave' ? 2.55 + Math.sin(t * 7) * 0.25 : 0.35 + Math.sin(t * 4) * 0.08;
-  const rAng = pose === 'celebrate' || pose === 'shock' ? -2.55 - Math.sin(t * 7) * 0.25 : pose === 'point' || pose === 'hammer' ? -1.45 + Math.sin(t * 6) * 0.16 : pose === 'think' ? -2.05 : -0.35 - Math.sin(t * 4) * 0.08;
-  ctx.save(); ctx.translate(-74, -226); ctx.rotate(lAng); ctx.beginPath(); ctx.ellipse(0, 34, 24, 50, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.translate(74, -226); ctx.rotate(rAng); ctx.beginPath(); ctx.ellipse(0, 34, 24, 50, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const walkArm = pose === 'walk' ? Math.sin(t * 7.2) * 0.6 : 0;
+  const lAng = isHug ? -1.45 + Math.sin(t * 3) * 0.08
+    : isCry ? 2.45 + Math.sin(t * 10) * 0.16
+      : pose === 'celebrate' || pose === 'shock' || pose === 'wave' ? 2.55 + Math.sin(t * 7) * 0.25
+        : 0.35 + walkArm + Math.sin(t * 4) * 0.08;
+  const rAng = isHug ? -1.62 - Math.sin(t * 3) * 0.08
+    : isCry ? -2.45 - Math.sin(t * 10) * 0.16
+      : pose === 'celebrate' || pose === 'shock' ? -2.55 - Math.sin(t * 7) * 0.25
+        : pose === 'point' || pose === 'hammer' ? -1.45 + Math.sin(t * 6) * 0.16
+          : pose === 'think' ? -2.05 : -0.35 + walkArm - Math.sin(t * 4) * 0.08;
+  ctx.save(); ctx.translate(isHug ? -22 : -74, -226); ctx.rotate(lAng); ctx.beginPath(); ctx.ellipse(0, 34, 24, isHug ? 64 : 50, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(74, -226); ctx.rotate(rAng); ctx.beginPath(); ctx.ellipse(0, 34, 24, isHug ? 64 : 50, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   if (pose === 'hammer') {
     ctx.strokeStyle = '#78350f'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(0, 62); ctx.lineTo(0, 132); ctx.stroke();
     ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = ink; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(-24, 120, 48, 28, 8); ctx.fill(); ctx.stroke();
@@ -543,7 +602,7 @@ export function drawChibiActor(ctx, outfit, opts = {}) {
   }
 
   ctx.fillStyle = outfit.skin; ctx.beginPath(); ctx.ellipse(0, hy, hr * 1.05, hr * 0.94, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(251,113,133,0.44)';
+  ctx.fillStyle = isHug ? 'rgba(244,63,94,0.62)' : 'rgba(251,113,133,0.44)';
   ctx.beginPath(); ctx.ellipse(-68, hy + 28, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(68, hy + 28, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -564,16 +623,30 @@ export function drawChibiActor(ctx, outfit, opts = {}) {
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex - 9, ey - 14, 10, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(ex + 9, ey + 16, 5, 0, Math.PI * 2); ctx.fill();
       if (expr === 'angry') { ctx.strokeStyle = ink; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(ex - s * 22, ey - 32); ctx.lineTo(ex + s * 24, ey - 46); ctx.stroke(); }
-      else if (expr === 'worried' || expr === 'sad') { ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ex - s * 22, ey - 46); ctx.lineTo(ex + s * 24, ey - 32); ctx.stroke(); }
+      else if (expr === 'worried' || expr === 'sad' || isCry) { ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ex - s * 22, ey - 46); ctx.lineTo(ex + s * 24, ey - 32); ctx.stroke(); }
     }
   }
 
-  if (expr === 'worried' || expr === 'shock') {
+  // Animated falling glowing anime tears
+  if (isCry) {
+    for (const s of [-1, 1]) {
+      const ex = s * 46;
+      ctx.strokeStyle = 'rgba(125,211,252,0.82)'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ex, hy + 28); ctx.lineTo(ex + s * 6, hy + 96); ctx.stroke();
+      for (let d = 0; d < 2; d++) {
+        const dp = (t * 2.1 + d * 0.5) % 1;
+        const dy = hy + 34 + dp * 80;
+        ctx.fillStyle = `rgba(186,230,253,${(1 - dp * 0.65).toFixed(2)})`;
+        ctx.beginPath(); ctx.ellipse(ex + s * 6, dy, 10, 14, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (expr === 'worried' || expr === 'shock') {
     ctx.fillStyle = '#7dd3fc'; ctx.beginPath(); ctx.moveTo(100, hy - 36); ctx.quadraticCurveTo(116, hy - 4, 100, hy + 8); ctx.quadraticCurveTo(84, hy - 4, 100, hy - 36); ctx.fill();
   }
 
   ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath();
-  if (expr === 'shock') { ctx.fillStyle = '#fb7185'; ctx.ellipse(0, hy + 58, 15, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  if (isCry) { ctx.fillStyle = '#fb7185'; ctx.ellipse(0, hy + 66, 22, 14 + Math.sin(t * 14) * 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  else if (expr === 'shock') { ctx.fillStyle = '#fb7185'; ctx.ellipse(0, hy + 58, 15, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   else if (expr === 'laugh') { ctx.fillStyle = '#fb7185'; ctx.moveTo(-26, hy + 46); ctx.quadraticCurveTo(0, hy + 84, 26, hy + 46); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   else if (expr === 'worried' || expr === 'sad') { ctx.arc(0, hy + 68, 16, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
   else { ctx.arc(0, hy + 48, 16, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke(); }
@@ -637,13 +710,20 @@ export const NOIR_OUTFITS = [
 
 export function drawNoirActor(ctx, outfit, opts = {}) {
   const { x = 540, y = 1480, scale = 1, t = 0, facing = 1, blink = false, expr = 'focused', pose = 'stand', seed = 1 } = opts;
-  const bob = pose === 'walk' ? Math.abs(Math.sin(t * 6.5)) * -15 : pose === 'celebrate' ? Math.abs(Math.sin(t * 5 + seed)) * -18 : pose === 'sit' ? 42 : Math.sin(t * 2 + seed) * 6;
+  const isCry = pose === 'cry' || expr === 'crying' || expr === 'cry';
+  const isHug = pose === 'hug';
+  const bob = pose === 'walk' ? Math.abs(Math.sin(t * 6.5)) * -16
+    : pose === 'celebrate' ? Math.abs(Math.sin(t * 5 + seed)) * -18
+      : isCry ? Math.sin(t * 14 + seed) * 4 + 8
+        : isHug ? Math.sin(t * 2.5 + seed) * 5
+          : pose === 'sit' ? 42 : Math.sin(t * 2 + seed) * 6;
   const flutter = Math.sin(t * 4.5 + seed) * 28;
-  const stride = pose === 'walk' ? Math.sin(t * 6.5) * 38 : 0;
+  const stride = pose === 'walk' ? Math.sin(t * 6.5) * 42 : 0;
 
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.scale(scale * (facing < 0 ? -1 : 1), scale);
+  if (isHug) ctx.rotate(0.11);
 
   // Subtle rim-light aura behind silhouette so character pops sharply against dark worlds
   const aura = ctx.createRadialGradient(0, -280, 40, 0, -280, 240);
@@ -701,16 +781,21 @@ export function drawNoirActor(ctx, outfit, opts = {}) {
   ctx.strokeStyle = outfit.rim; ctx.lineWidth = 10; ctx.lineCap = 'round';
   // Left arm
   ctx.beginPath(); ctx.moveTo(-74, -300);
-  if (pose === 'celebrate' || pose === 'shock' || pose === 'wave') ctx.quadraticCurveTo(-136, -305, -158, -395 + Math.sin(t * 6) * 14);
-  else if (pose === 'walk') ctx.quadraticCurveTo(-120, -238, -110 - stride * 0.6, -168);
+  if (isHug) ctx.quadraticCurveTo(28, -280, 148, -296 + Math.sin(t * 3) * 8);
+  else if (isCry) ctx.quadraticCurveTo(-136, -340, -32, -404 + Math.sin(t * 10) * 8);
+  else if (pose === 'celebrate' || pose === 'shock' || pose === 'wave') ctx.quadraticCurveTo(-136, -305, -158, -395 + Math.sin(t * 6) * 14);
+  else if (pose === 'walk') ctx.quadraticCurveTo(-120, -238, -110 - stride * 0.72, -168);
   else ctx.quadraticCurveTo(-124, -238, -114, -170);
   ctx.stroke();
 
   // Right arm
   const armUp = pose === 'point' || pose === 'celebrate' || pose === 'shock' || pose === 'hammer';
   ctx.beginPath(); ctx.moveTo(74, -300);
-  if (armUp) ctx.quadraticCurveTo(138, -295, 168, -380 + Math.sin(t * 5) * 14);
+  if (isHug) ctx.quadraticCurveTo(156, -310, 174, -276 + Math.sin(t * 3) * 8);
+  else if (isCry) ctx.quadraticCurveTo(136, -338, 34, -402 - Math.sin(t * 10) * 8);
+  else if (armUp) ctx.quadraticCurveTo(138, -295, 168, -380 + Math.sin(t * 5) * 14);
   else if (pose === 'think') ctx.quadraticCurveTo(132, -280, 62, -388);
+  else if (pose === 'walk') ctx.quadraticCurveTo(124, -242, 118 + stride * 0.72, -168);
   else ctx.quadraticCurveTo(124, -242, 122, -168);
   ctx.stroke();
 
@@ -762,12 +847,27 @@ export function drawNoirActor(ctx, outfit, opts = {}) {
       ctx.strokeStyle = outfit.eyeCol; ctx.lineWidth = 8; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(-26, -410, 14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       ctx.beginPath(); ctx.arc(26, -410, 14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-    } else if (expr === 'worried' || expr === 'sad') {
+    } else if (expr === 'worried' || expr === 'sad' || isCry) {
       ctx.beginPath(); ctx.moveTo(-42, -408); ctx.lineTo(-10, -422); ctx.lineTo(-18, -398); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(42, -408); ctx.lineTo(10, -422); ctx.lineTo(18, -398); ctx.closePath(); ctx.fill();
     } else {
       ctx.beginPath(); ctx.moveTo(-42, -424); ctx.lineTo(-8, -412); ctx.lineTo(-34, -400); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(42, -424); ctx.lineTo(8, -412); ctx.lineTo(34, -400); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Rim-lit falling tears for Noir crying moments
+  if (isCry) {
+    ctx.save();
+    for (const s of [-1, 1]) {
+      const ex = s * 26;
+      for (let d = 0; d < 2; d++) {
+        const dp = (t * 2.0 + d * 0.5) % 1;
+        const dy = -396 + dp * 54;
+        ctx.fillStyle = `rgba(125,211,252,${(1 - dp * 0.7).toFixed(2)})`;
+        ctx.beginPath(); ctx.ellipse(ex, dy, 6, 10, 0, 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.restore();
   }

@@ -342,12 +342,13 @@ input:focus,select:focus,textarea:focus{
 .check input{width:16px;height:16px;accent-color:var(--brand);cursor:pointer}
 
 .log{
-  font-size:12.5px;color:var(--muted);
-  background:var(--panel2);border:1px solid var(--line);border-radius:8px;
-  padding:8px 10px;margin-top:10px;max-height:130px;overflow:auto;line-height:1.6;display:none;
+  flex:0 0 auto;
+  font-size:12.5px;color:var(--text);
+  background:var(--panel2);border:1px solid var(--line-strong);border-radius:8px;
+  padding:8px 11px;margin-top:10px;max-height:140px;overflow-y:auto;line-height:1.65;display:none;
 }
-.log .ok{color:var(--ok);font-weight:600}
-.log .err{color:var(--err);font-weight:600}
+.log .ok{color:var(--ok);font-weight:700}
+.log .err{color:var(--err);font-weight:700}
 
 details{
   margin-top:10px;
@@ -503,35 +504,6 @@ input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
   font-weight:700;
   color:var(--muted);
 }
-.anim-style-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:6px;
-}
-.anim-style-btn{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:2px;
-  padding:8px 10px;
-  border-radius:8px;
-  border:1.5px solid var(--line);
-  background:var(--panel);
-  color:var(--text);
-  font-family:inherit;
-  text-align:left;
-  cursor:pointer;
-  transition:.15s;
-}
-.anim-style-btn:hover{border-color:var(--brand)}
-.anim-style-btn.on{
-  border-color:var(--brand);
-  background:rgba(14,165,233,.12);
-  box-shadow:0 0 0 1px rgba(14,165,233,.22) inset;
-}
-.anim-style-btn strong{font-size:12px;font-weight:700;line-height:1.25}
-.anim-style-btn small{font-size:10.5px;color:var(--muted);line-height:1.2}
-.anim-style-btn.span-2{grid-column:1 / -1}
 .ideas-wrap{
   display:none;
   margin-bottom:10px;
@@ -635,7 +607,6 @@ html.dark .idea-badge.is-legend{color:#c4b5fd}
   padding:1px 0;
 }
 @media(max-width:640px){
-  .anim-style-grid{grid-template-columns:1fr 1fr}
   .storyboard-wrap{max-width:100%}
   .lang-bar{justify-content:flex-start}
   #langSeg button{padding:5px 9px;font-size:11.5px}
@@ -1125,7 +1096,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
         <span>Character &amp; Animation Style</span>
         <span id="lockedStyleLabel" style="font-size:11px;font-weight:700;color:var(--brand);background:rgba(14,165,233,.12);padding:2px 8px;border-radius:999px">Locked: Default Vector</span>
       </div>
-      <div class="row" style="gap:8px;align-items:center;margin-bottom:8px">
+      <div class="row" style="gap:8px;align-items:center">
         <select id="animStyleSelect" style="flex:1;min-width:0">
           <option value="default" selected>Default Vector (Classic)</option>
           <option value="stick_toon">Stick-Toon Viral (White Head &amp; Bean Body)</option>
@@ -1134,13 +1105,6 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
           <option value="noir_mystery">Noir Silhouette (Spotlight &amp; Rain)</option>
         </select>
         <button type="button" class="btn sm" id="btnShuffleSeed" style="flex:none;height:36px;padding:0 12px" title="Shuffle new character outfit, hat &amp; scene inside selected style">New Mix ↻</button>
-      </div>
-      <div class="anim-style-grid" id="animStyleGrid">
-        <button type="button" class="anim-style-btn on" data-anim-style="default"><strong>Default Vector</strong><small>Classic flat vector</small></button>
-        <button type="button" class="anim-style-btn" data-anim-style="stick_toon"><strong>Stick-Toon Viral</strong><small>22 cast, 14 worlds, 18 props</small></button>
-        <button type="button" class="anim-style-btn" data-anim-style="magical_cartoon"><strong>Magical Bean-Head</strong><small>Storybook cast &amp; 18 props</small></button>
-        <button type="button" class="anim-style-btn" data-anim-style="chibi_neon"><strong>Chibi Anime Glow</strong><small>14 cast, 10 worlds, 18 props</small></button>
-        <button type="button" class="anim-style-btn span-2" data-anim-style="noir_mystery"><strong>Noir Silhouette</strong><small>14 tailored noir cast, dual-arm acting, 11 worlds &amp; 18 props</small></button>
       </div>
       <p class="hint" id="animStyleHint" style="margin:6px 0 0;font-size:11.5px">Classic flat vector characters and scenes — only this selected style will be generated.</p>
     </div>
@@ -1183,9 +1147,10 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <label class="check" id="optBgMusicWrap" style="display:none"><input type="checkbox" id="optBgMusic" checked> Background music &amp; SFX</label>
     </div>
     <div class="row" style="gap:8px;flex-wrap:wrap">
-      <button class="btn primary" id="btnGenerate" disabled style="flex:1">Create Video</button>
-      <button class="btn blue" id="btnOneClickReel" disabled style="flex:1" title="স্ক্রিপ্ট, অডিও ও ভিডিও ১-ক্লিকে একসাথে তৈরি করবে">⚡ ১-ক্লিকে অটো রিল</button>
+      <button class="btn primary" id="btnGenerate" disabled style="flex:1;min-width:140px">Create Video</button>
+      <button class="btn blue" id="btnOneClickReel" disabled style="flex:1;min-width:165px" title="স্ক্রিপ্ট, ভয়েস ও ভিডিও একসাথে তৈরি করবে">অটো রিল (সব একসাথে)</button>
     </div>
+    <p class="hint" style="margin:6px 0 0;font-size:11.5px;color:var(--muted);line-height:1.45">অডিও প্রস্তুত থাকলে <b>Create Video</b> চাপুন (শুধু সিলেক্ট করা স্টাইলেই ভিডিও হবে)। কিছু না থাকলে <b>অটো রিল</b> নিজেই স্ক্রিপ্ট, ভয়েস ও ভিডিও একসাথে বানাবে।</p>
 
     <div class="log" id="log"></div>
 
@@ -1822,7 +1787,7 @@ const S = {
   key:'', model:'', models:[], directorModels:[], fastModel:'', directorModel:'',
   ttsModel:'', ttsModels:[], ttsBlobUrl:'', mode:'story',
   lang:'bn', otherLang:'Urdu', customLang:'',
-  animStyle:'default', storySeed: Math.floor(Math.random() * 900000 + 100000),
+  animStyle:'default', generatedStyle:null, storySeed: Math.floor(Math.random() * 900000 + 100000),
   storyboard:null, mixedAudioBuf:null, customBg:null,
   audioBuf:null, audioFile:null, dur:0,
   env:null, plan:null, T:null, playing:false, playStart:0, playOffset:0, ac:null, src:null,
@@ -5805,7 +5770,8 @@ function renderFrame(t){
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
   if(!S.T){ drawIdle(); return; }
   const i=lineIndexAt(t), L=S.T.lines[i];
-  const isMagical = S.animStyle && S.animStyle !== 'default' && window.MAGICAL_STORY && typeof window.MAGICAL_STORY.renderMagicalFrame === 'function';
+  const activeStyle = S.generatedStyle || S.animStyle || 'default';
+  const isMagical = activeStyle !== 'default' && window.MAGICAL_STORY && typeof window.MAGICAL_STORY.renderMagicalFrame === 'function';
   if(isMagical && S.storyboard && Array.isArray(S.storyboard.scenes) && S.storyboard.scenes.length){
     const scIdx = Math.min(i, S.storyboard.scenes.length - 1);
     const sc = S.storyboard.scenes[scIdx];
@@ -5816,7 +5782,7 @@ function renderFrame(t){
       scene: sc,
       sceneStart: L.a,
       sceneEnd: L.b,
-      styleId: S.animStyle,
+      styleId: activeStyle,
       seed: S.storySeed,
       title: S.plan?.title || S.scriptMeta?.title || '',
       showCaption: Boolean($('optCaption')?.checked) && L.scene !== 'endcard',
@@ -5960,7 +5926,8 @@ function renderStoryboardStrip(lines){
   const strip = $('storyboardStrip');
   const count = $('storyboardCount');
   if(!wrap || !strip) return;
-  const isMagical = S.animStyle && S.animStyle !== 'default' && window.MAGICAL_STORY && S.storyboard?.scenes?.length;
+  const activeStyle = S.T ? (S.generatedStyle || S.animStyle || 'default') : (S.animStyle || 'default');
+  const isMagical = activeStyle !== 'default' && window.MAGICAL_STORY && S.storyboard?.scenes?.length;
   if(!isMagical){
     wrap.classList.remove('show');
     strip.innerHTML = '';
@@ -5975,7 +5942,7 @@ function renderStoryboardStrip(lines){
     btn.className = 'sb-item' + (idx === 0 ? ' on' : '');
     const img = document.createElement('img');
     try{
-      img.src = window.MAGICAL_STORY.renderSceneThumbDataUrl(sc, S.animStyle, S.storySeed, idx, 108, 192, S.customBg?.ready ? S.customBg : null);
+      img.src = window.MAGICAL_STORY.renderSceneThumbDataUrl(sc, activeStyle, S.storySeed, idx, 108, 192, S.customBg?.ready ? S.customBg : null);
     }catch(_){}
     img.alt = `Scene ${idx + 1}`;
     const tag = document.createElement('span');
@@ -5996,7 +5963,7 @@ function renderStoryboardStrip(lines){
 }
 
 async function rebuildMagicalAssets(lines, forcedStyle, skipStrip){
-  const activeStyle = forcedStyle || S.animStyle || 'default';
+  const activeStyle = forcedStyle || S.generatedStyle || S.animStyle || 'default';
   if(!window.MAGICAL_STORY || activeStyle === 'default'){
     S.storyboard = null;
     S.mixedAudioBuf = null;
@@ -6021,17 +5988,19 @@ async function rebuildMagicalAssets(lines, forcedStyle, skipStrip){
 }
 
 function getActivePlaybackBuffer(){
-  return (S.animStyle && S.animStyle !== 'default' && $('optBgMusic')?.checked && S.mixedAudioBuf)
+  const activeStyle = S.T ? (S.generatedStyle || S.animStyle || 'default') : (S.animStyle || 'default');
+  return (activeStyle !== 'default' && $('optBgMusic')?.checked && S.mixedAudioBuf)
     ? S.mixedAudioBuf
     : S.audioBuf;
 }
 
 function downloadStoryThumbnail(){
   const titleText = (S.plan?.title || S.scriptMeta?.title || $('topic')?.value || 'অবাক করা গল্প!').trim();
-  if(S.animStyle && S.animStyle !== 'default' && window.MAGICAL_STORY && S.storyboard?.scenes?.length){
+  const activeStyle = S.T ? (S.generatedStyle || S.animStyle || 'default') : (S.animStyle || 'default');
+  if(activeStyle !== 'default' && window.MAGICAL_STORY && S.storyboard?.scenes?.length){
     window.MAGICAL_STORY.downloadMagicalThumbnail({
       scene: S.storyboard.scenes[0],
-      styleId: S.animStyle,
+      styleId: activeStyle,
       seed: S.storySeed,
       hookText: titleText,
       title: titleText,
@@ -6097,8 +6066,10 @@ async function generate(){
     }
     S.plan=sanitizePlan(plan||autoPlan(lines), lines);
     if(lockedStyle === 'default') applyDefaultSeedMix(S.plan, S.storySeed);
+    S.generatedStyle = lockedStyle;
     await rebuildMagicalAssets(lines, lockedStyle, true);
     rebuild(lines);
+    applyAnimStyleUI();
     clearLog();
     log(`✓ "${styleName}" স্টাইলে ভিডিও প্রস্তুত। প্রিভিউ দেখুন, তারপর এক্সপোর্ট করুন।`,'ok');
   }catch(e){
@@ -6685,12 +6656,21 @@ function applyAnimStyleUI(){
   const valid = ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery'];
   if(!valid.includes(S.animStyle)) S.animStyle = 'default';
   if($('animStyleSelect')) $('animStyleSelect').value = S.animStyle;
-  if($('animStyleHint')) $('animStyleHint').textContent = STYLE_HINTS[S.animStyle] || STYLE_HINTS.default;
-  if($('lockedStyleLabel')) $('lockedStyleLabel').textContent = 'Locked: ' + (STYLE_LABELS[S.animStyle] || STYLE_LABELS.default);
-  if($('optBgMusicWrap')) $('optBgMusicWrap').style.display = S.animStyle === 'default' ? 'none' : '';
-  document.querySelectorAll('.anim-style-btn[data-anim-style]').forEach(btn => {
-    btn.classList.toggle('on', btn.getAttribute('data-anim-style') === S.animStyle);
-  });
+  const hasPendingChange = Boolean(S.T && S.generatedStyle && S.generatedStyle !== S.animStyle);
+  const selName = STYLE_LABELS[S.animStyle] || STYLE_LABELS.default;
+  const genName = STYLE_LABELS[S.generatedStyle || S.animStyle] || STYLE_LABELS.default;
+  if($('animStyleHint')){
+    $('animStyleHint').textContent = hasPendingChange
+      ? `বর্তমান ভিডিওটি "${genName}" স্টাইলে তৈরি। "${selName}" স্টাইলে নতুন ভিডিও বানাতে নিচে "Create Video" চাপুন।`
+      : (STYLE_HINTS[S.animStyle] || STYLE_HINTS.default);
+    $('animStyleHint').style.color = hasPendingChange ? '#d97706' : '';
+    $('animStyleHint').style.fontWeight = hasPendingChange ? '600' : '';
+  }
+  if($('lockedStyleLabel')){
+    $('lockedStyleLabel').textContent = hasPendingChange ? `ভিডিও লকড: ${genName}` : `Locked: ${selName}`;
+  }
+  const activeStyle = S.T ? (S.generatedStyle || S.animStyle) : S.animStyle;
+  if($('optBgMusicWrap')) $('optBgMusicWrap').style.display = activeStyle === 'default' ? 'none' : '';
   if(!S.T) renderFrame(0);
 }
 async function selectAnimStyle(styleId){
@@ -6698,22 +6678,21 @@ async function selectAnimStyle(styleId){
   S.animStyle = valid.includes(styleId) ? styleId : 'default';
   lsSet('rms_anim_style', S.animStyle);
   applyAnimStyleUI();
-  if(S.T){
-    await rebuildMagicalAssets(getLines(), S.animStyle);
-    renderFrame(curTime());
+  // DO NOT overwrite or re-render an already-generated video!
+  // Only clicking "Create Video" builds a video for the newly selected style.
+  if(!S.T){
+    renderFrame(0);
   }
 }
 if($('animStyleSelect')){
   $('animStyleSelect').onchange = e => { void selectAnimStyle(e.target.value || 'default'); };
 }
-document.querySelectorAll('.anim-style-btn[data-anim-style]').forEach(btn => {
-  btn.onclick = () => { void selectAnimStyle(btn.getAttribute('data-anim-style') || 'default'); };
-});
 if($('btnShuffleSeed')){
   $('btnShuffleSeed').onclick = async () => {
     S.storySeed = Math.floor(Math.random() * 900000 + 100000);
-    // Keep user's selected style strictly locked — NEVER silently jump away from 'default'!
-    if(S.animStyle === 'default'){
+    // Keep the active video's locked style strictly unchanged!
+    const targetStyle = S.T ? (S.generatedStyle || S.animStyle || 'default') : (S.animStyle || 'default');
+    if(targetStyle === 'default'){
       if(S.T && S.plan){
         applyDefaultSeedMix(S.plan, S.storySeed);
         for(const c of S.plan.characters){ if(S.T.chars[c.id]) S.T.chars[c.id] = makeLook(c); }
@@ -6724,7 +6703,7 @@ if($('btnShuffleSeed')){
       return;
     }
     if(S.T){
-      await rebuildMagicalAssets(getLines(), S.animStyle);
+      await rebuildMagicalAssets(getLines(), targetStyle);
       renderFrame(curTime());
     } else {
       renderFrame(0);
@@ -6733,7 +6712,8 @@ if($('btnShuffleSeed')){
 }
 if($('btnThumbDl')) $('btnThumbDl').onclick = downloadStoryThumbnail;
 if($('optBgMusic')) $('optBgMusic').onchange = async () => {
-  if(S.T && S.animStyle !== 'default') await rebuildMagicalAssets(getLines(), S.animStyle);
+  const targetStyle = S.generatedStyle || S.animStyle || 'default';
+  if(S.T && targetStyle !== 'default') await rebuildMagicalAssets(getLines(), targetStyle);
 };
 
 // -------------------- CUSTOM BACKGROUND UPLOADER & AUTO-SCANNER --------------------
@@ -6906,7 +6886,7 @@ async function runOneClickReel(){
   }catch(err){
     log('✕ ' + (err?.message || 'অটো রিল তৈরি করা যায়নি।'), 'err');
   }finally{
-    if(btn){ btn.textContent = '⚡ ১-ক্লিকে অটো রিল'; btn.disabled = !(hasAiAccess() || S.audioBuf); }
+    if(btn){ btn.textContent = 'অটো রিল (সব একসাথে)'; btn.disabled = !(hasAiAccess() || S.audioBuf); }
     updateButtons();
   }
 }
@@ -7146,13 +7126,13 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./mp4-muxer.js?v=20261231d"></script>
-<script src="./tasbih_reels_engine.js?v=20261231d"></script>
-<script src="./topic_vector_reels_engine.js?v=20261231d"></script>
-<script src="./quran_dua_reels_engine.js?v=20261231d"></script>
-<script src="./bangla_2d_anim_lib.js?v=20261231d"></script>
-<script src="./studio2d.js?v=20261231d"></script>
-<script src="./story_extra_props.js?v=20261231d"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231d"></script>
+<script src="./mp4-muxer.js?v=20261231f"></script>
+<script src="./tasbih_reels_engine.js?v=20261231f"></script>
+<script src="./topic_vector_reels_engine.js?v=20261231f"></script>
+<script src="./quran_dua_reels_engine.js?v=20261231f"></script>
+<script src="./bangla_2d_anim_lib.js?v=20261231f"></script>
+<script src="./studio2d.js?v=20261231f"></script>
+<script src="./story_extra_props.js?v=20261231f"></script>
+<script type="module" src="./magical_story_engine.js?v=20261231f"></script>
 </body>
 </html>
