@@ -72,22 +72,88 @@ const TEST_PASSAGES_BN = [
   'বাংলা ও ইংরেজি দুই ভাষাতেই দ্রুত লিখতে পারা আজকের দিনে দারুণ একটি দক্ষতা। ছাত্র, ফ্রিল্যান্সার, লেখক কিংবা প্রোগ্রামার সবার জন্যই এটি প্রতিদিন অনেক সময় বাঁচিয়ে দেয়। নিজের সেরা স্কোর ভেঙে নতুন র‍্যাঙ্ক অর্জন করতে এখনই একটি স্পিড টেস্ট শুরু করুন।',
 ];
 
-const KB_ROWS = [
-  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
-  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-  ['Z', 'X', 'C', 'V', 'B', 'N', 'M'],
+// Finger zone definitions: color-coded separately for Left Hand vs Right Hand
+const FINGER_ZONES = {
+  lp: { side: 'left',  label: 'বাম কনিষ্ঠা', en: 'Left Pinky',   color: '#f43f5e', softLight: 'bg-rose-50 border-rose-300 text-rose-700',       softDark: 'dark:bg-rose-500/15 dark:border-rose-500/45 dark:text-rose-200',       activeCls: 'bg-rose-500 border-rose-300 text-white shadow-lg shadow-rose-500/45 ring-2 ring-rose-300' },
+  lr: { side: 'left',  label: 'বাম অনামিকা', en: 'Left Ring',    color: '#f59e0b', softLight: 'bg-amber-50 border-amber-300 text-amber-800',    softDark: 'dark:bg-amber-500/15 dark:border-amber-500/45 dark:text-amber-200',    activeCls: 'bg-amber-500 border-amber-300 text-white shadow-lg shadow-amber-500/45 ring-2 ring-amber-300' },
+  lm: { side: 'left',  label: 'বাম মধ্যমা',   en: 'Left Middle',  color: '#10b981', softLight: 'bg-emerald-50 border-emerald-300 text-emerald-800', softDark: 'dark:bg-emerald-500/15 dark:border-emerald-500/45 dark:text-emerald-200', activeCls: 'bg-emerald-500 border-emerald-300 text-white shadow-lg shadow-emerald-500/45 ring-2 ring-emerald-300' },
+  li: { side: 'left',  label: 'বাম তর্জনী',  en: 'Left Index',   color: '#06b6d4', softLight: 'bg-cyan-50 border-cyan-300 text-cyan-800',       softDark: 'dark:bg-cyan-500/15 dark:border-cyan-500/45 dark:text-cyan-200',       activeCls: 'bg-cyan-500 border-cyan-300 text-white shadow-lg shadow-cyan-500/45 ring-2 ring-cyan-300' },
+  ri: { side: 'right', label: 'ডান তর্জনী',  en: 'Right Index',  color: '#0ea5e9', softLight: 'bg-sky-50 border-sky-300 text-sky-800',          softDark: 'dark:bg-sky-500/15 dark:border-sky-500/45 dark:text-sky-200',          activeCls: 'bg-sky-500 border-sky-300 text-white shadow-lg shadow-sky-500/45 ring-2 ring-sky-300' },
+  rm: { side: 'right', label: 'ডান মধ্যমা',   en: 'Right Middle', color: '#3b82f6', softLight: 'bg-blue-50 border-blue-300 text-blue-800',       softDark: 'dark:bg-blue-500/15 dark:border-blue-500/45 dark:text-blue-200',       activeCls: 'bg-blue-500 border-blue-300 text-white shadow-lg shadow-blue-500/45 ring-2 ring-blue-300' },
+  rr: { side: 'right', label: 'ডান অনামিকা', en: 'Right Ring',   color: '#6366f1', softLight: 'bg-indigo-50 border-indigo-300 text-indigo-800', softDark: 'dark:bg-indigo-500/15 dark:border-indigo-500/45 dark:text-indigo-200', activeCls: 'bg-indigo-500 border-indigo-300 text-white shadow-lg shadow-indigo-500/45 ring-2 ring-indigo-300' },
+  rp: { side: 'right', label: 'ডান কনিষ্ঠা', en: 'Right Pinky',  color: '#d946ef', softLight: 'bg-fuchsia-50 border-fuchsia-300 text-fuchsia-800', softDark: 'dark:bg-fuchsia-500/15 dark:border-fuchsia-500/45 dark:text-fuchsia-200', activeCls: 'bg-fuchsia-500 border-fuchsia-300 text-white shadow-lg shadow-fuchsia-500/45 ring-2 ring-fuchsia-300' },
+  th: { side: 'both',  label: 'বৃদ্ধাঙ্গুলি', en: 'Thumb',        color: '#14b8a6', softLight: 'bg-teal-50 border-teal-300 text-teal-800',       softDark: 'dark:bg-teal-500/15 dark:border-teal-500/45 dark:text-teal-200',       activeCls: 'bg-teal-500 border-teal-300 text-white shadow-lg shadow-teal-500/45 ring-2 ring-teal-300' },
+};
+
+// Realistic staggered physical QWERTY layout split cleanly into Left Hand & Right Hand
+const KB_PHYSICAL_ROWS = [
+  {
+    left: [
+      { k: '`', z: 'lp', w: 1 }, { k: '1', z: 'lp', w: 1 }, { k: '2', z: 'lr', w: 1 },
+      { k: '3', z: 'lm', w: 1 }, { k: '4', z: 'li', w: 1 }, { k: '5', z: 'li', w: 1 },
+    ],
+    right: [
+      { k: '6', z: 'ri', w: 1 }, { k: '7', z: 'ri', w: 1 }, { k: '8', z: 'rm', w: 1 },
+      { k: '9', z: 'rr', w: 1 }, { k: '0', z: 'rp', w: 1 }, { k: '-', z: 'rp', w: 1 },
+      { k: '=', z: 'rp', w: 1 }, { k: 'BKSP', label: '⌫', z: 'rp', w: 1.75, mod: true },
+    ],
+  },
+  {
+    left: [
+      { k: 'TAB', label: 'Tab', z: 'lp', w: 1.5, mod: true },
+      { k: 'Q', z: 'lp', w: 1 }, { k: 'W', z: 'lr', w: 1 }, { k: 'E', z: 'lm', w: 1 },
+      { k: 'R', z: 'li', w: 1 }, { k: 'T', z: 'li', w: 1 },
+    ],
+    right: [
+      { k: 'Y', z: 'ri', w: 1 }, { k: 'U', z: 'ri', w: 1 }, { k: 'I', z: 'rm', w: 1 },
+      { k: 'O', z: 'rr', w: 1 }, { k: 'P', z: 'rp', w: 1 }, { k: '[', z: 'rp', w: 1 },
+      { k: ']', z: 'rp', w: 1 }, { k: '\\', z: 'rp', w: 1.25 },
+    ],
+  },
+  {
+    left: [
+      { k: 'CAPS', label: 'Caps', z: 'lp', w: 1.8, mod: true },
+      { k: 'A', z: 'lp', w: 1, home: true }, { k: 'S', z: 'lr', w: 1, home: true },
+      { k: 'D', z: 'lm', w: 1, home: true }, { k: 'F', z: 'li', w: 1, home: true, bump: true },
+      { k: 'G', z: 'li', w: 1 },
+    ],
+    right: [
+      { k: 'H', z: 'ri', w: 1 }, { k: 'J', z: 'ri', w: 1, home: true, bump: true },
+      { k: 'K', z: 'rm', w: 1, home: true }, { k: 'L', z: 'rr', w: 1, home: true },
+      { k: ';', z: 'rp', w: 1, home: true }, { k: "'", z: 'rp', w: 1 },
+      { k: 'ENTER', label: 'Enter', z: 'rp', w: 1.95, mod: true },
+    ],
+  },
+  {
+    left: [
+      { k: 'LSHIFT', label: 'Shift', z: 'lp', w: 2.3, mod: true },
+      { k: 'Z', z: 'lp', w: 1 }, { k: 'X', z: 'lr', w: 1 }, { k: 'C', z: 'lm', w: 1 },
+      { k: 'V', z: 'li', w: 1 }, { k: 'B', z: 'li', w: 1 },
+    ],
+    right: [
+      { k: 'N', z: 'ri', w: 1 }, { k: 'M', z: 'ri', w: 1 }, { k: ',', z: 'rm', w: 1 },
+      { k: '.', z: 'rr', w: 1 }, { k: '/', z: 'rp', w: 1 },
+      { k: 'RSHIFT', label: 'Shift', z: 'rp', w: 2.45, mod: true },
+    ],
+  },
 ];
 
-const FINGER_HINT = {
-  Q: 'বাম কনিষ্ঠা', A: 'বাম কনিষ্ঠা', Z: 'বাম কনিষ্ঠা',
-  W: 'বাম অনামিকা', S: 'বাম অনামিকা', X: 'বাম অনামিকা',
-  E: 'বাম মধ্যমা', D: 'বাম মধ্যমা', C: 'বাম মধ্যমা',
-  R: 'বাম তর্জনী', F: 'বাম তর্জনী', V: 'বাম তর্জনী', T: 'বাম তর্জনী', G: 'বাম তর্জনী', B: 'বাম তর্জনী',
-  Y: 'ডান তর্জনী', H: 'ডান তর্জনী', N: 'ডান তর্জনী', U: 'ডান তর্জনী', J: 'ডান তর্জনী', M: 'ডান তর্জনী',
-  I: 'ডান মধ্যমা', K: 'ডান মধ্যমা',
-  O: 'ডান অনামিকা', L: 'ডান অনামিকা',
-  P: 'ডান কনিষ্ঠা',
+// Fast key -> zone lookup (includes shifted symbols)
+const KEY_ZONE_MAP = {
+  ' ': 'th',
+  '~': 'lp', '!': 'lp', '@': 'lr', '#': 'lm', '$': 'li', '%': 'li',
+  '^': 'ri', '&': 'ri', '*': 'rm', '(': 'rr', ')': 'rp', '_': 'rp', '+': 'rp',
+  '{': 'rp', '}': 'rp', '|': 'rp', ':': 'rp', '"': 'rp', '<': 'rm', '>': 'rr', '?': 'rp',
 };
+for (const row of KB_PHYSICAL_ROWS) {
+  for (const keyObj of [...row.left, ...row.right]) {
+    KEY_ZONE_MAP[keyObj.k] = keyObj.z;
+  }
+}
+
+const FINGER_HINT = Object.fromEntries(
+  Object.entries(KEY_ZONE_MAP).map(([k, z]) => [k, FINGER_ZONES[z]?.label || '']),
+);
 
 const MODE_LABELS = {
   rain: 'Key Rain',
@@ -477,13 +543,32 @@ export function renderKeyRushWorkspaceHtml(_state, tool) {
               </div>
             </div>
 
-            <!-- Interactive On-Screen Visual Keyboard Guide -->
+            <!-- Interactive Split-Hand Physical Keyboard & Dual-Hand Guide -->
             <div id="kr-kb-card" class="kx-card rounded-2xl p-3 sm:p-4">
-              <div class="mb-2 flex items-center justify-between gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider kx-muted">ভিজ্যুয়াল কিবোর্ড গাইড</span>
-                <span class="text-[11px] kx-subtle">হাইলাইট করা কী চাপো · <span class="font-bold text-emerald-500">সবুজ</span> সঠিক · <span class="font-bold text-rose-500">লাল</span> ভুল</span>
+              <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider kx-text">ভিজ্যুয়াল কিবোর্ড ও দুই হাতের গাইড</span>
+                  <span id="kr-active-hand-badge" class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold kx-muted dark:bg-slate-800">হোম রো: A S D F · J K L ;</span>
+                </div>
+                <span class="text-[10px] kx-subtle"><span class="font-bold text-emerald-500">সবুজ</span> সঠিক · <span class="font-bold text-rose-500">লাল</span> ভুল · <strong>F</strong> ও <strong>J</strong> এ উঁচু দাগ</span>
               </div>
-              <div id="kr-kb-rows" class="space-y-1.5"></div>
+
+              <!-- Split Left Hand / Right Hand Header Strip -->
+              <div class="mb-1.5 grid grid-cols-2 gap-2 px-1 text-[10px] font-extrabold uppercase tracking-wider">
+                <div class="flex items-center justify-center gap-1.5 rounded-md border border-cyan-400/35 bg-cyan-500/8 py-1 text-cyan-700 dark:text-cyan-300">
+                  <span>👈</span><span>বাম হাত (Left Hand)</span>
+                </div>
+                <div class="flex items-center justify-center gap-1.5 rounded-md border border-fuchsia-400/35 bg-fuchsia-500/8 py-1 text-fuchsia-700 dark:text-fuchsia-300">
+                  <span>ডান হাত (Right Hand)</span><span>👉</span>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto pb-1">
+                <div id="kr-kb-rows" class="min-w-[540px] space-y-1.5"></div>
+              </div>
+
+              <!-- Interactive Dual-Hand Finger Guide SVG -->
+              <div id="kr-hands-guide" class="mt-3 border-t kx-border pt-3"></div>
             </div>
           </div>
 
@@ -636,53 +721,235 @@ function getNextKeyboardTargetChar() {
   return '';
 }
 
+function normalizeSymbolToBaseKey(ch) {
+  const map = {
+    '~': '`', '!': '1', '@': '2', '#': '3', '$': '4', '%': '5',
+    '^': '6', '&': '7', '*': '8', '(': '9', ')': '0', '_': '-', '+': '=',
+    '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'", '<': ',', '>': '.', '?': '/',
+  };
+  return map[ch] || ch;
+}
+
+function renderDualHandsSvg(activeZone, activeKeyLabel) {
+  const isDark = isDarkMode();
+  const baseFill = isDark ? '#1e293b' : '#f1f5f9';
+  const baseStroke = isDark ? '#475569' : '#94a3b8';
+
+  const fingerStyle = (zoneId) => {
+    const z = FINGER_ZONES[zoneId];
+    const isHit = activeZone === zoneId;
+    if (isHit) {
+      return `fill="${z.color}" stroke="#ffffff" stroke-width="2.5" filter="url(#kr-glow)"`;
+    }
+    // Slight tinted tip so every finger's color zone is always obvious even when resting
+    return `fill="${z.color}" fill-opacity="${isDark ? '0.32' : '0.25'}" stroke="${z.color}" stroke-width="1.6"`;
+  };
+
+  const dotMark = (zoneId, cx, cy) => {
+    if (activeZone !== zoneId) return '';
+    return `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#ffffff" opacity="0.95" />`;
+  };
+
+  const leftActive = activeZone && activeZone.startsWith('l');
+  const rightActive = activeZone && activeZone.startsWith('r');
+  const thumbActive = activeZone === 'th';
+
+  return `
+    <div class="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
+      <div class="flex w-full items-center justify-center gap-3 sm:gap-6">
+        <!-- LEFT HAND SVG -->
+        <div class="flex flex-col items-center">
+          <svg viewBox="0 0 170 112" class="h-24 w-36 sm:h-28 sm:w-44" aria-label="বাম হাতের আঙুল নির্দেশিকা">
+            <defs>
+              <filter id="kr-glow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+            <!-- Palm -->
+            <path d="M36 58 Q36 50 48 50 L108 50 Q120 50 120 62 L118 86 Q116 102 90 104 L62 104 Q38 102 36 86 Z"
+              fill="${baseFill}" stroke="${leftActive ? '#06b6d4' : baseStroke}" stroke-width="${leftActive ? '2.4' : '1.5'}" />
+            <!-- Pinky (lp) -->
+            <rect x="28" y="28" width="17" height="36" rx="8.5" ${fingerStyle('lp')} />
+            ${dotMark('lp', 36.5, 37)}
+            <!-- Ring (lr) -->
+            <rect x="50" y="14" width="19" height="45" rx="9.5" ${fingerStyle('lr')} />
+            ${dotMark('lr', 59.5, 24)}
+            <!-- Middle (lm) -->
+            <rect x="73" y="6" width="20" height="52" rx="10" ${fingerStyle('lm')} />
+            ${dotMark('lm', 83, 16)}
+            <!-- Index (li) -->
+            <rect x="97" y="16" width="20" height="44" rx="10" ${fingerStyle('li')} />
+            ${dotMark('li', 107, 26)}
+            <!-- Thumb (th) -->
+            <rect x="122" y="54" width="18" height="38" rx="9" transform="rotate(34 131 73)" ${fingerStyle('th')} />
+            ${dotMark('th', 136, 62)}
+            <text x="78" y="84" text-anchor="middle" font-size="11" font-weight="800" fill="${isDark ? '#cbd5e1' : '#334155'}">বাম হাত</text>
+          </svg>
+        </div>
+
+        <!-- Center Status Pill -->
+        <div class="hidden min-w-[138px] flex-col items-center justify-center rounded-xl border px-3 py-2 text-center md:flex ${
+          activeZone
+            ? 'border-fuchsia-400/50 bg-fuchsia-500/10'
+            : 'kx-border bg-slate-50/70 dark:bg-slate-900/50'
+        }">
+          ${activeZone ? `
+            <span class="text-[9px] font-bold uppercase tracking-wider kx-subtle">এখন চাপবে</span>
+            <span class="mt-0.5 font-display text-sm font-extrabold" style="color:${FINGER_ZONES[activeZone].color}">
+              ${esc(FINGER_ZONES[activeZone].label)}
+            </span>
+            <span class="mt-0.5 font-mono text-[11px] font-bold kx-text">কী: ${esc(activeKeyLabel)}</span>
+          ` : `
+            <span class="text-[10px] font-bold kx-muted">হোম রো পজিশন</span>
+            <span class="mt-0.5 text-[10px] kx-subtle">বাম: A S D <strong class="text-cyan-600 dark:text-cyan-300">F</strong></span>
+            <span class="text-[10px] kx-subtle">ডান: <strong class="text-sky-600 dark:text-sky-300">J</strong> K L ;</span>
+          `}
+        </div>
+
+        <!-- RIGHT HAND SVG -->
+        <div class="flex flex-col items-center">
+          <svg viewBox="0 0 170 112" class="h-24 w-36 sm:h-28 sm:w-44" aria-label="ডান হাতের আঙুল নির্দেশিকা">
+            <!-- Palm -->
+            <path d="M50 62 Q50 50 62 50 L122 50 Q134 50 134 58 L134 86 Q132 102 108 104 L80 104 Q54 102 52 86 Z"
+              fill="${baseFill}" stroke="${rightActive ? '#d946ef' : baseStroke}" stroke-width="${rightActive ? '2.4' : '1.5'}" />
+            <!-- Thumb (th) -->
+            <rect x="30" y="54" width="18" height="38" rx="9" transform="rotate(-34 39 73)" ${fingerStyle('th')} />
+            ${dotMark('th', 34, 62)}
+            <!-- Index (ri) -->
+            <rect x="53" y="16" width="20" height="44" rx="10" ${fingerStyle('ri')} />
+            ${dotMark('ri', 63, 26)}
+            <!-- Middle (rm) -->
+            <rect x="77" y="6" width="20" height="52" rx="10" ${fingerStyle('rm')} />
+            ${dotMark('rm', 87, 16)}
+            <!-- Ring (rr) -->
+            <rect x="101" y="14" width="19" height="45" rx="9.5" ${fingerStyle('rr')} />
+            ${dotMark('rr', 110.5, 24)}
+            <!-- Pinky (rp) -->
+            <rect x="125" y="28" width="17" height="36" rx="8.5" ${fingerStyle('rp')} />
+            ${dotMark('rp', 133.5, 37)}
+            <text x="92" y="84" text-anchor="middle" font-size="11" font-weight="800" fill="${isDark ? '#cbd5e1' : '#334155'}">ডান হাত</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <!-- Compact color legend for all 8 fingers + thumb -->
+    <div class="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[9.5px] font-bold">
+      ${['lp', 'lr', 'lm', 'li', 'th', 'ri', 'rm', 'rr', 'rp'].map((zid) => {
+        const z = FINGER_ZONES[zid];
+        const hit = activeZone === zid || (zid === 'th' && thumbActive);
+        return `<span class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 transition ${hit ? 'scale-105 text-white shadow-sm' : 'kx-muted'}"
+          style="${hit ? `background:${z.color};border-color:${z.color}` : `border-color:${z.color}55;background:${z.color}14`}">
+          <span class="h-1.5 w-1.5 rounded-full" style="background:${hit ? '#ffffff' : z.color}"></span>
+          ${esc(z.label)}
+        </span>`;
+      }).join('')}
+    </div>
+  `;
+}
+
 function renderKeyboardGuide() {
   const wrap = document.getElementById('kr-kb-rows');
   const card = document.getElementById('kr-kb-card');
+  const handsWrap = document.getElementById('kr-hands-guide');
+  const badgeEl = document.getElementById('kr-active-hand-badge');
   if (!wrap || !card || !kr) return;
   card.classList.toggle('hidden', !kr.prefs.showKeyboard);
   if (!kr.prefs.showKeyboard) return;
 
-  const target = getNextKeyboardTargetChar();
+  const rawTarget = getNextKeyboardTargetChar();
+  const baseTarget = rawTarget === ' ' ? ' ' : normalizeSymbolToBaseKey(rawTarget);
+  const activeZone = rawTarget ? (KEY_ZONE_MAP[rawTarget] || KEY_ZONE_MAP[baseTarget] || '') : '';
+  const activeKeyLabel = rawTarget === ' ' ? 'SPACE' : rawTarget;
+
   const tipEl = document.getElementById('kr-finger-tip');
   if (tipEl) {
-    if (target && FINGER_HINT[target]) {
-      tipEl.textContent = `${target} → ${FINGER_HINT[target]}`;
-      tipEl.classList.remove('hidden');
-    } else if (target === ' ') {
-      tipEl.textContent = 'SPACE → বৃদ্ধাঙ্গুলি';
+    if (activeZone && FINGER_ZONES[activeZone]) {
+      tipEl.textContent = `${activeKeyLabel} → ${FINGER_ZONES[activeZone].label}`;
       tipEl.classList.remove('hidden');
     } else {
       tipEl.classList.add('hidden');
     }
   }
 
-  wrap.innerHTML = KB_ROWS.map((row, ri) => `
-    <div class="flex justify-center gap-1 sm:gap-1.5" style="padding-left:${ri * 10}px">
-      ${row.map((k) => {
-        const isTarget = target === k;
-        const flash = kr.kbFlash.key === k ? kr.kbFlash.state : '';
-        let cls = 'border-slate-300/80 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200';
-        if (flash === 'ok') cls = 'border-emerald-400 bg-emerald-500 text-white scale-95 shadow-md shadow-emerald-500/40';
-        else if (flash === 'bad') cls = 'border-rose-400 bg-rose-500 text-white scale-95 shadow-md shadow-rose-500/40';
-        else if (isTarget) cls = 'border-fuchsia-400 bg-gradient-to-b from-fuchsia-500 to-violet-600 text-white shadow-md shadow-fuchsia-500/35 ring-2 ring-fuchsia-300/60';
-        return `<div class="flex h-8 w-7 items-center justify-center rounded-lg border font-mono text-xs font-extrabold transition-all duration-75 sm:h-9 sm:w-9 ${cls}">${k}</div>`;
-      }).join('')}
+  if (badgeEl) {
+    if (activeZone && FINGER_ZONES[activeZone]) {
+      const z = FINGER_ZONES[activeZone];
+      badgeEl.textContent = `${activeKeyLabel} → ${z.label} (${z.en})`;
+      badgeEl.style.background = `${z.color}22`;
+      badgeEl.style.color = z.color;
+    } else {
+      badgeEl.textContent = 'হোম রো: A S D F · J K L ;';
+      badgeEl.style.background = '';
+      badgeEl.style.color = '';
+    }
+  }
+
+  const renderKeyCap = (obj) => {
+    const z = FINGER_ZONES[obj.z] || FINGER_ZONES.li;
+    const isTarget = baseTarget && baseTarget === obj.k;
+    const flash = kr.kbFlash.key === obj.k ? kr.kbFlash.state : '';
+    let cls = `${z.softLight} ${z.softDark}`;
+    if (flash === 'ok') cls = 'border-emerald-400 bg-emerald-500 text-white scale-95 shadow-md shadow-emerald-500/40';
+    else if (flash === 'bad') cls = 'border-rose-400 bg-rose-500 text-white scale-95 shadow-md shadow-rose-500/40';
+    else if (isTarget) cls = `${z.activeCls} scale-105 z-10`;
+    const label = obj.label || obj.k;
+    const bumpHtml = obj.bump
+      ? `<span class="absolute bottom-1 h-0.5 w-3 rounded-full ${isTarget || flash ? 'bg-white' : 'bg-current opacity-80'}"></span>`
+      : '';
+    const homeDot = obj.home && !obj.bump
+      ? `<span class="absolute bottom-1 h-1 w-1 rounded-full ${isTarget || flash ? 'bg-white' : 'bg-current opacity-50'}"></span>`
+      : '';
+    return `
+      <div style="flex:${obj.w} 1 0%"
+        title="${esc(label)} · ${esc(z.label)}"
+        class="relative flex h-8 items-center justify-center rounded-md border font-mono ${obj.mod ? 'text-[10px]' : 'text-xs'} font-extrabold transition-all duration-75 sm:h-9 ${cls}">
+        <span>${esc(label)}</span>
+        ${bumpHtml}${homeDot}
+      </div>
+    `;
+  };
+
+  wrap.innerHTML = KB_PHYSICAL_ROWS.map((row) => `
+    <div class="flex items-stretch gap-1">
+      <div class="flex gap-1" style="flex:${row.left.reduce((s, x) => s + x.w, 0)} 1 0%">
+        ${row.left.map(renderKeyCap).join('')}
+      </div>
+      <!-- Clear visual Left / Right Hand Divider -->
+      <div class="mx-0.5 flex w-1.5 shrink-0 items-center justify-center">
+        <div class="h-full w-0 border-l-2 border-dashed border-slate-400/70 dark:border-slate-500/80"></div>
+      </div>
+      <div class="flex gap-1" style="flex:${row.right.reduce((s, x) => s + x.w, 0)} 1 0%">
+        ${row.right.map(renderKeyCap).join('')}
+      </div>
     </div>
   `).join('') + `
-    <div class="flex justify-center">
-      <div class="flex h-7 w-44 items-center justify-center rounded-lg border font-mono text-[10px] font-bold transition-all duration-75 sm:w-56 ${
-        target === ' '
-          ? 'border-fuchsia-400 bg-gradient-to-b from-fuchsia-500 to-violet-600 text-white shadow-md'
-          : 'border-slate-300/80 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400'
-      }">SPACE</div>
+    <!-- Bottom Spacebar Row split cleanly showing Left & Right Thumbs -->
+    <div class="flex items-stretch gap-1 pt-0.5">
+      <div class="hidden items-center justify-center rounded-md border border-dashed border-slate-300/70 text-[9px] font-bold kx-subtle sm:flex dark:border-slate-700" style="flex:2.2 1 0%">Ctrl / Alt</div>
+      <div style="flex:6.4 1 0%" class="relative flex h-8 items-center justify-center gap-2 rounded-md border font-mono text-[10px] font-extrabold transition-all duration-75 sm:h-9 ${
+        rawTarget === ' '
+          ? `${FINGER_ZONES.th.activeCls} scale-[1.01]`
+          : `${FINGER_ZONES.th.softLight} ${FINGER_ZONES.th.softDark}`
+      }">
+        <span class="opacity-70">বাম বুড়ো</span>
+        <span class="tracking-widest">SPACE</span>
+        <span class="opacity-70">ডান বুড়ো</span>
+        <span class="absolute top-1 bottom-1 left-1/2 w-0 -translate-x-1/2 border-l border-dashed border-current opacity-40"></span>
+      </div>
+      <div class="hidden items-center justify-center rounded-md border border-dashed border-slate-300/70 text-[9px] font-bold kx-subtle sm:flex dark:border-slate-700" style="flex:2.4 1 0%">Alt / Ctrl</div>
     </div>
   `;
+
+  if (handsWrap) {
+    handsWrap.innerHTML = renderDualHandsSvg(activeZone, activeKeyLabel);
+  }
 }
 
 function flashKey(ch, ok) {
   if (!kr) return;
-  const key = String(ch || '').toUpperCase();
+  const raw = String(ch || '').toUpperCase();
+  const key = raw === ' ' ? ' ' : normalizeSymbolToBaseKey(raw);
   kr.kbFlash = { key, state: ok ? 'ok' : 'bad' };
   renderKeyboardGuide();
   if (kr.kbFlashTimer) clearTimeout(kr.kbFlashTimer);

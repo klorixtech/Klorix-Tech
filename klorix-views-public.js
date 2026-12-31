@@ -11,7 +11,7 @@ import { renderLeadStudioWorkspaceHtml } from './klorix-lead-studio.js?v=2026123
 import { renderAgentStudioWorkspaceHtml } from './klorix-agent-studio.js?v=20261230u';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261230e';
-import { renderKeyRushWorkspaceHtml } from './klorix-keyrush.js?v=20261231i';
+import { renderKeyRushWorkspaceHtml } from './klorix-keyrush.js?v=20261231j';
 
 export function esc(val) {
   return String(val ?? '')
