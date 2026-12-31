@@ -15,7 +15,7 @@ import {
   kick,
   blinkAt,
   idle,
-} from './motion.js?v=20261231a';
+} from './motion.js?v=20261231c';
 import {
   rng,
   tint,
@@ -30,7 +30,7 @@ import {
   leafTex,
   flatTex,
   cloudCanvas,
-} from './paint.js?v=20261231a';
+} from './paint.js?v=20261231c';
 import {
   INK,
   Pen,
@@ -48,19 +48,23 @@ import {
   fxGlow,
   fxBird,
   fxSmoke,
-} from './toon.js?v=20261231a';
-import * as BASE_CAST from './castdefs.js?v=20261231a';
+} from './toon.js?v=20261231c';
+import * as BASE_CAST from './castdefs.js?v=20261231c';
 import {
   STICK_OUTFITS,
   STICK_SETTINGS,
   CHIBI_OUTFITS,
   NOIR_OUTFITS,
+  mapStorySettingToStyleSetting,
+  normalizeStyledPose,
+  normalizeStyledExpr,
   drawStickToonActor,
   drawChibiActor,
   drawNoirActor,
+  drawStyledPropsAndFx,
   drawStylizedWorld,
   drawBoldViralCaption,
-} from './style_characters.js?v=20261231a';
+} from './style_characters.js?v=20261231c';
 
 const W = 1080;
 const H = 1920;
@@ -361,7 +365,7 @@ export function buildAutoStoryboard(lines, opts = {}) {
     const light = isTwist
       ? 'golden'
       : isLast
-        ? (opts.style === 'dark_mystery' ? 'night' : 'day')
+        ? (opts.style === 'dark_mystery' || opts.style === 'noir_mystery' ? 'night' : 'day')
         : /রাত|চাঁদ|তারা|night|moon|mystery/i.test(line)
           ? 'night'
           : i % 3 === 1 && r() < 0.35
@@ -423,7 +427,15 @@ export function buildAutoStoryboard(lines, opts = {}) {
       actors,
       fx,
       sfx,
-      prop: r() < 0.32 ? (setting === 'village' ? 'pot' : 'hammer') : '',
+      prop: /কলস|পানি|water|pot/.test(line)
+        ? 'pot'
+        : /হাতুড়ি|ভাঙ|কাজ|hammer|build|dig/.test(line)
+          ? 'hammer'
+          : /অফিস|ল্যাপটপ|কম্পিউটার|বই|desk|office|laptop|study/.test(line)
+            ? 'desk'
+            : /টাকা|সোনা|ধন|খনি|treasure|gold|money|chest|mine/.test(line)
+              ? 'chest'
+              : (setting === 'village' && r() < 0.28 ? 'pot' : setting === 'lab' && r() < 0.35 ? 'desk' : ''),
     };
   });
 
@@ -767,6 +779,45 @@ function drawGround(ctx, setting, pal, seed, px, groundY) {
   ctx.restore();
 }
 
+function drawCustomBgOnStage(ctx, customBg, camX, camY, camZoom, styleId) {
+  if (!customBg || !customBg.blurredCanvas) return false;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const overscale = 1.12 * clamp(camZoom || 1, 0.94, 1.24);
+  const dx = W / 2 + (camX || 0) * 0.45;
+  const dy = H / 2 + (camY || 0) * 0.45;
+  ctx.translate(dx, dy);
+  ctx.scale(overscale, overscale);
+  ctx.drawImage(customBg.blurredCanvas, -W / 2, -H / 2, W, H);
+  ctx.restore();
+
+  // Smart luminance-matched dim overlay so foreground characters stand out clearly
+  const dim = clamp(Number(customBg.dimAlpha ?? 0.28), 0, 0.78);
+  if (dim > 0.01) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = styleId === 'noir_mystery'
+      ? `rgba(4,7,16,${Math.max(dim, 0.36).toFixed(3)})`
+      : styleId === 'chibi_neon'
+        ? `rgba(24,14,46,${Math.max(dim * 0.95, 0.18).toFixed(3)})`
+        : `rgba(12,16,28,${dim.toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // Subtle lower depth shadow so characters look naturally grounded
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const gg = ctx.createLinearGradient(0, H * 0.56, 0, H);
+  gg.addColorStop(0, 'rgba(0,0,0,0)');
+  gg.addColorStop(0.6, 'rgba(8,10,18,0.22)');
+  gg.addColorStop(1, 'rgba(6,8,15,0.58)');
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, H * 0.56, W, H * 0.44);
+  ctx.restore();
+  return true;
+}
+
 // -------------------- 7. MAIN PURE FRAME RENDERER --------------------
 export function renderMagicalFrame(ctx, opts) {
   const {
@@ -784,6 +835,7 @@ export function renderMagicalFrame(ctx, opts) {
     leftLabel = '',
     rightLabel = '',
     font = FONT_BN,
+    customBg = null,
   } = opts;
 
   const sc = scene || buildAutoStoryboard(['Preview'], { seed }).scenes[0];
@@ -792,66 +844,87 @@ export function renderMagicalFrame(ctx, opts) {
   const dur = Math.max(0.4, sceneEnd - sceneStart);
   const u = clamp((t - sceneStart) / dur, 0, 1);
 
-  // Dispatch genuinely distinct character + world renderers for Stick-Toon, Chibi, and Noir
+  // Dispatch strictly locked, distinct rich character + world + prop + FX renderers for Stick-Toon, Chibi, and Noir
   if (styleId === 'stick_toon' || styleId === 'chibi_neon' || styleId === 'noir_mystery') {
-    const rScene = rng(seed + sceneIndex * 73 + 5);
-    const stickSetting = (() => {
-      const narr = String(sc.narration || '').toLowerCase();
-      if (/jail|prison|cell|police|paint|জেল|পুলিশ/.test(narr)) return 'prison_cell';
-      if (/mine|tunnel|cave|gun|dark|খনি|গুহা/.test(narr)) return 'mine_tunnel';
-      if (/castle|king|guard|রাজা|দুর্গ/.test(narr)) return 'castle_yard';
-      if (/park|ride|roller|game|মেলা|পার্ক/.test(narr)) return 'theme_park';
-      if (/road|car|drive|farm|রাস্তা|গাড়ি|খামার/.test(narr)) return 'road_farm';
-      return STICK_SETTINGS[Math.floor(rScene() * STICK_SETTINGS.length)];
-    })();
+    const styleSetting = mapStorySettingToStyleSetting(sc.setting, sc.narration, styleId, seed, sceneIndex);
 
     let camZoom = sc.shot === 'closeup' ? 1.14 : sc.shot === 'wide' ? 0.94 : 1.02;
     let camX = 0;
-    if (sc.camera === 'push_in') camZoom *= lerp(1.0, 1.08, smoother(u));
-    else if (sc.camera === 'pull_back') camZoom *= lerp(1.08, 1.0, smoother(u));
-    else if (sc.camera === 'pan_left') camX = lerp(32, -32, easeInOut(u));
-    else if (sc.camera === 'pan_right') camX = lerp(-32, 32, easeInOut(u));
-    else camZoom *= lerp(1.0, 1.04, u);
+    let camY = 0;
+    if (sc.camera === 'push_in') camZoom *= lerp(1.0, 1.09, smoother(u));
+    else if (sc.camera === 'pull_back') camZoom *= lerp(1.09, 1.0, smoother(u));
+    else if (sc.camera === 'pan_left') camX = lerp(36, -36, easeInOut(u));
+    else if (sc.camera === 'pan_right') camX = lerp(-36, 36, easeInOut(u));
+    else if (sc.camera === 'shake') {
+      const sk = kick(fLocal, [{ f: 2, a: 18 }, { f: 14, a: 12 }], 9);
+      camX = sk[0];
+      camY = sk[1];
+    } else camZoom *= lerp(1.0, 1.045, u);
+    if (sc.isTwist) camZoom *= lerp(1.0, 1.07, easeOut(u));
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    ctx.translate(W / 2 + camX, H * 0.54);
+    if (!drawCustomBgOnStage(ctx, customBg, camX, camY, camZoom, styleId)) {
+      ctx.save();
+      ctx.translate(W / 2 + camX, H * 0.54 + camY);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-W / 2, -H * 0.54);
+      drawStylizedWorld(ctx, styleSetting, styleId, seed + sceneIndex * 19, t);
+      ctx.restore();
+    }
+    ctx.translate(W / 2 + camX, H * 0.54 + camY);
     ctx.scale(camZoom, camZoom);
     ctx.translate(-W / 2, -H * 0.54);
 
-    drawStylizedWorld(ctx, stickSetting, styleId, seed + sceneIndex * 19, t);
+    const actors = Array.isArray(sc.actors) && sc.actors.length ? sc.actors : [{ x: 0.5, depth: 1, facing: 1, mode: 'stand', expr: 'neutral' }];
+    const groundY = styleId === 'stick_toon' && styleSetting === 'castle_yard' ? 1360 : 1495;
 
-    const actors = Array.isArray(sc.actors) && sc.actors.length ? sc.actors : [{ x: 0.5, depth: 1, facing: 1, mode: 'stand', expr: 'smug' }];
-    const groundY = styleId === 'stick_toon' && stickSetting === 'castle_yard' ? 1360 : 1495;
+    // Subtle foreground/midground props & background FX behind or around actors
+    drawStyledPropsAndFx(ctx, styleId, {
+      prop: sc.prop || '',
+      fx: (sc.fx || []).filter((fxName) => fxName === 'burst' || fxName === 'glow' || fxName === 'bird' || fxName === 'smoke'),
+      setting: styleSetting,
+      t,
+      seed: seed + sceneIndex * 29,
+      groundY,
+    });
+
+    const enterT = clamp(fLocal / 14, 0, 1);
+    const enterPop = lerp(0.92, 1, spring(enterT, 10, 0.42));
+
     actors.forEach((ac, ai) => {
-      const aSeed = seed + ai * 97 + sceneIndex * 13;
-      const aRand = rng(aSeed);
-      const ax = W * clamp(ac.x ?? 0.5, 0.22, 0.78);
-      const aScale = (sc.shot === 'closeup' ? 1.12 : sc.shot === 'wide' ? 0.84 : 0.98) * (ac.depth || 1);
-      const bl = blinkAt(f, aSeed);
-      const stickPoses = ['stand', 'wave', 'point', 'paint', 'walk', 'drive', 'dig'];
-      const chosenPose = ac.mode === 'walk'
-        ? 'walk'
-        : stickSetting === 'prison_cell' && ai === 0
-          ? 'paint'
-          : stickSetting === 'theme_park' && ai === 0
-            ? 'wave'
-            : stickPoses[Math.floor(aRand() * 4)];
+      const aSeed = seed + ai * 97 + 11; // Consistent actor identity across all scenes of the same video
+      const walkShift = ac.mode === 'walk' ? lerp(-75, 75, u) : 0;
+      const ax = W * clamp(ac.x ?? 0.5, 0.22, 0.78) + walkShift;
+      const aScale = (sc.shot === 'closeup' ? 1.10 : sc.shot === 'wide' ? 0.84 : 0.98) * (ac.depth || 1) * enterPop;
+      const bl = blinkAt(f, aSeed + sceneIndex * 5);
+      const chosenPose = normalizeStyledPose(ac.mode, ac.armR, sc.isTwist, styleSetting, ai, sc.narration);
+      const chosenExpr = normalizeStyledExpr(ac.expr, sc.isTwist, styleId);
+      const facing = ac.facing || (actors.length > 1 ? (ai === 0 ? 1 : -1) : 1);
 
       if (styleId === 'stick_toon') {
         const outfit = STICK_OUTFITS[Math.floor(rng(seed + ai * 131 + 11)() * STICK_OUTFITS.length)];
-        const exprPool = ['smug', 'happy_grin', 'shock', 'focused', 'serious', 'worried', 'happy'];
-        const chosenExpr = sc.isTwist ? 'shock' : exprPool[Math.floor(aRand() * exprPool.length)];
-        drawStickToonActor(ctx, outfit, { x: ax, y: groundY, scale: aScale, t, pose: chosenPose, expr: chosenExpr, facing: ac.facing || (ai === 1 ? -1 : 1), blink: bl, seed: aSeed });
+        drawStickToonActor(ctx, outfit, { x: ax, y: groundY, scale: aScale, t, pose: chosenPose, expr: chosenExpr, facing, blink: bl, seed: aSeed });
       } else if (styleId === 'chibi_neon') {
         const outfit = CHIBI_OUTFITS[Math.floor(rng(seed + ai * 107 + 3)() * CHIBI_OUTFITS.length)];
-        drawChibiActor(ctx, outfit, { x: ax, y: groundY, scale: aScale * 1.06, t, facing: ac.facing || (ai === 1 ? -1 : 1), blink: bl, expr: sc.isTwist ? 'shock' : 'happy', seed: aSeed });
+        drawChibiActor(ctx, outfit, { x: ax, y: groundY, scale: aScale * 1.06, t, pose: chosenPose, facing, blink: bl, expr: chosenExpr, seed: aSeed });
       } else {
         const outfit = NOIR_OUTFITS[Math.floor(rng(seed + ai * 113 + 7)() * NOIR_OUTFITS.length)];
-        drawNoirActor(ctx, outfit, { x: ax, y: groundY, scale: aScale * 1.08, t, facing: ac.facing || (ai === 1 ? -1 : 1), blink: bl, seed: aSeed });
+        drawNoirActor(ctx, outfit, { x: ax, y: groundY, scale: aScale * 1.08, t, pose: chosenPose, facing, blink: bl, expr: chosenExpr, seed: aSeed });
       }
     });
+
+    // Foreground dynamic FX sprites (stars, dust/puff, splash)
+    drawStyledPropsAndFx(ctx, styleId, {
+      prop: '',
+      fx: (sc.fx || []).filter((fxName) => fxName === 'stars' || fxName === 'puff' || fxName === 'dust' || fxName === 'splash'),
+      setting: styleSetting,
+      t,
+      seed: seed + sceneIndex * 41,
+      groundY,
+    });
+
     ctx.restore();
 
     // Subtle vignette
@@ -951,6 +1024,7 @@ export function renderMagicalFrame(ctx, opts) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  const usingCustomBg = drawCustomBgOnStage(ctx, customBg, camX, camY, camZoom, styleId);
 
   // Apply camera transform
   ctx.translate(W / 2 + camX, H * 0.56 + camY);
@@ -958,69 +1032,71 @@ export function renderMagicalFrame(ctx, opts) {
   ctx.scale(camZoom, camZoom);
   ctx.translate(-W / 2, -H * 0.56);
 
-  // Layer 1: Sky Gradient
-  const sky = ctx.createLinearGradient(0, -120, 0, 1260);
-  sky.addColorStop(0, pal.skyTop);
-  sky.addColorStop(0.55, pal.skyMid);
-  sky.addColorStop(1, pal.skyHor);
-  ctx.fillStyle = sky;
-  ctx.fillRect(-300, -300, W + 600, H + 600);
-
-  // Sun / Moon / Stars
-  if (pal.skyTop === '#080e26' || pal.skyTop === '#040714' || sc.setting === 'night_sky') {
-    drawStarsLayer(ctx, seed + sceneIndex * 11, t, 0.95);
-    ctx.save();
-    ctx.fillStyle = pal.sunCol;
-    ctx.beginPath();
-    ctx.arc(820, 320, 68, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = pal.skyTop;
-    ctx.beginPath();
-    ctx.arc(848, 304, 60, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  } else {
-    const sunY = sc.light === 'golden' || styleId === 'cinematic_golden' ? 680 : 340;
-    const sunGlow = ctx.createRadialGradient(540, sunY, 30, 540, sunY, 310);
-    sunGlow.addColorStop(0, pal.sunCol);
-    sunGlow.addColorStop(0.35, 'rgba(255,235,170,0.45)');
-    sunGlow.addColorStop(1, 'rgba(255,235,170,0)');
-    ctx.fillStyle = sunGlow;
-    ctx.fillRect(0, sunY - 320, W, 640);
-    ctx.fillStyle = pal.sunCol;
-    ctx.beginPath();
-    ctx.arc(540, sunY, 82, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Painted Clouds (parallax slow)
-  if (sc.setting !== 'lab') {
-    const cl1 = getTex('cloud_1', () => cloudCanvas(11));
-    const cl2 = getTex('cloud_2', () => cloudCanvas(22));
-    if (cl1 && cl2) {
-      ctx.save();
-      ctx.globalAlpha = sc.light === 'night' || styleId === 'dark_mystery' ? 0.22 : 0.86;
-      const cx1 = ((t * 14 + seed) % (W + 520)) - 260;
-      const cx2 = ((t * 9 + seed + 480) % (W + 520)) - 260;
-      ctx.drawImage(cl1, cx1, 210, 420, 210);
-      ctx.drawImage(cl2, cx2, 360, 360, 180);
-      ctx.restore();
-    }
-  }
-
-  // Layer 2: Far Hills (slight blur on close-ups)
   const groundY = 1280;
-  ctx.save();
-  if (sc.shot === 'closeup') ctx.filter = 'blur(3px)';
-  drawHills(ctx, 930, 130, pal.farHill, null, -camX * 0.28, seed + 1, 14);
-  drawHills(ctx, 1070, 95, pal.midHill, INK, -camX * 0.45, seed + 9, 16);
-  ctx.restore();
+  if (!usingCustomBg) {
+    // Layer 1: Sky Gradient
+    const sky = ctx.createLinearGradient(0, -120, 0, 1260);
+    sky.addColorStop(0, pal.skyTop);
+    sky.addColorStop(0.55, pal.skyMid);
+    sky.addColorStop(1, pal.skyHor);
+    ctx.fillStyle = sky;
+    ctx.fillRect(-300, -300, W + 600, H + 600);
 
-  // Layer 3: Mid Buildings / Trees / Setting Props
-  drawMidProps(ctx, sc.setting, pal, seed + sceneIndex * 17, -camX * 0.65, groundY, styleId);
+    // Sun / Moon / Stars
+    if (pal.skyTop === '#080e26' || pal.skyTop === '#040714' || sc.setting === 'night_sky') {
+      drawStarsLayer(ctx, seed + sceneIndex * 11, t, 0.95);
+      ctx.save();
+      ctx.fillStyle = pal.sunCol;
+      ctx.beginPath();
+      ctx.arc(820, 320, 68, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.skyTop;
+      ctx.beginPath();
+      ctx.arc(848, 304, 60, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      const sunY = sc.light === 'golden' || styleId === 'cinematic_golden' ? 680 : 340;
+      const sunGlow = ctx.createRadialGradient(540, sunY, 30, 540, sunY, 310);
+      sunGlow.addColorStop(0, pal.sunCol);
+      sunGlow.addColorStop(0.35, 'rgba(255,235,170,0.45)');
+      sunGlow.addColorStop(1, 'rgba(255,235,170,0)');
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(0, sunY - 320, W, 640);
+      ctx.fillStyle = pal.sunCol;
+      ctx.beginPath();
+      ctx.arc(540, sunY, 82, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-  // Layer 4: Ground
-  drawGround(ctx, sc.setting, pal, seed, -camX * 0.85, groundY);
+    // Painted Clouds (parallax slow)
+    if (sc.setting !== 'lab') {
+      const cl1 = getTex('cloud_1', () => cloudCanvas(11));
+      const cl2 = getTex('cloud_2', () => cloudCanvas(22));
+      if (cl1 && cl2) {
+        ctx.save();
+        ctx.globalAlpha = sc.light === 'night' || styleId === 'dark_mystery' ? 0.22 : 0.86;
+        const cx1 = ((t * 14 + seed) % (W + 520)) - 260;
+        const cx2 = ((t * 9 + seed + 480) % (W + 520)) - 260;
+        ctx.drawImage(cl1, cx1, 210, 420, 210);
+        ctx.drawImage(cl2, cx2, 360, 360, 180);
+        ctx.restore();
+      }
+    }
+
+    // Layer 2: Far Hills (slight blur on close-ups)
+    ctx.save();
+    if (sc.shot === 'closeup') ctx.filter = 'blur(3px)';
+    drawHills(ctx, 930, 130, pal.farHill, null, -camX * 0.28, seed + 1, 14);
+    drawHills(ctx, 1070, 95, pal.midHill, INK, -camX * 0.45, seed + 9, 16);
+    ctx.restore();
+
+    // Layer 3: Mid Buildings / Trees / Setting Props
+    drawMidProps(ctx, sc.setting, pal, seed + sceneIndex * 17, -camX * 0.65, groundY, styleId);
+
+    // Layer 4: Ground
+    drawGround(ctx, sc.setting, pal, seed, -camX * 0.85, groundY);
+  }
 
   // Layer 5: Characters (exact 600x1000 Appendix space, soles at y = 975)
   const sortedActors = [...(sc.actors || [])].sort((a, b) => (a.depth || 1) - (b.depth || 1));
@@ -1096,11 +1172,13 @@ export function renderMagicalFrame(ctx, opts) {
     ctx.restore();
   }
 
-  // Optional static prop accent
+  // Optional static prop accent (story-matched across all styles)
   if (sc.prop === 'pot') {
     drawFxSprite(ctx, 'prop_pot', 300, 320, (p) => fxPot(p), 120, groundY - 40, 125, 134, 0.95);
   } else if (sc.prop === 'hammer') {
     drawFxSprite(ctx, 'prop_ham', 420, 300, (p) => fxHammerProp(p), 760, groundY + 10, 175, 125, 0.95);
+  } else if (sc.prop === 'desk' || sc.prop === 'chest') {
+    drawStyledPropsAndFx(ctx, 'magical_cartoon', { prop: sc.prop, fx: [], setting: sc.setting, t, seed, groundY: groundY + 115 });
   }
 
   // Layer 6: FX Sprites
@@ -1254,7 +1332,7 @@ function drawMagicalCaption(ctx, t, words, font) {
 }
 
 // -------------------- 8. STORYBOARD PREVIEW STRIP --------------------
-export function renderSceneThumbDataUrl(scene, styleId, seed, idx, w = 135, h = 240) {
+export function renderSceneThumbDataUrl(scene, styleId, seed, idx, w = 135, h = 240, customBg = null) {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -1268,6 +1346,7 @@ export function renderSceneThumbDataUrl(scene, styleId, seed, idx, w = 135, h = 
     styleId,
     seed,
     showCaption: false,
+    customBg,
   });
   const thumb = document.createElement('canvas');
   thumb.width = w;

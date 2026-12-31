@@ -7,8 +7,8 @@ import {
   saveAutomationWorkflow,
 } from './klorix-firebase.js?v=20261230m';
 
-const REELS_ENGINE_PRIMARY = '/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261231a&flowrix=1';
-const REELS_ENGINE_FALLBACK = '/public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261231a&flowrix=1';
+const REELS_ENGINE_PRIMARY = '/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261231c&flowrix=1';
+const REELS_ENGINE_FALLBACK = '/public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261231c&flowrix=1';
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const LS_PERSONAL_KEY = 'klorix_flowrix_personal_gemini_key';
 
