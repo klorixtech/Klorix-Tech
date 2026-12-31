@@ -584,7 +584,7 @@ function createInitialState(appState) {
     recording: false,
     micElapsedSec: 0,
     // Results
-    leads: loadCurrentLeads(),
+    leads: [],
     lastAreaLabel: '',
     lastEngineUsed: '',
     sources: [],
@@ -1378,7 +1378,7 @@ function exportCsv(leads) {
   ].map(csvCell).join(','));
   const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\n');
   const slug = String(ctxState.lastAreaLabel || ctxState.area || 'leads').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `leadix-${slug}-${Date.now()}.csv`);
+  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `leadpilot-${slug}-${Date.now()}.csv`);
   showToast('সব তথ্যসহ Excel-রেডি CSV ডাউনলোড হচ্ছে!', 'success');
 }
 
@@ -1424,11 +1424,11 @@ function renderUi() {
             <span style="width:30px;height:30px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#059669,#00b8e6);color:#fff;font-weight:900;font-size:14px;">◎</span>
             <div style="min-width:0;">
               <div style="display:flex;align-items:center;gap:6px;">
-                <span style="font-size:14px;font-weight:900;line-height:1.1;">Leadix</span>
+                <span style="font-size:14px;font-weight:900;line-height:1.1;">LeadPilot</span>
                 ${s.passExpiresText ? `<span style="font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(16,185,129,.16);color:#059669;">${esc(s.passExpiresText)}</span>` : ''}
                 <span style="font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:rgba(14,165,233,.14);color:#0284c7;">100% Free Engine</span>
               </div>
-              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Leadix - Lead Generator &amp; Prospect Finder</div>
+              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">LeadPilot - Local Business Lead Generator</div>
             </div>
           </div>
         </div>
@@ -1538,7 +1538,7 @@ function renderUi() {
           ${s.showGuide ? `
             <div class="lx-card" style="border-color:rgba(14,165,233,.45);background:linear-gradient(135deg,rgba(14,165,233,.08),rgba(16,185,129,.08));">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <strong style="font-size:13px;">Leadix দিয়ে সর্বোচ্চ সঠিক লিড বের করার টিপস</strong>
+                <strong style="font-size:13px;">LeadPilot দিয়ে সর্বোচ্চ সঠিক লিড বের করার টিপস</strong>
                 <button type="button" id="lx-btn-close-guide" class="lx-chip">✕ Close</button>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:11.5px;line-height:1.5;">

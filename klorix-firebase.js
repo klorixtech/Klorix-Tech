@@ -245,9 +245,9 @@ export const DEFAULT_SITE_CONFIG = {
   nagadNumber: '+880 1838 403958',
   rocketNumber: '+880 1838 403958',
   paymentInstructions: 'Send Money (Personal) to the number above and enter your Transaction ID (TrxID) below. Admin will verify and confirm your order.',
-  seoTitle: 'KLORIX TECH – Free AI Tools, Digital Agency & Store BD',
-  seoDescription: 'KLORIX TECH BD (klorixtech.com): free Keyword Research, CV Maker, Reels Maker & QR Code Studio plus Meta Ads, web design, ERP, Canva Pro & Blogger themes.',
-  seoKeywords: 'Klorix, Klorix Tech, KLORIX TECH, Klorix Tech BD, KLORIX TECH BD, ক্লোরিক্স, ক্লোরিক্স টেক, ক্লোরিক্স টেক বিডি, klorixtech.com, Free Keyword Research Tool, Free CV Maker Bangladesh, Reels Maker Studio, QR Code Generator with Logo, Digital Marketing Bangladesh, Meta Ads BD, Canva Pro, Free Blogger Portfolio Theme',
+  seoTitle: 'KLORIX TECH - Free AI Tools, Video & Lead Gen Studio BD',
+  seoDescription: 'Use SubFlow captions, Cutix video editor, PDFix PDF studio, LeadPilot lead finder, BuildPilot AI builder, CV Maker & Keyword Research on KLORIX TECH BD.',
+  seoKeywords: 'KLORIX TECH, Klorix Tech BD, SubFlow auto caption generator, Cutix AI video editor, PDFix PDF editor converter, LeadPilot local business lead generator Bangladesh, BuildPilot AI website builder agent, free keyword research tool, free CV maker Bangladesh, Reels Maker Studio, QR Code Studio, subtitle generator Bangla, lead generation tool BD',
   youtubeUrl: 'https://www.youtube.com/@KlorixTech',
   facebookUrl: 'https://www.facebook.com/KlorixTech',
   instagramUrl: '',
@@ -973,7 +973,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_pdf_studio',
     order: 36,
     itemType: 'tool',
-    title: 'PDFix - PDF Studio',
+    title: 'PDFix - PDF Editor & Converter Studio',
     category: 'In-House Tool',
     description:
       'All-in-one private browser PDF editor & converter: visually edit PDFs with text, whiteout & images, turn multiple images into crisp serial PDFs, extract PDF pages to PNG/JPG/WEBP/ZIP, merge, split, rotate, compress, lock/unlock, add watermarks & page numbers, convert Bangla/English text to PDF, and extract text & metadata.',
@@ -990,7 +990,7 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_video_editor',
     order: 37,
     itemType: 'tool',
-    title: 'Cutix - AI Video Editor',
+    title: 'Cutix - AI Video Editor Studio',
     category: 'In-House Tool',
     description:
       '100% Free AI Video Editor Studio: upload videos, images & audio, speak your editing instructions via live mic, generate Gemini AI scripts & voiceover (BYOK), auto-sync word-highlighted captions, fetch free online visuals, pick 9:16/16:9/1:1/4:5 shape, and export crisp edited video right in your browser.',
@@ -1007,10 +1007,10 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_captionix',
     order: 38,
     itemType: 'tool',
-    title: 'Captionix - AI Caption Generator',
+    title: 'SubFlow - Auto Caption & Subtitle Generator',
     category: 'In-House Tool',
     description:
-      '100% Free AI Auto-Caption & Subtitle Generator: upload any video or audio (Bangla, English & 14+ languages), auto-sync word-level timestamps with Gemini, pick from 12 viral subtitle templates (Active Pop, Neon Pill, One Word Only, Typewriter, Karaoke Fill & more), drag captions anywhere on screen, edit inline, and export burn-in video with original audio or .SRT / .VTT.',
+      'Free AI auto caption & subtitle generator for Reels, Shorts & YouTube: upload any video or audio (Bangla, English & 14+ languages), sync word-level timestamps, pick from 12 viral subtitle styles (Active Pop, Neon Pill, One Word, Typewriter, Karaoke Fill), drag captions anywhere on video, edit inline, and export burn-in video or .SRT / .VTT files.',
     deliverables: ['12 Viral Caption Styles', 'Drag Anywhere on Video', 'One-Word & Typewriter', 'Audio-Preserved Export + SRT'],
     price: 0,
     billingUnit: 'Free · Account Required',
@@ -1024,11 +1024,11 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_leadix',
     order: 39,
     itemType: 'tool',
-    title: 'Leadix - Lead Generator',
+    title: 'LeadPilot - Local Business Lead Generator',
     category: 'In-House Tool',
     description:
-      'Local & B2B lead finder powered by free Live Map Finder (zero quota) + Gemini Search Grounding: pick any area & niche or speak via voice mic to find real schools, clinics, restaurants & businesses with phone, WhatsApp, website, Facebook page, email, Google Maps & 1-click FB lookup, agency sales tips, and Excel-ready CSV.',
-    deliverables: ['Free Live Map + Voice Brief', 'Phone, WA, Web & FB Lookup', 'No-Website Hot Lead Filter', 'Excel CSV & Saved Lists'],
+      'Free-engine local business lead generator & B2B prospect finder: pick any Bangladesh district, upazila, union or worldwide address, or speak your target audience via live mic to discover real businesses with phone, WhatsApp, email, website, Facebook, Instagram, LinkedIn, YouTube, 1-click Google/FB lookup, inline edit and Excel CSV export.',
+    deliverables: ['Any Area / Upazila + Voice Brief', 'Auto Website Contact Scanner', 'No-Website Hot Lead Filter', 'Excel CSV & Saved Lists'],
     price: 100,
     billingUnit: 'Per Day (24h Pass)',
     actionUrl: 'builtin:leadix',
@@ -1041,10 +1041,10 @@ export const DEFAULT_CATALOG = [
     id: 'tool_inhouse_agentix',
     order: 40,
     itemType: 'tool',
-    title: 'Agentix - AI Builder Agent',
+    title: 'BuildPilot - AI Website & Code Builder Agent',
     category: 'In-House Tool',
     description:
-      'Multi-model AI website & file builder agent: connect 3-4+ Gemini or OpenAI-compatible API keys with round-robin failover, upload/edit project files with live sandboxed preview, dictate tasks via live voice mic, connect Firebase config, run multi-pass auto-refine loops with version rollback, and export HTML or GitHub Actions worker YAML. Free for Admin & Official KLORIX Members.',
+      'Multi-model AI website & code builder agent: connect 3-4+ Gemini or OpenAI-compatible API keys with round-robin failover, upload and edit project files with live sandboxed preview, dictate tasks via live voice mic, connect Firebase config, run multi-pass auto-refine loops with version rollback, and export HTML or GitHub Actions worker YAML. Free for Admin & Official KLORIX Members.',
     deliverables: ['Multi-API Key Pool (3-4+ Keys)', 'File Tree + Live Preview', 'Auto-Refine Passes & Rollback', 'Firebase Config & Voice Brief'],
     price: 500,
     billingUnit: 'Per Month (30d Pass)',
@@ -2548,10 +2548,15 @@ export async function fetchPublicBundle() {
         const cleanedTitle = isInHouseToolDoc
           ? (defForTool?.title || rawCleanTitle.replace(/^KLORIX\s+(?:Free\s+)?/i, '').trim() || rawCleanTitle).replace(/\s*[—–]\s*/g, ' - ')
           : rawCleanTitle.replace(/\s*[—–]\s*/g, ' - ');
+        const shouldRefreshToolCopy =
+          isInHouseToolDoc &&
+          defForTool &&
+          ['tool_inhouse_captionix', 'tool_inhouse_leadix', 'tool_inhouse_agentix', 'tool_inhouse_pdf_studio', 'tool_inhouse_video_editor'].includes(raw.id);
         const cleaned = {
           ...raw,
           title: cleanedTitle,
-          description: cleanEmDashText(raw.description, false),
+          description: shouldRefreshToolCopy ? defForTool.description : cleanEmDashText(raw.description, false),
+          deliverables: shouldRefreshToolCopy && Array.isArray(defForTool.deliverables) ? defForTool.deliverables : raw.deliverables,
           imageUrl: hostedImg,
         };
         if (cleaned.itemType === 'digital-product' && /drive\.google\.com|drive\.usercontent\.google\.com/i.test(String(cleaned.actionUrl || ''))) {

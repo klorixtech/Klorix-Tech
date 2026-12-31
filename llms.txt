@@ -12,6 +12,11 @@ Facebook: https://www.facebook.com/KlorixTech
 - [KLORIX CV & Resume Maker](https://www.klorixtech.com/tools/cv-maker): Full-screen A4 CV & Resume studio with 12 modern & ATS templates, photo crop, AI Auto-Fill, and instant PNG/PDF export.
 - [KLORIX Reels Maker Studio](https://www.klorixtech.com/tools/reels-maker): Animated 1080x1920 MP4 Reels & Shorts maker with Bangla AI script generation and word-highlighted captions.
 - [KLORIX QR Code Studio](https://www.klorixtech.com/tools/qr-code-studio): Direct offline QR code generator with custom logo, colors, Full Contact Card (vCard), HD PNG/SVG export, and optional dynamic scan tracking.
+- [PDFix - PDF Editor & Converter Studio](https://www.klorixtech.com/tools/pdf-studio): All-in-one private browser PDF editor and converter to edit, merge, split, compress, lock PDFs, convert images or Bangla text to PDF, and extract pages as ZIP.
+- [Cutix - AI Video Editor Studio](https://www.klorixtech.com/tools/cutix): Free browser-based AI video editor with voice dictation briefs, Gemini AI script & voiceover, word-highlighted captions, stock visuals, and 9:16/16:9/1:1 export.
+- [SubFlow - Auto Caption & Subtitle Generator](https://www.klorixtech.com/tools/subflow): Free auto caption & subtitle generator for Bangla, English & 14+ languages with 12 viral subtitle styles, word highlights, drag placement, burn-in video export, and SRT/VTT files.
+- [LeadPilot - Local Business Lead Generator](https://www.klorixtech.com/tools/leadpilot): Free-engine local business lead generator with Bangladesh district/upazila/union & global address autocomplete, voice brief, auto website contact scan (phone, WhatsApp, email, Facebook, Instagram, LinkedIn, YouTube), and Excel CSV export.
+- [BuildPilot - AI Website & Code Builder Agent](https://www.klorixtech.com/tools/buildpilot): Multi-model AI website & code builder agent with multi-API key failover, file tree + live preview, voice dictation, Firebase config connector, auto-refine loops, and HTML export.
 - [KLORIX Panel - SMM Panel](https://panel.klorixtech.com/): Multi-platform social media marketing orders and tracking.
 - [KLORIX Stock - Adobe Stock Prep](https://stock.klorixtech.com/): Contributor preparation workflow for Adobe Stock images and videos.
 

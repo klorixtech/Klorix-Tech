@@ -1,4 +1,4 @@
-// KLORIX TECH — Captionix (AI Caption & Subtitle Generator Studio)
+// KLORIX TECH — SubFlow (Auto Caption & Subtitle Generator Studio)
 // 100% Free Browser-Based AI Captioning Studio (Zero DB · BYOK Google AI Studio Gemini API).
 // Features:
 //   - Upload any video (or audio / Ctrl+V paste) and auto-transcribe with exact timestamps via Gemini
@@ -2062,8 +2062,8 @@ function renderUi() {
           <div style="display:flex;align-items:center;gap:7px;min-width:0;">
             <span style="width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0284c7,#00d2ff);color:#fff;font-weight:900;font-size:13px;">CC</span>
             <div style="min-width:0;">
-              <div style="font-size:14px;font-weight:900;letter-spacing:-.02em;line-height:1.1;">Captionix</div>
-              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Captionix - AI Subtitle Studio</div>
+              <div style="font-size:14px;font-weight:900;letter-spacing:-.02em;line-height:1.1;">SubFlow</div>
+              <div style="font-size:10px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">SubFlow - Auto Caption &amp; Subtitle Generator</div>
             </div>
           </div>
         </div>
@@ -2213,13 +2213,13 @@ function bindEvents(root) {
 
   // Export subtitle files
   on('capix-btn-srt', 'click', () => {
-    downloadBlob(new Blob([buildSrtText()], { type: 'text/plain;charset=utf-8' }), 'captionix-subtitles.srt');
+    downloadBlob(new Blob([buildSrtText()], { type: 'text/plain;charset=utf-8' }), 'subflow-subtitles.srt');
   });
   on('capix-btn-vtt', 'click', () => {
-    downloadBlob(new Blob([buildVttText()], { type: 'text/vtt;charset=utf-8' }), 'captionix-subtitles.vtt');
+    downloadBlob(new Blob([buildVttText()], { type: 'text/vtt;charset=utf-8' }), 'subflow-subtitles.vtt');
   });
   on('capix-btn-txt', 'click', () => {
-    downloadBlob(new Blob([s.segments.map((x) => x.text).join('\n')], { type: 'text/plain;charset=utf-8' }), 'captionix-transcript.txt');
+    downloadBlob(new Blob([s.segments.map((x) => x.text).join('\n')], { type: 'text/plain;charset=utf-8' }), 'subflow-transcript.txt');
   });
 
   // Save Gemini key

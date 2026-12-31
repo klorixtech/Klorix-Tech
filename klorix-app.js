@@ -80,7 +80,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261230l';
+} from './klorix-firebase.js?v=20261230m';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -98,13 +98,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261230s';
+} from './klorix-views-public.js?v=20261230u';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261230s';
+} from './klorix-views-workspace.js?v=20261230u';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261230c';
 import {
@@ -116,9 +116,9 @@ import {
 } from './klorix-qr-maker.js?v=20261227b';
 import { mountPdfStudio, unmountPdfStudio } from './klorix-pdf-studio.js?v=20261230e';
 import { mountVideoEditorStudio, unmountVideoEditorStudio } from './klorix-video-editor.js?v=20261230n';
-import { mountCaptionStudio, unmountCaptionStudio } from './klorix-caption-studio.js?v=20261230p';
-import { mountLeadStudio, unmountLeadStudio } from './klorix-lead-studio.js?v=20261230s';
-import { mountAgentStudio, unmountAgentStudio } from './klorix-agent-studio.js?v=20261230s';
+import { mountCaptionStudio, unmountCaptionStudio } from './klorix-caption-studio.js?v=20261230t';
+import { mountLeadStudio, unmountLeadStudio } from './klorix-lead-studio.js?v=20261230t';
+import { mountAgentStudio, unmountAgentStudio } from './klorix-agent-studio.js?v=20261230u';
 import { mountFlowrixStudio, unmountFlowrixStudio } from './klorix-flowrix.js?v=20261227b';
 import {
   mountKeywordResearchStudio,
@@ -434,9 +434,9 @@ const TOOL_ID_TO_SLUG = {
   tool_inhouse_qr_studio: 'qr-code-studio',
   tool_inhouse_pdf_studio: 'pdf-studio',
   tool_inhouse_video_editor: 'cutix',
-  tool_inhouse_captionix: 'captionix',
-  tool_inhouse_leadix: 'leadix',
-  tool_inhouse_agentix: 'agentix',
+  tool_inhouse_captionix: 'subflow',
+  tool_inhouse_leadix: 'leadpilot',
+  tool_inhouse_agentix: 'buildpilot',
   tool_inhouse_flowrix: 'flowrix',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
@@ -445,11 +445,16 @@ const TOOL_ID_TO_SLUG = {
 const TOOL_SLUG_TO_ID = {
   ...Object.fromEntries(Object.entries(TOOL_ID_TO_SLUG).map(([id, slug]) => [slug, id])),
   pdfix: 'tool_inhouse_pdf_studio',
+  'pdf-editor': 'tool_inhouse_pdf_studio',
   'video-editor': 'tool_inhouse_video_editor',
+  captionix: 'tool_inhouse_captionix',
   'caption-generator': 'tool_inhouse_captionix',
   'subtitle-generator': 'tool_inhouse_captionix',
+  leadix: 'tool_inhouse_leadix',
   'lead-generator': 'tool_inhouse_leadix',
   leads: 'tool_inhouse_leadix',
+  agentix: 'tool_inhouse_agentix',
+  'ai-builder': 'tool_inhouse_agentix',
   'ai-agent': 'tool_inhouse_agentix',
   agent: 'tool_inhouse_agentix',
 };
@@ -671,12 +676,45 @@ const STATIC_TOOL_SEO_PATHS = {
   tool_inhouse_qr_studio: 'tools/qr-code-studio',
   tool_inhouse_pdf_studio: 'tools/pdf-studio',
   tool_inhouse_video_editor: 'tools/cutix',
-  tool_inhouse_captionix: 'tools/captionix',
-  tool_inhouse_leadix: 'tools/leadix',
-  tool_inhouse_agentix: 'tools/agentix',
+  tool_inhouse_captionix: 'tools/subflow',
+  tool_inhouse_leadix: 'tools/leadpilot',
+  tool_inhouse_agentix: 'tools/buildpilot',
   tool_inhouse_flowrix: 'tools/flowrix',
   tool_ext_klorix_panel: 'tools/klorix-panel',
   tool_ext_klorix_stock: 'tools/klorix-stock',
+};
+
+const TOOL_SEO_META = {
+  tool_inhouse_pdf_studio: {
+    title: 'PDFix - Free Online PDF Editor & Converter | KLORIX TECH',
+    desc: 'Edit, merge, split, compress, lock PDFs and convert images or Bangla text to PDF privately in your browser. 100% free with zero upload limits.',
+    keywords: 'PDFix, free PDF editor online, PDF converter Bangladesh, merge split compress PDF, image to PDF, Bangla text to PDF, KLORIX TECH',
+    category: 'BusinessApplication',
+  },
+  tool_inhouse_video_editor: {
+    title: 'Cutix - Free AI Video Editor Studio | KLORIX TECH',
+    desc: 'Edit videos in your browser with AI scripts, voice dictation, auto captions, stock visuals and 9:16, 16:9 or 1:1 export. Free on KLORIX TECH.',
+    keywords: 'Cutix, free AI video editor, online video editor Bangladesh, reels editor, voice dictation video editor, auto caption video, KLORIX TECH',
+    category: 'MultimediaApplication',
+  },
+  tool_inhouse_captionix: {
+    title: 'SubFlow - Auto Caption & Subtitle Generator | KLORIX TECH',
+    desc: 'Generate synced Bangla & English video captions with 12 viral subtitle styles, word highlights, drag placement, burn-in export and SRT/VTT files.',
+    keywords: 'SubFlow, auto caption generator, free subtitle generator, Bangla subtitle maker, word highlight captions, reels caption generator, SRT VTT export, KLORIX TECH',
+    category: 'MultimediaApplication',
+  },
+  tool_inhouse_leadix: {
+    title: 'LeadPilot - Local Business Lead Generator | KLORIX TECH',
+    desc: 'Find real local business leads by district, upazila, area or voice brief. Extract phone, WhatsApp, email, website, Facebook and export Excel CSV.',
+    keywords: 'LeadPilot, lead generation tool Bangladesh, local business lead finder, B2B lead generator BD, WhatsApp phone lead scraper, Dhaka Cumilla business leads, KLORIX TECH',
+    category: 'BusinessApplication',
+  },
+  tool_inhouse_agentix: {
+    title: 'BuildPilot - AI Website & Code Builder | KLORIX TECH',
+    desc: 'Build and update websites in your browser with multi-API keys, live preview, voice prompts, Firebase config, auto-refine passes and HTML export.',
+    keywords: 'BuildPilot, AI website builder agent, AI code builder online, multi API key AI agent, live preview website generator, Gemini code agent, KLORIX TECH',
+    category: 'DeveloperApplication',
+  },
 };
 
 function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeProduct = null) {
@@ -720,18 +758,20 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
       url: canonicalUrl,
     };
   } else if (state.view === 'tool' && activeTool) {
-    pageTitle = `${activeTool.title} | KLORIX TECH Tools`;
-    pageDesc = activeTool.description || baseDesc;
-    pageKeywords = `${activeTool.title}, ${(activeTool.deliverables || []).join(', ')}, KLORIX TECH, Free Online Tool, Bangladesh`;
+    const meta = TOOL_SEO_META[activeTool.id];
+    pageTitle = meta?.title || `${activeTool.title} | KLORIX TECH`;
+    pageDesc = meta?.desc || activeTool.description || baseDesc;
+    pageKeywords = meta?.keywords || `${activeTool.title}, ${(activeTool.deliverables || []).join(', ')}, KLORIX TECH, Free Online Tool, Bangladesh`;
     const toolPath = STATIC_TOOL_SEO_PATHS[activeTool.id];
     canonicalUrl = toolPath ? `${originUrl}${toolPath}` : `${originUrl}tools`;
     dynamicSchema = {
-      '@type': 'SoftwareApplication',
+      '@type': 'WebApplication',
       name: activeTool.title,
       description: pageDesc,
       url: canonicalUrl,
-      applicationCategory: 'UtilitiesApplication',
+      applicationCategory: meta?.category || 'UtilitiesApplication',
       operatingSystem: 'Web',
+      browserRequirements: 'Requires JavaScript',
       offers: { '@type': 'Offer', price: Number(activeTool.price || 0), priceCurrency: 'BDT' },
     };
   } else if (state.view === 'product' && activeProduct) {
@@ -767,8 +807,8 @@ function syncDynamicSeoAndSocial(activeMember = null, activeTool = null, activeP
     pageDesc = 'Order Meta Ads, Google Ads, SEO, Logo Design, Video Editing, Websites, School/College/University Management Systems, and Mobile/Desktop Apps from KLORIX TECH.';
     canonicalUrl = `${originUrl}services`;
   } else if (state.view === 'tools') {
-    pageTitle = `Free & Pro Tools — Keyword Research, CV Maker, Reels & QR Studio | KLORIX TECH`;
-    pageDesc = 'Use KLORIX Free Keyword Research Tool, CV & Resume Maker, Animated Reels Maker Studio, QR Code Studio, KLORIX Panel, and KLORIX Stock.';
+    pageTitle = `Free AI Tools - SubFlow, Cutix, PDFix, LeadPilot | KLORIX TECH`;
+    pageDesc = 'Use SubFlow captions, Cutix AI video editor, PDFix PDF studio, LeadPilot lead generator, BuildPilot code agent, CV Maker, Reels Maker & Keyword Research.';
     canonicalUrl = `${originUrl}tools`;
   } else if (state.view === 'products') {
     pageTitle = `Digital Products Store — Free Blogger Theme, Canva Pro & AI Tools | KLORIX TECH`;
@@ -2855,9 +2895,9 @@ document.addEventListener('click', async (e) => {
     if (kind === 'builtin:qr') navigate('/tools/qr-code-studio');
     if (kind === 'builtin:pdf-studio') navigate('/tools/pdf-studio');
     if (kind === 'builtin:video-editor') navigate('/tools/cutix');
-    if (kind === 'builtin:captionix') navigate('/tools/captionix');
-    if (kind === 'builtin:leadix') navigate('/tools/leadix');
-    if (kind === 'builtin:agentix') navigate('/tools/agentix');
+    if (kind === 'builtin:captionix') navigate('/tools/subflow');
+    if (kind === 'builtin:leadix') navigate('/tools/leadpilot');
+    if (kind === 'builtin:agentix') navigate('/tools/buildpilot');
     if (kind === 'builtin:flowrix') navigate('/tools/flowrix');
     if (kind === 'builtin:keyword-research') navigate('/tools/keyword-research');
     return;

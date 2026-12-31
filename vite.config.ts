@@ -43,6 +43,7 @@ export default defineConfig(() => {
               'klorix-keyword-research.js',
               'robots.txt',
               'sitemap.xml',
+              'llms.txt',
               'site.webmanifest',
             ];
             for (const f of rootFiles) {
