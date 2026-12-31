@@ -80,7 +80,7 @@ import {
   testFirestoreConnection,
   updateUserAccountSettings,
   updateUserProfilePhoto,
-} from './klorix-firebase.js?v=20261230m';
+} from './klorix-firebase.js?v=20261231i';
 import {
   TAHASIN_PORTFOLIO_PRESET,
   esc,
@@ -98,13 +98,13 @@ import {
   renderToolWorkspacePage,
   renderToolsPage,
   resolveHeroSquadSlots,
-} from './klorix-views-public.js?v=20261231h';
+} from './klorix-views-public.js?v=20261231i';
 import {
   renderAdminView,
   renderDashboardView,
   renderSettingsPage,
   renderStudioView,
-} from './klorix-views-workspace.js?v=20261231h';
+} from './klorix-views-workspace.js?v=20261231i';
 import { mountCvMakerStudio, unmountCvMakerStudio } from './klorix-cv-maker.js?v=20261227b';
 import { mountReelsMakerStudio, unmountReelsMakerStudio } from './klorix-reels-maker.js?v=20261231h';
 import {
@@ -124,6 +124,7 @@ import {
   mountKeywordResearchStudio,
   unmountKeywordResearchStudio,
 } from './klorix-keyword-research.js?v=20261230e';
+import { mountKeyRushStudio, unmountKeyRushStudio } from './klorix-keyrush.js?v=20261231i';
 
 function getInitialTheme() {
   try {
@@ -438,6 +439,7 @@ const TOOL_ID_TO_SLUG = {
   tool_inhouse_leadix: 'leadpilot',
   tool_inhouse_agentix: 'buildpilot',
   tool_inhouse_flowrix: 'flowrix',
+  tool_inhouse_keyrush: 'keyrush',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
 };
@@ -680,6 +682,7 @@ const STATIC_TOOL_SEO_PATHS = {
   tool_inhouse_leadix: 'tools/leadpilot',
   tool_inhouse_agentix: 'tools/buildpilot',
   tool_inhouse_flowrix: 'tools/flowrix',
+  tool_inhouse_keyrush: 'tools/keyrush',
   tool_ext_klorix_panel: 'tools/klorix-panel',
   tool_ext_klorix_stock: 'tools/klorix-stock',
 };
@@ -714,6 +717,12 @@ const TOOL_SEO_META = {
     desc: 'Build and update websites in your browser with multi-API keys, live preview, voice prompts, Firebase config, auto-refine passes and HTML export.',
     keywords: 'BuildPilot, AI website builder agent, AI code builder online, multi API key AI agent, live preview website generator, Gemini code agent, KLORIX TECH',
     category: 'DeveloperApplication',
+  },
+  tool_inhouse_keyrush: {
+    title: 'KeyRush - Typing Speed Game & Live Ranking | KLORIX TECH',
+    desc: 'Play falling-letter typing games, train reflex speed, and take English & Bangla speed tests with live WPM, CPS, accuracy, tier rank badges and Top-20 ranking.',
+    keywords: 'KeyRush, typing speed game, typing test online, WPM CPS test, Bangla typing practice, falling words game, KLORIX TECH',
+    category: 'EducationalApplication',
   },
 };
 
@@ -1150,6 +1159,7 @@ function render() {
   unmountAgentStudio();
   unmountFlowrixStudio();
   unmountKeywordResearchStudio();
+  unmountKeyRushStudio();
   updateNavbarUI();
 
   let activePortfolioMember = null;
@@ -1253,6 +1263,7 @@ function render() {
     const isFlowrixTool = activeTool.actionUrl === 'builtin:flowrix' || activeTool.id === 'tool_inhouse_flowrix';
     const isKeywordTool =
       activeTool.actionUrl === 'builtin:keyword-research' || activeTool.id === 'tool_inhouse_keyword_research';
+    const isKeyRushTool = activeTool.actionUrl === 'builtin:keyrush' || activeTool.id === 'tool_inhouse_keyrush';
     if (isCvMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountCvMakerStudio(state);
     } else if (isReelsMakerTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
@@ -1273,6 +1284,8 @@ function render() {
       mountFlowrixStudio(state);
     } else if (isKeywordTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
       mountKeywordResearchStudio(state);
+    } else if (isKeyRushTool && state.user && hasUnlockedToolAccess(state, activeTool)) {
+      mountKeyRushStudio(state);
     } else {
       mountCustomToolFrame(activeTool);
     }
@@ -2900,6 +2913,7 @@ document.addEventListener('click', async (e) => {
     if (kind === 'builtin:agentix') navigate('/tools/buildpilot');
     if (kind === 'builtin:flowrix') navigate('/tools/flowrix');
     if (kind === 'builtin:keyword-research') navigate('/tools/keyword-research');
+    if (kind === 'builtin:keyrush') navigate('/tools/keyrush');
     return;
   }
 

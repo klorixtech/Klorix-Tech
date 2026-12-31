@@ -1054,6 +1054,23 @@ export const DEFAULT_CATALOG = [
     featured: true,
     isActive: true,
   },
+  {
+    id: 'tool_inhouse_keyrush',
+    order: 41,
+    itemType: 'tool',
+    title: 'KeyRush - Typing Speed Game & Live Ranking',
+    category: 'In-House Tool',
+    description:
+      'Interactive typing speed game & practice arena: pop falling letters and words in Key Rain mode, train reaction speed in Reflex Hit, or take timed English & Bangla Speed Tests with live WPM, CPS (characters/sec), Accuracy %, visual keyboard guide, weak-key tracker, tier rank badges (Rookie to Legend) and Top-20 ranking leaderboard.',
+    deliverables: ['Falling-Word Arcade Game', 'Reflex Hit & Speed Test', 'English & Bangla Support', 'WPM, CPS & Top-20 Ranking'],
+    price: 0,
+    billingUnit: 'Free Forever',
+    actionUrl: 'builtin:keyrush',
+    imageUrl: '',
+    toolHtmlCode: '',
+    featured: true,
+    isActive: true,
+  },
 
   // === DIGITAL PRODUCTS STORE (Complete KLORIX Digital Catalog + Free Templates) ===
   {

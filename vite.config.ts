@@ -41,6 +41,7 @@ export default defineConfig(() => {
               'klorix-agent-studio.js',
               'klorix-flowrix.js',
               'klorix-keyword-research.js',
+              'klorix-keyrush.js',
               'robots.txt',
               'sitemap.xml',
               'llms.txt',

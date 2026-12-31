@@ -11,6 +11,7 @@ import { renderLeadStudioWorkspaceHtml } from './klorix-lead-studio.js?v=2026123
 import { renderAgentStudioWorkspaceHtml } from './klorix-agent-studio.js?v=20261230u';
 import { renderFlowrixWorkspaceHtml } from './klorix-flowrix.js?v=20261227b';
 import { renderKeywordResearchWorkspaceHtml } from './klorix-keyword-research.js?v=20261230e';
+import { renderKeyRushWorkspaceHtml } from './klorix-keyrush.js?v=20261231i';
 
 export function esc(val) {
   return String(val ?? '')
@@ -39,6 +40,7 @@ const CLEAN_TOOL_SLUGS = {
   tool_inhouse_leadix: 'leadpilot',
   tool_inhouse_agentix: 'buildpilot',
   tool_inhouse_flowrix: 'flowrix',
+  tool_inhouse_keyrush: 'keyrush',
   tool_ext_klorix_panel: 'klorix-panel',
   tool_ext_klorix_stock: 'klorix-stock',
 };
@@ -973,7 +975,8 @@ export function isInteractiveInHouseTool(item) {
     item.actionUrl === 'builtin:captionix' ||
     item.actionUrl === 'builtin:leadix' ||
     item.actionUrl === 'builtin:agentix' ||
-    item.actionUrl === 'builtin:flowrix';
+    item.actionUrl === 'builtin:flowrix' ||
+    item.actionUrl === 'builtin:keyrush';
   return hasCustomCode || isBuiltIn;
 }
 
@@ -1065,6 +1068,14 @@ function getOfferingCardTheme(item, isExternalTool, isFreeInHouse, isFreeDigital
         'border-[3px] border-indigo-500/95 shadow-[0_8px_22px_-6px_rgba(99,102,241,0.28)] hover:border-indigo-600 hover:shadow-[0_16px_32px_-6px_rgba(99,102,241,0.38)] dark:border-indigo-400/90 dark:shadow-[0_8px_24px_-6px_rgba(99,102,241,0.32)] dark:hover:border-indigo-300',
       divider: 'border-indigo-200/90 dark:border-indigo-500/30',
       catText: 'text-indigo-600 dark:text-indigo-400',
+    };
+  }
+  if (txt.includes('keyrush') || txt.includes('tool_inhouse_keyrush')) {
+    return {
+      frame:
+        'border-[3px] border-fuchsia-500/95 shadow-[0_8px_22px_-6px_rgba(217,70,239,0.28)] hover:border-fuchsia-600 hover:shadow-[0_16px_32px_-6px_rgba(217,70,239,0.38)] dark:border-fuchsia-400/90 dark:shadow-[0_8px_24px_-6px_rgba(217,70,239,0.32)] dark:hover:border-fuchsia-300',
+      divider: 'border-fuchsia-200/90 dark:border-fuchsia-500/30',
+      catText: 'text-fuchsia-600 dark:text-fuchsia-400',
     };
   }
   if (isFreeInHouse || isFreeDigital) {
@@ -1792,6 +1803,7 @@ function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
   else if (text.includes('image') || text.includes('photo') || text.includes('design')) icon = 'image';
   else if (text.includes('ai') || text.includes('prompt') || text.includes('chat')) icon = 'sparkles';
   else if (text.includes('pdf') || text.includes('doc')) icon = 'file-check';
+  else if (text.includes('keyrush') || text.includes('typing')) icon = 'keyboard';
   else if (text.includes('calc') || text.includes('invoice') || text.includes('price')) icon = 'calculator';
 
   if (isExternalTool) {
@@ -1858,6 +1870,17 @@ function getToolSquareVisualMeta(item, isExternalTool, isFreeInHouse) {
       iconBox: 'border border-indigo-300 bg-white text-indigo-600 shadow-sm dark:border-indigo-400/50 dark:bg-indigo-500/15 dark:text-indigo-300',
       accentText: 'text-indigo-600 dark:text-indigo-400',
       divider: 'border-indigo-200/90 dark:border-indigo-500/30',
+    };
+  }
+  if (text.includes('keyrush') || text.includes('typing')) {
+    return {
+      icon: 'keyboard',
+      cardFrame:
+        'border-[3px] border-fuchsia-500/95 shadow-[0_8px_22px_-6px_rgba(217,70,239,0.28)] hover:border-fuchsia-600 hover:shadow-[0_16px_32px_-6px_rgba(217,70,239,0.38)] dark:border-fuchsia-400/90 dark:shadow-[0_8px_24px_-6px_rgba(217,70,239,0.32)] dark:hover:border-fuchsia-300',
+      topBg: 'bg-gradient-to-br from-fuchsia-50 via-violet-50/70 to-white dark:from-[#260e33] dark:via-[#171130] dark:to-[#0f172a]',
+      iconBox: 'border border-fuchsia-300 bg-white text-fuchsia-600 shadow-sm dark:border-fuchsia-400/50 dark:bg-fuchsia-500/15 dark:text-fuchsia-300',
+      accentText: 'text-fuchsia-600 dark:text-fuchsia-400',
+      divider: 'border-fuchsia-200/90 dark:border-fuchsia-500/30',
     };
   }
   if (isFreeInHouse) {
@@ -3885,6 +3908,7 @@ export function renderToolWorkspacePage(state, tool) {
   const isLeadStudioTool = tool.actionUrl === 'builtin:leadix' || tool.id === 'tool_inhouse_leadix';
   const isAgentStudioTool = tool.actionUrl === 'builtin:agentix' || tool.id === 'tool_inhouse_agentix';
   const isFlowrixTool = tool.actionUrl === 'builtin:flowrix' || tool.id === 'tool_inhouse_flowrix';
+  const isKeyRushTool = tool.actionUrl === 'builtin:keyrush' || tool.id === 'tool_inhouse_keyrush';
   const hasCustomHtml = Boolean(String(tool.toolHtmlCode || '').trim());
 
   // 1. ACCOUNT-REQUIRED GATE (Applies to ALL Free & Paid In-House Tools!)
@@ -4075,6 +4099,11 @@ export function renderToolWorkspacePage(state, tool) {
   // 3C. BUILT-IN LIVE ZERO-API-KEY KLORIX KEYWORD RESEARCH STUDIO
   if (isKeywordTool) {
     return renderKeywordResearchWorkspaceHtml(state, tool);
+  }
+
+  // 3D. BUILT-IN INTERACTIVE TYPING SPEED GAME & LIVE RANKING (KeyRush)
+  if (isKeyRushTool) {
+    return renderKeyRushWorkspaceHtml(state, tool);
   }
 
   // 4. ADMIN CUSTOM SINGLE-FILE HTML/CSS/JS TOOL WORKSPACE (Securely Sandboxed Iframe)
