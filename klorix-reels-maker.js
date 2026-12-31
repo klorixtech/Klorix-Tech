@@ -7,8 +7,8 @@ import { getCurrentIdToken } from './klorix-firebase.js?v=20261230m';
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const PRIMARY_TOOL_SRC = '/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261230c';
-const FALLBACK_TOOL_SRC = '/public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261230c';
+const PRIMARY_TOOL_SRC = '/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261231a';
+const FALLBACK_TOOL_SRC = '/public/assets/aistudio/Reels_Maker_Studio_7bdd44b1.html?v=20261231a';
 
 let activeCleanup = null;
 

@@ -540,6 +540,19 @@ RULES:
           fileName: 'topic_vector_voiceover'
         });
         file = res.file;
+      } else if(typeof B.callGeminiTtsDirect === 'function'){
+        const res = await B.callGeminiTtsDirect({
+          key: api.key,
+          ttsModels: api.ttsModels,
+          text: fullText,
+          voiceName,
+          styleDesc,
+          promptFallback: `${styleDesc}\nRead ONLY the following script clearly with a brief pause after each line:\n\n${fullText}`,
+          baseName: 'topic_vector_voiceover',
+          timeoutMs: 65000
+        });
+        if(res?.modelUsed) B.setTtsModel(res.modelUsed);
+        file = res.file;
       } else {
         const queue = (Array.isArray(api.ttsModels) && api.ttsModels.length)
           ? api.ttsModels
@@ -1058,63 +1071,54 @@ RULES:
     const barWrap = $('vtExportBar');
     const barFill = barWrap?.querySelector('i');
     const info = $('vtExportInfo');
+    const btn = $('btnVtExport');
     if(barWrap) barWrap.style.display = 'block';
     if(barFill) barFill.style.width = '0%';
-    if(info) info.textContent = 'ভিডিও এক্সপোর্ট চলছে... ট্যাব খোলা রাখুন।';
+    if(info) info.textContent = 'সম্পূর্ণ MP4 ভিডিও তৈরি হচ্ছে... অনুগ্রহ করে অপেক্ষা করুন।';
 
     try{
-      const mime = B.pickMime();
-      const stream = canvas.captureStream(FPS);
-      let ac = null, src = null;
-      if(VT.audioBuf){
-        ac = new (window.AudioContext || window.webkitAudioContext)();
-        const dest = ac.createMediaStreamDestination();
-        src = ac.createBufferSource();
-        src.buffer = VT.audioBuf;
-        src.connect(dest);
-        dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+      if(typeof B.exportVideoMp4 !== 'function'){
+        throw new Error('ভিডিও এক্সপোর্ট ইঞ্জিন লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।');
       }
-      const chunks = [];
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_500_000 });
-      rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
-      const done = new Promise(resolve => { rec.onstop = resolve; });
-      rec.start(100);
-      if(src) src.start(0);
-
-      const t0 = performance.now();
-      const totalMs = VT.dur * 1000;
-      await new Promise(resolve => {
-        const step = () => {
-          const el = performance.now() - t0;
-          const sec = Math.min(VT.dur, el / 1000);
-          renderFrame(sec);
-          if(barFill) barFill.style.width = `${Math.min(100, (el / totalMs) * 100).toFixed(1)}%`;
-          if(el >= totalMs) return resolve();
-          requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
+      const res = await B.exportVideoMp4({
+        canvas,
+        audioBuf: VT.audioBuf || null,
+        dur: VT.dur,
+        fps: FPS,
+        renderFrameFn: t => renderFrame(Math.max(0, t)),
+        onProgress: pct => {
+          if(barFill) barFill.style.width = `${pct}%`;
+          if(btn) btn.textContent = `এক্সপোর্ট হচ্ছে... ${pct}%`;
+        }
       });
 
-      rec.stop();
-      await done;
-      if(src){ try{ src.stop(); }catch(_){} }
-      if(ac){ try{ ac.close(); }catch(_){} }
-
-      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-      const blob = new Blob(chunks, { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
       const slug = (VT.meta.title || $('vtTopic')?.value || 'vector_reel').replace(/[^a-zA-Z0-9\u0980-\u09FF_-]+/g, '_').slice(0, 36);
-      a.download = `${slug || 'vector_reel'}.${ext}`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      if(info) info.textContent = `✓ এক্সপোর্ট সম্পন্ন! (${ext.toUpperCase()} · ${(blob.size / 1024 / 1024).toFixed(1)} MB)`;
+      const fileName = `${slug || 'vector_reel'}.${res.ext}`;
+      if(typeof B.triggerDownload === 'function'){
+        B.triggerDownload(res.blob, fileName);
+      } else {
+        const url = URL.createObjectURL(res.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+      const mb = (res.blob.size / (1024 * 1024)).toFixed(1);
+      if(info){
+        info.textContent = res.codec === 'avc1'
+          ? `✓ সম্পূর্ণ MP4 (H.264 · ${mb} MB) ডাউনলোড হয়েছে। সরাসরি ফেসবুক, ইনস্টাগ্রাম, টিকটক ও ইউটিউবে আপলোড করা যাবে।`
+          : `✓ এক্সপোর্ট সম্পন্ন! (${res.ext.toUpperCase()} · ${mb} MB)`;
+      }
     }catch(err){
       if(info) info.textContent = '✕ এক্সপোর্ট ব্যর্থ: ' + (err?.message || 'অজানা ত্রুটি');
     }finally{
       VT.exporting = false;
+      if(btn) btn.textContent = '⬇ এক্সপোর্ট ও ডাউনলোড';
       updateButtons();
+      renderFrame(0);
     }
   }
 

@@ -633,6 +633,21 @@ Return strictly valid JSON ONLY:
       return res.file;
     }
 
+    if(typeof B.callGeminiTtsDirect === 'function'){
+      const res = await B.callGeminiTtsDirect({
+        key: api.key,
+        ttsModels: api.ttsModels,
+        text: arabicText,
+        voiceName,
+        styleDesc,
+        promptFallback: `Recite ONLY this exact Classical Arabic Dhikr phrase once slowly and clearly in a calm devotional voice, with zero extra words:\n\n${arabicText}`,
+        baseName: 'dhikr_clip',
+        timeoutMs: 55000
+      });
+      if(res?.modelUsed) B.setTtsModel(res.modelUsed);
+      return res.file;
+    }
+
     const queue = (Array.isArray(api.ttsModels) && api.ttsModels.length)
       ? api.ttsModels
       : ['models/gemini-3.8-flash-lite-tts', 'models/gemini-3.8-flash-tts', 'models/gemini-2.5-flash-preview-tts'];
@@ -984,14 +999,18 @@ Return strictly valid JSON ONLY:
       if(withVoice){
         voiceBuffers = [];
         const tempAc = new (window.AudioContext || window.webkitAudioContext)();
-        for(let i = 0; i < validItems.length; i++){
-          setStatus(`আরবি ভয়েস ওভার তৈরি হচ্ছে (${i + 1}/${validItems.length})...`);
-          const audioFile = await synthesizeSingleArabicDhikr(validItems[i].arabic, TD.voice);
-          const arrBuf = await audioFile.arrayBuffer();
-          const decoded = await tempAc.decodeAudioData(arrBuf.slice(0));
-          voiceBuffers.push(trimAudioBuffer(tempAc, decoded));
+        try{
+          for(let i = 0; i < validItems.length; i++){
+            setStatus(`আরবি ভয়েস ওভার তৈরি হচ্ছে (${i + 1}/${validItems.length})...`);
+            if(i > 0) await new Promise(r => setTimeout(r, 350)); // Gentle spacing for free-tier rate limits
+            const audioFile = await synthesizeSingleArabicDhikr(validItems[i].arabic, TD.voice);
+            const arrBuf = await audioFile.arrayBuffer();
+            const decoded = await tempAc.decodeAudioData(arrBuf.slice(0));
+            voiceBuffers.push(trimAudioBuffer(tempAc, decoded));
+          }
+        } finally {
+          try{ await tempAc.close(); }catch(_){}
         }
-        try{ await tempAc.close(); }catch(_){}
       }
 
       setStatus('তাসবিহ অ্যানিমেশন ও স্টুডিও অডিও সিঙ্ক হচ্ছে...');
@@ -1013,11 +1032,15 @@ Return strictly valid JSON ONLY:
       if(dlWav){
         dlWav.style.display = 'inline-flex';
         dlWav.onclick = () => {
-          const a = document.createElement('a');
-          a.href = TD.wavUrl;
           const safe = (TD.meta.title || 'tasbih_dhikr').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
-          a.download = `${safe}.wav`;
-          document.body.appendChild(a); a.click(); a.remove();
+          if(typeof B.triggerDownload === 'function'){
+            B.triggerDownload(TD.wavUrl, `${safe}.wav`);
+          } else {
+            const a = document.createElement('a');
+            a.href = TD.wavUrl;
+            a.download = `${safe}.wav`;
+            document.body.appendChild(a); a.click(); a.remove();
+          }
         };
       }
 
@@ -1829,18 +1852,19 @@ Return strictly valid JSON ONLY:
      10. PLAYBACK & MP4/WEBM EXPORT
   =================================================================== */
   function curTime(){
-    return TD.playing ? TD.ac.currentTime - TD.playStart + TD.playOffset : TD.playOffset;
+    return TD.playing ? Math.max(0, TD.ac.currentTime - TD.playStart + TD.playOffset) : Math.max(0, TD.playOffset);
   }
 
   function updateTime(t){
-    if($('tdTimeLbl')) $('tdTimeLbl').textContent = B.fmt(t) + ' / ' + B.fmt(TD.dur);
-    if($('tdSeek') && TD.dur > 0) $('tdSeek').value = Math.round(clamp(t / TD.dur) * 1000);
+    const safeT = Math.max(0, Math.min(TD.dur || 0, Number(t) || 0));
+    if($('tdTimeLbl')) $('tdTimeLbl').textContent = B.fmt(safeT) + ' / ' + B.fmt(TD.dur);
+    if($('tdSeek') && TD.dur > 0) $('tdSeek').value = Math.round(clamp(safeT / TD.dur) * 1000);
   }
 
-  function startPlay(){
+  async function startPlay(){
     if(!TD.timeline || !TD.audioBuf) return;
     if(!TD.ac) TD.ac = new (window.AudioContext || window.webkitAudioContext)();
-    TD.ac.resume();
+    try{ await TD.ac.resume(); }catch(_){}
     if(TD.playOffset >= TD.dur - 0.05) TD.playOffset = 0;
     TD.src = TD.ac.createBufferSource();
     TD.src.buffer = TD.audioBuf;
@@ -1878,77 +1902,58 @@ Return strictly valid JSON ONLY:
   async function exportTasbihVideo(){
     if(!TD.timeline || !TD.audioBuf) return;
     stopPlay();
-    const mime = B.pickMime();
-    if(!mime){
-      alert('এই ব্রাউজারে ভিডিও রেকর্ড করা যায় না। Chrome ব্যবহার করুন।');
-      return;
-    }
 
     const btn = $('btnTdExport');
     const playBtn = $('btnTdPlay');
     const bar = $('tdExportBar');
-    btn.disabled = true;
+    const info = $('tdExportInfo');
+    if(btn) btn.disabled = true;
     if(playBtn) playBtn.disabled = true;
-    if(bar) bar.style.display = 'block';
+    if(bar){ bar.style.display = 'block'; if(bar.firstElementChild) bar.firstElementChild.style.width = '0%'; }
+    if(info) info.textContent = 'সম্পূর্ণ MP4 ভিডিও তৈরি হচ্ছে... অনুগ্রহ করে অপেক্ষা করুন।';
 
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    await ac.resume();
-    const dest = ac.createMediaStreamDestination();
-    const src = ac.createBufferSource();
-    src.buffer = TD.audioBuf;
-    src.connect(dest);
-    src.connect(ac.destination);
+    try{
+      if(typeof B.exportVideoMp4 !== 'function'){
+        throw new Error('ভিডিও এক্সপোর্ট ইঞ্জিন লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।');
+      }
+      const res = await B.exportVideoMp4({
+        canvas,
+        audioBuf: TD.audioBuf,
+        dur: TD.dur,
+        fps: FPS,
+        renderFrameFn: t => renderTasbihFrame(Math.max(0, t)),
+        onProgress: pct => {
+          if(bar && bar.firstElementChild) bar.firstElementChild.style.width = pct + '%';
+          if(btn) btn.textContent = 'এক্সপোর্ট হচ্ছে... ' + pct + '%';
+        }
+      });
 
-    const vstream = canvas.captureStream(FPS);
-    const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000, audioBitsPerSecond: 192000 });
-    const chunks = [];
-    rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
-    const done = new Promise(res => { rec.onstop = res; });
-
-    renderTasbihFrame(0);
-    rec.start(500);
-    const t0 = ac.currentTime + 0.25;
-    src.start(t0);
-
-    await new Promise(res => {
-      const loop = () => {
-        const t = ac.currentTime - t0;
-        renderTasbihFrame(Math.max(0, t));
-        const pct = clamp(t / TD.dur);
-        if(bar && bar.firstElementChild) bar.firstElementChild.style.width = (pct * 100) + '%';
-        btn.textContent = 'এক্সপোর্ট হচ্ছে... ' + Math.round(pct * 100) + '%';
-        if(t >= TD.dur + 0.25){ res(); return; }
-        requestAnimationFrame(loop);
-      };
-      requestAnimationFrame(loop);
-    });
-
-    rec.stop();
-    await done;
-    try{ await ac.close(); }catch(_){}
-
-    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-    const blob = new Blob(chunks, { type: mime.split(';')[0] });
-    const safeName = (TD.meta.title || 'tasbih_dhikr_reel').replace(/[\\/:*?"<>|]/g, '').trim().replace(/\s+/g, '_') + '.' + ext;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = safeName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-
-    if($('tdExportInfo')){
-      $('tdExportInfo').textContent = /avc1/.test(mime)
-        ? '✓ MP4 (H.264) ডাউনলোড হয়েছে। সরাসরি ফেসবুক, ইনস্টাগ্রাম আর টিকটকে আপলোড করা যাবে।'
-        : ext === 'mp4'
-          ? '✓ MP4 ডাউনলোড হয়েছে। কোনো অ্যাপ আপলোড না নিলে Chrome আপডেট করে আবার এক্সপোর্ট করুন।'
-          : '✓ WebM ডাউনলোড হয়েছে। ফেসবুকে চলবে; ইনস্টাগ্রাম/টিকটকের জন্য Chrome ব্যবহার করুন।';
+      const safeName = (TD.meta.title || 'tasbih_dhikr_reel').replace(/[\\/:*?"<>|]/g, '').trim().replace(/\s+/g, '_') + '.' + res.ext;
+      if(typeof B.triggerDownload === 'function'){
+        B.triggerDownload(res.blob, safeName);
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(res.blob);
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      const mb = (res.blob.size / (1024 * 1024)).toFixed(1);
+      if(info){
+        info.textContent = res.codec === 'avc1'
+          ? `✓ সম্পূর্ণ MP4 (H.264 · ${mb} MB) ডাউনলোড হয়েছে। সরাসরি ফেসবুক, ইনস্টাগ্রাম, টিকটক ও ইউটিউবে আপলোড করা যাবে।`
+          : res.ext === 'mp4'
+            ? `✓ MP4 (${mb} MB) ডাউনলোড হয়েছে।`
+            : `✓ WebM (${mb} MB) ডাউনলোড হয়েছে (এই ব্রাউজারে H.264 MP4 এনকোডার নেই)। MP4-এর জন্য Chrome বা Edge ব্যবহার করুন।`;
+      }
+    }catch(err){
+      if(info) info.textContent = '✕ এক্সপোর্ট ব্যর্থ: ' + (err?.message || 'আবার চেষ্টা করুন।');
+    }finally{
+      if(btn){ btn.disabled = false; btn.textContent = '⬇ এক্সপোর্ট ও ডাউনলোড'; }
+      if(playBtn) playBtn.disabled = false;
+      renderTasbihFrame(0);
     }
-    btn.disabled = false;
-    btn.textContent = '⬇ এক্সপোর্ট ও ডাউনলোড';
-    if(playBtn) playBtn.disabled = false;
-    renderTasbihFrame(0);
   }
 
   /* ===================================================================
@@ -2045,7 +2050,10 @@ Return strictly valid JSON ONLY:
     }
 
     if($('tdVoice')) $('tdVoice').onchange = e => { TD.voice = e.target.value || 'Charon'; };
-    if($('tdPace')) $('tdPace').onchange = e => { TD.pace = parseFloat(e.target.value) || 2.45; };
+    if($('tdPace')) $('tdPace').onchange = e => {
+      TD.pace = parseFloat(e.target.value) || 2.45;
+      if(TD.timeline) invalidateBuiltReel();
+    };
 
     if($('tdBrand')){
       $('tdBrand').value = TD.brand;
@@ -2067,9 +2075,9 @@ Return strictly valid JSON ONLY:
     if($('tdOptDots')){
       $('tdOptDots').onchange = e => { TD.optDots = e.target.checked; renderPreviewNow(); };
     }
-    if($('tdOptClick')) $('tdOptClick').onchange = e => { TD.optClick = e.target.checked; };
-    if($('tdOptChime')) $('tdOptChime').onchange = e => { TD.optChime = e.target.checked; };
-    if($('tdOptAmbient')) $('tdOptAmbient').onchange = e => { TD.optAmbient = e.target.checked; };
+    if($('tdOptClick')) $('tdOptClick').onchange = e => { TD.optClick = e.target.checked; if(TD.timeline) invalidateBuiltReel(); };
+    if($('tdOptChime')) $('tdOptChime').onchange = e => { TD.optChime = e.target.checked; if(TD.timeline) invalidateBuiltReel(); };
+    if($('tdOptAmbient')) $('tdOptAmbient').onchange = e => { TD.optAmbient = e.target.checked; if(TD.timeline) invalidateBuiltReel(); };
 
     if($('btnTdBuildVoice')) $('btnTdBuildVoice').onclick = () => buildTasbihReel(true);
     if($('btnTdBuildSilent')) $('btnTdBuildSilent').onclick = () => buildTasbihReel(false);

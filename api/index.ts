@@ -2184,6 +2184,74 @@ app.post('/api/ai/tts', jsonSmall, async (req, res) => {
         lastModel = shortModel;
         const is38 = /gemini-3\.8/i.test(modelPath);
 
+        // Preferred v1beta/interactions path for Gemini 3.8 TTS models
+        if (is38) {
+          const iCtrl = new AbortController();
+          const iTimer = setTimeout(() => iCtrl.abort(), 60000);
+          try {
+            const iResp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': entry.rawKey,
+              },
+              body: JSON.stringify({
+                model: shortModel,
+                input: [
+                  styleDesc
+                    ? { type: 'text', text, annotations: [{ type: 'speech_metadata', style: styleDesc }] }
+                    : { type: 'text', text },
+                ],
+                response_format: { type: 'audio' },
+                generation_config: { speech_config: [{ voice: voiceName }] },
+                store: false,
+              }),
+              signal: iCtrl.signal,
+            });
+            clearTimeout(iTimer);
+            const iData = (await iResp.json().catch(() => ({}))) as any;
+            if (iResp.ok) {
+              const outAudio = iData?.output_audio;
+              const audioData = outAudio?.data || (() => {
+                const steps = Array.isArray(iData?.steps) ? iData.steps : [];
+                for (let si = steps.length - 1; si >= 0; si--) {
+                  const content = Array.isArray(steps[si]?.content) ? steps[si].content : [];
+                  for (const c of content) {
+                    if (c && (c.type === 'audio' || String(c.mime_type || '').startsWith('audio/')) && c.data) {
+                      return c.data;
+                    }
+                  }
+                }
+                return '';
+              })();
+              if (audioData) {
+                const mimeType = outAudio?.mime_type || outAudio?.mimeType || 'audio/wav';
+                const tokensUsed = Number(iData?.usage?.total_tokens || 0) || Math.max(150, Math.round(text.length / 2));
+                await recordAiUsageEvent(user, {
+                  keyId: entry.keyId,
+                  keyLabel: entry.label,
+                  tool: 'reels-tts',
+                  model: shortModel,
+                  credits: 1,
+                  tokensUsed,
+                  status: 'ok',
+                });
+                res.json({
+                  ok: true,
+                  audioBase64: audioData,
+                  mimeType,
+                  modelUsed: shortModel,
+                  keyLabel: entry.label,
+                  tokensUsed,
+                });
+                return;
+              }
+            }
+          } catch {
+            clearTimeout(iTimer);
+          }
+        }
+
         const attempts = is38
           ? [
               ...(styleDesc

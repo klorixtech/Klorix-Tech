@@ -15,7 +15,7 @@ import {
   kick,
   blinkAt,
   idle,
-} from './motion.js?v=20261230c';
+} from './motion.js?v=20261231a';
 import {
   rng,
   tint,
@@ -30,7 +30,7 @@ import {
   leafTex,
   flatTex,
   cloudCanvas,
-} from './paint.js?v=20261230c';
+} from './paint.js?v=20261231a';
 import {
   INK,
   Pen,
@@ -48,8 +48,8 @@ import {
   fxGlow,
   fxBird,
   fxSmoke,
-} from './toon.js?v=20261230c';
-import * as BASE_CAST from './castdefs.js?v=20261230c';
+} from './toon.js?v=20261231a';
+import * as BASE_CAST from './castdefs.js?v=20261231a';
 import {
   STICK_OUTFITS,
   STICK_SETTINGS,
@@ -60,7 +60,7 @@ import {
   drawNoirActor,
   drawStylizedWorld,
   drawBoldViralCaption,
-} from './style_characters.js?v=20261230c';
+} from './style_characters.js?v=20261231a';
 
 const W = 1080;
 const H = 1920;

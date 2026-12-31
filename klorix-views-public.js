@@ -2,7 +2,7 @@
 // Supports Crisp Light Professional Theme (default) + Deep-Tech Sapphire Navy Dark Theme seamlessly.
 
 import { renderCvMakerWorkspaceHtml } from './klorix-cv-maker.js?v=20261227b';
-import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261230c';
+import { renderReelsMakerWorkspaceHtml } from './klorix-reels-maker.js?v=20261231a';
 import { renderQrMakerWorkspaceHtml } from './klorix-qr-maker.js?v=20261227b';
 import { renderPdfStudioWorkspaceHtml } from './klorix-pdf-studio.js?v=20261230e';
 import { renderVideoEditorWorkspaceHtml } from './klorix-video-editor.js?v=20261230n';
