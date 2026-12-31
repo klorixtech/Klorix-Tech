@@ -1078,6 +1078,44 @@ export function drawStyledPropsAndFx(ctx, styleId, opts = {}) {
 // =========================================================================
 // 5. RICH MULTI-WORLD BACKGROUNDS (11 Noir, 10 Chibi, 14 Stick-Toon)
 // =========================================================================
+// Skill 2 (Ricks Clips) Volumetric God Rays & Floating Atmospheric Dust Motes
+function drawGodRaysAndMotes(ctx, styleId, setting, seed, t) {
+  ctx.save();
+  const isDarkWorld = styleId === 'noir_mystery' || setting === 'mine_tunnel' || setting === 'night_sky' || setting === 'prison_bars' || setting === 'rain_alley' || setting === 'starry_rooftop' || setting === 'cyber_city' || setting === 'neon_room';
+  const rayGrad = ctx.createLinearGradient(0, 0, W * 0.72, H * 0.78);
+  if (isDarkWorld) {
+    rayGrad.addColorStop(0, styleId === 'chibi_neon' ? 'rgba(192,132,252,0.16)' : 'rgba(186,230,253,0.15)');
+    rayGrad.addColorStop(0.6, styleId === 'chibi_neon' ? 'rgba(56,189,248,0.05)' : 'rgba(186,230,253,0.04)');
+    rayGrad.addColorStop(1, 'rgba(186,230,253,0)');
+  } else {
+    rayGrad.addColorStop(0, 'rgba(255,246,204,0.22)');
+    rayGrad.addColorStop(0.55, 'rgba(255,246,204,0.06)');
+    rayGrad.addColorStop(1, 'rgba(255,246,204,0)');
+  }
+  ctx.fillStyle = rayGrad;
+  const rSway = Math.sin(t * 0.45) * 28;
+  for (const [rx, rw] of [[-40, 210], [290, 250], [650, 190]]) {
+    ctx.beginPath();
+    ctx.moveTo(rx + rSway, 0);
+    ctx.lineTo(rx + rw + rSway, 0);
+    ctx.lineTo(rx + rw + 360 + rSway, H * 0.85);
+    ctx.lineTo(rx + 260 + rSway, H * 0.85);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const dr = rng((Number(seed) || 77) + 409);
+  for (let i = 0; i < 16; i++) {
+    const bx = dr() * W;
+    const by = dr() * H * 0.76;
+    const mx = (bx + Math.sin(t * 0.7 + i * 1.4) * 34 + W) % W;
+    const my = (by - t * (12 + (i % 4) * 5) + H) % (H * 0.76);
+    const alpha = 0.24 + 0.34 * Math.abs(Math.sin(t * 1.4 + i));
+    ctx.fillStyle = isDarkWorld ? `rgba(254,240,138,${alpha.toFixed(2)})` : `rgba(255,255,240,${alpha.toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(mx, my, 2.5 + (i % 3) * 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawStylizedWorld(ctx, setting, styleId, seed, t) {
   const r = rng(seed + 19);
   ctx.save();
@@ -1188,6 +1226,7 @@ export function drawStylizedWorld(ctx, setting, styleId, seed, t) {
     // Wet puddle mirror reflection strip
     ctx.fillStyle = 'rgba(245,158,11,0.14)'; ctx.beginPath(); ctx.ellipse(540, 1520, 320, 26, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(245,158,11,0.38)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 1340); ctx.lineTo(W, 1340); ctx.stroke();
+    drawGodRaysAndMotes(ctx, styleId, setting, seed, t);
     ctx.restore();
     return;
   }
@@ -1265,6 +1304,7 @@ export function drawStylizedWorld(ctx, setting, styleId, seed, t) {
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
       for (let gx = -200; gx <= W + 200; gx += 120) { ctx.beginPath(); ctx.moveTo(W / 2, 1320); ctx.lineTo(gx, H); ctx.stroke(); }
     }
+    drawGodRaysAndMotes(ctx, styleId, st, seed, t);
     ctx.restore();
     return;
   }
@@ -1412,6 +1452,7 @@ export function drawStylizedWorld(ctx, setting, styleId, seed, t) {
       ctx.beginPath(); ctx.moveTo(lerp(690, 60, f * f), lerp(770, 1080, f * f)); ctx.lineTo(lerp(690, 60, f * f), lerp(770, 1080, f * f) - lerp(35, 165, f * f)); ctx.stroke();
     }
   }
+  drawGodRaysAndMotes(ctx, styleId, setting, seed, t);
   ctx.restore();
 }
 

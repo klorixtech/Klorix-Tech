@@ -15,7 +15,7 @@ import {
   kick,
   blinkAt,
   idle,
-} from './motion.js?v=20261231f';
+} from './motion.js?v=20261231h';
 import {
   rng,
   tint,
@@ -30,7 +30,7 @@ import {
   leafTex,
   flatTex,
   cloudCanvas,
-} from './paint.js?v=20261231f';
+} from './paint.js?v=20261231h';
 import {
   INK,
   Pen,
@@ -48,8 +48,8 @@ import {
   fxGlow,
   fxBird,
   fxSmoke,
-} from './toon.js?v=20261231f';
-import * as BASE_CAST from './castdefs.js?v=20261231f';
+} from './toon.js?v=20261231h';
+import * as BASE_CAST from './castdefs.js?v=20261231h';
 import {
   STICK_OUTFITS,
   STICK_SETTINGS,
@@ -64,7 +64,8 @@ import {
   drawStyledPropsAndFx,
   drawStylizedWorld,
   drawBoldViralCaption,
-} from './style_characters.js?v=20261231f';
+} from './style_characters.js?v=20261231h';
+import { renderCraftFrame } from './craft_styles.js?v=20261231h';
 
 const W = 1080;
 const H = 1920;
@@ -102,6 +103,18 @@ export const ANIM_STYLES = [
     label: 'Noir Silhouette',
     desc: 'High-contrast trench coat silhouettes, rain & spotlights',
     tag: 'Noir',
+  },
+  {
+    id: 'paper_cut',
+    label: 'Paper-Cut Collage',
+    desc: 'Layered cardstock, brass-pin jointed limbs & hand-cut shadows',
+    tag: 'Craft 2D',
+  },
+  {
+    id: 'watercolor_ink',
+    label: 'Watercolor & Ink',
+    desc: 'Cold-press paper grain, translucent pigment washes & sepia ink',
+    tag: 'Painterly',
   },
 ];
 
@@ -860,6 +873,25 @@ export function renderMagicalFrame(ctx, opts) {
   const fLocal = Math.max(0, Math.round((t - sceneStart) * FPS));
   const dur = Math.max(0.4, sceneEnd - sceneStart);
   const u = clamp((t - sceneStart) / dur, 0, 1);
+
+  // Dispatch brand-new Craft styles (Paper-Cut Collage & Watercolor Ink) strictly locked
+  if (styleId === 'paper_cut' || styleId === 'watercolor_ink') {
+    renderCraftFrame(ctx, {
+      t,
+      sceneIndex,
+      scene: sc,
+      sceneStart,
+      sceneEnd,
+      styleId,
+      seed,
+      title,
+      showCaption,
+      captionWords,
+      font,
+      customBg,
+    });
+    return;
+  }
 
   // Dispatch strictly locked, distinct rich character + world + prop + FX renderers for Stick-Toon, Chibi, and Noir
   if (styleId === 'stick_toon' || styleId === 'chibi_neon' || styleId === 'noir_mystery') {

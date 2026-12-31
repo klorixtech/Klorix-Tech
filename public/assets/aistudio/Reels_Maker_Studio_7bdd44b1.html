@@ -1103,6 +1103,8 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
           <option value="magical_cartoon">Magical Bean-Head (Storybook World)</option>
           <option value="chibi_neon">Chibi Anime Glow (Big Eyes &amp; Bokeh)</option>
           <option value="noir_mystery">Noir Silhouette (Spotlight &amp; Rain)</option>
+          <option value="paper_cut">Paper-Cut Collage (Layered Craft 2D)</option>
+          <option value="watercolor_ink">Watercolor &amp; Ink (Painterly Storybook)</option>
         </select>
         <button type="button" class="btn sm" id="btnShuffleSeed" style="flex:none;height:36px;padding:0 12px" title="Shuffle new character outfit, hat &amp; scene inside selected style">New Mix ↻</button>
       </div>
@@ -3024,6 +3026,20 @@ const LOOKS = {
   girl:           {skin:'#f2c4a0', hair:'#2a1712', hairStyle:'ponytail', top:'tshirt', shirt:'#9b5de5', pants:'#3c3c5a', shoe:'#5a2b2b', female:true, kid:true},
   doctor:         {skin:'#e9b48c', hair:'#2b1b14', hairStyle:'short',    top:'coat',   shirt:'#7fb3d5', pants:'#2e3a4f', shoe:'#222', glasses:true, female:false},
   boss:           {skin:'#e6b38a', hair:'#2b1b14', hairStyle:'short',    top:'shirt',  shirt:'#2c3e50', pants:'#1a2433', shoe:'#1f1916', glasses:false, female:false},
+  // Expanded South-Asian / Bangla varied cast
+  teacher:        {skin:'#dfaa82', hair:'#302119', hairStyle:'short',    top:'panjabi',shirt:'#4a6fa5', pants:'#2c3545', shoe:'#4a3426', glasses:true, moustache:false, female:false},
+  engineer:       {skin:'#e4b38b', hair:'#231712', hairStyle:'short',    top:'shirt',  shirt:'#0f766e', pants:'#1e293b', shoe:'#2e241f', glasses:true, beard:false, female:false},
+  student_m:      {skin:'#eab790', hair:'#1f1612', hairStyle:'spiky',    top:'tshirt', shirt:'#2563eb', pants:'#334155', shoe:'#f8fafc', female:false},
+  student_f:      {skin:'#f4c7a5', hair:'#261611', hairStyle:'ponytail', top:'kameez', shirt:'#7c3aed', pants:'#ede9fe', shoe:'#4c1d95', dupatta:'#fbbf24', female:true},
+  farmer:         {skin:'#b97f54', hair:'#2b1d15', hairStyle:'short',    top:'tshirt', shirt:'#b45309', pants:'#475569', shoe:'#5c3d28', beard:true, female:false},
+  shopkeeper:     {skin:'#c98f63', hair:'#291c15', hairStyle:'short',    top:'panjabi',shirt:'#047857', pants:'#e7e5e4', shoe:'#451a03', beard:true, female:false},
+  journalist:     {skin:'#e2ac83', hair:'#241812', hairStyle:'short',    top:'shirt',  shirt:'#b91c1c', pants:'#1f2937', shoe:'#27272a', glasses:true, female:false},
+  chef:           {skin:'#e6b38c', hair:'#271a13', hairStyle:'short',    top:'coat',   shirt:'#f8fafc', pants:'#374151', shoe:'#1f2937', female:false},
+  athlete:        {skin:'#c48659', hair:'#1b120e', hairStyle:'spiky',    top:'tshirt', shirt:'#ea580c', pants:'#1e293b', shoe:'#e2e8f0', female:false},
+  artist:         {skin:'#eab994', hair:'#3b2317', hairStyle:'long',     top:'kameez', shirt:'#0d9488', pants:'#f1f5f9', shoe:'#3f2a1d', dupatta:'#fb7185', glasses:true, female:true},
+  hijabi_sage:    {skin:'#e8b691', hair:'#24140f', hairStyle:'hijab',    hijab:'#4f6f52', top:'kameez', shirt:'#d6c7b2', pants:'#3a4d39', shoe:'#2c2c2c', female:true},
+  hijabi_rose:    {skin:'#f2c5a2', hair:'#24140f', hairStyle:'hijab',    hijab:'#9f1239', top:'kameez', shirt:'#fdf2f8', pants:'#4c0519', shoe:'#3b1d26', female:true},
+  scholar:        {skin:'#cfa078', hair:'#59544e', hairStyle:'short',    top:'panjabi',shirt:'#f5f0e1', pants:'#d6cfc2', shoe:'#4a3525', beard:true, glasses:true, female:false},
   // Modern Western / International looks for English & global stories
   en_man:         {skin:'#f6d2b6', hair:'#5c3a21', iris:'#3d6382', hairStyle:'short',    top:'shirt',  shirt:'#3b6fd8', pants:'#2b3d59', shoe:'#3a2a1e', female:false},
   en_woman:       {skin:'#f8d7be', hair:'#7b4322', iris:'#4b6e4e', hairStyle:'long',     top:'tshirt', shirt:'#d94b6b', pants:'#2c3e57', shoe:'#4a2c2a', female:true},
@@ -3034,6 +3050,21 @@ const LOOKS = {
   en_girl:        {skin:'#f8d9c0', hair:'#b86b35', iris:'#477355', hairStyle:'ponytail', top:'tshirt', shirt:'#8b5cf6', pants:'#36415c', shoe:'#523034', female:true, kid:true},
   en_doctor:      {skin:'#f3cdb2', hair:'#4d321f', iris:'#3f5f7a', hairStyle:'short',    top:'coat',   shirt:'#6aa7cf', pants:'#2a374a', shoe:'#242933', glasses:true, female:false},
   en_boss:        {skin:'#eec4a4', hair:'#3a2518', iris:'#3b5369', hairStyle:'short',    top:'shirt',  shirt:'#1e293b', pants:'#151d2b', shoe:'#1c1917', glasses:true, female:false},
+  en_teacher:     {skin:'#f5d0b3', hair:'#6e472b', iris:'#4a6b52', hairStyle:'bun',      top:'shirt',  shirt:'#3f6212', pants:'#27272a', shoe:'#3f2a1d', glasses:true, female:true},
+  en_chef:        {skin:'#f2cab0', hair:'#4a3222', iris:'#4b6278', hairStyle:'short',    top:'coat',   shirt:'#f8fafc', pants:'#1e293b', shoe:'#18181b', female:false},
+  en_athlete:     {skin:'#c68b5e', hair:'#1f1611', iris:'#3b2b20', hairStyle:'spiky',    top:'tshirt', shirt:'#0284c7', pants:'#0f172a', shoe:'#f1f5f9', female:false},
+  en_student_m:   {skin:'#f7d4b8', hair:'#85542f', iris:'#3f729b', hairStyle:'spiky',    top:'tshirt', shirt:'#10b981', pants:'#334155', shoe:'#e2e8f0', female:false},
+  en_student_f:   {skin:'#f9dcc4', hair:'#3f2518', iris:'#4f6d7a', hairStyle:'long',     top:'tshirt', shirt:'#ec4899', pants:'#1e293b', shoe:'#4a2c2a', female:true},
+  en_artist:      {skin:'#efc5a7', hair:'#9a3412', iris:'#4b735a', hairStyle:'bun',      top:'shirt',  shirt:'#a855f7', pants:'#312e81', shoe:'#422006', glasses:true, female:true},
+  en_engineer:    {skin:'#d8a57d', hair:'#291c15', iris:'#3b2f26', hairStyle:'short',    top:'shirt',  shirt:'#0369a1', pants:'#1f2937', shoe:'#27272a', beard:true, glasses:true, female:false},
+  // Added classic Bangla story roles (cherry-picked from Clear-Face v6)
+  imam:           {skin:'#d8a37a', hair:'#3a2a20', hairStyle:'bald',     top:'panjabi',shirt:'#f7f7f2', pants:'#ece8df', shoe:'#523a28', beard:true, glasses:false, female:false},
+  rickshaw_puller:{skin:'#b97a52', hair:'#1f1612', hairStyle:'short',    top:'tshirt', shirt:'#8d6e63', pants:'#2a6f97', shoe:'#3d2b1f', female:false},
+  police:         {skin:'#d9a074', hair:'#1e1714', hairStyle:'short',    top:'shirt',  shirt:'#2f5d8a', pants:'#1d2d44', shoe:'#18181b', female:false},
+  nurse:          {skin:'#f0c29e', hair:'#24140f', hairStyle:'hijab',    hijab:'#f1f5f9', top:'kameez', shirt:'#8ecae6', pants:'#e0eef5', shoe:'#334155', female:true},
+  mother:         {skin:'#e7b18a', hair:'#261712', hairStyle:'bun',      top:'saree',  shirt:'#2a9d8f', pants:'#2a9d8f', shoe:'#5c352d', dupatta:'#e9c46a', female:true},
+  grandma:        {skin:'#deb08a', hair:'#dedbd5', hairStyle:'bun',      top:'saree',  shirt:'#e8e1d0', pants:'#e8e1d0', shoe:'#573e30', dupatta:'#8a9bb0', glasses:true, female:true},
+  office_woman:   {skin:'#f0bf9a', hair:'#2a1712', hairStyle:'long',     top:'kameez', shirt:'#355070', pants:'#22223b', shoe:'#312e81', dupatta:'#b56576', female:true},
 };
 
 /* ---------- expression presets (all values 0..1 or -1..1) ---------- */
@@ -3765,6 +3796,22 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
     ctx.beginPath(); ctx.roundRect(30, shY + 76, 40, 42, 6); outlineFill(ctx, tone(lk.shirt, 0.92), 2.8);
   }
   if(lk.dupatta){ ctx.beginPath(); ctx.moveTo(-100,shY+10); ctx.bezierCurveTo(-20,shY+150,60,shY+150,104,shY); ctx.lineTo(112,shY+60); ctx.bezierCurveTo(60,shY+220,-40,shY+220,-108,shY+80); ctx.closePath(); outlineFill(ctx,lk.dupatta,4); }
+  if(lk.chador){
+    const chCol = typeof lk.chador === 'string' ? lk.chador : '#8e3b46';
+    for(const s of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(s*26, shY-10);
+      ctx.quadraticCurveTo(s*126, shY+4, s*120, shY+96);
+      ctx.lineTo(s*74, shY+292);
+      ctx.lineTo(s*14, shY+272);
+      ctx.closePath();
+      outlineFill(ctx, chCol, 4.2);
+    }
+    ctx.beginPath();
+    ctx.moveTo(-76, shY+22);
+    ctx.quadraticCurveTo(0, shY+92, 76, shY+22);
+    ctx.lineWidth = 4; ctx.strokeStyle = tone(chCol, 0.72); ctx.stroke();
+  }
   // neck
   ctx.beginPath(); ctx.roundRect(-30,shY-60,60,70,14); outlineFill(ctx,lk.skin,4);
   ell(ctx,0,shY-44,32,14); ctx.fillStyle=tone(lk.skin,0.8); ctx.fill();
@@ -3808,7 +3855,7 @@ return {LOOKS, EXPR, HANDS, drawCharacter, drawHead, drawHand, drawHeldProp, tal
 /* =====================================================================
    SCENE PLAN (Gemini — Section 7 schema) + strict validation
 ===================================================================== */
-const SCENES = ['tea_stall','restaurant','shop','market','night_street','room_corner','bedroom','street','office','boss_room','classroom','park','village','home','hospital','mosque','temple','studio','endcard'];
+const SCENES = ['tea_stall','restaurant','cafe','shop','market','night_street','room_corner','bedroom','street','office','boss_room','classroom','school_yard','library','park','river_bank','rooftop','village','paddy_field','kitchen','home','hospital','mosque','temple','studio','endcard'];
 const LOOK_KEYS = Object.keys(CF.LOOKS);
 const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','cry','show_prop','pickup','namaste','sit','sit_talk','sit_floor','walk','walk_in','walk_out','ride_rickshaw'];
 const EXPRS = Object.keys(CF.EXPR);
@@ -3817,20 +3864,49 @@ const CAMS = ['wide','medium','close','zoom_in'];
 const WEATHERS = ['', 'rain', 'storm', 'sun', 'breeze', 'fireflies', 'sparkles', 'hearts'];
 const PROPS = ['', 'desk', 'rickshaw', 'book', 'tea_cup', 'phone', 'wallet', 'money', 'letter', 'document', 'medicine', 'food', 'water_bottle', 'flower', 'gift', 'key', 'ring', 'watch', 'laptop', 'pen', 'torch', 'bag', 'umbrella'];
 const SHIRT_PALETTE = ['#3d7be0','#e0663a','#2a8c82','#d9486a','#9b5de5','#e09f3e','#4f772d','#577590'];
-const OUTDOOR_SCENES = new Set(['street','night_street','tea_stall','market','park','village']);
+const OUTDOOR_SCENES = new Set(['street','night_street','tea_stall','market','park','school_yard','river_bank','rooftop','village','paddy_field']);
 
-const SCENE_ALIAS = {cafe:'tea_stall', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', corner:'room_corner', corner_room:'room_corner', dark_room:'room_corner', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park'};
-const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', mother:'old_woman', grandmother:'old_woman', grandma:'old_woman', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'old_man', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'boss', teacher:'man', western_man:'en_man', western_woman:'en_woman', blonde:'en_woman_blonde', blonde_woman:'en_woman_blonde', western_boy:'en_boy', western_girl:'en_girl', western_old_man:'en_old_man', western_old_woman:'en_old_woman', western_boss:'en_boss', western_doctor:'en_doctor'};
+const SCENE_ALIAS = {coffee_shop:'cafe', coffee:'cafe', bistro:'cafe', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', schoolyard:'school_yard', playground:'school_yard', bookshop:'library', bookshelf:'library', study:'library', river:'river_bank', riverbank:'river_bank', river_ghat:'river_bank', lake:'river_bank', beach:'river_bank', ghat:'river_bank', paddy:'paddy_field', rice_field:'paddy_field', farm_field:'paddy_field', roof:'rooftop', terrace:'rooftop', balcony:'rooftop', cook:'kitchen', cooking:'kitchen', corner:'room_corner', corner_room:'room_corner', dark_room:'room_corner', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park'};
+const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', mom:'mother', ma:'mother', amma:'mother', grandmother:'grandma', dadi:'grandma', nani:'grandma', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'old_man', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'boss', puller:'rickshaw_puller', driver:'rickshaw_puller', officer:'police', cop:'police', moulana:'imam', hujur:'imam', western_man:'en_man', western_woman:'en_woman', blonde:'en_woman_blonde', blonde_woman:'en_woman_blonde', western_boy:'en_boy', western_girl:'en_girl', western_old_man:'en_old_man', western_old_woman:'en_old_woman', western_boss:'en_boss', western_doctor:'en_doctor', western_teacher:'en_teacher', western_chef:'en_chef', western_athlete:'en_athlete', western_engineer:'en_engineer', western_artist:'en_artist'};
 const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'show_prop', hand_over:'show_prop', offer:'show_prop', hold:'show_prop', hold_up:'show_prop', show:'show_prop', pick_up:'pickup', found:'pickup', bend:'pickup', speak:'talk', phone:'show_prop', crying:'cry', weep:'cry', weeping:'cry', sob:'cry', wipe_tears:'cry', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit', sit_corner:'sit_floor', floor_sit:'sit_floor', corner_sit:'sit_floor', crouch:'sit_floor', huddle:'sit_floor', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
 const EXPR_ALIAS = {shock:'surprised', shocked:'surprised', think:'thinking', thoughtful:'thinking', determined:'confident', proud:'confident', pain:'sad', cry:'crying', weep:'crying', weeping:'crying', sobbing:'crying', tearful:'crying', tears:'crying', emotional:'sad', smile:'happy', smiling:'happy', joy:'laugh', excited:'laugh', calm:'neutral', fear:'worried', scared:'worried', nervous:'worried', tired:'worried', hot:'worried'};
 const PROP_ALIAS = {notebook:'book', diary:'book', ledger:'book', khata:'book', paper:'document', certificate:'document', file:'document', resume:'document', cv:'document', form:'document', envelope:'letter', mail:'letter', note_letter:'letter', cup:'tea_cup', tea:'tea_cup', chai:'tea_cup', coffee:'tea_cup', mug:'tea_cup', mobile:'phone', smartphone:'phone', cellphone:'phone', iphone:'phone', call:'phone', purse:'wallet', moneybag:'wallet', cash:'money', taka:'money', dollar:'money', dollars:'money', bill:'money', note:'money', notes:'money', pills:'medicine', tablet:'medicine', drug:'medicine', syrup:'medicine', plate:'food', lunch:'food', bread:'food', rice:'food', meal:'food', water:'water_bottle', bottle:'water_bottle', glass:'water_bottle', rose:'flower', bouquet:'flower', present:'gift', box:'gift', keys:'key', diamond:'ring', gold_ring:'ring', jewelry:'ring', clock:'watch', wristwatch:'watch', computer:'laptop', pencil:'pen', flashlight:'torch', lantern:'torch', briefcase:'bag', backpack:'bag', cycle:'rickshaw', bicycle:'rickshaw', van:'rickshaw', table:'desk'};
 const WEATHER_ALIAS = {rainy:'rain', raining:'rain', drizzle:'rain', shower:'rain', heavy_rain:'storm', thunderstorm:'storm', lightning:'storm', thunder:'storm', windy:'breeze', wind:'breeze', leaves:'breeze', sunny:'sun', hot:'sun', sunshine:'sun', glow:'sparkles', magic:'sparkles', star:'sparkles', stars:'fireflies', love:'hearts', heart:'hearts', romantic:'hearts'};
 
+// Suffix-aware Bangla word matcher (handles টা/টি/টাও/ের/র/ে/তে/য়/কে/গুলো cleanly)
+function hasBnWord(text, words){
+  try{
+    const re = new RegExp(`(?<![\\u0980-\\u09FF])(?:${words})(?:টা|টি|টাই|টাও|ের|র|ে|তে|য়|য়|কে|গুলো|দের)?(?![\\u0980-\\u09FF])`, 'u');
+    return re.test(String(text || '').normalize('NFC'));
+  }catch(_){
+    return new RegExp(`(?:${words})`).test(String(text || ''));
+  }
+}
+function inferChadorFromText(text){
+  const t = String(text || '');
+  return hasBnWord(t, 'চাদর|শাল') || /\b(?:shawl|chador|blanket\s+wrap)\b/i.test(t);
+}
+function inferTimeTagFromText(text){
+  const t = String(text || '').normalize('NFC');
+  const bn = t.match(/অনেক বছর পর|বহু বছর পর|কয়েক বছর পর|কয়েক বছর পর|কিছুদিন পর|একদিন পর|পরদিন সকালে|পরদিন|সেদিন রাতে|সেদিন|হঠাৎ করেই|হঠাৎ|একদিন সকালে|সকালে|বিকেলে|সন্ধ্যায়|সন্ধ্যায়|রাতে/);
+  if(bn) return bn[0];
+  const en = t.match(/\b(?:many years later|years later|days later|the next morning|next day|that night|one morning|one day|suddenly|in the evening|at night)\b/i);
+  if(en) return en[0].replace(/^\w/, c => c.toUpperCase());
+  return '';
+}
+
 function inferSceneFromBangla(text){
   const t = String(text || '');
   if(!t) return '';
   if(/(?:ঘরের|রুমের|কক্ষের|বাড়ির|বাড়ির)?\s*(?:এক\s*)?কোণ(?:ায়|ায়|ে)|কোণ(?:ায়|ায়|ে)\s*(?:বসে|লুকিয়ে|লুকিয়ে|একা|চুপ|কাঁদ)|\b(?:corner\s+of\s+(?:the\s+)?room|in\s+(?:a|the)\s+(?:dark\s+|quiet\s+)?corner|room\s+corner)\b/i.test(t)) return 'room_corner';
-  if(/চায়ের|চায়ের|চা\s*খে|চায়ের\s*দোকান|চায়ের\s*দোকান|টং|\b(?:coffee\s*shop|cafe|café|tea\s*stall|tea\s*shop)\b/i.test(t)) return 'tea_stall';
+  if(hasBnWord(t, 'রান্নাঘর|হেঁশেল|চুলা') || /রান্না\s*কর|\b(?:kitchen|stove|cooking\s+at\s+home)\b/i.test(t)) return 'kitchen';
+  if(hasBnWord(t, 'ধানক্ষেত|ধানখেত|ফসলের\s*মাঠ') || /ধানের\s*মাঠ|\b(?:paddy\s*field|rice\s*field|golden\s*field)\b/i.test(t)) return 'paddy_field';
+  if(/(?:স্কুল|বিদ্যালয়|বিদ্যালয়ের|কলেজ)(?:ের)?\s*(?:মাঠ|প্রাঙ্গণ|বারান্দা|উঠান)|পতাকা|\b(?:school\s*yard|schoolyard|playground|assembly)\b/i.test(t)) return 'school_yard';
+  if(/লাইব্রেরি|পাঠাগার|বইয়ের\s*দোকান|বইয়ের\s*দোকান|গ্রন্থাগার|বই\s*পড়|বই\s*পড়|\b(?:library|bookstore|bookshelf|reading\s+room|study\s+room)\b/i.test(t)) return 'library';
+  if(/নদী|নদীর\s*পাড়|নদীর\s*পাড়|ঘাট|নৌকা|পুকুর|লেক|সাগর|সমুদ্র|\b(?:river|riverbank|river\s+bank|lake|beach|shore|pier|boat)\b/i.test(t)) return 'river_bank';
+  if(/ছাদ|ছাদে|বারান্দা|ব্যালকনি|সূর্যাস্ত|\b(?:rooftop|roof|terrace|balcony|sunset\s+roof)\b/i.test(t)) return 'rooftop';
+  if(/ক্যাফে|কফি|কফি\s*শপ|\b(?:cafe|café|coffee\s*shop|espresso|bakery\s*cafe)\b/i.test(t)) return 'cafe';
+  if(/চায়ের|চায়ের|চা\s*খে|চায়ের\s*দোকান|চায়ের\s*দোকান|টং|\b(?:tea\s*stall|tea\s*shop)\b/i.test(t)) return 'tea_stall';
   if(/রেস্তোরাঁ|রেস্টুরেন্ট|হোটেল|খাবার\s*দোকান|\b(?:restaurant|diner|bistro|hotel\s+dining)\b/i.test(t)) return 'restaurant';
   if(/মসজিদ|নামাজ|আজান|ইমাম|\b(?:mosque|masjid)\b/i.test(t)) return 'mosque';
   if(/মন্দির|পূজা|ঠাকুর|\b(?:temple)\b/i.test(t)) return 'temple';
@@ -3842,7 +3918,7 @@ function inferSceneFromBangla(text){
   if(/অফিস|কোম্পানি|চাকরি|ম্যানেজার|ডেস্ক|\b(?:office|workplace|cubicle|company|desk)\b/i.test(t)) return 'office';
   if(/রাত|সন্ধ্যা|অন্ধকার|চাঁদ|রাতের|\b(?:midnight|late\s+at\s+night|dark\s+street|night\s+street|moonlight)\b/i.test(t)) return 'night_street';
   if(/পার্ক|বাগান|গাছের\s*নিচে|বেঞ্চ|\b(?:park|garden|bench|under\s+a\s+tree)\b/i.test(t)) return 'park';
-  if(/গ্রাম|মাঠ|নদী|কৃষক|খেত|ধান|\b(?:village|countryside|farm|meadow|riverbank)\b/i.test(t)) return 'village';
+  if(/গ্রাম|মাঠ|কৃষক|খেত|ধান|\b(?:village|countryside|farm|meadow)\b/i.test(t)) return 'village';
   if(/ঘুম|বিছানা|শোবার|স্বপ্ন|সকালে\s*ঘুম|\b(?:bedroom|woke\s+up|in\s+bed|asleep|pillow)\b/i.test(t)) return 'bedroom';
   if(/রিকশা|রাস্তা|শহর|বাস|রাস্তায়|রাস্তায়|পথে|হাঁট|\b(?:street|road|sidewalk|downtown|city|walking\s+down|bus\s+stop|rickshaw)\b/i.test(t)) return 'street';
   if(/বাসা|বাড়ি|বাড়ি|ঘর|পরিবার|ড্রয়িং|\b(?:home|house|living\s+room|apartment|family\s+room)\b/i.test(t)) return 'home';
@@ -3870,28 +3946,28 @@ function inferCryingFromBangla(text){
 function inferPropFromBangla(text, sceneName=''){
   const t = String(text || '');
   if(!t) return '';
-  if(/রিকশা|রিক্সা|প্যাডেল|ভ্যান|\b(?:rickshaw)\b/i.test(t)) return 'rickshaw';
-  if(/মোবাইল|ফোন|স্মার্টফোন|কল\s*দিল|কল\s*এল|রিং\s*বাজ|মেসেজ|\b(?:phone|smartphone|cellphone|text\s+message|called\s+him|called\s+her|phone\s+rang)\b/i.test(t)) return 'phone';
-  if(/মানিব্যাগ|ওয়ালেট|ওয়ালেট|পার্স|\b(?:wallet|purse)\b/i.test(t)) return 'wallet';
-  if(/টাকা|ভাড়া|ভাড়া|বেতন|নোট|পয়সা|পয়সা|বাকি|\b(?:money|cash|dollar|dollars|bills|salary|paycheck|coins)\b/i.test(t)) return 'money';
-  if(/আংটি|গহনা|সোনা|হীরা|\b(?:ring|diamond|jewelry|necklace)\b/i.test(t)) return 'ring';
-  if(/চাবি|\b(?:key|keys)\b/i.test(t)) return 'key';
-  if(/ঘড়ি|ঘড়ি|\b(?:watch|wristwatch)\b/i.test(t)) return 'watch';
-  if(/চিঠি|খাম|\b(?:letter|envelope|handwritten\s+note)\b/i.test(t)) return 'letter';
-  if(/সার্টিফিকেট|দলিল|কাগজ|ফাইল|ফর্ম|সিভি|রিপোর্ট|\b(?:certificate|document|resume|cv|folder|report|contract|paperwork)\b/i.test(t)) return 'document';
-  if(/ওষুধ|মেডিসিন|ট্যাবলেট|সিরাপ|\b(?:medicine|pills|prescription|tablet|syrup)\b/i.test(t)) return 'medicine';
-  if(/উপহার|গিফট|বক্স|\b(?:gift|present|wrapped\s+box)\b/i.test(t)) return 'gift';
-  if(/ফুল|গোলাপ|\b(?:flower|flowers|rose|bouquet)\b/i.test(t)) return 'flower';
-  if(/খাবার|ভাত|রুটি|বিরিয়ানি|বিরিয়ানি|টিফিন|খাবারের\s*প্যাকেট|ফল\s*নিয়ে|\b(?:food|meal|lunch|dinner|sandwich|bread|plate)\b/i.test(t)) return 'food';
+  if(hasBnWord(t, 'রিকশা|রিক্সা|প্যাডেল|ভ্যান') || /\b(?:rickshaw)\b/i.test(t)) return 'rickshaw';
+  if(hasBnWord(t, 'মোবাইল|ফোন|স্মার্টফোন') || /কল\s*দিল|কল\s*এল|রিং\s*বাজ|মেসেজ|\b(?:phone|smartphone|cellphone|text\s+message|called\s+him|called\s+her|phone\s+rang)\b/i.test(t)) return 'phone';
+  if(hasBnWord(t, 'মানিব্যাগ|ওয়ালেট|ওয়ালেট|পার্স') || /\b(?:wallet|purse)\b/i.test(t)) return 'wallet';
+  if(hasBnWord(t, 'টাকা|ভাড়া|ভাড়া|বেতন|নোট|পয়সা|পয়সা|বাকি') || /\b(?:money|cash|dollar|dollars|bills|salary|paycheck|coins)\b/i.test(t)) return 'money';
+  if(hasBnWord(t, 'আংটি|গহনা|সোনা|হীরা') || /\b(?:ring|diamond|jewelry|necklace)\b/i.test(t)) return 'ring';
+  if(hasBnWord(t, 'চাবি') || /\b(?:key|keys)\b/i.test(t)) return 'key';
+  if(hasBnWord(t, 'ঘড়ি|ঘড়ি') || /\b(?:watch|wristwatch)\b/i.test(t)) return 'watch';
+  if(hasBnWord(t, 'চিঠি|খাম') || /\b(?:letter|envelope|handwritten\s+note)\b/i.test(t)) return 'letter';
+  if(hasBnWord(t, 'সার্টিফিকেট|দলিল|কাগজ|ফাইল|ফর্ম|সিভি|রিপোর্ট') || /\b(?:certificate|document|resume|cv|folder|report|contract|paperwork)\b/i.test(t)) return 'document';
+  if(hasBnWord(t, 'ওষুধ|মেডিসিন|ট্যাবলেট|সিরাপ') || /\b(?:medicine|pills|prescription|tablet|syrup)\b/i.test(t)) return 'medicine';
+  if(hasBnWord(t, 'উপহার|গিফট|বক্স') || /\b(?:gift|present|wrapped\s+box)\b/i.test(t)) return 'gift';
+  if(hasBnWord(t, 'ফুল|গোলাপ') || /\b(?:flower|flowers|rose|bouquet)\b/i.test(t)) return 'flower';
+  if(hasBnWord(t, 'খাবার|ভাত|রুটি|বিরিয়ানি|বিরিয়ানি|টিফিন|আম|মাছ') || /খাবারের\s*প্যাকেট|ফল\s*নিয়ে|\b(?:food|meal|lunch|dinner|sandwich|bread|plate)\b/i.test(t)) return 'food';
   if(/পানির\s*বোতল|বোতল|এক\s*গ্লাস\s*পানি|পানি\s*খা|\b(?:water\s+bottle|glass\s+of\s+water|bottle\s+of\s+water)\b/i.test(t)) return 'water_bottle';
   if(/চায়ের\s*কাপ|চায়ের\s*কাপ|এক\s*কাপ\s*চা|চা\s*খে|কফি|\b(?:coffee|cup\s+of\s+tea|tea\s+cup|mug|latte|espresso)\b/i.test(t)) return 'tea_cup';
-  if(/খাতা|বই|ডায়েরি|ডায়েরি|পাতা|হিসাব|নোটবুক|\b(?:book|notebook|diary|journal)\b/i.test(t)) return 'book';
-  if(/কলম|\b(?:pen|pencil)\b/i.test(t)) return 'pen';
-  if(/টর্চ|হারিকেন|বাতি|\b(?:flashlight|torch|lantern)\b/i.test(t)) return 'torch';
-  if(/ছাতা|\b(?:umbrella)\b/i.test(t)) return 'umbrella';
-  if(/ল্যাপটপ|\b(?:laptop)\b/i.test(t)) return (sceneName === 'office' || sceneName === 'boss_room') ? 'desk' : 'laptop';
-  if(/ব্যাগ|বস্তা|বাজারের|\b(?:bag|backpack|briefcase|grocery\s+bag)\b/i.test(t)) return 'bag';
-  if(/ডেস্ক|কম্পিউটার|\b(?:desk|computer)\b/i.test(t) || ((sceneName === 'office' || sceneName === 'boss_room') && /বসে|কাজ\s*কর|\b(?:working|sitting|typing)\b/i.test(t))) return 'desk';
+  if(hasBnWord(t, 'খাতা|বই|ডায়েরি|ডায়েরি|হিসাব|নোটবুক') || /\b(?:book|notebook|diary|journal)\b/i.test(t)) return 'book';
+  if(hasBnWord(t, 'কলম|পেন্সিল') || /\b(?:pen|pencil)\b/i.test(t)) return 'pen';
+  if(hasBnWord(t, 'টর্চ|হারিকেন|বাতি|প্রদীপ') || /\b(?:flashlight|torch|lantern)\b/i.test(t)) return 'torch';
+  if(hasBnWord(t, 'ছাতা') || /\b(?:umbrella)\b/i.test(t)) return 'umbrella';
+  if(hasBnWord(t, 'ল্যাপটপ') || /\b(?:laptop)\b/i.test(t)) return (sceneName === 'office' || sceneName === 'boss_room') ? 'desk' : 'laptop';
+  if(hasBnWord(t, 'ব্যাগ|বস্তা|থলে') || /বাজারের\s*ব্যাগ|\b(?:bag|backpack|briefcase|grocery\s+bag)\b/i.test(t)) return 'bag';
+  if(hasBnWord(t, 'ডেস্ক|কম্পিউটার') || /\b(?:desk|computer)\b/i.test(t) || ((sceneName === 'office' || sceneName === 'boss_room') && /বসে|কাজ\s*কর|\b(?:working|sitting|typing)\b/i.test(t))) return 'desk';
   return '';
 }
 
@@ -3910,6 +3986,9 @@ function normScene(v, def, lineText=''){
     if(/mosq|masjid|pray/.test(s)) return 'mosque';
     if(/templ|mandir/.test(s)) return 'temple';
     if(/hosp|clinic|doc/.test(s)) return 'hospital';
+    if(/kitchen|cook/.test(s)) return 'kitchen';
+    if(/paddy|rice_field/.test(s)) return 'paddy_field';
+    if(/schoolyard|school_yard|playground/.test(s)) return 'school_yard';
     if(/class|school|coll|teach/.test(s)) return 'classroom';
     if(/mark|baza/.test(s)) return 'market';
     if(/shop|store|bakery/.test(s)) return 'shop';
@@ -4417,6 +4496,13 @@ function makeLook(c){
   const base = CF.LOOKS[lookKey] || CF.LOOKS.man;
   const lk = Object.assign({}, base, {seed: c.seed || 1.37, name: c.name || ''});
   if(c.shirt){ if(lk.hairStyle==='hijab') lk.hijab=c.shirt; else lk.shirt=c.shirt; }
+  if(c.skin) lk.skin = c.skin;
+  if(c.hair && lk.hairStyle !== 'hijab') lk.hair = c.hair;
+  if(c.pants) lk.pants = c.pants;
+  if(c.dupatta && lk.dupatta) lk.dupatta = c.dupatta;
+  if(c.iris) lk.iris = c.iris;
+  if(typeof c.glasses === 'boolean' && !lk.kid) lk.glasses = c.glasses;
+  if(typeof c.beard === 'boolean' && !lk.female && !lk.kid) lk.beard = c.beard;
   return lk;
 }
 function buildTimeline(lines, times){
@@ -5174,6 +5260,186 @@ const BG = {
   studio(t){
     ctx.fillStyle=grad(0,0,0,1920,[[0,'#162033'],[1,'#22324f']]); ctx.fillRect(-700,-700,2500,3300);
   },
+  library(t){
+    wall('#f2e6d5','#dfccb4');
+    floor(1480,'#8f6542','#6e4b30','rgba(45,28,16,.28)');
+    // Warm hanging pendant lamps
+    for(const lx of [260,820]){
+      Ln([[lx,0],[lx,265]],4,'#3e2c1e');
+      B(); M(lx-52,295); Lt(lx+52,295); Lt(lx+28,255); Lt(lx-28,255); ctx.closePath(); ol('#2d6a4f',3.5);
+      const lg=ctx.createRadialGradient(lx,300,10,lx,490,260);
+      lg.addColorStop(0,'rgba(255,228,158,.42)'); lg.addColorStop(1,'rgba(255,228,158,0)');
+      ctx.fillStyle=lg; ctx.fillRect(lx-260,260,520,480);
+    }
+    // Tall wooden side bookshelves (clear center zone for crisp faces)
+    const bookCols=['#8c2f39','#264653','#2a9d8f','#b5832c','#5f4b8b','#4a6b53','#b5533a'];
+    for(const sx of [36,812]){
+      RR(sx,430,232,1050,10); ol('#5c3d28',4);
+      for(let r=0;r<5;r++){
+        const sy=485+r*195;
+        ctx.fillStyle='#3d281a'; ctx.fillRect(sx+12,sy,208,14);
+        for(let b=0;b<6;b++){
+          const bh=105+((b*17+r*13)%45);
+          RR(sx+18+b*32,sy-bh,26,bh,4); ol(bookCols[(b+r*3)%bookCols.length],2.5);
+        }
+      }
+    }
+    // Subtle arched center reading window
+    windowBox(380,435,320,360);
+  },
+  river_bank(t){
+    sky('#9fd6f2','#fde8c4');
+    // Soft sun halo over distant horizon
+    const sunG=ctx.createRadialGradient(540,680,18,540,680,260);
+    sunG.addColorStop(0,'rgba(255,244,196,.95)'); sunG.addColorStop(0.5,'rgba(255,214,138,.36)'); sunG.addColorStop(1,'rgba(255,214,138,0)');
+    ctx.fillStyle=sunG; ctx.fillRect(260,400,560,560);
+    E(540,680,68,68); F('#fff3c4');
+    // Distant hills & village treeline
+    B(); M(-700,900); Lt(-100,790); Lt(260,840); Lt(680,770); Lt(1080,825); Lt(1800,785); Lt(1800,980); Lt(-700,980); ctx.closePath(); ol('#6b9e78',3);
+    // Shimmering river water
+    ctx.fillStyle=grad(0,920,0,1360,[[0,'#4aa3cc'],[0.55,'#2f83b0'],[1,'#21608a']]); ctx.fillRect(-700,920,2500,440);
+    ctx.strokeStyle='rgba(255,246,204,.55)'; ctx.lineWidth=6;
+    for(let i=0;i<9;i++){
+      const wy=965+i*42, wx=Math.sin(t*1.6+i)*35;
+      ctx.beginPath(); ctx.moveTo(140+wx+i*18,wy); ctx.lineTo(390+wx+i*10,wy);
+      ctx.moveTo(580-wx,wy); ctx.lineTo(860-wx-i*14,wy); ctx.stroke();
+    }
+    // Small wooden boat drifting gently on right side
+    const bx=790+Math.sin(t*0.9)*28, by=1055+Math.cos(t*1.4)*5;
+    B(); M(bx-95,by); Lt(bx+95,by); Lt(bx+62,by+34); Lt(bx-62,by+34); ctx.closePath(); ol('#6d452c',3.5);
+    Ln([[bx,by],[bx,by-95]],4,'#4d301e');
+    B(); M(bx,by-90); Lt(bx+56,by-24); Lt(bx,by-18); ctx.closePath(); ol('#f6efe2',3);
+    // Grassy riverbank foreground
+    floor(1355,'#7cb356','#4d7d38','rgba(40,70,28,.22)');
+    // Wooden ghat / pier edge accent
+    RR(60,1320,235,36,6); ol('#8c6239',3.5);
+  },
+  rooftop(t){
+    sky('#3c3973','#f59e6b');
+    // Glowing golden sunset band
+    E(540,860,115,115); F('#ffe49e');
+    for(let s=0;s<10;s++){
+      const sx=hash(s*19)*1000+40, sy=90+hash(s*23)*290;
+      E(sx,sy,3,3); F(`rgba(255,250,230,${0.4+0.4*Math.sin(t*2+s)})`);
+    }
+    // Distant city skyline silhouettes with warm windows
+    for(let i=0;i<11;i++){
+      const bx=-280+i*155, bw=130+hash(i*5)*45, bh=220+hash(i+9)*290;
+      ctx.fillStyle=i%2?'#2c2b4a':'#3b355c'; ctx.fillRect(bx,1240-bh,bw,bh);
+      for(let wy=1240-bh+28;wy<1170;wy+=46){
+        for(let wx=bx+16;wx<bx+bw-28;wx+=34){
+          if(hash(wx*3+wy)>0.5){ ctx.fillStyle='rgba(255,216,130,.72)'; ctx.fillRect(wx,wy,16,22); }
+        }
+      }
+    }
+    // String fairy lights overhead
+    ctx.strokeStyle='#2c2438'; ctx.lineWidth=3.5;
+    ctx.beginPath(); ctx.moveTo(-40,360); ctx.quadraticCurveTo(540,460,1120,350); ctx.stroke();
+    for(let i=0;i<12;i++){
+      const u=i/11, lx=-40+1160*u, ly=355+Math.sin(u*Math.PI)*55;
+      const g=ctx.createRadialGradient(lx,ly,2,lx,ly,28);
+      g.addColorStop(0,'rgba(255,244,178,.95)'); g.addColorStop(1,'rgba(255,210,120,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(lx,ly,28,0,Math.PI*2); ctx.fill();
+      E(lx,ly,7,7); F('#fff6cc');
+    }
+    // Parapet railing wall
+    RR(-700,1195,2500,32,6); ol('#756a82',4);
+    ctx.fillStyle='#5c5369'; ctx.fillRect(-700,1227,2500,255);
+    floor(1480,'#80758c','#5a5166','rgba(40,32,50,.22)');
+    plant(105,1480,.76); plant(965,1480,.76);
+  },
+  cafe(t){
+    wall('#f4e9dc','#e5d2bc');
+    floor(1480,'#b88961','#8f6440','rgba(78,50,28,.24)');
+    // Brick accent strip on left & right edges
+    ctx.fillStyle='#d1a588'; ctx.fillRect(-700,1080,2500,400);
+    // Warm sunlit arched window
+    windowBox(760,390,260,360);
+    // Stylish cafe chalkboard menu on left
+    RR(68,425,220,275,12); ol('#263238',5);
+    RR(82,439,192,247,6); ctx.strokeStyle='#b88961'; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle='#f8fafc'; ctx.font='700 26px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('CAFE',178,495);
+    ctx.fillStyle='#fde68a'; ctx.fillRect(114,522,128,8); ctx.fillRect(114,562,102,8); ctx.fillRect(114,602,118,8);
+    // Overhead Edison bulbs
+    for(const bx of [360,540,720]){
+      Ln([[bx,0],[bx,210]],3,'#2b2623');
+      const g=ctx.createRadialGradient(bx,230,4,bx,240,85);
+      g.addColorStop(0,'rgba(255,226,148,.75)'); g.addColorStop(1,'rgba(255,226,148,0)');
+      ctx.fillStyle=g; ctx.fillRect(bx-85,155,170,170);
+      E(bx,228,16,20); ol('#fff0b3',2.5);
+    }
+    // Wood counter & warm espresso machine on far side
+    RR(60,1265,960,215,10); ol('#6f4e37',4); RR(46,1248,988,24,8); ol('#8c6543',4);
+    RR(840,1152,135,96,10); ol('#94a3b8',3.5);
+    plant(98,1480,.72);
+  },
+  school_yard(t){
+    sky('#9fd2f5','#eef8fe');
+    // Distant school building (clear middle sky keeps faces crisp)
+    RR(-220,820,1520,420,10); ol('#f1d9a7',4);
+    RR(-250,775,1580,52,8); ol('#b5483a',4);
+    for(let i=0;i<7;i++){ RR(-130+i*205,905,100,128,8); ol('#6495bd',3.5); }
+    // School main arch doorway centered far back
+    RR(470,960,140,280,22); ol('#7a5232',4);
+    // Flagpole with gently waving Bangladesh flag on right
+    RR(935,580,14,660,4); ol('#94a3b8',3.5);
+    const wave = Math.sin(t * 3.2) * 8;
+    B(); M(949,590); Lt(1084,598 + wave); Lt(1084,682 + wave); Lt(949,676); ctx.closePath(); ol('#1f7a4d',3.5);
+    E(1012,636 + wave * 0.45,27,27); F('#d62828');
+    // Green playground grass
+    floor(1240,'#8bbf6a','#5a8f45','rgba(40,75,30,.18)');
+  },
+  paddy_field(t){
+    sky('#8ecdf2','#e9f7ff');
+    // Warm sunlit clouds
+    for(let i=0;i<3;i++){
+      const cx=((hash(i*11)*1400+t*10)%1700)-300, cy=210+i*85;
+      E(cx,cy,95,40); F('rgba(255,255,255,.88)'); E(cx+62,cy-18,75,36); F('rgba(255,255,255,.88)');
+    }
+    // Far green treeline ridge
+    ctx.fillStyle='#5f9e4a'; ctx.fillRect(-700,1045,2500,115);
+    // Side mango/village trees (keeps center face zone open)
+    for(const tx of [75,1005]){
+      RR(tx-18,950,36,210,8); ol('#7a5232',3.5);
+      E(tx-52,920,76,64); ol('#4f9a57',3); E(tx+52,920,76,64); ol('#4f9a57',3); E(tx,860,92,76); ol('#5fb067',3);
+    }
+    // Golden rice field floor
+    ctx.fillStyle=grad(0,1140,0,2000,[[0,'#d4c84c'],[0.55,'#b8ad35'],[1,'#8c8422']]); ctx.fillRect(-700,1140,2500,900);
+    // Wind-swaying paddy stalks
+    ctx.strokeStyle='#7a731c'; ctx.lineWidth=4; ctx.lineCap='round';
+    for(let i=0;i<160;i++){
+      const px = (i * 113) % 1900 - 400;
+      const py = 1175 + ((i * 59) % 690);
+      const sw = Math.sin(t * 2.2 + i * 0.45) * 9;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + sw, py - 42); ctx.stroke();
+    }
+  },
+  kitchen(t){
+    wall('#fdf0d5','#f2dcc0');
+    // Subtle tiled backsplash strip
+    ctx.fillStyle='#efe3cc'; ctx.fillRect(-700,980,2500,500);
+    ctx.strokeStyle='rgba(145,115,85,.18)'; ctx.lineWidth=2.5;
+    for(let x=-700;x<=1800;x+=95){ ctx.beginPath(); ctx.moveTo(x,980); ctx.lineTo(x,1480); ctx.stroke(); }
+    // Left & right side shelves with jars & pots (center face zone clean!)
+    for(const sy of [560,740]){
+      RR(-60,sy,310,22,5); ol('#8a5634',3.5);
+      RR(830,sy,310,22,5); ol('#8a5634',3.5);
+      for(let i=0;i<4;i++){
+        RR(-20+i*66,sy-62,48,62,14); ol(i%2?'#cbd5e1':'#e07a5f',3);
+        RR(865+i*66,sy-58,48,58,12); ol(i%2?'#2a9d8f':'#e9c46a',3);
+      }
+    }
+    // Wooden kitchen counter & stove on left side
+    RR(-120,1210,430,270,10); ol('#b07e52',4);
+    RR(-140,1190,460,26,8); ol('#8a5634',4);
+    RR(30,1156,170,34,6); ol('#334155',3.5);
+    // Gentle blue stove flame shimmer + cooking pot
+    const fl = 0.72 + 0.25 * Math.sin(t * 9);
+    E(115,1152,22,8); F(`rgba(56,189,248,${fl.toFixed(2)})`);
+    RR(70,1096,90,56,10); ol('#94a3b8',3.5);
+    floor(1480,'#b98d66','#8e6442','rgba(78,50,28,.22)');
+  },
 };
 function sittingProp(sceneName, x){
   if(['office','boss_room','classroom','hospital'].includes(sceneName)){
@@ -5573,7 +5839,9 @@ function renderStoryLine(i, t){
       const prevActor = prev && sameScene ? prev.st[o.id] : null;
       const r = computeActor(L, o, t, lk.seed || 1.37, prevActor);
       if((o.gesture === 'sit' || o.gesture === 'sit_talk') && !r.pose.sitFloor) sittingProp(L.scene, r.x);
-      CF.drawCharacter(ctx, lk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
+      const wantChador = (o.id === L.focus || actors.length === 1) && inferChadorFromText(L.text);
+      const drawLk = wantChador ? Object.assign({}, lk, { chador: true }) : lk;
+      CF.drawCharacter(ctx, drawLk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
       if(o.prop === 'desk') drawDesk(r.x);
     }
   }
@@ -5600,6 +5868,17 @@ function renderStoryLine(i, t){
     ctx.translate(540, y); ctx.scale(sc, sc);
     RR(-w/2, -42, w, 84, 42); ol('#d63638', 4);
     txt(L.sign, 0, 3, 44, '#ffffff'); ctx.restore();
+  }
+  // Auto time/place transition tag banner (overlap-free: sits cleanly below title box at y=335 or below L.sign at y=430)
+  const timeTag = inferTimeTagFromText(L.text);
+  if(timeTag && a > 0 && (!L.sign || !String(L.sign).includes(timeTag))){
+    const ty = L.sign ? 430 : 335;
+    ctx.save(); ctx.globalAlpha = a; ctx.font = `700 38px ${FONT}`;
+    const tw = Math.min(720, ctx.measureText(timeTag).width + 58);
+    const ts = 0.78 + 0.22 * Math.min(1, (t - L.a) / 0.24);
+    ctx.translate(540, ty); ctx.scale(ts, ts);
+    RR(-tw/2, -34, tw, 68, 34); ol('#c81e1e', 3.5);
+    txt(timeTag, 0, 2, 38, '#fff7ed'); ctx.restore();
   }
 }
 
@@ -6634,27 +6913,41 @@ const STYLE_LABELS = {
   magical_cartoon: 'Magical Bean-Head',
   chibi_neon: 'Chibi Anime Glow',
   noir_mystery: 'Noir Silhouette',
+  paper_cut: 'Paper-Cut Collage',
+  watercolor_ink: 'Watercolor & Ink',
 };
 const STYLE_HINTS = {
-  default: 'Classic flat vector characters and scenes — only this selected style will be generated.',
-  stick_toon: '22 viral outfits, 14 rich 2.5D worlds, 18 story props & dynamic FX — locked to this style.',
+  default: '45 unique faces & outfits, wearable shawl, suffix-aware props, time tags & 25 scenes — locked to this style.',
+  stick_toon: '22 viral outfits, 14 rich 2.5D worlds with god rays & dust motes — locked to this style.',
   magical_cartoon: 'Thick plum-outlined Bean-Head storybook cast with painted worlds & 18 props — locked to this style.',
-  chibi_neon: '14 sparkling anime chibi outfits, 10 glowing worlds, 18 props & FX — locked to this style.',
-  noir_mystery: '14 tailored trench-coat silhouettes, dual-arm acting, 11 moody worlds & 18 props — locked to this style.',
+  chibi_neon: '14 sparkling anime chibi outfits, 10 glowing worlds with atmospheric light — locked to this style.',
+  noir_mystery: '14 tailored trench-coat silhouettes, rain, spotlights & god rays — locked to this style.',
+  paper_cut: 'Layered grainy cardstock, brass-pin jointed limbs & hand-cut drop shadows — locked to this style.',
+  watercolor_ink: 'Cold-press watercolor paper, translucent washes & fountain-pen sepia ink — locked to this style.',
 };
-const DEFAULT_SHIRT_PALETTE = ['#3d7be0','#e11d48','#0f766e','#b45309','#7c3aed','#2563eb','#059669','#be123c','#475569','#ca8a04'];
+const ALL_VALID_STYLES = ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery','paper_cut','watercolor_ink'];
+const DEFAULT_SHIRT_PALETTE = ['#3d7be0','#e11d48','#0f766e','#b45309','#7c3aed','#2563eb','#059669','#be123c','#475569','#ca8a04','#0284c7','#9333ea','#c2410c','#15803d','#be185d','#1d4ed8','#0e7490','#a16207','#334155','#dc2626','#0d9488','#4f46e5','#65a30d','#9a3412'];
+const DEFAULT_SKIN_TONES = ['#f8d8bf','#f1c19b','#eab48f','#e2ab83','#d99c72','#c98a5f','#b97b50','#a66b43'];
+const DEFAULT_HAIR_COLORS = ['#1b1412','#2b1b14','#3d261a','#543423','#6e472b','#8c5a32','#2f2f35','#59544e'];
+const DEFAULT_PANTS_PALETTE = ['#1e293b','#26324a','#334155','#3f3f46','#2f3e46','#4a3f35','#1f2937','#312e81'];
 function applyDefaultSeedMix(plan, seed){
   if(!plan || !Array.isArray(plan.characters)) return;
   let h = (Number(seed) || 101) >>> 0;
+  const nextRand = () => { h = (h * 1664525 + 1013904223) >>> 0; return h; };
   plan.characters.forEach((c, idx) => {
-    h = (h * 1664525 + 1013904223 + idx * 37) >>> 0;
-    c.shirt = DEFAULT_SHIRT_PALETTE[h % DEFAULT_SHIRT_PALETTE.length];
-    c.seed = 1 + ((h % 97) / 13);
+    h = (h + idx * 977) >>> 0;
+    c.shirt = DEFAULT_SHIRT_PALETTE[nextRand() % DEFAULT_SHIRT_PALETTE.length];
+    c.skin = DEFAULT_SKIN_TONES[nextRand() % DEFAULT_SKIN_TONES.length];
+    c.hair = DEFAULT_HAIR_COLORS[nextRand() % DEFAULT_HAIR_COLORS.length];
+    c.pants = DEFAULT_PANTS_PALETTE[nextRand() % DEFAULT_PANTS_PALETTE.length];
+    c.dupatta = DEFAULT_SHIRT_PALETTE[(nextRand() + 7) % DEFAULT_SHIRT_PALETTE.length];
+    c.glasses = (nextRand() % 5) === 0;
+    c.beard = (nextRand() % 4) === 0;
+    c.seed = 1 + ((nextRand() % 97) / 13);
   });
 }
 function applyAnimStyleUI(){
-  const valid = ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery'];
-  if(!valid.includes(S.animStyle)) S.animStyle = 'default';
+  if(!ALL_VALID_STYLES.includes(S.animStyle)) S.animStyle = 'default';
   if($('animStyleSelect')) $('animStyleSelect').value = S.animStyle;
   const hasPendingChange = Boolean(S.T && S.generatedStyle && S.generatedStyle !== S.animStyle);
   const selName = STYLE_LABELS[S.animStyle] || STYLE_LABELS.default;
@@ -6674,8 +6967,7 @@ function applyAnimStyleUI(){
   if(!S.T) renderFrame(0);
 }
 async function selectAnimStyle(styleId){
-  const valid = ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery'];
-  S.animStyle = valid.includes(styleId) ? styleId : 'default';
+  S.animStyle = ALL_VALID_STYLES.includes(styleId) ? styleId : 'default';
   lsSet('rms_anim_style', S.animStyle);
   applyAnimStyleUI();
   // DO NOT overwrite or re-render an already-generated video!
@@ -7033,7 +7325,7 @@ async function runFlowrixAutomationJob(d){
   const savedLang = lsGet('rms_lang');
   if(!IS_FLOWRIX_EMBED && savedLang && ['bn','en','hi','other'].includes(savedLang)) S.lang = savedLang;
   const savedStyle = lsGet('rms_anim_style');
-  if(!IS_FLOWRIX_EMBED && savedStyle && ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery'].includes(savedStyle)) S.animStyle = savedStyle;
+  if(!IS_FLOWRIX_EMBED && savedStyle && ALL_VALID_STYLES.includes(savedStyle)) S.animStyle = savedStyle;
   const savedOther = lsGet('rms_other_lang');
   if(savedOther) S.otherLang = savedOther;
   const savedCustom = lsGet('rms_custom_lang');
@@ -7126,13 +7418,13 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./mp4-muxer.js?v=20261231f"></script>
-<script src="./tasbih_reels_engine.js?v=20261231f"></script>
-<script src="./topic_vector_reels_engine.js?v=20261231f"></script>
-<script src="./quran_dua_reels_engine.js?v=20261231f"></script>
-<script src="./bangla_2d_anim_lib.js?v=20261231f"></script>
-<script src="./studio2d.js?v=20261231f"></script>
-<script src="./story_extra_props.js?v=20261231f"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231f"></script>
+<script src="./mp4-muxer.js?v=20261231h"></script>
+<script src="./tasbih_reels_engine.js?v=20261231h"></script>
+<script src="./topic_vector_reels_engine.js?v=20261231h"></script>
+<script src="./quran_dua_reels_engine.js?v=20261231h"></script>
+<script src="./bangla_2d_anim_lib.js?v=20261231h"></script>
+<script src="./studio2d.js?v=20261231h"></script>
+<script src="./story_extra_props.js?v=20261231h"></script>
+<script type="module" src="./magical_story_engine.js?v=20261231h"></script>
 </body>
 </html>
