@@ -15,7 +15,7 @@ import {
   kick,
   blinkAt,
   idle,
-} from './motion.js?v=20261231c';
+} from './motion.js?v=20261231d';
 import {
   rng,
   tint,
@@ -30,7 +30,7 @@ import {
   leafTex,
   flatTex,
   cloudCanvas,
-} from './paint.js?v=20261231c';
+} from './paint.js?v=20261231d';
 import {
   INK,
   Pen,
@@ -48,8 +48,8 @@ import {
   fxGlow,
   fxBird,
   fxSmoke,
-} from './toon.js?v=20261231c';
-import * as BASE_CAST from './castdefs.js?v=20261231c';
+} from './toon.js?v=20261231d';
+import * as BASE_CAST from './castdefs.js?v=20261231d';
 import {
   STICK_OUTFITS,
   STICK_SETTINGS,
@@ -64,7 +64,7 @@ import {
   drawStyledPropsAndFx,
   drawStylizedWorld,
   drawBoldViralCaption,
-} from './style_characters.js?v=20261231c';
+} from './style_characters.js?v=20261231d';
 
 const W = 1080;
 const H = 1920;
@@ -427,15 +427,24 @@ export function buildAutoStoryboard(lines, opts = {}) {
       actors,
       fx,
       sfx,
-      prop: /কলস|পানি|water|pot/.test(line)
-        ? 'pot'
-        : /হাতুড়ি|ভাঙ|কাজ|hammer|build|dig/.test(line)
-          ? 'hammer'
-          : /অফিস|ল্যাপটপ|কম্পিউটার|বই|desk|office|laptop|study/.test(line)
-            ? 'desk'
-            : /টাকা|সোনা|ধন|খনি|treasure|gold|money|chest|mine/.test(line)
-              ? 'chest'
-              : (setting === 'village' && r() < 0.28 ? 'pot' : setting === 'lab' && r() < 0.35 ? 'desk' : ''),
+      prop: /কলস|পানি|water|pot/.test(line) ? 'pot'
+        : /হাতুড়ি|ভাঙ|কাজ|hammer|build|dig/.test(line) ? 'hammer'
+        : /অফিস|ল্যাপটপ|কম্পিউটার|desk|office|laptop/.test(line) ? 'desk'
+        : /সোনা|ধন|খনি|treasure|gold|chest|mine/.test(line) ? 'chest'
+        : /বই|পড়া|শিক্ষা|স্কুল|book|read|study|library/.test(line) ? 'book'
+        : /আলো|লণ্ঠন|বাতি|রাত|lantern|lamp|light|dark/.test(line) ? 'lantern'
+        : /টাকা|পয়সা|ধনী|বেতন|money|cash|coin|salary|rich/.test(line) ? 'money'
+        : /ফোন|কল|মেসেজ|phone|call|mobile/.test(line) ? 'phone'
+        : /চা|কফি|ক্যাফে|tea|coffee|cafe/.test(line) ? 'tea'
+        : /জয়|পুরস্কার|চ্যাম্পিয়ন|সফল|trophy|win|award|success/.test(line) ? 'trophy'
+        : /গাড়ি|রাস্তা|ড্রাইভ|car|drive|road/.test(line) ? 'car'
+        : /সময়|ঘড়ি|মধ্যরাত|clock|time|midnight/.test(line) ? 'clock'
+        : /ভালোবাসা|মা|হৃদয়|মন|love|heart|mother/.test(line) ? 'heart'
+        : /চাবি|তালা|রহস্য|key|lock|secret/.test(line) ? 'key'
+        : /উপহার|গিফট|বক্স|gift|present/.test(line) ? 'gift'
+        : /গাছ|বন|জঙ্গল|tree|forest/.test(line) ? 'tree'
+        : /বিজ্ঞান|ল্যাব|পরীক্ষা|microscope|science|lab/.test(line) ? 'microscope'
+        : (setting === 'village' && r() < 0.28 ? 'pot' : setting === 'lab' && r() < 0.35 ? 'microscope' : setting === 'city' && r() < 0.25 ? 'car' : ''),
     };
   });
 
@@ -1172,12 +1181,12 @@ export function renderMagicalFrame(ctx, opts) {
     ctx.restore();
   }
 
-  // Optional static prop accent (story-matched across all styles)
+  // Optional static prop accent (full 18-prop library across all styles)
   if (sc.prop === 'pot') {
     drawFxSprite(ctx, 'prop_pot', 300, 320, (p) => fxPot(p), 120, groundY - 40, 125, 134, 0.95);
   } else if (sc.prop === 'hammer') {
     drawFxSprite(ctx, 'prop_ham', 420, 300, (p) => fxHammerProp(p), 760, groundY + 10, 175, 125, 0.95);
-  } else if (sc.prop === 'desk' || sc.prop === 'chest') {
+  } else if (sc.prop) {
     drawStyledPropsAndFx(ctx, 'magical_cartoon', { prop: sc.prop, fx: [], setting: sc.setting, t, seed, groundY: groundY + 115 });
   }
 

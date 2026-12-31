@@ -1137,10 +1137,10 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       </div>
       <div class="anim-style-grid" id="animStyleGrid">
         <button type="button" class="anim-style-btn on" data-anim-style="default"><strong>Default Vector</strong><small>Classic flat vector</small></button>
-        <button type="button" class="anim-style-btn" data-anim-style="stick_toon"><strong>Stick-Toon Viral</strong><small>12 worlds, bean body</small></button>
-        <button type="button" class="anim-style-btn" data-anim-style="magical_cartoon"><strong>Magical Bean-Head</strong><small>Painted storybook cast</small></button>
-        <button type="button" class="anim-style-btn" data-anim-style="chibi_neon"><strong>Chibi Anime Glow</strong><small>8 glowing anime worlds</small></button>
-        <button type="button" class="anim-style-btn span-2" data-anim-style="noir_mystery"><strong>Noir Silhouette</strong><small>8 moody spotlight &amp; rain worlds</small></button>
+        <button type="button" class="anim-style-btn" data-anim-style="stick_toon"><strong>Stick-Toon Viral</strong><small>22 cast, 14 worlds, 18 props</small></button>
+        <button type="button" class="anim-style-btn" data-anim-style="magical_cartoon"><strong>Magical Bean-Head</strong><small>Storybook cast &amp; 18 props</small></button>
+        <button type="button" class="anim-style-btn" data-anim-style="chibi_neon"><strong>Chibi Anime Glow</strong><small>14 cast, 10 worlds, 18 props</small></button>
+        <button type="button" class="anim-style-btn span-2" data-anim-style="noir_mystery"><strong>Noir Silhouette</strong><small>14 tailored noir cast, dual-arm acting, 11 worlds &amp; 18 props</small></button>
       </div>
       <p class="hint" id="animStyleHint" style="margin:6px 0 0;font-size:11.5px">Classic flat vector characters and scenes — only this selected style will be generated.</p>
     </div>
@@ -1182,8 +1182,9 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <label class="check"><input type="checkbox" id="optCaption" checked> Highlighted captions</label>
       <label class="check" id="optBgMusicWrap" style="display:none"><input type="checkbox" id="optBgMusic" checked> Background music &amp; SFX</label>
     </div>
-    <div class="row">
-      <button class="btn primary" id="btnGenerate" disabled>Create Video</button>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="btnGenerate" disabled style="flex:1">Create Video</button>
+      <button class="btn blue" id="btnOneClickReel" disabled style="flex:1" title="স্ক্রিপ্ট, অডিও ও ভিডিও ১-ক্লিকে একসাথে তৈরি করবে">⚡ ১-ক্লিকে অটো রিল</button>
     </div>
 
     <div class="log" id="log"></div>
@@ -1953,6 +1954,7 @@ function updateButtons(){
   const hasScript = $('script').value.trim().length > 0;
   if($('btnGenAudio')) $('btnGenAudio').disabled = !hasAiAccess() || !hasScript;
   $('btnGenerate').disabled = !S.audioBuf;
+  if($('btnOneClickReel')) $('btnOneClickReel').disabled = !(hasAiAccess() || S.audioBuf);
   if(window.TD_STUDIO && typeof window.TD_STUDIO.onApiStateChange === 'function'){
     window.TD_STUDIO.onApiStateChange();
   }
@@ -6664,10 +6666,10 @@ const STYLE_LABELS = {
 };
 const STYLE_HINTS = {
   default: 'Classic flat vector characters and scenes — only this selected style will be generated.',
-  stick_toon: 'Big white oval head, glossy bean torso, stick limbs, 12 worlds, props & FX — locked to this style.',
-  magical_cartoon: 'Thick plum-outlined Bean-Head storybook cast with painted parallax worlds — locked to this style.',
-  chibi_neon: 'Cute sparkling-eye anime chibi cast with 8 glowing worlds, props & FX — locked to this style.',
-  noir_mystery: 'High-contrast trench coat silhouettes, 8 moody worlds, spotlights & rain — locked to this style.',
+  stick_toon: '22 viral outfits, 14 rich 2.5D worlds, 18 story props & dynamic FX — locked to this style.',
+  magical_cartoon: 'Thick plum-outlined Bean-Head storybook cast with painted worlds & 18 props — locked to this style.',
+  chibi_neon: '14 sparkling anime chibi outfits, 10 glowing worlds, 18 props & FX — locked to this style.',
+  noir_mystery: '14 tailored trench-coat silhouettes, dual-arm acting, 11 moody worlds & 18 props — locked to this style.',
 };
 const DEFAULT_SHIRT_PALETTE = ['#3d7be0','#e11d48','#0f766e','#b45309','#7c3aed','#2563eb','#059669','#be123c','#475569','#ca8a04'];
 function applyDefaultSeedMix(plan, seed){
@@ -6881,6 +6883,34 @@ $('drop').ondragover=e=>{ e.preventDefault(); $('drop').classList.add('over'); }
 $('drop').ondragleave=()=>$('drop').classList.remove('over');
 $('drop').ondrop=e=>{ e.preventDefault(); $('drop').classList.remove('over'); const f=e.dataTransfer.files[0]; if(f) loadAudio(f); };
 $('btnGenerate').onclick=generate;
+async function runOneClickReel(){
+  const btn = $('btnOneClickReel');
+  const lockedStyle = S.animStyle || 'default';
+  const styleName = STYLE_LABELS[lockedStyle] || 'Default Vector';
+  if(btn){ btn.disabled = true; btn.textContent = 'তৈরি হচ্ছে...'; }
+  try{
+    if(!getLines().length){
+      if(!hasAiAccess()) throw new Error('স্ক্রিপ্ট তৈরির জন্য উপরে API সংযোগ বা আপনার Gemini API Key দিন।');
+      log('১/৩: স্ক্রিপ্ট তৈরি হচ্ছে...');
+      await genScript();
+      if(!getLines().length) throw new Error('স্ক্রিপ্ট তৈরি হয়নি। বিষয় লিখে আবার চেষ্টা করুন।');
+    }
+    if(!S.audioBuf){
+      if(!hasAiAccess()) throw new Error('অডিও তৈরির জন্য উপরে API সংযোগ বা অডিও ফাইল দিন।');
+      log('২/৩: ভয়েস ওভার অডিও তৈরি হচ্ছে...');
+      await generateTtsAudio();
+      if(!S.audioBuf) throw new Error('অডিও তৈরি হয়নি। আবার চেষ্টা করুন।');
+    }
+    log(`৩/৩: "${styleName}" স্টাইলে ভিডিও তৈরি হচ্ছে...`);
+    await generate();
+  }catch(err){
+    log('✕ ' + (err?.message || 'অটো রিল তৈরি করা যায়নি।'), 'err');
+  }finally{
+    if(btn){ btn.textContent = '⚡ ১-ক্লিকে অটো রিল'; btn.disabled = !(hasAiAccess() || S.audioBuf); }
+    updateButtons();
+  }
+}
+if($('btnOneClickReel')) $('btnOneClickReel').onclick = () => { void runOneClickReel(); };
 $('btnPlay').onclick=()=>S.playing?stopPlay():startPlay();
 $('seek').oninput=e=>{ const t=e.target.value/1000*S.dur; const was=S.playing; stopPlay(); S.playOffset=t; renderFrame(t); updateTime(t); if(was) startPlay(); };
 $('btnExport').onclick=exportVideo;
@@ -7116,13 +7146,13 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./mp4-muxer.js?v=20261231c"></script>
-<script src="./tasbih_reels_engine.js?v=20261231c"></script>
-<script src="./topic_vector_reels_engine.js?v=20261231c"></script>
-<script src="./quran_dua_reels_engine.js?v=20261231c"></script>
-<script src="./bangla_2d_anim_lib.js?v=20261231c"></script>
-<script src="./studio2d.js?v=20261231c"></script>
-<script src="./story_extra_props.js?v=20261231c"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231c"></script>
+<script src="./mp4-muxer.js?v=20261231d"></script>
+<script src="./tasbih_reels_engine.js?v=20261231d"></script>
+<script src="./topic_vector_reels_engine.js?v=20261231d"></script>
+<script src="./quran_dua_reels_engine.js?v=20261231d"></script>
+<script src="./bangla_2d_anim_lib.js?v=20261231d"></script>
+<script src="./studio2d.js?v=20261231d"></script>
+<script src="./story_extra_props.js?v=20261231d"></script>
+<script type="module" src="./magical_story_engine.js?v=20261231d"></script>
 </body>
 </html>
