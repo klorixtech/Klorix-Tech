@@ -1105,12 +1105,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
       <div class="row" style="gap:8px;align-items:center">
         <select id="animStyleSelect" style="flex:1;min-width:0">
           <option value="default" selected>Default Vector (Classic)</option>
-          <option value="stick_toon">Stick-Toon Viral (White Head &amp; Bean Body)</option>
-          <option value="magical_cartoon">Magical Bean-Head (Storybook World)</option>
-          <option value="chibi_neon">Chibi Anime Glow (Big Eyes &amp; Bokeh)</option>
-          <option value="noir_mystery">Noir Silhouette (Spotlight &amp; Rain)</option>
           <option value="paper_cut">Paper-Cut Collage (Layered Craft 2D)</option>
-          <option value="watercolor_ink">Watercolor &amp; Ink (Painterly Storybook)</option>
         </select>
         <button type="button" class="btn sm" id="btnShuffleSeed" style="flex:none;height:36px;padding:0 12px" title="Shuffle new character outfit, hat &amp; scene inside selected style">New Mix ↻</button>
         <button type="button" class="btn sm" id="btnCfxGallery" style="flex:none;height:36px;padding:0 10px" title="নতুন ক্যারেক্টার, সিন, প্রপস ও অ্যাকশন টেস্ট স্ক্রিন">গ্যালারি</button>
@@ -7382,23 +7377,13 @@ if($('customLangInput')){
 }
 const STYLE_LABELS = {
   default: 'Default Vector',
-  stick_toon: 'Stick-Toon Viral',
-  magical_cartoon: 'Magical Bean-Head',
-  chibi_neon: 'Chibi Anime Glow',
-  noir_mystery: 'Noir Silhouette',
   paper_cut: 'Paper-Cut Collage',
-  watercolor_ink: 'Watercolor & Ink',
 };
 const STYLE_HINTS = {
   default: '45 unique faces & outfits, 7 animals, 10 objects, 5 vehicles, 25+ scenes, live FX & ambient life — locked to this style.',
-  stick_toon: '22 viral outfits + shared animals, objects, vehicles, FX & ambient life — locked to this style.',
-  magical_cartoon: 'Thick plum-outlined Bean-Head cast + shared animals, objects, vehicles, FX & ambient life — locked to this style.',
-  chibi_neon: '14 sparkling anime chibi outfits + shared animals, objects, vehicles, FX & ambient life — locked to this style.',
-  noir_mystery: '14 tailored trench-coat silhouettes + moody shared animals, objects, vehicles, rain & FX — locked to this style.',
   paper_cut: 'Layered grainy cardstock cast + softened shared animals, objects, vehicles, FX & ambient life — locked to this style.',
-  watercolor_ink: 'Cold-press watercolor cast + softened shared animals, objects, vehicles, FX & ambient life — locked to this style.',
 };
-const ALL_VALID_STYLES = ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery','paper_cut','watercolor_ink'];
+const ALL_VALID_STYLES = ['default','paper_cut'];
 const DEFAULT_SHIRT_PALETTE = ['#3d7be0','#e11d48','#0f766e','#b45309','#7c3aed','#2563eb','#059669','#be123c','#475569','#ca8a04','#0284c7','#9333ea','#c2410c','#15803d','#be185d','#1d4ed8','#0e7490','#a16207','#334155','#dc2626','#0d9488','#4f46e5','#65a30d','#9a3412'];
 const DEFAULT_SKIN_TONES = ['#f8d8bf','#f1c19b','#eab48f','#e2ab83','#d99c72','#c98a5f','#b97b50','#a66b43'];
 const DEFAULT_HAIR_COLORS = ['#1b1412','#2b1b14','#3d261a','#543423','#6e472b','#8c5a32','#2f2f35','#59544e'];
@@ -7938,7 +7923,7 @@ switchStudio(activeStudio);
 <script src="./bangla_2d_anim_lib.js?v=20261231o"></script>
 <script src="./studio2d.js?v=20261231o"></script>
 <script src="./story_extra_props.js?v=20261231o"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231r"></script>
+<script type="module" src="./magical_story_engine.js?v=20261231s"></script>
 <script>
 // Shared Default-Vector intelligence for ALL 6 other styles (scenes, roles, multi-props, vehicles, animals, FX & ambient life!)
 const SHARED_RICH_SCENES = new Set(['village_rich','courtroom','bus_stop','train_station','ghat_boat','madrasa','bank_atm','rice_field','rooftop_night','rainy_street','eid_fair']);

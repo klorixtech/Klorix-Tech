@@ -65,7 +65,7 @@ import {
   drawStylizedWorld,
   drawBoldViralCaption,
 } from './style_characters.js?v=20261231h';
-import { renderCraftFrame } from './craft_styles.js?v=20261231r';
+import { renderCraftFrame } from './craft_styles.js?v=20261231s';
 
 function pickStyledRoleOutfit(outfits, role, fallbackSeed) {
   if (!Array.isArray(outfits) || !outfits.length) return outfits?.[0];
@@ -102,40 +102,10 @@ export const ANIM_STYLES = [
     tag: 'Classic',
   },
   {
-    id: 'stick_toon',
-    label: 'Stick-Toon Viral',
-    desc: 'Big white oval heads, bean bodies & stick limbs',
-    tag: 'Viral Reel',
-  },
-  {
-    id: 'magical_cartoon',
-    label: 'Magical Bean-Head',
-    desc: 'Thick plum-outlined village & storybook cast',
-    tag: 'Bean-Head',
-  },
-  {
-    id: 'chibi_neon',
-    label: 'Chibi Anime Glow',
-    desc: 'Oversized sparkling-eye anime chibi cast & bokeh worlds',
-    tag: 'Chibi',
-  },
-  {
-    id: 'noir_mystery',
-    label: 'Noir Silhouette',
-    desc: 'High-contrast trench coat silhouettes, rain & spotlights',
-    tag: 'Noir',
-  },
-  {
     id: 'paper_cut',
     label: 'Paper-Cut Collage',
     desc: 'Layered cardstock, brass-pin jointed limbs & hand-cut shadows',
     tag: 'Craft 2D',
-  },
-  {
-    id: 'watercolor_ink',
-    label: 'Watercolor & Ink',
-    desc: 'Cold-press paper grain, translucent pigment washes & sepia ink',
-    tag: 'Painterly',
   },
 ];
 
