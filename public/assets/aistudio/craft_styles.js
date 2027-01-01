@@ -829,6 +829,19 @@ export function renderCraftFrame(ctx, opts = {}) {
   if (cfx && cfx.drawAtmosphericHaze) {
     cfx.drawAtmosphericHaze(ctx, { W, H, sceneName: dvSceneName, isNight: isNightScene, isRain: isRainScene, groundY, styleId });
   }
+  // Volumetric sunbeams / night bloom / rim halo STRICTLY BEHIND actors so faces & eyes stay crisp!
+  if (cfx && cfx.drawVolumetricLighting) {
+    const backRim = renderActors.map((ac) => ({ px: W * clamp(ac.x ?? 0.5, 0.24, 0.76), py: groundY }));
+    cfx.drawVolumetricLighting(ctx, {
+      W, H, t, groundY,
+      sceneName: dvSceneName,
+      narration: narr,
+      isNight: isNightScene,
+      isRain: isRainScene,
+      isOutdoor: !/courtroom|madrasa|bank_atm|classroom/i.test(dvSceneName),
+      actors: backRim,
+    });
+  }
 
   if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
     window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: narr, setting: scene?.setting || '', dvSceneName, styleId, t, W, H, groundY, seed, actors: renderActors });
@@ -864,19 +877,6 @@ export function renderCraftFrame(ctx, opts = {}) {
     window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: narr, setting: scene?.setting || '', dvSceneName, styleId, t, W, H, groundY, seed, actors: renderActors });
   }
   ctx.restore();
-
-  // Volumetric sunbeams / radial bloom / soft actor rim highlight (zero ctx.filter)
-  if (cfx && cfx.drawVolumetricLighting) {
-    cfx.drawVolumetricLighting(ctx, {
-      W, H, t, groundY,
-      sceneName: dvSceneName,
-      narration: narr,
-      isNight: isNightScene,
-      isRain: isRainScene,
-      isOutdoor: !/courtroom|madrasa|bank_atm|classroom/i.test(dvSceneName),
-      actors: rimActors,
-    });
-  }
 
   // Texture overlay (cached grain canvas)
   ctx.drawImage(isPaper ? getPaperGrain() : getWcGrain(), 0, 0);

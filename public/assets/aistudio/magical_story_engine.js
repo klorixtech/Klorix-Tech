@@ -65,7 +65,7 @@ import {
   drawStylizedWorld,
   drawBoldViralCaption,
 } from './style_characters.js?v=20261231h';
-import { renderCraftFrame } from './craft_styles.js?v=20270101a';
+import { renderCraftFrame } from './craft_styles.js?v=20270101b';
 
 function pickStyledRoleOutfit(outfits, role, fallbackSeed) {
   if (!Array.isArray(outfits) || !outfits.length) return outfits?.[0];

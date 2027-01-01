@@ -86,26 +86,26 @@
     const isPaper = o.styleId === 'paper_cut';
 
     ctx.save();
-    const g = ctx.createLinearGradient(0, groundY - 760, 0, groundY + 40);
+    const g = ctx.createLinearGradient(0, groundY - 760, 0, groundY + 20);
     if (isNight) {
       g.addColorStop(0, 'rgba(30, 48, 92, 0.00)');
-      g.addColorStop(0.55, 'rgba(42, 64, 118, 0.14)');
-      g.addColorStop(1, 'rgba(18, 28, 56, 0.20)');
+      g.addColorStop(0.60, 'rgba(42, 64, 118, 0.07)');
+      g.addColorStop(1, 'rgba(18, 28, 56, 0.09)');
     } else if (isRain) {
       g.addColorStop(0, 'rgba(148, 176, 206, 0.00)');
-      g.addColorStop(0.58, 'rgba(164, 192, 218, 0.17)');
-      g.addColorStop(1, 'rgba(110, 136, 166, 0.12)');
+      g.addColorStop(0.62, 'rgba(164, 192, 218, 0.08)');
+      g.addColorStop(1, 'rgba(110, 136, 166, 0.05)');
     } else if (isPaper) {
       g.addColorStop(0, 'rgba(255, 244, 224, 0.00)');
-      g.addColorStop(0.60, 'rgba(255, 242, 214, 0.16)');
-      g.addColorStop(1, 'rgba(255, 236, 200, 0.04)');
+      g.addColorStop(0.64, 'rgba(255, 242, 214, 0.08)');
+      g.addColorStop(1, 'rgba(255, 236, 200, 0.02)');
     } else {
       g.addColorStop(0, 'rgba(220, 240, 255, 0.00)');
-      g.addColorStop(0.58, 'rgba(232, 244, 255, 0.15)');
-      g.addColorStop(1, 'rgba(255, 246, 220, 0.03)');
+      g.addColorStop(0.64, 'rgba(232, 244, 255, 0.06)');
+      g.addColorStop(1, 'rgba(255, 246, 220, 0.01)');
     }
     ctx.fillStyle = g;
-    ctx.fillRect(-120, groundY - 760, W + 240, 820);
+    ctx.fillRect(-120, groundY - 760, W + 240, 780);
     ctx.restore();
   }
 
@@ -175,10 +175,10 @@
         const x0 = 640 + i * 165 + sway * (0.7 + i * 0.25);
         const wTop = 105 + i * 35;
         const wBot = 240 + i * 70;
-        const pulse = 0.055 + 0.022 * Math.sin(t * 0.9 + i * 1.7);
+        const pulse = 0.04 + 0.016 * Math.sin(t * 0.9 + i * 1.7);
         const g = ctx.createLinearGradient(x0, -60, x0 - 380, groundY + 40);
-        g.addColorStop(0, `rgba(255, 232, 168, ${pulse * 1.55})`);
-        g.addColorStop(0.55, `rgba(255, 214, 130, ${pulse})`);
+        g.addColorStop(0, `rgba(255, 232, 168, ${pulse * 1.45})`);
+        g.addColorStop(0.55, `rgba(255, 214, 130, ${pulse * 0.9})`);
         g.addColorStop(1, 'rgba(255, 200, 110, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -189,36 +189,36 @@
         ctx.closePath();
         ctx.fill();
       }
-      // Upper-right warm sun halo
-      drawRadialBloom(ctx, 940, 160, 420, '255, 224, 150', 0.14);
+      // Upper-right warm sun halo (stays behind foreground actors)
+      drawRadialBloom(ctx, 940, 160, 380, '255, 224, 150', 0.11);
     } else if (isNight || hasLightProp) {
       // Soft radial bloom pass for night / lantern / moon / idea_bulb scenes
       ctx.globalCompositeOperation = 'lighter';
       const flicker = 0.92 + 0.08 * Math.sin(t * 5.2) * Math.cos(t * 3.1);
       if (isNight) {
-        drawRadialBloom(ctx, 815, 310, 310, '186, 214, 255', 0.16);
-        drawRadialBloom(ctx, 540, 860, 360, '255, 198, 112', 0.08 * flicker);
+        drawRadialBloom(ctx, 815, 310, 290, '186, 214, 255', 0.14);
+        drawRadialBloom(ctx, 540, 860, 320, '255, 198, 112', 0.06 * flicker);
       }
       if (hasLightProp) {
-        drawRadialBloom(ctx, 540, groundY - 430, 210, '255, 214, 120', 0.13 * flicker);
+        drawRadialBloom(ctx, 540, groundY - 430, 190, '255, 214, 120', 0.10 * flicker);
       }
       if (/street|eid_fair|market|tea_stall/i.test(sceneName)) {
-        drawRadialBloom(ctx, 180, 620, 220, '255, 202, 110', 0.11 * flicker);
-        drawRadialBloom(ctx, 900, 620, 220, '255, 202, 110', 0.11 * flicker);
+        drawRadialBloom(ctx, 180, 620, 200, '255, 202, 110', 0.09 * flicker);
+        drawRadialBloom(ctx, 900, 620, 200, '255, 202, 110', 0.09 * flicker);
       }
     }
 
-    // Crisp soft Rim Highlight behind/along sunlit edge of actors (lightweight radial crescent)
+    // Soft rim backlight halo behind shoulders/head (strictly behind actor layer)
     if (actors.length) {
       ctx.globalCompositeOperation = 'screen';
       const rimCol = isNight ? '156, 202, 255' : (isRain ? '196, 220, 245' : '255, 238, 178');
-      const rimAlpha = isNight ? 0.14 : (isRain ? 0.10 : 0.13);
+      const rimAlpha = isNight ? 0.12 : (isRain ? 0.08 : 0.11);
       const maxRim = Math.min(actors.length, 3);
       for (let i = 0; i < maxRim; i++) {
         const a = actors[i];
         const ax = typeof a.px === 'number' ? a.px : (typeof a.x === 'number' ? (a.x <= 1.2 ? a.x * W : a.x) : 540);
-        const ay = (a.py || groundY) - 310;
-        drawRadialBloom(ctx, ax + (isNight ? -22 : 34), ay, 180, rimCol, rimAlpha);
+        const ay = (a.py || groundY) - 430;
+        drawRadialBloom(ctx, ax + (isNight ? -18 : 26), ay, 195, rimCol, rimAlpha);
       }
     }
 

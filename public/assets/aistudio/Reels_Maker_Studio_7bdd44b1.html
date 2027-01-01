@@ -3282,11 +3282,12 @@ function eye(ctx, x, y, side, e, lk, look, blink, sizeK){
   const shape=()=>{ ctx.beginPath(); ctx.moveTo(-w,2); ctx.quadraticCurveTo(0,-h*1.25,w,2); ctx.quadraticCurveTo(0,h*0.95,-w,2); ctx.closePath(); };
   shape(); ctx.fillStyle='#ffffff'; ctx.fill();
   ctx.save(); shape(); ctx.clip();
-  const ix=look[0]*w*0.42, iy=look[1]*h*0.35;
-  ell(ctx,ix,iy+1,15*sizeK,15*sizeK); ctx.fillStyle=lk.iris||'#4a2b17'; ctx.fill();
-  ell(ctx,ix,iy+1,8*sizeK,8*sizeK); ctx.fillStyle='#120a06'; ctx.fill();
-  ell(ctx,ix-5*sizeK,iy-5*sizeK,4.5*sizeK,4.5*sizeK); ctx.fillStyle='#fff'; ctx.fill();
-  ell(ctx,ix+5*sizeK,iy+5*sizeK,2*sizeK,2*sizeK); ctx.fill();
+  const ix=look[0]*w*0.38, iy=look[1]*h*0.3;
+  const eyeScale = Math.min(1, 0.78 + open * 0.22);
+  ell(ctx,ix,iy+1,12.5*sizeK*eyeScale,12.5*sizeK*eyeScale); ctx.fillStyle=lk.iris||'#5c351e'; ctx.fill();
+  ell(ctx,ix,iy+1,6.4*sizeK*eyeScale,6.4*sizeK*eyeScale); ctx.fillStyle='#120a06'; ctx.fill();
+  ell(ctx,ix-4.2*sizeK,iy-4.2*sizeK,4.4*sizeK,4.4*sizeK); ctx.fillStyle='#ffffff'; ctx.fill();
+  ell(ctx,ix+4.2*sizeK,iy+4.2*sizeK,2.0*sizeK,2.0*sizeK); ctx.fill();
   ctx.restore();
   // upper lash line (thick) + lower lid (thin)
   ctx.beginPath(); ctx.moveTo(-w-2,3); ctx.quadraticCurveTo(0,-h*1.3-2,w+2,3); ctx.lineWidth=6; ctx.lineCap='round'; ctx.strokeStyle=OUT; ctx.stroke();
@@ -6152,6 +6153,20 @@ function renderStoryLine(i, t){
   if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawAtmosphericHaze){
     window.CINEMATIC_FX.drawAtmosphericHaze(ctx, { W, H, sceneName: L.scene, isNight: isAmbNight, isRain: isAmbRain, groundY: GROUND, styleId: 'default' });
   }
+  const actors = Object.values(L.st || {});
+  // Render Volumetric Sunbeams, Night Bloom & Rim Halo STRICTLY BEHIND actors so faces & eyes stay 100% crisp!
+  if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawVolumetricLighting){
+    const rimActors = actors.map(o => ({ x: clamp((o.x1 || 540), 180, 900) / W, py: GROUND }));
+    window.CINEMATIC_FX.drawVolumetricLighting(ctx, {
+      W, H, t, groundY: GROUND,
+      sceneName: L.scene || '',
+      narration: L.text || '',
+      isNight: isAmbNight,
+      isRain: isAmbRain,
+      isOutdoor: OUTDOOR_SCENES.has(L.scene),
+      actors: rimActors,
+    });
+  }
 
   const drawStoryChar = (lkObj, poseObj, xPos, groundY, sc, tm, exprO, talkV) => {
     if(lkObj && lkObj._cfxName && typeof CFX !== 'undefined' && CFX.LOOKS && CFX.LOOKS[lkObj._cfxName]){
@@ -6161,7 +6176,6 @@ function renderStoryLine(i, t){
     }
   };
 
-  const actors = Object.values(L.st || {});
   const rickActor = actors.find(a => a.prop === 'rickshaw' || a.gesture === 'ride_rickshaw');
 
   if(rickActor){
@@ -6252,20 +6266,6 @@ function renderStoryLine(i, t){
     }
   }
   ctx.restore();
-
-  // Lightweight Volumetric Sunbeams (day), Radial Bloom (night/lamp) & Actor Rim Highlight (zero ctx.filter)
-  if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawVolumetricLighting){
-    const rimActors = actors.map(o => ({ x: clamp((o.x1 || 540), 180, 900) / W, py: GROUND }));
-    window.CINEMATIC_FX.drawVolumetricLighting(ctx, {
-      W, H, t, groundY: GROUND,
-      sceneName: L.scene || '',
-      narration: L.text || '',
-      isNight: isAmbNight,
-      isRain: isAmbRain,
-      isOutdoor: OUTDOOR_SCENES.has(L.scene),
-      actors: rimActors,
-    });
-  }
 
   // Outdoor ambient foreground layer (sun_rays by day, fireflies at night, gentle leaves/butterflies & bottom front_grass)
   if(isAmbOutdoor){
@@ -7994,8 +7994,8 @@ switchStudio(activeStudio);
 <script src="./bangla_2d_anim_lib.js?v=20261231o"></script>
 <script src="./studio2d.js?v=20261231o"></script>
 <script src="./story_extra_props.js?v=20261231o"></script>
-<script src="./cinematic_fx.js?v=20270101a"></script>
-<script type="module" src="./magical_story_engine.js?v=20270101a"></script>
+<script src="./cinematic_fx.js?v=20270101b"></script>
+<script type="module" src="./magical_story_engine.js?v=20270101b"></script>
 <script>
 // Shared Default-Vector intelligence for ALL 6 other styles (scenes, roles, multi-props, vehicles, animals, FX & ambient life!)
 const SHARED_RICH_SCENES = new Set(['village_rich','courtroom','bus_stop','train_station','ghat_boat','madrasa','bank_atm','rice_field','rooftop_night','rainy_street','eid_fair']);
