@@ -1033,11 +1033,17 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
     </div>
 
     <div class="seo-pack-wrap" id="seoHead" style="display:none">
-      <div class="seo-pack-head">
-        <span>Facebook / YouTube Title, Description &amp; Hashtags</span>
-        <button class="btn sm" id="btnCopySeo" type="button">Copy</button>
+      <div class="seo-pack-head" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:5px;align-items:center">
+          <button class="btn sm" id="seoTabFb" type="button" style="background:#1877f2;color:#fff;border-color:#1877f2;font-weight:700">Facebook</button>
+          <button class="btn sm" id="seoTabYt" type="button" style="font-weight:700">YouTube</button>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center">
+          <button class="btn sm" id="btnRegenSeo" type="button" title="আবার নতুন করে লিখুন">↻</button>
+          <button class="btn sm" id="btnCopySeo" type="button">Copy</button>
+        </div>
       </div>
-      <div class="outbox" id="seoBox"></div>
+      <div class="outbox" id="seoBox" style="white-space:pre-wrap;line-height:1.58"></div>
     </div>
     <p class="hint">Tip: Short pauses between lines give the most accurate auto-timing.</p>
   </section>
@@ -2814,19 +2820,135 @@ Return JSON only:
     updateScriptStats();
     updateButtons();
     if((r.topic || r.title) && !topic) $('topic').placeholder = (lang.isBn ? 'AI-এর বাছাই: ' : 'AI pick: ')+(r.title || r.topic);
-    const titlePrefix = lang.isBn ? 'শিরোনাম: ' : 'Title: ';
-    const descPrefix = lang.isBn ? 'ডেসক্রিপশন:\n' : 'Description:\n';
-    const tagPrefix = lang.isBn ? 'হ্যাশট্যাগ:\n' : 'Hashtags:\n';
-    const seoParts = [];
-    if(r.title) seoParts.push(titlePrefix + r.title);
-    if(r.caption) seoParts.push(descPrefix + r.caption);
-    if(Array.isArray(r.hashtags) && r.hashtags.length) seoParts.push(tagPrefix + r.hashtags.join(' '));
-    $('seoBox').textContent = seoParts.join('\n\n').trim();
-    $('seoBox').style.display = 'block';
-    $('seoHead').style.display = 'block';
+    resetSeoCacheFromScriptMeta(r, lang);
+    setSeoPlatform('fb', false);
   }catch(e){ alert('Script generation failed: '+e.message); }
   btn.disabled = false; btn.textContent = 'Generate Script with AI';
   updateButtons();
+}
+
+function getSeoScriptKey(){
+  return (getLines().join('\n').trim() || S.scriptMeta?.title || $('topic')?.value?.trim() || '').slice(0, 600);
+}
+function stripSeoLabels(text){
+  return String(text || '')
+    .replace(/^(?:শিরোনাম|টাইটেল|ডেসক্রিপশন|বিস্তারিত|ক্যাপশন|হ্যাশট্যাগ|Title|Caption|Description|Hashtags)\s*[:：\-]?\s*/gim, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+function buildLocalFallbackPost(platform){
+  const lang = getLangConfig();
+  const r = S.scriptMeta || {};
+  const lines = getLines();
+  const title = (r.title || S.plan?.title || $('topic')?.value?.trim() || (lines[0] ? lines[0].slice(0, 48) : '')).trim();
+  const rawCap = (r.caption || lines.slice(0, 2).join(' ') || title).trim();
+  const baseTags = Array.isArray(r.hashtags) && r.hashtags.length
+    ? r.hashtags.map(t => String(t).trim()).filter(Boolean).map(t => t.startsWith('#') ? t : '#' + t)
+    : (lang.isBn ? ['#বাংলাগল্প', '#রিলস', '#ভাইরাল', '#অনুপ্রেরণা', '#জীবনেরগল্প', '#BanglaReels', '#MoralStory'] : ['#Reels', '#Shorts', '#ViralStory', '#Inspiration', '#StoryTime']);
+  if(platform === 'yt'){
+    const hasShorts = baseTags.some(t => /shorts/i.test(t));
+    const ytTags = (hasShorts ? baseTags : ['#Shorts', ...baseTags]).slice(0, 12);
+    const ytTitle = title ? (lang.isBn ? `${title} 🔥 #Shorts` : `${title} #Shorts`) : (lang.isBn ? 'অসাধারণ একটি জীবনের গল্প! #Shorts' : 'Must Watch Story! #Shorts');
+    const ytBody = rawCap + (lang.isBn ? '\n\nভিডিওটি ভালো লাগলে লাইক দিন ও সাবস্ক্রাইব করে পাশে থাকুন।' : '\n\nLike & subscribe for more stories every day!');
+    return `${ytTitle}\n\n${ytBody}\n\n${ytTags.join(' ')}`.trim();
+  }
+  const fbBody = (title ? `${title}\n\n` : '') + rawCap;
+  return `${fbBody}\n\n${baseTags.slice(0, 14).join(' ')}`.trim();
+}
+function resetSeoCacheFromScriptMeta(r, lang){
+  const key = getSeoScriptKey();
+  S.seoCache = { key, fb: '', yt: '' };
+  if(r){
+    const parts = [];
+    if(r.title) parts.push(String(r.title).trim());
+    if(r.caption) parts.push(stripSeoLabels(r.caption));
+    else if(Array.isArray(r.lines) && r.lines.length) parts.push(r.lines.slice(0, 2).join(' '));
+    const tags = Array.isArray(r.hashtags) && r.hashtags.length
+      ? r.hashtags.map(t => String(t).trim()).filter(Boolean).map(t => t.startsWith('#') ? t : '#' + t).join(' ')
+      : '';
+    if(tags) parts.push(tags);
+    S.seoCache.fb = parts.join('\n\n').trim();
+  }
+}
+function updateSeoTabUI(){
+  const p = S.seoPlatform || 'fb';
+  const fb = $('seoTabFb'), yt = $('seoTabYt');
+  if(fb){
+    fb.style.background = p === 'fb' ? '#1877f2' : '';
+    fb.style.color = p === 'fb' ? '#fff' : '';
+    fb.style.borderColor = p === 'fb' ? '#1877f2' : '';
+  }
+  if(yt){
+    yt.style.background = p === 'yt' ? '#dc2626' : '';
+    yt.style.color = p === 'yt' ? '#fff' : '';
+    yt.style.borderColor = p === 'yt' ? '#dc2626' : '';
+  }
+}
+async function generateSocialPost(platform, forceRegen = false){
+  const key = getSeoScriptKey();
+  if(!S.seoCache || S.seoCache.key !== key) S.seoCache = { key, fb: '', yt: '' };
+  if(!forceRegen && S.seoCache[platform]){
+    $('seoBox').textContent = S.seoCache[platform];
+    $('seoBox').style.display = 'block';
+    $('seoHead').style.display = 'block';
+    return;
+  }
+  const lines = getLines();
+  const scriptText = lines.join('\n').trim();
+  if(!scriptText && !S.scriptMeta?.title){
+    const fb = buildLocalFallbackPost(platform);
+    $('seoBox').textContent = fb;
+    $('seoBox').style.display = 'block';
+    $('seoHead').style.display = 'block';
+    return;
+  }
+  if(!hasAiAccess()){
+    const post = buildLocalFallbackPost(platform);
+    S.seoCache[platform] = post;
+    $('seoBox').textContent = post;
+    $('seoBox').style.display = 'block';
+    $('seoHead').style.display = 'block';
+    return;
+  }
+  const lang = getLangConfig();
+  const reqKey = key;
+  const reqPlatform = platform;
+  $('seoHead').style.display = 'block';
+  $('seoBox').style.display = 'block';
+  $('seoBox').textContent = platform === 'yt' ? '✨ YouTube পোস্ট তৈরি হচ্ছে...' : '✨ Facebook পোস্ট তৈরি হচ্ছে...';
+  const prompt = platform === 'yt'
+    ? `Write a ready-to-paste, high-CTR YouTube Shorts post in ${lang.name} for this video script.\nSCRIPT:\n${scriptText}\n\nSTRICT FORMAT RULES:\n- Output ONE clean JSON object: {"post":"..."}\n- Inside "post", write ONLY the ready-to-paste text:\n  1. First line: catchy SEO YouTube Shorts title (with 1 subtle emoji + #Shorts if natural).\n  2. Blank line, then a crisp 2-3 sentence engaging description with a natural Like & Subscribe call-to-action.\n  3. Blank line, then 8-12 relevant hashtags on one line (include #Shorts).\n- DO NOT write labels like "Title:", "Description:", "Hashtags:", "শিরোনাম:", "ডেসক্রিপশন:", "হ্যাশট্যাগ:". Just pure ready-to-paste text.`
+    : `Write a ready-to-paste, viral, professional Facebook Reels post caption in ${lang.name} for this video script.\nSCRIPT:\n${scriptText}\n\nSTRICT FORMAT RULES:\n- Output ONE clean JSON object: {"post":"..."}\n- Inside "post", write ONLY the ready-to-paste Facebook post:\n  1. First line: scroll-stopping hook sentence.\n  2. Blank line, then 2-3 natural engaging lines summarizing the emotion/lesson and ending with a short question to spark comments.\n  3. Blank line, then 10-14 relevant hashtags on one line.\n- DO NOT write labels like "Title:", "Description:", "Hashtags:", "শিরোনাম:", "ডেসক্রিপশন:", "হ্যাশট্যাগ:". Just pure ready-to-paste text so the user can copy once and paste directly into Facebook.`;
+  try{
+    const res = await gemini([{ text: prompt }], { temperature: forceRegen ? 0.95 : 0.7, maxOutputTokens: 900, fast: true });
+    const cleaned = stripSeoLabels(res?.post || '');
+    const finalPost = cleaned || buildLocalFallbackPost(platform);
+    if(S.seoCache && S.seoCache.key === reqKey){
+      S.seoCache[reqPlatform] = finalPost;
+    }
+    if(S.seoPlatform === reqPlatform && getSeoScriptKey() === reqKey){
+      $('seoBox').textContent = finalPost;
+    }
+  }catch(_){
+    const fallback = buildLocalFallbackPost(platform);
+    if(S.seoCache && S.seoCache.key === reqKey) S.seoCache[reqPlatform] = fallback;
+    if(S.seoPlatform === reqPlatform && getSeoScriptKey() === reqKey){
+      $('seoBox').textContent = fallback;
+    }
+  }
+}
+function setSeoPlatform(platform, autoFetch = true){
+  S.seoPlatform = platform === 'yt' ? 'yt' : 'fb';
+  updateSeoTabUI();
+  const key = getSeoScriptKey();
+  if(!S.seoCache || S.seoCache.key !== key) S.seoCache = { key, fb: '', yt: '' };
+  if(S.seoCache[S.seoPlatform]){
+    $('seoBox').textContent = S.seoCache[S.seoPlatform];
+    $('seoBox').style.display = 'block';
+    $('seoHead').style.display = 'block';
+  } else if(autoFetch){
+    void generateSocialPost(S.seoPlatform, false);
+  }
 }
 
 /* =====================================================================
@@ -6696,6 +6818,8 @@ async function generate(){
     await rebuildMagicalAssets(lines, lockedStyle, true);
     rebuild(lines);
     applyAnimStyleUI();
+    if($('seoHead')) $('seoHead').style.display = 'block';
+    setSeoPlatform(S.seoPlatform || 'fb', true);
     clearLog();
     log(`✓ "${styleName}" স্টাইলে ভিডিও প্রস্তুত। প্রিভিউ দেখুন, তারপর এক্সপোর্ট করুন।`,'ok');
   }catch(e){
@@ -7264,13 +7388,13 @@ const STYLE_LABELS = {
   watercolor_ink: 'Watercolor & Ink',
 };
 const STYLE_HINTS = {
-  default: '45 unique faces & outfits, wearable shawl, suffix-aware props, time tags & 25 scenes — locked to this style.',
-  stick_toon: '22 viral outfits, 14 rich 2.5D worlds with god rays & dust motes — locked to this style.',
-  magical_cartoon: 'Thick plum-outlined Bean-Head storybook cast with painted worlds & 18 props — locked to this style.',
-  chibi_neon: '14 sparkling anime chibi outfits, 10 glowing worlds with atmospheric light — locked to this style.',
-  noir_mystery: '14 tailored trench-coat silhouettes, rain, spotlights & god rays — locked to this style.',
-  paper_cut: 'Layered grainy cardstock, brass-pin jointed limbs & hand-cut drop shadows — locked to this style.',
-  watercolor_ink: 'Cold-press watercolor paper, translucent washes & fountain-pen sepia ink — locked to this style.',
+  default: '45 unique faces & outfits, 7 animals, 10 objects, 5 vehicles, 25+ scenes, live FX & ambient life — locked to this style.',
+  stick_toon: '22 viral outfits + shared animals, objects, vehicles, FX & ambient life — locked to this style.',
+  magical_cartoon: 'Thick plum-outlined Bean-Head cast + shared animals, objects, vehicles, FX & ambient life — locked to this style.',
+  chibi_neon: '14 sparkling anime chibi outfits + shared animals, objects, vehicles, FX & ambient life — locked to this style.',
+  noir_mystery: '14 tailored trench-coat silhouettes + moody shared animals, objects, vehicles, rain & FX — locked to this style.',
+  paper_cut: 'Layered grainy cardstock cast + softened shared animals, objects, vehicles, FX & ambient life — locked to this style.',
+  watercolor_ink: 'Cold-press watercolor cast + softened shared animals, objects, vehicles, FX & ambient life — locked to this style.',
 };
 const ALL_VALID_STYLES = ['default','stick_toon','magical_cartoon','chibi_neon','noir_mystery','paper_cut','watercolor_ink'];
 const DEFAULT_SHIRT_PALETTE = ['#3d7be0','#e11d48','#0f766e','#b45309','#7c3aed','#2563eb','#059669','#be123c','#475569','#ca8a04','#0284c7','#9333ea','#c2410c','#15803d','#be185d','#1d4ed8','#0e7490','#a16207','#334155','#dc2626','#0d9488','#4f46e5','#65a30d','#9a3412'];
@@ -7497,6 +7621,9 @@ $('script').oninput=()=>{
 };
 $('btnCopyScript').onclick=e=>copyText($('script').value,e.target);
 $('btnCopySeo').onclick=e=>copyText($('seoBox').textContent,e.target);
+if($('seoTabFb')) $('seoTabFb').onclick=()=>setSeoPlatform('fb', true);
+if($('seoTabYt')) $('seoTabYt').onclick=()=>setSeoPlatform('yt', true);
+if($('btnRegenSeo')) $('btnRegenSeo').onclick=()=>{ void generateSocialPost(S.seoPlatform || 'fb', true); };
 $('drop').onclick=()=>$('audioFile').click();
 $('audioFile').onchange=e=>{ if(e.target.files[0]) loadAudio(e.target.files[0]); };
 $('drop').ondragover=e=>{ e.preventDefault(); $('drop').classList.add('over'); };
@@ -7809,7 +7936,123 @@ switchStudio(activeStudio);
 <script src="./bangla_2d_anim_lib.js?v=20261231o"></script>
 <script src="./studio2d.js?v=20261231o"></script>
 <script src="./story_extra_props.js?v=20261231o"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231o"></script>
+<script type="module" src="./magical_story_engine.js?v=20261231q"></script>
+<script>
+// Shared extra asset renderer so ALL 6 other video styles reuse DVX/DVX2/DVX3/AMB assets cleanly!
+window.DRAW_SHARED_STORY_ASSETS = function(c, opts){
+  if(!c || !opts) return;
+  const text = String(opts.narration || '');
+  const setting = String(opts.setting || '').toLowerCase();
+  const styleId = String(opts.styleId || 'stick_toon');
+  const t = Number(opts.t) || 0;
+  const groundY = Number(opts.groundY) || 1495;
+  const phase = opts.phase || 'back';
+  const w = Number(opts.W) || 1080;
+  const h = Number(opts.H) || 1920;
+  const isNoir = styleId === 'noir_mystery';
+  const isCraft = styleId === 'paper_cut' || styleId === 'watercolor_ink';
+  const baseAlpha = isNoir ? 0.72 : (isCraft ? 0.88 : 0.96);
+  const prop = typeof inferPropFromBangla === 'function' ? inferPropFromBangla(text, setting) : '';
+  const isNight = /night|dark|midnight|moon|রাত|চাঁদ|অন্ধকার/i.test(setting + ' ' + text);
+  const isRain = /rain|storm|monsoon|বৃষ্টি|ঝড়|ঝড়/i.test(setting + ' ' + text);
+  const isOutdoor = /village|forest|park|river|field|paddy|city|street|road|market|yard|desert|mountain|castle|sky|beach|ghat|fair|mela|গ্রাম|বন|পার্ক|নদী|মাঠ|রাস্তা|বাজার|মেলা/i.test(setting + ' ' + text);
+  const isNature = /village|forest|park|river|field|paddy|meadow|garden|mountain|yard|গ্রাম|বন|পার্ক|নদী|মাঠ|বাগান/i.test(setting + ' ' + text);
+  const actors = Array.isArray(opts.actors) ? opts.actors : [];
+  const mainAx = actors.length ? (actors[0].x ?? 0.5) * w : w * 0.5;
+  const placeRight = mainAx <= w * 0.54;
+  const sideX = placeRight ? w * 0.79 : w * 0.21;
+
+  c.save();
+  if(phase === 'back'){
+    // 1. Outdoor ambient sky life behind characters
+    if(isOutdoor && !isNight && !isRain && window.AMB && window.AMB.drawAmbient){
+      c.save(); c.globalAlpha = isNoir ? 0.35 : 0.62;
+      window.AMB.drawAmbient(c, 'clouds', t, w, h);
+      window.AMB.drawAmbient(c, 'birds', t, w, h);
+      c.restore();
+    }
+    // 2. Ground objects (DVX3) behind characters
+    if(prop && DVX3_NEW_OBJECTS.includes(prop) && window.DVX3 && window.DVX3.drawExtraObject){
+      const objSc = prop==='banana_tree'?0.98:(prop==='tube_well'||prop==='haystack'?0.86:(prop==='bed'||prop==='food_cart'?0.80:0.72));
+      c.save(); c.globalAlpha = baseAlpha;
+      window.DVX3.drawExtraObject(c, prop, sideX, groundY - 6, objSc, t);
+      c.restore();
+    }
+    // 3. Animated vehicles (DVX) behind characters
+    if(prop && ['cng','boat','bus','ambulance','motorbike'].includes(prop) && window.DVX && window.DVX.drawExtraVehicle){
+      const vSc = prop==='bus'?0.48:(prop==='boat'||prop==='ambulance'?0.54:0.60);
+      c.save(); c.globalAlpha = baseAlpha;
+      window.DVX.drawExtraVehicle(c, prop, sideX, groundY - 8, vSc, t);
+      c.restore();
+    }
+    // 4. Animated animals (DVX3) beside characters (flipped facing center when on right)
+    if(prop && DVX3_ANIMALS.includes(prop) && window.DVX3 && window.DVX3.drawExtraAnimal){
+      const anSc = prop==='cow'?0.72:(prop==='goat'||prop==='cat'||prop==='crow'?0.68:0.70);
+      c.save(); c.globalAlpha = baseAlpha;
+      if(placeRight){ c.translate(sideX, groundY - 6); c.scale(-1, 1); window.DVX3.drawExtraAnimal(c, prop, 0, 0, anSc, t); }
+      else { window.DVX3.drawExtraAnimal(c, prop, sideX, groundY - 6, anSc, t); }
+      c.restore();
+    }
+  } else {
+    // FRONT phase (still BEFORE captions & never covering faces!)
+    // 1. Extra handheld/spotlight props (DVX + DVX2) floated subtly in a safe side badge
+    const extraHeld = prop && (DVX_HELD_PROPS.has(prop) || DVX2_NEW_PROPS.includes(prop));
+    if(extraHeld){
+      const px = placeRight ? w * 0.80 : w * 0.20;
+      const py = groundY - 265 + Math.sin(t * 2.3) * 8;
+      c.save(); c.globalAlpha = baseAlpha;
+      c.beginPath(); c.arc(px, py, 68, 0, Math.PI * 2);
+      c.fillStyle = isNoir ? 'rgba(15,23,42,0.72)' : 'rgba(255,252,242,0.88)';
+      c.fill(); c.lineWidth = 4; c.strokeStyle = isNoir ? '#38bdf8' : '#2a1b17'; c.stroke();
+      const sc = prop === 'umbrella_open' ? 0.36 : 0.62;
+      if(DVX2_NEW_PROPS.includes(prop) && window.DVX2 && window.DVX2.drawExtraHeldProp2){
+        window.DVX2.drawExtraHeldProp2(c, prop, { x: px, y: py + 6 }, 1, t, sc);
+      } else if(window.DVX && window.DVX.drawExtraHeldProp){
+        window.DVX.drawExtraHeldProp(c, prop, { x: px, y: prop === 'umbrella_open' ? py + 26 : py + 6 }, 1, t, sc);
+      }
+      c.restore();
+    }
+    // 2. Live ambient FX overlays (AMB) — fireflies at night, sun_rays/butterflies/leaves by day, bottom front_grass
+    if(isOutdoor && window.AMB && window.AMB.drawAmbient){
+      if(isNight){
+        c.save(); c.globalAlpha = 0.85;
+        window.AMB.drawAmbient(c, 'fireflies', t, w, h);
+        c.restore();
+      } else if(!isRain){
+        c.save(); c.globalAlpha = isNoir ? 0.25 : 0.6;
+        window.AMB.drawAmbient(c, 'sun_rays', t, w, h);
+        if(isNature){
+          c.globalAlpha = 0.72;
+          window.AMB.drawAmbient(c, 'butterflies', t, w, h);
+          c.globalAlpha = 0.45;
+          window.AMB.drawAmbient(c, 'falling_leaves', t, w, h);
+        }
+        c.restore();
+      }
+      if(isNature){
+        c.save(); c.globalAlpha = isNoir ? 0.55 : 0.85;
+        window.AMB.drawAmbient(c, 'front_grass', t, w, h);
+        c.restore();
+      }
+    }
+    // 3. Story-triggered DVX/DVX2 FX overlays (clear of face center & captions)
+    if(window.DVX && window.DVX.drawExtraFxOverlay){
+      if(/ঝড়|ঝড়|storm|thunder|lightning/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'lightning', w * 0.5, 260, t, 0.95);
+      if(/রাগ|angry|furious/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'anger', Math.min(mainAx + 95, 860), groundY - 560, t, 0.78);
+      else if(/ভয়|ভয়|চিন্তা|ঘাম|worried|scared/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'sweat', Math.min(mainAx + 90, 860), groundY - 540, t, 0.82);
+      if(/চা|কফি|tea|coffee/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'steam_up', sideX, groundY - 190, t, 0.65);
+    }
+    if(window.DVX2 && window.DVX2.drawExtraFxOverlay2){
+      if(/বৃষ্টি|rain|drizzle/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'rain', w * 0.5, h * 0.45, t, 0.95);
+      if(/বুদ্ধি|উপায়|উপায়|আইডিয়া|আইডিয়া|idea|solution/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'idea_bulb', mainAx, groundY - 620, t, 0.76);
+      else if(/\?|কেন|কিভাবে|কীভাবে|why\?|how\?/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'question_mark', Math.min(mainAx + 90, 850), groundY - 580, t, 0.76);
+      if(/ঘুমা|ঘুম|sleep|asleep/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'zzz', Math.min(mainAx + 85, 840), groundY - 560, t, 0.82);
+      if(/ঈদ|উৎসব|জিতে|অভিনন্দন|celebrat|confetti/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'confetti', w * 0.5, 420, t, 0.95);
+    }
+  }
+  c.restore();
+};
+</script>
 <script>
 // Live in-page CFX + DVX + DVX2 + DVX3 + AMB Asset Test Screen (5 tabs)
 (function(){

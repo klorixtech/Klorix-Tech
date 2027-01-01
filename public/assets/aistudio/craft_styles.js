@@ -741,6 +741,9 @@ export function renderCraftFrame(ctx, opts = {}) {
     }
   }
 
+  if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: narr, setting: scene?.setting || '', styleId, t, W, H, groundY, seed, actors: renderActors });
+  }
   // Story prop cutout / watercolor medallion
   drawCraftProp(ctx, scene?.prop || detectProp(narr), styleId, t, groundY);
 
@@ -763,6 +766,9 @@ export function renderCraftFrame(ctx, opts = {}) {
   });
 
   if (isHug) drawFloatingHearts(ctx, 540, groundY - 460, t);
+  if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: narr, setting: scene?.setting || '', styleId, t, W, H, groundY, seed, actors: renderActors });
+  }
 
   // Texture overlay (cached grain canvas)
   ctx.drawImage(isPaper ? getPaperGrain() : getWcGrain(), 0, 0);

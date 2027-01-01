@@ -65,7 +65,7 @@ import {
   drawStylizedWorld,
   drawBoldViralCaption,
 } from './style_characters.js?v=20261231h';
-import { renderCraftFrame } from './craft_styles.js?v=20261231h';
+import { renderCraftFrame } from './craft_styles.js?v=20261231q';
 
 const W = 1080;
 const H = 1920;
@@ -938,6 +938,9 @@ export function renderMagicalFrame(ctx, opts) {
       seed: seed + sceneIndex * 29,
       groundY,
     });
+    if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
+      window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: sc.narration, setting: styleSetting, styleId, t, W, H, groundY, seed, actors });
+    }
 
     const enterT = clamp(fLocal / 14, 0, 1);
     const enterPop = lerp(0.92, 1, spring(enterT, 10, 0.42));
@@ -1000,6 +1003,9 @@ export function renderMagicalFrame(ctx, opts) {
       seed: seed + sceneIndex * 41,
       groundY,
     });
+    if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
+      window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: sc.narration, setting: styleSetting, styleId, t, W, H, groundY, seed, actors: renderActors });
+    }
 
     ctx.restore();
 
@@ -1174,6 +1180,9 @@ export function renderMagicalFrame(ctx, opts) {
     drawGround(ctx, sc.setting, pal, seed, -camX * 0.85, groundY);
   }
 
+  if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: sc.narration, setting: sc.setting, styleId: 'magical_cartoon', t, W, H, groundY: groundY + 100, seed, actors: sc.actors || [] });
+  }
   // Layer 5: Characters (exact 600x1000 Appendix space, soles at y = 975)
   const sortedActors = [...(sc.actors || [])].sort((a, b) => (a.depth || 1) - (b.depth || 1));
   const actorScaleBase = sc.shot === 'closeup' ? 1.05 : sc.shot === 'wide' ? 0.72 : 0.88;
@@ -1291,6 +1300,9 @@ export function renderMagicalFrame(ctx, opts) {
     drawFxSprite(ctx, 'prop_ham', 420, 300, (p) => fxHammerProp(p), 760, groundY + 10, 175, 125, 0.95);
   } else if (sc.prop) {
     drawStyledPropsAndFx(ctx, 'magical_cartoon', { prop: sc.prop, fx: [], setting: sc.setting, t, seed, groundY: groundY + 115 });
+  }
+  if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: sc.narration, setting: sc.setting, styleId: 'magical_cartoon', t, W, H, groundY: groundY + 100, seed, actors: sc.actors || [] });
   }
 
   // Layer 6: FX Sprites
