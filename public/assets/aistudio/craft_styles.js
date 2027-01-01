@@ -288,7 +288,7 @@ function drawPaperWorld(c, world, seed, t, camX) {
 }
 
 function drawPaperActor(c, outfit, opts = {}) {
-  const { x = 540, y = 1490, scale = 1, t = 0, pose = 'stand', facing = 1, seed = 1 } = opts;
+  const { x = 540, y = 1490, scale = 1, t = 0, pose = 'stand', facing = 1, seed = 1, talk = 0 } = opts;
   const isCry = pose === 'cry';
   const isHug = pose === 'hug';
   const isWalk = pose === 'walk';
@@ -303,9 +303,13 @@ function drawPaperActor(c, outfit, opts = {}) {
   c.scale(scale * (facing < 0 ? -1 : 1) * 1.18, scale * 1.18);
   if (isHug) c.rotate(0.11);
 
-  // Soft floor paper shadow
-  c.fillStyle = 'rgba(20,10,32,0.28)';
-  c.beginPath(); c.ellipse(0, -bob + 6, 86, 16, 0, 0, TAU); c.fill();
+  // Soft grounded radial AO contact shadow (scales dynamically with jump/bob)
+  if (typeof window !== 'undefined' && window.CINEMATIC_FX && window.CINEMATIC_FX.drawContactShadow) {
+    window.CINEMATIC_FX.drawContactShadow(c, 0, -bob, 88, 17, Math.max(0, -bob), 0.30);
+  } else {
+    c.fillStyle = 'rgba(20,10,32,0.28)';
+    c.beginPath(); c.ellipse(0, -bob + 6, 86, 16, 0, 0, TAU); c.fill();
+  }
 
   // Legs with brass pins
   const legLen = pose === 'sit' ? 76 : 112;
@@ -366,14 +370,33 @@ function drawPaperActor(c, outfit, opts = {}) {
     paperCut(c, [[-80, -30], [-62, -80], [6, -98], [72, -74], [84, -24], [32, -48], [-12, -38]], outfit.hair, 4);
   }
 
-  // Eyes, brass glasses, blush, animated crying tears
-  const blink = (t + seed * 0.4) % 3.5 > 3.32;
+  // Eyes, pupil glance, expressive eyebrows, brass glasses, blush, animated crying tears
+  const blinkPhase = (t + seed * 0.43) % 3.2;
+  const blink = blinkPhase > 3.04;
+  const glanceX = Math.sin(t * 1.15 + seed * 1.7) * 2.6;
+  const glanceY = Math.cos(t * 0.72 + seed * 0.9) * 1.2;
+  const speakAmt = clamp(Number(talk) || 0, 0, 1);
+  const browLift = speakAmt * 6.5 + (pose === 'shock' ? 8 : isCry ? -2 : 0);
   for (const d of [-1, 1]) {
     if (outfit.glasses) {
       paperDisc(c, d * 29 + 5, 2, 27, 27, '#f2b233', 3);
       paperDisc(c, d * 29 + 5, 2, 21, 21, '#fdf6e8', 0);
     }
-    paperDisc(c, d * 29 + 7, 2, 8.5, blink ? 2.5 : (outfit.glasses ? 11 : 13), '#24172b', 0);
+    paperDisc(c, d * 29 + 7 + (blink ? 0 : glanceX), 2 + (blink ? 0 : glanceY), 8.5, blink ? 2.5 : (outfit.glasses ? 11 : 13), '#24172b', 0);
+    if (!blink) {
+      paperDisc(c, d * 29 + 10 + glanceX, -2 + glanceY, 2.8, 2.8, '#ffffff', 0);
+    }
+    // Expressive eyebrow reacting to voice loudness & emotion
+    c.strokeStyle = outfit.hair || '#24172b';
+    c.lineWidth = 4.5;
+    c.lineCap = 'round';
+    c.beginPath();
+    const by = -22 - browLift;
+    const tilt = isCry ? d * 5 : (pose === 'shock' ? -d * 3 : 0);
+    c.moveTo(d * 29 + 5 - 14, by + tilt);
+    c.quadraticCurveTo(d * 29 + 5, by - 4 - speakAmt * 2, d * 29 + 5 + 14, by - tilt);
+    c.stroke();
+
     paperDisc(c, d * 46 + 4, 34, 12, 8, isHug ? '#f43f5e' : '#e06a6a', 0);
     if (isCry) {
       for (let di = 0; di < 2; di++) {
@@ -382,15 +405,30 @@ function drawPaperActor(c, outfit, opts = {}) {
       }
     }
   }
-  // Nose & mouth
+  // Nose & 4-shape viseme lip-sync mouth driven smoothly by envAt(t)
   paperCut(c, [[4, 8], [16, 32], [2, 32]], '#a9684a', 2);
   if (isCry) {
     paperDisc(c, 5, 56, 18, 12 + Math.sin(t * 14) * 3, '#3b1d2a', 0);
   } else if (pose === 'shock') {
     paperDisc(c, 5, 56, 14, 18, '#3b1d2a', 0);
-  } else {
+  } else if (speakAmt < 0.08) {
+    // Viseme 1: Closed gentle smile
     c.strokeStyle = '#3b1d2a'; c.lineWidth = 5; c.lineCap = 'round';
-    c.beginPath(); c.arc(5, 48, 17, 0.2, Math.PI - 0.2); c.stroke();
+    c.beginPath(); c.arc(5, 48, 17, 0.22, Math.PI - 0.22); c.stroke();
+  } else if (speakAmt < 0.28) {
+    // Viseme 2: Small open rounded crescent
+    paperDisc(c, 5, 55, 13, 6.5 + speakAmt * 10, '#4a1b2a', 0);
+    paperDisc(c, 5, 53, 8, 2.2, '#f8fafc', 0);
+  } else if (speakAmt < 0.56) {
+    // Viseme 3: Medium oval with teeth & tongue hint
+    paperDisc(c, 5, 56, 15.5, 11.5 + speakAmt * 6, '#3b1d2a', 0);
+    paperDisc(c, 5, 50, 10, 3.2, '#f8fafc', 0);
+    paperDisc(c, 5, 62, 8.5, 4.2, '#e07a7a', 0);
+  } else {
+    // Viseme 4: Wide open expressive speaking shape
+    paperDisc(c, 5, 57, 19, 17 + Math.min(5, (speakAmt - 0.56) * 10), '#3b1d2a', 0);
+    paperDisc(c, 5, 48, 12.5, 3.8, '#f8fafc', 0);
+    paperDisc(c, 5, 66, 10.5, 5.2, '#e07a7a', 0);
   }
   c.restore();
   c.restore();
@@ -743,8 +781,6 @@ export function renderCraftFrame(ctx, opts = {}) {
   const isPaper = styleId === 'paper_cut';
   const dur = Math.max(0.4, sceneEnd - sceneStart);
   const u = clamp((t - sceneStart) / dur, 0, 1);
-  const camX = Math.sin(t * 0.45 + sceneIndex) * 28;
-  const camZoom = lerp(1.0, 1.055, u);
   const narr = scene?.narration || '';
   const isTwist = Boolean(scene?.isTwist);
   const isHug = Boolean(scene?.isHug || /hug|embrace|hold\s+tight|comfort|জড়ি|জড়ি|আলিঙ্গন|বুকে\s*টেনে|কোলে/i.test(narr));
@@ -752,12 +788,32 @@ export function renderCraftFrame(ctx, opts = {}) {
   const actors = Array.isArray(scene?.actors) && scene.actors.length ? scene.actors : [{ x: 0.5, facing: 1, mode: 'stand' }];
   const renderActors = isHug && actors.length < 2 ? [actors[0], { ...actors[0], x: 0.6, facing: -1 }] : actors;
   const groundY = 1495;
+  const cfx = typeof window !== 'undefined' ? window.CINEMATIC_FX : null;
+  const rig = cfx && cfx.computeCameraRig
+    ? cfx.computeCameraRig({
+        t, sceneStart, sceneEnd, sceneIndex,
+        isMultiActor: renderActors.length >= 2,
+        isEmotional: isCry || isHug || isTwist,
+        shotType: scene?.shot || '',
+        sceneChanged: sceneIndex > 0,
+        focusX: W * clamp(renderActors[0]?.x ?? 0.5, 0.24, 0.76),
+      })
+    : { camX: Math.sin(t * 0.45 + sceneIndex) * 28, camY: 0, camZoom: lerp(1.0, 1.055, u) };
+  const camX = rig.camX;
+  const camZoom = rig.camZoom;
+  const isNightScene = /night|rooftop_night|moon|midnight|রাত|চাঁদ/i.test(dvSceneName + ' ' + narr);
+  const isRainScene = /rain|storm|rainy_street|বৃষ্টি|ঝড়|ঝড়/i.test(dvSceneName + ' ' + narr);
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  if (!drawCustomBgCover(ctx, customBg, camX, 0, camZoom, styleId)) {
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-W / 2 - camX * 0.25, -H / 2 - (rig.camY || 0) * 0.4);
+
+  if (!drawCustomBgCover(ctx, customBg, camX, rig.camY || 0, 1.0, styleId)) {
     const usedRich = typeof window !== 'undefined' && typeof window.DRAW_STYLE_MATCHED_SCENE === 'function'
       && window.DRAW_STYLE_MATCHED_SCENE(ctx, dvSceneName, styleId, t, W, H);
     if (!usedRich) {
@@ -769,26 +825,34 @@ export function renderCraftFrame(ctx, opts = {}) {
     }
   }
 
+  // Atmospheric depth haze separating background from foreground actors
+  if (cfx && cfx.drawAtmosphericHaze) {
+    cfx.drawAtmosphericHaze(ctx, { W, H, sceneName: dvSceneName, isNight: isNightScene, isRain: isRainScene, groundY, styleId });
+  }
+
   if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
     window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: narr, setting: scene?.setting || '', dvSceneName, styleId, t, W, H, groundY, seed, actors: renderActors });
   }
   // Story prop cutout / watercolor medallion
   drawCraftProp(ctx, scene?.prop || detectProp(narr), styleId, t, groundY);
 
-  // Actors
+  // Actors (with smooth envAt-driven 4-shape viseme lip-sync & eyebrow lift on Paper-Cut)
+  const rimActors = [];
   renderActors.forEach((ac, ai) => {
     const aSeed = seed + ai * 97 + 11;
     const pose = isHug ? 'hug' : (isCry && ai === 0 ? 'cry' : detectPose(narr, isTwist, ac.mode, ai));
     const walkShift = !isHug && pose === 'walk' ? lerp(-80, 80, u) : 0;
     const ax = isHug ? (ai === 0 ? 540 - 92 : 540 + 92) : (W * clamp(ac.x ?? 0.5, 0.24, 0.76) + walkShift);
     const facing = isHug ? (ai === 0 ? 1 : -1) : (ac.facing || (renderActors.length > 1 ? (ai === 0 ? 1 : -1) : 1));
-    const talkBounce = ai === 0 && talk > 0.08 ? Math.abs(Math.sin(t * 14)) * talk * 5.0 : 0;
-    const scale = (scene?.shot === 'closeup' ? 1.08 : scene?.shot === 'wide' ? 0.85 : 0.98) * (ac.depth || 1) * (ai === 0 && talk > 0.12 ? 1 + talk * 0.015 : 1);
+    const actorTalk = ai === 0 ? clamp(Number(talk) || 0, 0, 1) : 0;
+    const talkBounce = actorTalk > 0.08 ? Math.abs(Math.sin(t * 14)) * actorTalk * 4.5 : 0;
+    const scale = (scene?.shot === 'closeup' ? 1.08 : scene?.shot === 'wide' ? 0.85 : 0.98) * (ac.depth || 1) * (actorTalk > 0.12 ? 1 + actorTalk * 0.012 : 1);
     const actorRole = ai === 0 ? roleHint : '';
+    rimActors.push({ px: ax, py: groundY });
 
     if (isPaper) {
       const outfit = actorRole ? pickCraftRoleOutfit(PAPER_OUTFITS, actorRole, seed + ai * 113 + 7) : PAPER_OUTFITS[Math.floor(rng(seed + ai * 113 + 7)() * PAPER_OUTFITS.length)];
-      drawPaperActor(ctx, outfit, { x: ax, y: groundY - talkBounce, scale, t, pose, facing, seed: aSeed });
+      drawPaperActor(ctx, outfit, { x: ax, y: groundY - talkBounce, scale, t, pose, facing, seed: aSeed, talk: actorTalk });
     } else {
       const outfit = actorRole ? pickCraftRoleOutfit(WC_OUTFITS, actorRole, seed + ai * 107 + 5) : WC_OUTFITS[Math.floor(rng(seed + ai * 107 + 5)() * WC_OUTFITS.length)];
       drawWcActor(ctx, outfit, { x: ax, y: groundY - talkBounce, scale, t, pose, facing, seed: aSeed });
@@ -798,6 +862,20 @@ export function renderCraftFrame(ctx, opts = {}) {
   if (isHug) drawFloatingHearts(ctx, 540, groundY - 460, t);
   if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
     window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: narr, setting: scene?.setting || '', dvSceneName, styleId, t, W, H, groundY, seed, actors: renderActors });
+  }
+  ctx.restore();
+
+  // Volumetric sunbeams / radial bloom / soft actor rim highlight (zero ctx.filter)
+  if (cfx && cfx.drawVolumetricLighting) {
+    cfx.drawVolumetricLighting(ctx, {
+      W, H, t, groundY,
+      sceneName: dvSceneName,
+      narration: narr,
+      isNight: isNightScene,
+      isRain: isRainScene,
+      isOutdoor: !/courtroom|madrasa|bank_atm|classroom/i.test(dvSceneName),
+      actors: rimActors,
+    });
   }
 
   // Texture overlay (cached grain canvas)
@@ -820,23 +898,38 @@ export function renderCraftFrame(ctx, opts = {}) {
     ctx.restore();
   }
 
-  // Crisp viral captions at bottom-safe area
+  // Crisp viral karaoke captions strictly in bottom safe zone (y = 1605)
   if (showCaption && Array.isArray(captionWords) && captionWords.length) {
     const curIdx = captionWords.findIndex((w) => t >= w.t0 && t < w.t1);
     const startIdx = Math.max(0, (curIdx >= 0 ? curIdx : 0) - 1);
     const chunk = captionWords.slice(startIdx, startIdx + 3);
-    ctx.save();
-    ctx.font = `800 72px ${font}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = isPaper ? '#1e1228' : '#2a211c';
-    const text = chunk.map((w) => w.w).join(' ');
-    ctx.strokeText(text, 540, 1610);
-    ctx.fillStyle = curIdx >= 0 ? '#fde047' : '#ffffff';
-    ctx.fillText(text, 540, 1610);
-    ctx.restore();
+    if (cfx && cfx.drawKaraokeCaptionBar) {
+      cfx.drawKaraokeCaptionBar(ctx, {
+        t,
+        rows: [chunk],
+        W, H,
+        yc: 1608,
+        size: 66,
+        gap: 20,
+        lh: 82,
+        font,
+        alpha: 1,
+        styleId,
+      });
+    } else {
+      ctx.save();
+      ctx.font = `800 72px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = isPaper ? '#1e1228' : '#2a211c';
+      const text = chunk.map((w) => w.w).join(' ');
+      ctx.strokeText(text, 540, 1610);
+      ctx.fillStyle = curIdx >= 0 ? '#fde047' : '#ffffff';
+      ctx.fillText(text, 540, 1610);
+      ctx.restore();
+    }
   }
 
   ctx.restore();

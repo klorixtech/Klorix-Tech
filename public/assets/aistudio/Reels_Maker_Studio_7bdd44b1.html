@@ -1148,6 +1148,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
     <div class="check-row">
       <label class="check"><input type="checkbox" id="optFace" checked> Show character face</label>
       <label class="check"><input type="checkbox" id="optCaption" checked> Highlighted captions</label>
+      <label class="check" id="optSfxWrap"><input type="checkbox" id="optSfx" checked> Cinematic SFX (whoosh, pop, rain)</label>
       <label class="check" id="optBgMusicWrap" style="display:none"><input type="checkbox" id="optBgMusic" checked> Background music &amp; SFX</label>
     </div>
     <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -1792,7 +1793,7 @@ const S = {
   ttsModel:'', ttsModels:[], ttsBlobUrl:'', mode:'story',
   lang:'bn', otherLang:'Urdu', customLang:'',
   animStyle:'default', generatedStyle:null, storySeed: Math.floor(Math.random() * 900000 + 100000),
-  storyboard:null, mixedAudioBuf:null, customBg:null,
+  storyboard:null, mixedAudioBuf:null, sfxAudioBuf:null, customBg:null,
   audioBuf:null, audioFile:null, dur:0,
   env:null, plan:null, T:null, playing:false, playStart:0, playOffset:0, ac:null, src:null,
   scriptMeta:null, ready:false,
@@ -5891,8 +5892,12 @@ function camFor(L, t){
     const tx = actors.length >= 2 ? 540 : clamp(fx, 360, 720);
     const ty = actors.length >= 2 ? 920 : headY + 210;
     c = [lerp(540, tx, k), lerp(960, ty, k), lerp(1, 1.6, k)];
+  } else {
+    // Gentle Ken Burns slow zoom-in (1.00 -> 1.07) on wide establishing shots
+    const k = window.CINEMATIC_FX ? window.CINEMATIC_FX.easeInOutSine(lt / dur) : smooth(lt / dur);
+    c = [540 + Math.sin(0.42 * t) * 18, 960 - k * 14, lerp(1.00, 1.07, k)];
   }
-  c[2] *= 1 + 0.012 * Math.sin(0.7 * t);
+  c[2] *= 1 + 0.01 * Math.sin(0.7 * t);
   return c;
 }
 
@@ -6143,6 +6148,10 @@ function renderStoryLine(i, t){
     window.AMB.drawAmbient(ctx, 'birds', t, W, H);
     ctx.restore();
   }
+  // Subtle atmospheric depth haze separating far background from foreground actors (zero ctx.filter)
+  if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawAtmosphericHaze){
+    window.CINEMATIC_FX.drawAtmosphericHaze(ctx, { W, H, sceneName: L.scene, isNight: isAmbNight, isRain: isAmbRain, groundY: GROUND, styleId: 'default' });
+  }
 
   const drawStoryChar = (lkObj, poseObj, xPos, groundY, sc, tm, exprO, talkV) => {
     if(lkObj && lkObj._cfxName && typeof CFX !== 'undefined' && CFX.LOOKS && CFX.LOOKS[lkObj._cfxName]){
@@ -6230,6 +6239,9 @@ function renderStoryLine(i, t){
       if((o.gesture === 'sit' || o.gesture === 'sit_talk') && !r.pose.sitFloor) sittingProp(L.scene, r.x);
       const wantChador = (o.id === L.focus || actors.length === 1) && inferChadorFromText(L.text);
       const drawLk = wantChador ? Object.assign({}, lk, { chador: true }) : lk;
+      if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawContactShadow){
+        window.CINEMATIC_FX.drawContactShadow(ctx, r.x, GROUND, r.pose.sitFloor ? 92 : 74, 18, r.pose.bob || 0, 0.28);
+      }
       drawStoryChar(drawLk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
       if(o.prop === 'desk') drawDesk(r.x);
       // Draw non-vehicle, non-hand CFX-only props (like deed) safely beside character feet
@@ -6240,6 +6252,20 @@ function renderStoryLine(i, t){
     }
   }
   ctx.restore();
+
+  // Lightweight Volumetric Sunbeams (day), Radial Bloom (night/lamp) & Actor Rim Highlight (zero ctx.filter)
+  if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawVolumetricLighting){
+    const rimActors = actors.map(o => ({ x: clamp((o.x1 || 540), 180, 900) / W, py: GROUND }));
+    window.CINEMATIC_FX.drawVolumetricLighting(ctx, {
+      W, H, t, groundY: GROUND,
+      sceneName: L.scene || '',
+      narration: L.text || '',
+      isNight: isAmbNight,
+      isRain: isAmbRain,
+      isOutdoor: OUTDOOR_SCENES.has(L.scene),
+      actors: rimActors,
+    });
+  }
 
   // Outdoor ambient foreground layer (sun_rays by day, fireflies at night, gentle leaves/butterflies & bottom front_grass)
   if(isAmbOutdoor){
@@ -6545,14 +6571,21 @@ function renderFrame(t){
   }
   const draw=(k,tt)=>{ const LL=S.T.lines[k]; if(LL.scene==='endcard') renderEndcard(k,tt); else if(S.plan.mode==='compare') renderCompare(k,tt); else renderStoryLine(k,tt); };
   draw(i,t);
-  // Spec 07: 0.25 s crossfade when scene changes using offscreen buffer
+  // Spec 07: Smooth 0.25 s cross-zoom + crossfade when scene changes using offscreen buffer
   const prev=S.T.lines[i-1];
   if(prev && prev.scene!==L.scene && t<L.a+0.25){
     if(!BUF){ BUF=document.createElement('canvas'); BUF.width=W; BUF.height=H; }
+    const pFade = smooth((t-L.a)/0.25);
     const main=ctx;
     try{ ctx=BUF.getContext('2d'); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H); draw(i-1,t); }
     finally{ ctx=main; }
-    ctx.save(); ctx.globalAlpha=1-smooth((t-L.a)/0.25); ctx.drawImage(BUF,0,0); ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 1 - pFade;
+    const zOut = 1 + pFade * 0.055;
+    ctx.translate(W/2, H/2);
+    ctx.scale(zOut, zOut);
+    ctx.drawImage(BUF, -W/2, -H/2);
+    ctx.restore();
   }
   // Subtle edge vignette
   const g=ctx.createRadialGradient(540,900,520,540,960,1260); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.22)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
@@ -6578,8 +6611,12 @@ function drawCaption(t){
   if(si<0 || L[si].scene==='endcard') return;
   const ln=L[si], size=64, gap=20, lh=86;
   const rows=wrapWords(ln.words, size, 880, gap).slice(0, 2);
-  const yc=1600; // Spec 03: centred at y = 1600, clear of bottom 220px & never covers face
+  const yc=1605; // Safe zone y = 1600–1610, clear of bottom UI & never covers faces
   const a=ramp(t, ln.start-0.12, ln.start+0.05);
+  if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawKaraokeCaptionBar){
+    window.CINEMATIC_FX.drawKaraokeCaptionBar(ctx, { t, rows, W, H, yc, size, gap, lh, font: FONT, alpha: a, styleId: 'default' });
+    return;
+  }
   ctx.save();
   ctx.fillStyle = grad(0, 1430, 0, 1920, [[0,'rgba(10,14,24,0)'],[0.45,'rgba(10,14,24,.38)'],[1,'rgba(10,14,24,.62)']]);
   ctx.fillRect(0, 1430, W, 490);
@@ -6732,8 +6769,37 @@ async function rebuildMagicalAssets(lines, forcedStyle, skipStrip){
   if(!skipStrip) renderStoryboardStrip(lines);
 }
 
+async function rebuildCinematicSfx(){
+  S.sfxAudioBuf = null;
+  if(!$('optSfx')?.checked || !S.audioBuf) return;
+  const activeStyle = S.T ? (S.generatedStyle || S.animStyle || 'default') : (S.animStyle || 'default');
+  const baseBuf = (activeStyle !== 'default' && $('optBgMusic')?.checked && S.mixedAudioBuf)
+    ? S.mixedAudioBuf
+    : S.audioBuf;
+  const timelineSrc = (activeStyle !== 'default' && S.storyboard?.scenes?.length)
+    ? S.storyboard.scenes.map((sc, idx) => ({
+        scene: sc.setting || sc.dvScene || '',
+        setting: sc.setting || '',
+        weather: sc.weather || '',
+        fx: sc.fx || [],
+        isTwist: sc.isTwist,
+        text: sc.narration || '',
+        a: S.T?.lines?.[idx]?.a ?? S.times?.[idx]?.s ?? 0,
+        b: S.T?.lines?.[idx]?.b ?? S.times?.[idx]?.e ?? 2,
+      }))
+    : (S.T?.lines || []);
+  if(window.CINEMATIC_FX && typeof window.CINEMATIC_FX.buildCinematicSfxBuffer === 'function' && timelineSrc.length){
+    try{
+      S.sfxAudioBuf = await window.CINEMATIC_FX.buildCinematicSfxBuffer(baseBuf, timelineSrc, { sfxVolume: 0.17 });
+    }catch(_){
+      S.sfxAudioBuf = null;
+    }
+  }
+}
+
 function getActivePlaybackBuffer(){
   const activeStyle = S.T ? (S.generatedStyle || S.animStyle || 'default') : (S.animStyle || 'default');
+  if($('optSfx')?.checked && S.sfxAudioBuf) return S.sfxAudioBuf;
   return (activeStyle !== 'default' && $('optBgMusic')?.checked && S.mixedAudioBuf)
     ? S.mixedAudioBuf
     : S.audioBuf;
@@ -6814,6 +6880,7 @@ async function generate(){
     S.generatedStyle = lockedStyle;
     await rebuildMagicalAssets(lines, lockedStyle, true);
     rebuild(lines);
+    await rebuildCinematicSfx();
     applyAnimStyleUI();
     if($('seoHead')) $('seoHead').style.display = 'block';
     setSeoPlatform(S.seoPlatform || 'fb', true);
@@ -7465,6 +7532,10 @@ if($('btnThumbDl')) $('btnThumbDl').onclick = downloadStoryThumbnail;
 if($('optBgMusic')) $('optBgMusic').onchange = async () => {
   const targetStyle = S.generatedStyle || S.animStyle || 'default';
   if(S.T && targetStyle !== 'default') await rebuildMagicalAssets(getLines(), targetStyle);
+  if(S.T) await rebuildCinematicSfx();
+};
+if($('optSfx')) $('optSfx').onchange = async () => {
+  if(S.T) await rebuildCinematicSfx();
 };
 
 // -------------------- CUSTOM BACKGROUND UPLOADER & AUTO-SCANNER --------------------
@@ -7923,7 +7994,8 @@ switchStudio(activeStudio);
 <script src="./bangla_2d_anim_lib.js?v=20261231o"></script>
 <script src="./studio2d.js?v=20261231o"></script>
 <script src="./story_extra_props.js?v=20261231o"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231s"></script>
+<script src="./cinematic_fx.js?v=20270101a"></script>
+<script type="module" src="./magical_story_engine.js?v=20270101a"></script>
 <script>
 // Shared Default-Vector intelligence for ALL 6 other styles (scenes, roles, multi-props, vehicles, animals, FX & ambient life!)
 const SHARED_RICH_SCENES = new Set(['village_rich','courtroom','bus_stop','train_station','ghat_boat','madrasa','bank_atm','rice_field','rooftop_night','rainy_street','eid_fair']);
