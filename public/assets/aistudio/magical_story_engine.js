@@ -65,7 +65,28 @@ import {
   drawStylizedWorld,
   drawBoldViralCaption,
 } from './style_characters.js?v=20261231h';
-import { renderCraftFrame } from './craft_styles.js?v=20261231q';
+import { renderCraftFrame } from './craft_styles.js?v=20261231r';
+
+function pickStyledRoleOutfit(outfits, role, fallbackSeed) {
+  if (!Array.isArray(outfits) || !outfits.length) return outfits?.[0];
+  const r = String(role || '').toLowerCase();
+  const findBy = (re) => outfits.find((o) => re.test(String(o?.id || '')));
+  if (r === 'doctor' || r === 'nurse') return findBy(/doctor|scientist|oracle/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'police' || r === 'judge') return findBy(/police|guard|monarch/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'farmer' || r === 'fisherman') return findBy(/farmer|miner|wanderer|explorer/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'chef') return findBy(/chef|sunset|peach/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'boss' || r === 'lawyer' || r === 'groom') return findBy(/suit_boss|gentleman|royal|crimson_baron|monarch/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'teacher' || r === 'imam' || r === 'old_man' || r === 'grandma') return findBy(/scholar|oracle|wizard|gold_alchemist|emerald/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'driver' || r === 'worker') return findBy(/driver|builder|pilot|neon_courier|amber_pilot/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'reporter') return findBy(/reporter|gamer|cyber_hoodie/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'villain') return findBy(/phantom|shadow_ninja|midnight_agent|knight|star_ninja/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'woman' || r === 'girl') return findBy(/sakura|peach|rose|sun_angel|violet_mage|cyber_cat|artist/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'kid') return findBy(/overalls|athlete|cyber_hoodie|frost/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'scientist') return findBy(/scientist|emerald_scholar|gold_alchemist/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'monarch') return findBy(/monarch|royal|frost_prince/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'artist') return findBy(/artist|sunset_singer|wanderer/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  return outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+}
 
 const W = 1080;
 const H = 1920;
@@ -369,12 +390,28 @@ export function buildAutoStoryboard(lines, opts = {}) {
   const shotSeq = ['closeup', 'wide', 'medium', 'two_shot', 'closeup', 'medium', 'wide', 'closeup'];
   const camSeq = ['push_in', 'pan_right', 'static_creep', 'pan_left', 'pull_back', 'push_in'];
 
-  const scenes = lines.map((line, i) => {
+  const scenes = [];
+  let prevDvScene = (typeof window !== 'undefined' && typeof window.DETECT_STORY_SCENE === 'function')
+    ? (window.DETECT_STORY_SCENE(opts.topic || lines.join(' ')) || '')
+    : '';
+  let prevSetting = baseSetting;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const isFirst = i === 0;
     const isLast = i === lines.length - 1;
     const isTwist = i === Math.max(1, lines.length - 2) || /কিন্তু|হঠাৎ|আসল সত্য|twist|suddenly|secret/i.test(line);
+    const localDvScene = (typeof window !== 'undefined' && typeof window.DETECT_STORY_SCENE === 'function')
+      ? (window.DETECT_STORY_SCENE(line) || '')
+      : '';
+    const dvScene = localDvScene || (i === 0 ? prevDvScene : prevDvScene);
+    prevDvScene = dvScene;
     const localSetting = pickSettingFromText(line, seed, i);
-    const setting = i === 0 || r() < 0.55 ? localSetting : baseSetting;
+    const hasExplicitPlace = /গ্রাম|নদী|শহর|বাজার|অফিস|স্কুল|কলেজ|হাসপাতাল|মসজিদ|মন্দির|বাসা|বাড়ি|ঘর|বন|পার্ক|রাস্তা|রাত|ছাদ|মেলা|আদালত|স্টেশন|ঘাট|মাদ্রাসা|ব্যাংক|village|river|city|market|office|school|hospital|mosque|temple|home|forest|park|street|night|rooftop|court|station|ghat|madrasa|bank|fair/i.test(line);
+    const setting = (i === 0 || hasExplicitPlace) ? localSetting : prevSetting;
+    prevSetting = setting;
+    const roleHint = (typeof window !== 'undefined' && typeof window.DETECT_STORY_ROLE === 'function')
+      ? (window.DETECT_STORY_ROLE(line) || '')
+      : '';
     const light = isTwist
       ? 'golden'
       : isLast
@@ -435,9 +472,11 @@ export function buildAutoStoryboard(lines, opts = {}) {
     if (isTwist) sfx.push('sting');
     else if (i > 0) sfx.push(fx.includes('splash') ? 'splash' : fx.includes('burst') ? 'crash' : r() < 0.5 ? 'whoosh' : 'ting');
 
-    return {
+    scenes.push({
       narration: line,
       setting,
+      dvScene,
+      role: roleHint,
       light,
       shot,
       camera,
@@ -466,8 +505,8 @@ export function buildAutoStoryboard(lines, opts = {}) {
         : /গাছ|বন|জঙ্গল|tree|forest/.test(line) ? 'tree'
         : /বিজ্ঞান|ল্যাব|পরীক্ষা|microscope|science|lab/.test(line) ? 'microscope'
         : (setting === 'village' && r() < 0.28 ? 'pot' : setting === 'lab' && r() < 0.35 ? 'microscope' : setting === 'city' && r() < 0.25 ? 'car' : ''),
-    };
-  });
+    });
+  }
 
   return { seed, scenes };
 }
@@ -866,9 +905,13 @@ export function renderMagicalFrame(ctx, opts) {
     rightLabel = '',
     font = FONT_BN,
     customBg = null,
+    talk = 0,
+    dvSceneName = '',
   } = opts;
 
   const sc = scene || buildAutoStoryboard(['Preview'], { seed }).scenes[0];
+  const resolvedDvScene = dvSceneName || sc.dvScene || (typeof window !== 'undefined' && typeof window.DETECT_STORY_SCENE === 'function' ? window.DETECT_STORY_SCENE(sc.narration || '') : '');
+  const resolvedRole = sc.role || (typeof window !== 'undefined' && typeof window.DETECT_STORY_ROLE === 'function' ? window.DETECT_STORY_ROLE(sc.narration || '') : '');
   const f = Math.round(t * FPS);
   const fLocal = Math.max(0, Math.round((t - sceneStart) * FPS));
   const dur = Math.max(0.4, sceneEnd - sceneStart);
@@ -889,6 +932,9 @@ export function renderMagicalFrame(ctx, opts) {
       captionWords,
       font,
       customBg,
+      talk,
+      dvSceneName: resolvedDvScene,
+      roleHint: resolvedRole,
     });
     return;
   }
@@ -919,7 +965,11 @@ export function renderMagicalFrame(ctx, opts) {
       ctx.translate(W / 2 + camX, H * 0.54 + camY);
       ctx.scale(camZoom, camZoom);
       ctx.translate(-W / 2, -H * 0.54);
-      drawStylizedWorld(ctx, styleSetting, styleId, seed + sceneIndex * 19, t);
+      const usedRich = typeof window !== 'undefined' && typeof window.DRAW_STYLE_MATCHED_SCENE === 'function'
+        && window.DRAW_STYLE_MATCHED_SCENE(ctx, resolvedDvScene, styleId, t, W, H);
+      if (!usedRich) {
+        drawStylizedWorld(ctx, styleSetting, styleId, seed + sceneIndex * 19, t);
+      }
       ctx.restore();
     }
     ctx.translate(W / 2 + camX, H * 0.54 + camY);
@@ -939,7 +989,7 @@ export function renderMagicalFrame(ctx, opts) {
       groundY,
     });
     if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
-      window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: sc.narration, setting: styleSetting, styleId, t, W, H, groundY, seed, actors });
+      window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: sc.narration, setting: styleSetting, dvSceneName: resolvedDvScene, styleId, t, W, H, groundY, seed, actors });
     }
 
     const enterT = clamp(fLocal / 14, 0, 1);
@@ -957,21 +1007,23 @@ export function renderMagicalFrame(ctx, opts) {
       const ax = hugScene
         ? (ai === 0 ? 540 - 92 : 540 + 92)
         : W * clamp(ac.x ?? 0.5, 0.22, 0.78) + walkShift;
-      const aScale = (sc.shot === 'closeup' ? 1.10 : sc.shot === 'wide' ? 0.84 : 0.98) * (ac.depth || 1) * enterPop;
+      const talkBounce = ai === 0 && talk > 0.08 ? Math.sin(t * 14) * talk * 5.5 : 0;
+      const aScale = (sc.shot === 'closeup' ? 1.10 : sc.shot === 'wide' ? 0.84 : 0.98) * (ac.depth || 1) * enterPop * (ai === 0 && talk > 0.12 ? 1 + talk * 0.015 : 1);
       const bl = blinkAt(f, aSeed + sceneIndex * 5);
       const chosenPose = hugScene ? 'hug' : (cryScene && ai === 0 ? 'cry' : normalizeStyledPose(ac.mode, ac.armR, sc.isTwist, styleSetting, ai, sc.narration));
       const chosenExpr = hugScene ? 'happy' : (cryScene && ai === 0 ? 'crying' : normalizeStyledExpr(ac.expr, sc.isTwist, styleId));
       const facing = hugScene ? (ai === 0 ? 1 : -1) : (ac.facing || (renderActors.length > 1 ? (ai === 0 ? 1 : -1) : 1));
+      const actorRole = ai === 0 ? resolvedRole : '';
 
       if (styleId === 'stick_toon') {
-        const outfit = STICK_OUTFITS[Math.floor(rng(seed + ai * 131 + 11)() * STICK_OUTFITS.length)];
-        drawStickToonActor(ctx, outfit, { x: ax, y: groundY, scale: aScale, t, pose: chosenPose, expr: chosenExpr, facing, blink: bl, seed: aSeed });
+        const outfit = actorRole ? pickStyledRoleOutfit(STICK_OUTFITS, actorRole, seed + ai * 131 + 11) : STICK_OUTFITS[Math.floor(rng(seed + ai * 131 + 11)() * STICK_OUTFITS.length)];
+        drawStickToonActor(ctx, outfit, { x: ax, y: groundY - Math.abs(talkBounce), scale: aScale, t, pose: chosenPose, expr: chosenExpr, facing, blink: bl, seed: aSeed });
       } else if (styleId === 'chibi_neon') {
-        const outfit = CHIBI_OUTFITS[Math.floor(rng(seed + ai * 107 + 3)() * CHIBI_OUTFITS.length)];
-        drawChibiActor(ctx, outfit, { x: ax, y: groundY, scale: aScale * 1.06, t, pose: chosenPose, facing, blink: bl, expr: chosenExpr, seed: aSeed });
+        const outfit = actorRole ? pickStyledRoleOutfit(CHIBI_OUTFITS, actorRole, seed + ai * 107 + 3) : CHIBI_OUTFITS[Math.floor(rng(seed + ai * 107 + 3)() * CHIBI_OUTFITS.length)];
+        drawChibiActor(ctx, outfit, { x: ax, y: groundY - Math.abs(talkBounce), scale: aScale * 1.06, t, pose: chosenPose, facing, blink: bl, expr: chosenExpr, seed: aSeed });
       } else {
-        const outfit = NOIR_OUTFITS[Math.floor(rng(seed + ai * 113 + 7)() * NOIR_OUTFITS.length)];
-        drawNoirActor(ctx, outfit, { x: ax, y: groundY, scale: aScale * 1.08, t, pose: chosenPose, facing, blink: bl, expr: chosenExpr, seed: aSeed });
+        const outfit = actorRole ? pickStyledRoleOutfit(NOIR_OUTFITS, actorRole, seed + ai * 113 + 7) : NOIR_OUTFITS[Math.floor(rng(seed + ai * 113 + 7)() * NOIR_OUTFITS.length)];
+        drawNoirActor(ctx, outfit, { x: ax, y: groundY - Math.abs(talkBounce), scale: aScale * 1.08, t, pose: chosenPose, facing, blink: bl, expr: chosenExpr, seed: aSeed });
       }
     });
 
@@ -1004,7 +1056,7 @@ export function renderMagicalFrame(ctx, opts) {
       groundY,
     });
     if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
-      window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: sc.narration, setting: styleSetting, styleId, t, W, H, groundY, seed, actors: renderActors });
+      window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: sc.narration, setting: styleSetting, dvSceneName: resolvedDvScene, styleId, t, W, H, groundY, seed, actors: renderActors });
     }
 
     ctx.restore();
@@ -1181,7 +1233,7 @@ export function renderMagicalFrame(ctx, opts) {
   }
 
   if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
-    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: sc.narration, setting: sc.setting, styleId: 'magical_cartoon', t, W, H, groundY: groundY + 100, seed, actors: sc.actors || [] });
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: sc.narration, setting: sc.setting, dvSceneName: resolvedDvScene, styleId: 'magical_cartoon', t, W, H, groundY: groundY + 100, seed, actors: sc.actors || [] });
   }
   // Layer 5: Characters (exact 600x1000 Appendix space, soles at y = 975)
   const sortedActors = [...(sc.actors || [])].sort((a, b) => (a.depth || 1) - (b.depth || 1));
@@ -1302,7 +1354,7 @@ export function renderMagicalFrame(ctx, opts) {
     drawStyledPropsAndFx(ctx, 'magical_cartoon', { prop: sc.prop, fx: [], setting: sc.setting, t, seed, groundY: groundY + 115 });
   }
   if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
-    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: sc.narration, setting: sc.setting, styleId: 'magical_cartoon', t, W, H, groundY: groundY + 100, seed, actors: sc.actors || [] });
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: sc.narration, setting: sc.setting, dvSceneName: resolvedDvScene, styleId: 'magical_cartoon', t, W, H, groundY: groundY + 100, seed, actors: sc.actors || [] });
   }
 
   // Layer 6: FX Sprites

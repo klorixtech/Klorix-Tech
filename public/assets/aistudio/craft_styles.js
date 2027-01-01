@@ -697,6 +697,27 @@ function drawCraftProp(c, prop, styleId, t, groundY) {
   c.restore();
 }
 
+function pickCraftRoleOutfit(outfits, role, fallbackSeed) {
+  if (!Array.isArray(outfits) || !outfits.length) return outfits?.[0];
+  const r = String(role || '').toLowerCase();
+  const findBy = (re) => outfits.find((o) => re.test(String(o?.id || '')));
+  if (r === 'doctor' || r === 'nurse') return findBy(/slate_doctor|doctor/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'farmer' || r === 'fisherman') return findBy(/mustard_farmer|olive_traveler|ochre_traveler/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'teacher' || r === 'imam' || r === 'old_man') return findBy(/emerald_elder|elder_white|sage_scholar|teal_scholar/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'grandma') return findBy(/elder_white|emerald_elder|plum_sari|rose_hijab|teal_hijab/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'woman') return findBy(/rose_hijab|teal_hijab|plum_sari|terracotta_sari|rose_story/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'girl') return findBy(/coral_girl|rose_story|teal_hijab|plum_sari/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'kid') return findBy(/amber_kid|sky_student|teal_scholar/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'driver' || r === 'worker') return findBy(/cobalt_worker|ochre_traveler|olive_traveler/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'boss' || r === 'lawyer' || r === 'judge' || r === 'groom') return findBy(/indigo_kurta|vermilion|teal_scholar|sage_scholar/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'police') return findBy(/cobalt_worker|indigo_kurta|sage_scholar/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'artist' || r === 'reporter') return findBy(/indigo_artist|plum_poet|ochre_traveler/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'scientist') return findBy(/teal_scholar|sage_scholar|slate_doctor/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'monarch') return findBy(/plum_sari|vermilion|plum_poet|terracotta_sari/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  if (r === 'chef' || r === 'villain') return findBy(/vermilion|cobalt_worker|indigo_artist|plum_poet/) || outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+  return outfits[Math.floor(rng(fallbackSeed)() * outfits.length)];
+}
+
 // =========================================================================
 // 4. PUBLIC ENTRY — renderCraftFrame()
 // =========================================================================
@@ -714,6 +735,9 @@ export function renderCraftFrame(ctx, opts = {}) {
     captionWords = [],
     font = FONT_FALLBACK,
     customBg = null,
+    talk = 0,
+    dvSceneName = '',
+    roleHint = '',
   } = opts;
 
   const isPaper = styleId === 'paper_cut';
@@ -734,15 +758,19 @@ export function renderCraftFrame(ctx, opts = {}) {
   ctx.clearRect(0, 0, W, H);
 
   if (!drawCustomBgCover(ctx, customBg, camX, 0, camZoom, styleId)) {
-    if (isPaper) {
-      drawPaperWorld(ctx, mapPaperWorld(narr, seed, sceneIndex), seed + sceneIndex * 17, t, camX);
-    } else {
-      drawWcWorld(ctx, mapWcWorld(narr, seed, sceneIndex), seed + sceneIndex * 17, t, camX);
+    const usedRich = typeof window !== 'undefined' && typeof window.DRAW_STYLE_MATCHED_SCENE === 'function'
+      && window.DRAW_STYLE_MATCHED_SCENE(ctx, dvSceneName, styleId, t, W, H);
+    if (!usedRich) {
+      if (isPaper) {
+        drawPaperWorld(ctx, mapPaperWorld(narr, seed, sceneIndex), seed + sceneIndex * 17, t, camX);
+      } else {
+        drawWcWorld(ctx, mapWcWorld(narr, seed, sceneIndex), seed + sceneIndex * 17, t, camX);
+      }
     }
   }
 
   if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
-    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: narr, setting: scene?.setting || '', styleId, t, W, H, groundY, seed, actors: renderActors });
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'back', narration: narr, setting: scene?.setting || '', dvSceneName, styleId, t, W, H, groundY, seed, actors: renderActors });
   }
   // Story prop cutout / watercolor medallion
   drawCraftProp(ctx, scene?.prop || detectProp(narr), styleId, t, groundY);
@@ -754,20 +782,22 @@ export function renderCraftFrame(ctx, opts = {}) {
     const walkShift = !isHug && pose === 'walk' ? lerp(-80, 80, u) : 0;
     const ax = isHug ? (ai === 0 ? 540 - 92 : 540 + 92) : (W * clamp(ac.x ?? 0.5, 0.24, 0.76) + walkShift);
     const facing = isHug ? (ai === 0 ? 1 : -1) : (ac.facing || (renderActors.length > 1 ? (ai === 0 ? 1 : -1) : 1));
-    const scale = (scene?.shot === 'closeup' ? 1.08 : scene?.shot === 'wide' ? 0.85 : 0.98) * (ac.depth || 1);
+    const talkBounce = ai === 0 && talk > 0.08 ? Math.abs(Math.sin(t * 14)) * talk * 5.0 : 0;
+    const scale = (scene?.shot === 'closeup' ? 1.08 : scene?.shot === 'wide' ? 0.85 : 0.98) * (ac.depth || 1) * (ai === 0 && talk > 0.12 ? 1 + talk * 0.015 : 1);
+    const actorRole = ai === 0 ? roleHint : '';
 
     if (isPaper) {
-      const outfit = PAPER_OUTFITS[Math.floor(rng(seed + ai * 113 + 7)() * PAPER_OUTFITS.length)];
-      drawPaperActor(ctx, outfit, { x: ax, y: groundY, scale, t, pose, facing, seed: aSeed });
+      const outfit = actorRole ? pickCraftRoleOutfit(PAPER_OUTFITS, actorRole, seed + ai * 113 + 7) : PAPER_OUTFITS[Math.floor(rng(seed + ai * 113 + 7)() * PAPER_OUTFITS.length)];
+      drawPaperActor(ctx, outfit, { x: ax, y: groundY - talkBounce, scale, t, pose, facing, seed: aSeed });
     } else {
-      const outfit = WC_OUTFITS[Math.floor(rng(seed + ai * 107 + 5)() * WC_OUTFITS.length)];
-      drawWcActor(ctx, outfit, { x: ax, y: groundY, scale, t, pose, facing, seed: aSeed });
+      const outfit = actorRole ? pickCraftRoleOutfit(WC_OUTFITS, actorRole, seed + ai * 107 + 5) : WC_OUTFITS[Math.floor(rng(seed + ai * 107 + 5)() * WC_OUTFITS.length)];
+      drawWcActor(ctx, outfit, { x: ax, y: groundY - talkBounce, scale, t, pose, facing, seed: aSeed });
     }
   });
 
   if (isHug) drawFloatingHearts(ctx, 540, groundY - 460, t);
   if (typeof window !== 'undefined' && typeof window.DRAW_SHARED_STORY_ASSETS === 'function') {
-    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: narr, setting: scene?.setting || '', styleId, t, W, H, groundY, seed, actors: renderActors });
+    window.DRAW_SHARED_STORY_ASSETS(ctx, { phase: 'front', narration: narr, setting: scene?.setting || '', dvSceneName, styleId, t, W, H, groundY, seed, actors: renderActors });
   }
 
   // Texture overlay (cached grain canvas)

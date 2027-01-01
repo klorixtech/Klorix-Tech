@@ -6540,6 +6540,8 @@ function renderFrame(t){
       rightLabel: S.plan?.compare?.right || S.scriptMeta?.right || '',
       font: FONT,
       customBg: S.customBg?.ready ? S.customBg : null,
+      talk: envAt(t),
+      dvSceneName: L.scene || '',
     });
     if(window.STORY_EXTRA_PROPS && typeof window.STORY_EXTRA_PROPS.drawOverlays === 'function'){
       window.STORY_EXTRA_PROPS.drawOverlays(ctx, t, W, H);
@@ -7936,13 +7938,123 @@ switchStudio(activeStudio);
 <script src="./bangla_2d_anim_lib.js?v=20261231o"></script>
 <script src="./studio2d.js?v=20261231o"></script>
 <script src="./story_extra_props.js?v=20261231o"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231q"></script>
+<script type="module" src="./magical_story_engine.js?v=20261231r"></script>
 <script>
-// Shared extra asset renderer so ALL 6 other video styles reuse DVX/DVX2/DVX3/AMB assets cleanly!
+// Shared Default-Vector intelligence for ALL 6 other styles (scenes, roles, multi-props, vehicles, animals, FX & ambient life!)
+const SHARED_RICH_SCENES = new Set(['village_rich','courtroom','bus_stop','train_station','ghat_boat','madrasa','bank_atm','rice_field','rooftop_night','rainy_street','eid_fair']);
+
+window.DETECT_STORY_SCENE = function(text){
+  const sc = typeof inferSceneFromBangla === 'function' ? inferSceneFromBangla(text) : '';
+  return sc || '';
+};
+
+window.DETECT_STORY_ROLE = function(text){
+  const t = String(text || '');
+  if(!t) return '';
+  if(hasBnWord(t, 'ডাক্তার|চিকিৎসক|সার্জন') || /\b(?:doctor|surgeon|physician)\b/i.test(t)) return 'doctor';
+  if(hasBnWord(t, 'নার্স') || /\b(?:nurse)\b/i.test(t)) return 'nurse';
+  if(hasBnWord(t, 'পুলিশ|দারোগা|ওসি|আইনশৃঙ্খলা') || /\b(?:police|cop|officer|inspector)\b/i.test(t)) return 'police';
+  if(hasBnWord(t, 'বিচারক|জজ|ম্যাজিস্ট্রেট') || /\b(?:judge|magistrate)\b/i.test(t)) return 'judge';
+  if(hasBnWord(t, 'উকিল|আইনজীবী|ব্যারিস্টার') || /\b(?:lawyer|advocate)\b/i.test(t)) return 'lawyer';
+  if(hasBnWord(t, 'ইমাম|হুজুর|মৌলানা|মাওলানা') || /\b(?:imam|cleric)\b/i.test(t)) return 'imam';
+  if(hasBnWord(t, 'কৃষক|চাষী|চাষি') || /\b(?:farmer|peasant)\b/i.test(t)) return 'farmer';
+  if(hasBnWord(t, 'জেলে|মাঝি') || /\b(?:fisherman|boatman)\b/i.test(t)) return 'fisherman';
+  if(hasBnWord(t, 'বাবুর্চি|রাঁধুনি|শেফ') || /\b(?:chef|cook)\b/i.test(t)) return 'chef';
+  if(hasBnWord(t, 'শিক্ষক|শিক্ষিকা|মাস্টার|ম্যাডাম|স্যার') || /\b(?:teacher|professor)\b/i.test(t)) return 'teacher';
+  if(hasBnWord(t, 'বস|মালিক|ব্যবসায়ী|ব্যবসায়ী|ম্যানেজার|চেয়ারম্যান') || /\b(?:boss|ceo|businessman|manager|owner)\b/i.test(t)) return 'boss';
+  if(hasBnWord(t, 'রিকশাচালক|চালক|ড্রাইভার') || /\b(?:rickshaw\s*puller|driver|rider|delivery)\b/i.test(t)) return 'driver';
+  if(hasBnWord(t, 'মেকানিক|মিস্ত্রি') || /\b(?:mechanic|builder|worker|engineer)\b/i.test(t)) return 'worker';
+  if(hasBnWord(t, 'সাংবাদিক|রিপোর্টার') || /\b(?:reporter|journalist)\b/i.test(t)) return 'reporter';
+  if(hasBnWord(t, 'চোর|ডাকাত|ছিনতাইকারী|ভিলেন|সন্ত্রাসী|গুন্ডা') || /\b(?:thief|robber|villain|gangster|criminal)\b/i.test(t)) return 'villain';
+  if(hasBnWord(t, 'দাদি|নানি|বুড়ি|বুড়ি|বৃদ্ধা') || /\b(?:grandma|grandmother|old\s+woman)\b/i.test(t)) return 'grandma';
+  if(hasBnWord(t, 'দাদা|নানা|বৃদ্ধ|মুরুব্বি|বয়স্ক|বয়স্ক') || /\b(?:old\s+man|grandfather|elder)\b/i.test(t)) return 'old_man';
+  if(hasBnWord(t, 'কনে|বউ|বধূ|মা|মহিলা|নারী|স্ত্রী|আপু|ভাবী') || /\b(?:bride|woman|mother|wife|lady|hijabi)\b/i.test(t)) return 'woman';
+  if(hasBnWord(t, 'বর') || /\b(?:groom)\b/i.test(t)) return 'groom';
+  if(hasBnWord(t, 'মেয়ে|মেয়ে|ছাত্রী|বালিকা|খুকি') || /\b(?:girl|student\s+girl|daughter)\b/i.test(t)) return 'girl';
+  if(hasBnWord(t, 'ছেলে|শিশু|বাচ্চা|খোকা|ছাত্র') || /\b(?:boy|child|kid|toddler|son|student)\b/i.test(t)) return 'kid';
+  if(hasBnWord(t, 'বিজ্ঞানী|গবেষক') || /\b(?:scientist|researcher)\b/i.test(t)) return 'scientist';
+  if(hasBnWord(t, 'রাজা|বাদশাহ') || /\b(?:king|monarch)\b/i.test(t)) return 'monarch';
+  if(hasBnWord(t, 'শিল্পী|কবি|গায়ক|গায়ক') || /\b(?:artist|poet|singer)\b/i.test(t)) return 'artist';
+  return '';
+};
+
+window.DETECT_STORY_PROPS = function(text, sceneName){
+  const t = String(text || '');
+  const animals = [], objects = [], vehicles = [], held = [];
+  if(!t) return { animals, objects, vehicles, held };
+  // Animals (DVX3)
+  if(hasBnWord(t, 'গরু|গাভী|ষাঁড়|ষাঁড়|বাছুর') || /\b(?:cow|cattle|calf)\b/i.test(t)) animals.push('cow');
+  if(hasBnWord(t, 'ছাগল|পাঠা|খাসি') || /\b(?:goat)\b/i.test(t)) animals.push('goat');
+  if(hasBnWord(t, 'বিড়াল|বিড়াল|বেড়াল|বেড়াল') || /\b(?:cat|kitten)\b/i.test(t)) animals.push('cat');
+  if(hasBnWord(t, 'কুকুর|ছানা') || /\b(?:dog|puppy)\b/i.test(t)) animals.push('dog');
+  if(hasBnWord(t, 'মুরগি|মোরগ|হাঁস') || /\b(?:hen|rooster|chicken)\b/i.test(t)) animals.push('hen');
+  if(hasBnWord(t, 'কাক') || /\b(?:crow|raven)\b/i.test(t)) animals.push('crow');
+  if(hasBnWord(t, 'মাছ|রুই|ইলিশ') || /\b(?:fish)\b/i.test(t)) animals.push('fish');
+  // Ground objects (DVX3)
+  if(hasBnWord(t, 'টিউবওয়েল|টিউবওয়েল|নলকূপ|চাপকল') || /\b(?:tube\s*well|tubewell|hand\s*pump)\b/i.test(t)) objects.push('tube_well');
+  if(hasBnWord(t, 'খড়ের\\s*গাদা|খড়ের\\s*গাদা') || /\b(?:haystack)\b/i.test(t)) objects.push('haystack');
+  if(hasBnWord(t, 'কলাগাছ|কলা\\s*গাছ') || /\b(?:banana\s*tree)\b/i.test(t)) objects.push('banana_tree');
+  if(hasBnWord(t, 'খাবারের\\s*গাড়ি|খাবারের\\s*গাড়ি|ফুড\\s*কার্ট|ফুচকা') || /\b(?:food\s*cart|street\s*cart)\b/i.test(t)) objects.push('food_cart');
+  if(hasBnWord(t, 'টিভি|টেলিভিশন') || /\b(?:tv|television)\b/i.test(t)) objects.push('tv');
+  if(hasBnWord(t, 'কলসির\\s*স্ট্যান্ড') || /\b(?:water\s*pot\s*stand)\b/i.test(t)) objects.push('water_pot_stand');
+  if(hasBnWord(t, 'খাট|পালঙ্ক|চৌকি') || /\b(?:bed|cot)\b/i.test(t)) objects.push('bed');
+  if(hasBnWord(t, 'টেবিল') || /\b(?:table)\b/i.test(t)) objects.push('table');
+  if(hasBnWord(t, 'চেয়ার|চেয়ার') || /\b(?:chair)\b/i.test(t)) objects.push('chair');
+  // Vehicles (DVX)
+  if(hasBnWord(t, 'সিএনজি|অটোরিকশা|অটো') || /\b(?:cng|auto\s*rickshaw)\b/i.test(t)) vehicles.push('cng');
+  if(hasBnWord(t, 'নৌকা|ডিঙি|সাম্পান') || /\b(?:boat|wooden\s+boat)\b/i.test(t)) vehicles.push('boat');
+  if(hasBnWord(t, 'বাস|কোচ') || /\b(?:bus|city\s+bus)\b/i.test(t)) vehicles.push('bus');
+  if(hasBnWord(t, 'অ্যাম্বুলেন্স|এম্বুলেন্স') || /\b(?:ambulance)\b/i.test(t)) vehicles.push('ambulance');
+  if(hasBnWord(t, 'মোটরসাইকেল|বাইক|হোন্ডা') || /\b(?:motorbike|motorcycle|bike)\b/i.test(t)) vehicles.push('motorbike');
+  // Extra handheld props (DVX + DVX2)
+  const primary = typeof inferPropFromBangla === 'function' ? inferPropFromBangla(t, sceneName) : '';
+  if(primary && (DVX_HELD_PROPS.has(primary) || DVX2_NEW_PROPS.includes(primary))) held.push(primary);
+  return { animals, objects, vehicles, held };
+};
+
+window.DRAW_STYLE_MATCHED_SCENE = function(c, sceneName, styleId, t, w, h){
+  if(!c || !sceneName || !SHARED_RICH_SCENES.has(sceneName)) return false;
+  let drew = false;
+  c.save();
+  if(sceneName === 'village_rich' && window.AMB && window.AMB.drawVillageRich){
+    window.AMB.drawVillageRich(c, w, h, t);
+    drew = true;
+  } else if(window.DVX && window.DVX.drawExtraScene && window.DVX.drawExtraScene(c, sceneName, w, h, t)){
+    drew = true;
+  } else if(window.DVX2 && window.DVX2.drawExtraScene2 && window.DVX2.drawExtraScene2(c, sceneName, w, h, t)){
+    drew = true;
+  }
+  if(drew){
+    // Harmonize palette & mood so every style retains its unmistakable visual signature!
+    if(styleId === 'noir_mystery'){
+      c.fillStyle = 'rgba(7, 13, 28, 0.62)';
+      c.fillRect(0, 0, w, h);
+    } else if(styleId === 'chibi_neon'){
+      const cg = c.createLinearGradient(0, 0, 0, h);
+      cg.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
+      cg.addColorStop(1, 'rgba(139, 92, 246, 0.18)');
+      c.fillStyle = cg;
+      c.fillRect(0, 0, w, h);
+    } else if(styleId === 'watercolor_ink'){
+      c.fillStyle = 'rgba(245, 232, 206, 0.24)';
+      c.fillRect(0, 0, w, h);
+    } else if(styleId === 'paper_cut'){
+      c.fillStyle = 'rgba(235, 218, 200, 0.14)';
+      c.fillRect(0, 0, w, h);
+    } else if(styleId === 'magical_cartoon'){
+      c.fillStyle = 'rgba(255, 224, 150, 0.08)';
+      c.fillRect(0, 0, w, h);
+    }
+  }
+  c.restore();
+  return drew;
+};
+
 window.DRAW_SHARED_STORY_ASSETS = function(c, opts){
   if(!c || !opts) return;
   const text = String(opts.narration || '');
   const setting = String(opts.setting || '').toLowerCase();
+  const dvScene = String(opts.dvSceneName || '').toLowerCase();
   const styleId = String(opts.styleId || 'stick_toon');
   const t = Number(opts.t) || 0;
   const groundY = Number(opts.groundY) || 1495;
@@ -7951,59 +8063,72 @@ window.DRAW_SHARED_STORY_ASSETS = function(c, opts){
   const h = Number(opts.H) || 1920;
   const isNoir = styleId === 'noir_mystery';
   const isCraft = styleId === 'paper_cut' || styleId === 'watercolor_ink';
-  const baseAlpha = isNoir ? 0.72 : (isCraft ? 0.88 : 0.96);
-  const prop = typeof inferPropFromBangla === 'function' ? inferPropFromBangla(text, setting) : '';
-  const isNight = /night|dark|midnight|moon|রাত|চাঁদ|অন্ধকার/i.test(setting + ' ' + text);
-  const isRain = /rain|storm|monsoon|বৃষ্টি|ঝড়|ঝড়/i.test(setting + ' ' + text);
-  const isOutdoor = /village|forest|park|river|field|paddy|city|street|road|market|yard|desert|mountain|castle|sky|beach|ghat|fair|mela|গ্রাম|বন|পার্ক|নদী|মাঠ|রাস্তা|বাজার|মেলা/i.test(setting + ' ' + text);
-  const isNature = /village|forest|park|river|field|paddy|meadow|garden|mountain|yard|গ্রাম|বন|পার্ক|নদী|মাঠ|বাগান/i.test(setting + ' ' + text);
+  const baseAlpha = isNoir ? 0.74 : (isCraft ? 0.90 : 0.97);
+  const detected = window.DETECT_STORY_PROPS(text, setting || dvScene);
+  const isNight = /night|dark|midnight|moon|rooftop_night|রাত|চাঁদ|অন্ধকার/i.test(setting + ' ' + dvScene + ' ' + text);
+  const isRain = /rain|storm|monsoon|rainy_street|বৃষ্টি|ঝড়|ঝড়/i.test(setting + ' ' + dvScene + ' ' + text);
+  const isOutdoor = /village|forest|park|river|field|paddy|city|street|road|market|yard|desert|mountain|castle|sky|beach|ghat|fair|mela|গ্রাম|বন|পার্ক|নদী|মাঠ|রাস্তা|বাজার|মেলা/i.test(setting + ' ' + dvScene + ' ' + text);
+  const isNature = /village|forest|park|river|field|paddy|meadow|garden|mountain|yard|rice_field|ghat_boat|গ্রাম|বন|পার্ক|নদী|মাঠ|বাগান/i.test(setting + ' ' + dvScene + ' ' + text);
   const actors = Array.isArray(opts.actors) ? opts.actors : [];
   const mainAx = actors.length ? (actors[0].x ?? 0.5) * w : w * 0.5;
   const placeRight = mainAx <= w * 0.54;
-  const sideX = placeRight ? w * 0.79 : w * 0.21;
+  const primarySideX = placeRight ? w * 0.79 : w * 0.21;
+  const secondarySideX = placeRight ? w * 0.19 : w * 0.81;
 
   c.save();
   if(phase === 'back'){
-    // 1. Outdoor ambient sky life behind characters
-    if(isOutdoor && !isNight && !isRain && window.AMB && window.AMB.drawAmbient){
+    // 1. Outdoor ambient sky life behind characters (avoid double-drawing on village_rich)
+    if(isOutdoor && !isNight && !isRain && dvScene !== 'village_rich' && window.AMB && window.AMB.drawAmbient){
       c.save(); c.globalAlpha = isNoir ? 0.35 : 0.62;
       window.AMB.drawAmbient(c, 'clouds', t, w, h);
       window.AMB.drawAmbient(c, 'birds', t, w, h);
       c.restore();
     }
-    // 2. Ground objects (DVX3) behind characters
-    if(prop && DVX3_NEW_OBJECTS.includes(prop) && window.DVX3 && window.DVX3.drawExtraObject){
-      const objSc = prop==='banana_tree'?0.98:(prop==='tube_well'||prop==='haystack'?0.86:(prop==='bed'||prop==='food_cart'?0.80:0.72));
-      c.save(); c.globalAlpha = baseAlpha;
-      window.DVX3.drawExtraObject(c, prop, sideX, groundY - 6, objSc, t);
-      c.restore();
+    // 2. Build up to 2 distinct grounded back-layer slots (left & right, clear of actors & faces!)
+    const slots = [];
+    if(detected.objects.length && window.DVX3 && window.DVX3.drawExtraObject){
+      slots.push({ kind: 'obj', name: detected.objects[0] });
     }
-    // 3. Animated vehicles (DVX) behind characters
-    if(prop && ['cng','boat','bus','ambulance','motorbike'].includes(prop) && window.DVX && window.DVX.drawExtraVehicle){
-      const vSc = prop==='bus'?0.48:(prop==='boat'||prop==='ambulance'?0.54:0.60);
-      c.save(); c.globalAlpha = baseAlpha;
-      window.DVX.drawExtraVehicle(c, prop, sideX, groundY - 8, vSc, t);
-      c.restore();
+    if(detected.vehicles.length && window.DVX && window.DVX.drawExtraVehicle){
+      slots.push({ kind: 'veh', name: detected.vehicles[0] });
     }
-    // 4. Animated animals (DVX3) beside characters (flipped facing center when on right)
-    if(prop && DVX3_ANIMALS.includes(prop) && window.DVX3 && window.DVX3.drawExtraAnimal){
-      const anSc = prop==='cow'?0.72:(prop==='goat'||prop==='cat'||prop==='crow'?0.68:0.70);
-      c.save(); c.globalAlpha = baseAlpha;
-      if(placeRight){ c.translate(sideX, groundY - 6); c.scale(-1, 1); window.DVX3.drawExtraAnimal(c, prop, 0, 0, anSc, t); }
-      else { window.DVX3.drawExtraAnimal(c, prop, sideX, groundY - 6, anSc, t); }
-      c.restore();
+    if(detected.animals.length && window.DVX3 && window.DVX3.drawExtraAnimal){
+      slots.push({ kind: 'ani', name: detected.animals[0] });
     }
+    if(slots.length < 2 && detected.objects.length > 1 && window.DVX3 && window.DVX3.drawExtraObject){
+      slots.push({ kind: 'obj', name: detected.objects[1] });
+    }
+    if(slots.length < 2 && detected.animals.length > 1 && window.DVX3 && window.DVX3.drawExtraAnimal){
+      slots.push({ kind: 'ani', name: detected.animals[1] });
+    }
+    slots.slice(0, 2).forEach((item, idx) => {
+      const sx = idx === 0 ? primarySideX : secondarySideX;
+      const isRightSide = sx > w * 0.5;
+      c.save(); c.globalAlpha = baseAlpha;
+      if(item.kind === 'obj'){
+        const objSc = item.name==='banana_tree'?0.98:(item.name==='tube_well'||item.name==='haystack'?0.86:(item.name==='bed'||item.name==='food_cart'?0.80:0.72));
+        window.DVX3.drawExtraObject(c, item.name, sx, groundY - 6, objSc, t);
+      } else if(item.kind === 'veh'){
+        const vSc = item.name==='bus'?0.48:(item.name==='boat'||item.name==='ambulance'?0.54:0.60);
+        window.DVX.drawExtraVehicle(c, item.name, sx, groundY - 8, vSc, t);
+      } else if(item.kind === 'ani'){
+        const anSc = item.name==='cow'?0.72:(item.name==='goat'||item.name==='cat'||item.name==='crow'?0.68:0.70);
+        if(isRightSide){ c.translate(sx, groundY - 6); c.scale(-1, 1); window.DVX3.drawExtraAnimal(c, item.name, 0, 0, anSc, t); }
+        else { window.DVX3.drawExtraAnimal(c, item.name, sx, groundY - 6, anSc, t); }
+      }
+      c.restore();
+    });
   } else {
     // FRONT phase (still BEFORE captions & never covering faces!)
-    // 1. Extra handheld/spotlight props (DVX + DVX2) floated subtly in a safe side badge
-    const extraHeld = prop && (DVX_HELD_PROPS.has(prop) || DVX2_NEW_PROPS.includes(prop));
-    if(extraHeld){
+    // 1. Extra handheld/spotlight prop medallion in a safe side slot
+    if(detected.held.length){
+      const prop = detected.held[0];
       const px = placeRight ? w * 0.80 : w * 0.20;
       const py = groundY - 265 + Math.sin(t * 2.3) * 8;
       c.save(); c.globalAlpha = baseAlpha;
       c.beginPath(); c.arc(px, py, 68, 0, Math.PI * 2);
-      c.fillStyle = isNoir ? 'rgba(15,23,42,0.72)' : 'rgba(255,252,242,0.88)';
-      c.fill(); c.lineWidth = 4; c.strokeStyle = isNoir ? '#38bdf8' : '#2a1b17'; c.stroke();
+      c.fillStyle = isNoir ? 'rgba(15,23,42,0.78)' : (styleId === 'chibi_neon' ? 'rgba(255,245,255,0.92)' : 'rgba(255,252,242,0.90)');
+      c.fill(); c.lineWidth = 4; c.strokeStyle = isNoir ? '#38bdf8' : (styleId === 'chibi_neon' ? '#ec4899' : '#2a1b17'); c.stroke();
       const sc = prop === 'umbrella_open' ? 0.36 : 0.62;
       if(DVX2_NEW_PROPS.includes(prop) && window.DVX2 && window.DVX2.drawExtraHeldProp2){
         window.DVX2.drawExtraHeldProp2(c, prop, { x: px, y: py + 6 }, 1, t, sc);
@@ -8012,22 +8137,26 @@ window.DRAW_SHARED_STORY_ASSETS = function(c, opts){
       }
       c.restore();
     }
-    // 2. Live ambient FX overlays (AMB) — fireflies at night, sun_rays/butterflies/leaves by day, bottom front_grass
+    // 2. Live ambient FX overlays (AMB)
     if(isOutdoor && window.AMB && window.AMB.drawAmbient){
       if(isNight){
         c.save(); c.globalAlpha = 0.85;
         window.AMB.drawAmbient(c, 'fireflies', t, w, h);
         c.restore();
       } else if(!isRain){
-        c.save(); c.globalAlpha = isNoir ? 0.25 : 0.6;
-        window.AMB.drawAmbient(c, 'sun_rays', t, w, h);
+        if(dvScene !== 'village_rich'){
+          c.save(); c.globalAlpha = isNoir ? 0.22 : 0.56;
+          window.AMB.drawAmbient(c, 'sun_rays', t, w, h);
+          c.restore();
+        }
         if(isNature){
+          c.save();
           c.globalAlpha = 0.72;
           window.AMB.drawAmbient(c, 'butterflies', t, w, h);
           c.globalAlpha = 0.45;
           window.AMB.drawAmbient(c, 'falling_leaves', t, w, h);
+          c.restore();
         }
-        c.restore();
       }
       if(isNature){
         c.save(); c.globalAlpha = isNoir ? 0.55 : 0.85;
@@ -8035,15 +8164,19 @@ window.DRAW_SHARED_STORY_ASSETS = function(c, opts){
         c.restore();
       }
     }
-    // 3. Story-triggered DVX/DVX2 FX overlays (clear of face center & captions)
+    // 3. Story + expression-synced DVX/DVX2 FX overlays (clear of face center & captions)
     if(window.DVX && window.DVX.drawExtraFxOverlay){
       if(/ঝড়|ঝড়|storm|thunder|lightning/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'lightning', w * 0.5, 260, t, 0.95);
       if(/রাগ|angry|furious/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'anger', Math.min(mainAx + 95, 860), groundY - 560, t, 0.78);
       else if(/ভয়|ভয়|চিন্তা|ঘাম|worried|scared/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'sweat', Math.min(mainAx + 90, 860), groundY - 540, t, 0.82);
-      if(/চা|কফি|tea|coffee/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'steam_up', sideX, groundY - 190, t, 0.65);
+      else if(/ভাব|চিন্তিত|thinking/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'thought_bubble', Math.min(mainAx + 82, 820), groundY - 580, t, 0.65);
+      if(/ভালোবাস|হৃদয়|হৃদয়|love|heart/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'heart_pop', mainAx, groundY - 620, t, 0.80);
+      if(/জাদু|ম্যাজিক|সফল|পুরস্কার|sparkle|magic|award/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'sparkle', mainAx, groundY - 600, t, 0.82);
+      if(/চা|কফি|tea|coffee/i.test(text)) window.DVX.drawExtraFxOverlay(c, 'steam_up', primarySideX, groundY - 190, t, 0.65);
     }
     if(window.DVX2 && window.DVX2.drawExtraFxOverlay2){
       if(/বৃষ্টি|rain|drizzle/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'rain', w * 0.5, h * 0.45, t, 0.95);
+      if(/কাঁদ|কান্না|অশ্রু|cry|tear|sob/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'tears', mainAx, groundY - 525, t, 0.72);
       if(/বুদ্ধি|উপায়|উপায়|আইডিয়া|আইডিয়া|idea|solution/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'idea_bulb', mainAx, groundY - 620, t, 0.76);
       else if(/\?|কেন|কিভাবে|কীভাবে|why\?|how\?/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'question_mark', Math.min(mainAx + 90, 850), groundY - 580, t, 0.76);
       if(/ঘুমা|ঘুম|sleep|asleep/i.test(text)) window.DVX2.drawExtraFxOverlay2(c, 'zzz', Math.min(mainAx + 85, 840), groundY - 560, t, 0.82);
