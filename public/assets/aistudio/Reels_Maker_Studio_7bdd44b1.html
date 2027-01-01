@@ -1107,6 +1107,7 @@ body.flowrix-embed #stage{border-radius:0;width:100%;height:100%;object-fit:cont
           <option value="watercolor_ink">Watercolor &amp; Ink (Painterly Storybook)</option>
         </select>
         <button type="button" class="btn sm" id="btnShuffleSeed" style="flex:none;height:36px;padding:0 12px" title="Shuffle new character outfit, hat &amp; scene inside selected style">New Mix ↻</button>
+        <button type="button" class="btn sm" id="btnCfxGallery" style="flex:none;height:36px;padding:0 10px" title="নতুন ক্যারেক্টার, সিন, প্রপস ও অ্যাকশন টেস্ট স্ক্রিন">গ্যালারি</button>
       </div>
       <p class="hint" id="animStyleHint" style="margin:6px 0 0;font-size:11.5px">Classic flat vector characters and scenes — only this selected style will be generated.</p>
     </div>
@@ -3445,7 +3446,12 @@ function drawHand(ctx, poseName, side, skin, ang){
 }
 
 function drawHeldProp(ctx, propName, wr, side, t, propScale=1.18){
-  if(!propName || propName === 'desk' || propName === 'rickshaw') return;
+  if(!propName || propName === 'desk' || propName === 'rickshaw' || (typeof DVX3_GROUND_PROPS !== 'undefined' && DVX3_GROUND_PROPS.has(propName))) return;
+  if(window.DVX && window.DVX.drawExtraHeldProp){
+    const dvxAlias = { rice_plate:'plate_rice', hurricane:'lantern', mic:'microphone' };
+    const dvxName = dvxAlias[propName] || propName;
+    if(window.DVX.drawExtraHeldProp(ctx, dvxName, {x: wr[0], y: wr[1]}, side, t, propScale)) return;
+  }
   ctx.save();
   ctx.translate(wr[0], wr[1]);
   ctx.scale(propScale, propScale);
@@ -3608,6 +3614,11 @@ function drawHeldProp(ctx, propName, wr, side, t, propScale=1.18){
     ctx.beginPath(); ctx.moveTo(-132, -192); ctx.quadraticCurveTo(0, -305, 132, -192);
     ctx.quadraticCurveTo(64, -214, 0, -192); ctx.quadraticCurveTo(-64, -214, -132, -192);
     ctx.closePath(); outlineFill(ctx, '#2b4a78', 4.5);
+  } else if(window.DVX2 && window.DVX2.drawExtraHeldProp2){
+    // Fallback to Pack 2 held props only when nothing in DVX or existing CF.drawHeldProp matched
+    ctx.restore();
+    window.DVX2.drawExtraHeldProp2(ctx, propName, {x: wr[0], y: wr[1]}, side, t, propScale);
+    return;
   }
   ctx.restore();
 }
@@ -3732,14 +3743,15 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
     ctx.beginPath(); ctx.moveTo(el[0] - 10, el[1]); ctx.quadraticCurveTo(el[0], el[1] + 5, el[0] + 10, el[1]);
     ctx.lineWidth = 2.6; ctx.strokeStyle = sleeve ? tone(sleeve, 0.7) : tone(skinCol, 0.72); ctx.stroke();
 
-    const hasHandProp = Boolean(opts.allowProp && p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw');
+    const hasHandProp = Boolean(opts.allowProp && p.heldProp && p.heldProp !== 'desk' && p.heldProp !== 'rickshaw' && !(typeof DVX3_GROUND_PROPS !== 'undefined' && DVX3_GROUND_PROPS.has(p.heldProp)));
     const activeHandPose = hasHandProp ? 'hold' : hPose;
     const handRot = Math.atan2(wr[1] - el[1], wr[0] - el[0]) + Math.PI / 2;
-    if(hasHandProp && p.heldProp === 'umbrella') drawHeldProp(ctx, p.heldProp, wr, s, t, 1.15);
+    const isUmbProp = p.heldProp === 'umbrella' || p.heldProp === 'umbrella_open';
+    if(hasHandProp && isUmbProp) drawHeldProp(ctx, p.heldProp, wr, s, t, p.heldProp === 'umbrella_open' ? 1.0 : 1.15);
     ctx.save(); ctx.translate(wr[0], wr[1]);
     drawHand(ctx, activeHandPose, s, skinCol, handRot);
     ctx.restore();
-    if(hasHandProp && p.heldProp !== 'umbrella'){
+    if(hasHandProp && !isUmbProp){
       const propPos = [wr[0] + 10 * (opts.dir || s), wr[1] - 14];
       drawHeldProp(ctx, p.heldProp, propPos, s, t, 1.18);
     }
@@ -3784,6 +3796,18 @@ function drawCharacter(ctx, lk, pose, x, ground, scale, t, exprName='neutral', t
     for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(0,shY+6); ctx.lineTo(s*44,shY-8); ctx.lineTo(s*30,shY+34); ctx.closePath(); outlineFill(ctx,tone(lk.shirt,1.12),4); }
     ctx.beginPath(); ctx.roundRect(-94,hipY-6,188,24,6); outlineFill(ctx,'#3a2a20',4);
     ctx.beginPath(); ctx.roundRect(-16,hipY-8,32,28,5); outlineFill(ctx,'#e9b949',3.2);
+    if(lk._isSuit){
+      // Crisp blazer V-lapels + inner dress shirt + tie/scarf accent keeping exact lk.shirt color
+      ctx.beginPath(); ctx.moveTo(-28,shY-6); ctx.lineTo(0,shY+118); ctx.lineTo(28,shY-6); ctx.closePath(); outlineFill(ctx,'#f8fafc',3);
+      for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(-s*28,shY-6); ctx.lineTo(-s*56,shY+24); ctx.lineTo(-s*34,shY+58); ctx.lineTo(0,shY+118); ctx.closePath(); outlineFill(ctx,tone(lk.shirt,0.82),3.5); }
+      const tieCol = lk._dvxName === 'lawyer' ? '#f8fafc' : (lk._dvxName === 'villain' ? '#d7263d' : '#f4b942');
+      if(lk._dvxName === 'lawyer'){
+        for(const s of [-1,1]){ ctx.beginPath(); ctx.roundRect(s*11-6,shY+8,12,48,3); outlineFill(ctx,'#ffffff',2.4); }
+      } else {
+        ctx.beginPath(); ctx.moveTo(-8,shY+8); ctx.lineTo(8,shY+8); ctx.lineTo(12,shY+96); ctx.lineTo(0,shY+118); ctx.lineTo(-12,shY+96); ctx.closePath(); outlineFill(ctx,tieCol,2.6);
+      }
+      ctx.beginPath(); ctx.roundRect(38,shY+78,34,12,3); outlineFill(ctx,tieCol,2.2);
+    }
   }
   if(lk.top==='coat'){
     ctx.beginPath(); ctx.moveTo(-30,shY-4); ctx.lineTo(0,shY+80); ctx.lineTo(30,shY-4); ctx.lineTo(30,bottom); ctx.lineTo(-30,bottom); ctx.closePath(); outlineFill(ctx,lk.shirt,4);
@@ -3855,22 +3879,69 @@ return {LOOKS, EXPR, HANDS, drawCharacter, drawHead, drawHand, drawHeldProp, tal
 /* =====================================================================
    SCENE PLAN (Gemini — Section 7 schema) + strict validation
 ===================================================================== */
-const SCENES = ['tea_stall','restaurant','cafe','shop','market','night_street','room_corner','bedroom','street','office','boss_room','classroom','school_yard','library','park','river_bank','rooftop','village','paddy_field','kitchen','home','hospital','mosque','temple','studio','endcard'];
-const LOOK_KEYS = Object.keys(CF.LOOKS);
-const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','cry','show_prop','pickup','namaste','sit','sit_talk','sit_floor','walk','walk_in','walk_out','ride_rickshaw'];
+const CFX_LOOK_NAMES = ['beggar','judge','thief','rider','mechanic','child','reporter','village_elder'];
+const CFX_SCENE_NAMES = ['madrasa','graveyard','bank','atm_booth','pharmacy','garage','wedding','conference'];
+const CFX_PROP_NAMES = ['cng','bus','ambulance','bicycle','motorbike','boat','rice_plate','clay_pot','hurricane','tasbih','handcuffs','mic','deed','trophy','stethoscope'];
+const CFX_VEHICLE_PROPS = new Set(['cng','bus','ambulance','bicycle','motorbike','boat']);
+const CFX_ACTION_NAMES = ['run','dua','give','hug','phone_call','eat','sorry'];
+
+// Pack 2 (DVX) rich animated ES module assets — zero duplicate override of CFX looks/actions
+const DVX_SCENE_NAMES = ['courtroom','bus_stop','train_station','ghat_boat','bank_atm'];
+const DVX_ALL_SCENE_NAMES = ['courtroom','bus_stop','train_station','ghat_boat','madrasa','bank_atm'];
+const DVX_LOOK_NAMES = ['lawyer','villain','delivery_rider','reporter_f','toddler'];
+const DVX_LOOK_FALLBACK = {
+  lawyer:         { skin:'#d9a47c', hair:'#1d1512', hairStyle:'short', top:'suit',   shirt:'#20222b', pants:'#1c1f27', shoe:'#15161a', glasses:true },
+  villain:        { skin:'#c48a64', hair:'#0e0b0b', hairStyle:'spiky', top:'suit',   shirt:'#3a1220', pants:'#16121a', shoe:'#0d0b0e', beard:true },
+  delivery_rider: { skin:'#dca47a', hair:'#21160f', hairStyle:'spiky', top:'tshirt', shirt:'#10a36b', pants:'#2b3344', shoe:'#f47b20' },
+  reporter_f:     { skin:'#e8b48c', hair:'#24140f', hairStyle:'hijab', top:'suit',   shirt:'#a92f55', pants:'#2a2e3d', shoe:'#33202a', female:true, hijab:'#2c3e66' },
+  toddler:        { skin:'#f0bd95', hair:'#2a1a12', hairStyle:'spiky', top:'tshirt', shirt:'#ffb627', pants:'#3f8efc', shoe:'#e8505b', kid:true },
+};
+const DVX_PROP_NAMES = ['quran','cheque','certificate','umbrella_open','plate_rice','lantern','microphone'];
+const DVX_HELD_PROPS = new Set(['plate_rice','rice_plate','clay_pot','lantern','hurricane','tasbih','quran','handcuffs','microphone','mic','cheque','trophy','stethoscope','umbrella_open','certificate']);
+const DVX_VEHICLE_PROPS = new Set(['cng','boat','bus','ambulance','motorbike']);
+const DVX_FX_NAMES = ['sweat','anger','heart_pop','sparkle','thought_bubble','steam_up','birds_flock','lightning'];
+
+// Pack 3 (DVX2 — default_vector_extra_pack2.js) — fallback only so existing tea_stall/letter/key stay untouched
+const DVX2_NEW_SCENES = ['rice_field','rooftop_night','rainy_street','eid_fair'];
+const DVX2_ALL_SCENES = ['rice_field','tea_stall','rooftop_night','rainy_street','eid_fair'];
+const DVX2_NEW_PROPS = ['mobile_phone','money_bundle','school_bag','shopping_bag','flower_bouquet','medicine_bottle','sickle','bread'];
+const DVX2_ALL_PROPS = ['mobile_phone','money_bundle','school_bag','shopping_bag','flower_bouquet','letter','key','medicine_bottle','sickle','bread'];
+const DVX2_FX_NAMES = ['rain','question_mark','idea_bulb','tears','confetti','zzz'];
+
+// Pack 4 (DVX3 — default_vector_extra_pack3.js) — 8 new looks (preserving 8 existing CF.LOOKS), 7 animals, 9 new ground objects
+const DVX3_NEW_LOOK_NAMES = ['fisherman','businessman','teacher_f','doctor_f','village_woman','bride','groom','student_girl'];
+const DVX3_ALL_LOOK_NAMES = ['farmer','fisherman','rickshaw_puller','shopkeeper','imam','police','businessman','chef','teacher_f','doctor_f','nurse','grandma','village_woman','bride','groom','student_girl'];
+const DVX3_LOOK_FALLBACK = {
+  fisherman:     { skin:'#a9734e', hair:'#17100c', hairStyle:'spiky',    top:'tshirt',  shirt:'#2f7f8f', pants:'#8a3f35', shoe:'#4a382a' },
+  businessman:   { skin:'#dca77f', hair:'#1d130f', hairStyle:'short',    top:'suit',    shirt:'#33415c', pants:'#242c40', shoe:'#15161a', glasses:true },
+  teacher_f:     { skin:'#e4af88', hair:'#24140f', hairStyle:'bun',      top:'saree',   shirt:'#1f7a6d', pants:'#1f7a6d', shoe:'#5a2b2b', female:true, glasses:true },
+  doctor_f:      { skin:'#e8b48c', hair:'#24140f', hairStyle:'ponytail', top:'coat',    shirt:'#5fa8d3', pants:'#2e3a4f', shoe:'#222222', female:true },
+  village_woman: { skin:'#bd8560', hair:'#1b100c', hairStyle:'bun',      top:'saree',   shirt:'#d1495b', pants:'#d1495b', shoe:'#6b2c2c', female:true },
+  bride:         { skin:'#eab48f', hair:'#1d100c', hairStyle:'bun',      top:'saree',   shirt:'#c1121f', pants:'#c1121f', shoe:'#d4a017', female:true },
+  groom:         { skin:'#d9a47c', hair:'#1d130f', hairStyle:'short',    top:'panjabi', shirt:'#f1d9a0', pants:'#7b1e3a', shoe:'#d4a017' },
+  student_girl:  { skin:'#edbb94', hair:'#241610', hairStyle:'ponytail', top:'kurti',   shirt:'#3a6fd8', pants:'#f4f7fa', shoe:'#222222', female:true, kid:true },
+};
+const DVX3_ANIMALS = ['cow','goat','cat','dog','hen','crow','fish'];
+const DVX3_NEW_OBJECTS = ['bed','table','chair','tube_well','haystack','banana_tree','food_cart','tv','water_pot_stand'];
+const DVX3_ALL_OBJECTS = ['rickshaw','bed','table','chair','tube_well','haystack','banana_tree','food_cart','tv','water_pot_stand'];
+const DVX3_GROUND_PROPS = new Set([...DVX3_ANIMALS, ...DVX3_NEW_OBJECTS]);
+
+const SCENES = ['tea_stall','restaurant','cafe','shop','market','night_street','room_corner','bedroom','street','office','boss_room','classroom','school_yard','library','park','river_bank','rooftop','village','paddy_field','kitchen','home','hospital','mosque','temple','studio','endcard', ...CFX_SCENE_NAMES, ...DVX_SCENE_NAMES, ...DVX2_NEW_SCENES];
+const LOOK_KEYS = [...Object.keys(CF.LOOKS), ...CFX_LOOK_NAMES, ...DVX_LOOK_NAMES, ...DVX3_NEW_LOOK_NAMES];
+const GESTURES = ['stand','talk','explain','point','point_up','wave','think','celebrate','thumbs_up','count','shock','cry','show_prop','pickup','namaste','sit','sit_talk','sit_floor','walk','walk_in','walk_out','ride_rickshaw', ...CFX_ACTION_NAMES];
 const EXPRS = Object.keys(CF.EXPR);
 const POSN = ['left','center','right'];
 const CAMS = ['wide','medium','close','zoom_in'];
 const WEATHERS = ['', 'rain', 'storm', 'sun', 'breeze', 'fireflies', 'sparkles', 'hearts'];
-const PROPS = ['', 'desk', 'rickshaw', 'book', 'tea_cup', 'phone', 'wallet', 'money', 'letter', 'document', 'medicine', 'food', 'water_bottle', 'flower', 'gift', 'key', 'ring', 'watch', 'laptop', 'pen', 'torch', 'bag', 'umbrella'];
+const PROPS = ['', 'desk', 'rickshaw', 'book', 'tea_cup', 'phone', 'wallet', 'money', 'letter', 'document', 'medicine', 'food', 'water_bottle', 'flower', 'gift', 'key', 'ring', 'watch', 'laptop', 'pen', 'torch', 'bag', 'umbrella', ...CFX_PROP_NAMES, ...DVX_PROP_NAMES, ...DVX2_NEW_PROPS, ...DVX3_ANIMALS, ...DVX3_NEW_OBJECTS];
 const SHIRT_PALETTE = ['#3d7be0','#e0663a','#2a8c82','#d9486a','#9b5de5','#e09f3e','#4f772d','#577590'];
-const OUTDOOR_SCENES = new Set(['street','night_street','tea_stall','market','park','school_yard','river_bank','rooftop','village','paddy_field']);
+const OUTDOOR_SCENES = new Set(['street','night_street','tea_stall','market','park','school_yard','river_bank','rooftop','village','paddy_field','graveyard','bus_stop','train_station','ghat_boat','bank_atm','rice_field','rooftop_night','rainy_street','eid_fair']);
 
-const SCENE_ALIAS = {coffee_shop:'cafe', coffee:'cafe', bistro:'cafe', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', schoolyard:'school_yard', playground:'school_yard', bookshop:'library', bookshelf:'library', study:'library', river:'river_bank', riverbank:'river_bank', river_ghat:'river_bank', lake:'river_bank', beach:'river_bank', ghat:'river_bank', paddy:'paddy_field', rice_field:'paddy_field', farm_field:'paddy_field', roof:'rooftop', terrace:'rooftop', balcony:'rooftop', cook:'kitchen', cooking:'kitchen', corner:'room_corner', corner_room:'room_corner', dark_room:'room_corner', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park'};
-const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', mom:'mother', ma:'mother', amma:'mother', grandmother:'grandma', dadi:'grandma', nani:'grandma', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'old_man', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'boss', puller:'rickshaw_puller', driver:'rickshaw_puller', officer:'police', cop:'police', moulana:'imam', hujur:'imam', western_man:'en_man', western_woman:'en_woman', blonde:'en_woman_blonde', blonde_woman:'en_woman_blonde', western_boy:'en_boy', western_girl:'en_girl', western_old_man:'en_old_man', western_old_woman:'en_old_woman', western_boss:'en_boss', western_doctor:'en_doctor', western_teacher:'en_teacher', western_chef:'en_chef', western_athlete:'en_athlete', western_engineer:'en_engineer', western_artist:'en_artist'};
-const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', run:'walk', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', give:'show_prop', hand_over:'show_prop', offer:'show_prop', hold:'show_prop', hold_up:'show_prop', show:'show_prop', pick_up:'pickup', found:'pickup', bend:'pickup', speak:'talk', phone:'show_prop', crying:'cry', weep:'cry', weeping:'cry', sob:'cry', wipe_tears:'cry', fall:'shock', hug:'celebrate', surprised:'shock', sitting:'sit', seated:'sit', sit_corner:'sit_floor', floor_sit:'sit_floor', corner_sit:'sit_floor', crouch:'sit_floor', huddle:'sit_floor', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
+const SCENE_ALIAS = {coffee_shop:'cafe', coffee:'cafe', bistro:'cafe', tea:'tea_stall', tea_shop:'tea_stall', chai:'tea_stall', hotel:'restaurant', dining:'restaurant', store:'shop', bazar:'market', bazaar:'market', night:'night_street', road:'street', city:'street', school:'classroom', college:'classroom', schoolyard:'school_yard', playground:'school_yard', bookshop:'library', bookshelf:'library', study:'library', river:'river_bank', riverbank:'river_bank', river_ghat:'ghat_boat', lake:'river_bank', beach:'river_bank', ghat:'ghat_boat', boat_ghat:'ghat_boat', court:'courtroom', high_court:'courtroom', bus_stand:'bus_stop', busstop:'bus_stop', station:'train_station', rail_station:'train_station', railway_station:'train_station', paddy:'paddy_field', farm_field:'paddy_field', roof:'rooftop', terrace:'rooftop', balcony:'rooftop', night_roof:'rooftop_night', night_rooftop:'rooftop_night', rain_street:'rainy_street', mela:'eid_fair', fair:'eid_fair', eid_mela:'eid_fair', cook:'kitchen', cooking:'kitchen', corner:'room_corner', corner_room:'room_corner', dark_room:'room_corner', room:'home', house:'home', masjid:'mosque', prayer:'mosque', mandir:'temple', clinic:'hospital', garden:'park', madrasha:'madrasa', cemetery:'graveyard', atm:'bank_atm', atm_booth:'atm_booth', medicine_shop:'pharmacy', chemist:'pharmacy', workshop:'garage', biye:'wedding', marriage:'wedding', seminar:'conference', stage:'conference'};
+const LOOK_ALIAS = {young_man:'man', boy_young:'boy', male:'man', female:'woman', lady:'woman', mom:'mother', ma:'mother', amma:'mother', grandmother:'grandma', dadi:'grandma', nani:'grandma', woman_hijab:'hijabi', woman_saree:'woman_bun', senior:'old_man', elder:'village_elder', grandfather:'old_man', uncle:'old_man', manager:'boss', owner:'boss', ceo:'businessman', corporate:'businessman', fisher:'fisherman', female_teacher:'teacher_f', madam:'teacher_f', female_doctor:'doctor_f', lady_doctor:'doctor_f', rural_woman:'village_woman', housewife_village:'village_woman', bor:'groom', kone:'bride', school_girl:'student_girl', puller:'rickshaw_puller', driver:'rickshaw_puller', officer:'police', cop:'police', moulana:'imam', hujur:'imam', poor:'beggar', advocate:'lawyer', barrister:'lawyer', magistrate:'judge', bad_guy:'villain', gangster:'villain', goon:'villain', robber:'thief', criminal:'thief', delivery:'delivery_rider', biker:'rider', kid:'child', baby:'toddler', news_reporter:'reporter', anchor:'reporter', female_reporter:'reporter_f', reporter_woman:'reporter_f', murubbi:'village_elder', western_man:'en_man', western_woman:'en_woman', blonde:'en_woman_blonde', blonde_woman:'en_woman_blonde', western_boy:'en_boy', western_girl:'en_girl', western_old_man:'en_old_man', western_old_woman:'en_old_woman', western_boss:'en_boss', western_doctor:'en_doctor', western_teacher:'en_teacher', western_chef:'en_chef', western_athlete:'en_athlete', western_engineer:'en_engineer', western_artist:'en_artist'};
+const GESTURE_ALIAS = {run_in:'walk_in', run_out:'walk_out', running:'run', sprint:'run', walking:'walk', enter:'walk_in', leave:'walk_out', exit:'walk_out', jump:'celebrate', handshake:'namaste', salam:'namaste', greet:'namaste', pray:'dua', prayer:'dua', hand_over:'give', offer:'give', hold:'show_prop', hold_up:'show_prop', show:'show_prop', pick_up:'pickup', found:'pickup', bend:'pickup', speak:'talk', phone:'phone_call', call:'phone_call', calling:'phone_call', eating:'eat', meal:'eat', apologize:'sorry', bow:'sorry', forgive:'sorry', crying:'cry', weep:'cry', weeping:'cry', sob:'cry', wipe_tears:'cry', fall:'shock', embrace:'hug', surprised:'shock', sitting:'sit', seated:'sit', sit_corner:'sit_floor', floor_sit:'sit_floor', corner_sit:'sit_floor', crouch:'sit_floor', huddle:'sit_floor', drive:'ride_rickshaw', pedal:'ride_rickshaw', rickshaw:'ride_rickshaw', riding:'ride_rickshaw', cycling:'ride_rickshaw', thumb:'thumbs_up', ok:'thumbs_up', counting:'count'};
 const EXPR_ALIAS = {shock:'surprised', shocked:'surprised', think:'thinking', thoughtful:'thinking', determined:'confident', proud:'confident', pain:'sad', cry:'crying', weep:'crying', weeping:'crying', sobbing:'crying', tearful:'crying', tears:'crying', emotional:'sad', smile:'happy', smiling:'happy', joy:'laugh', excited:'laugh', calm:'neutral', fear:'worried', scared:'worried', nervous:'worried', tired:'worried', hot:'worried'};
-const PROP_ALIAS = {notebook:'book', diary:'book', ledger:'book', khata:'book', paper:'document', certificate:'document', file:'document', resume:'document', cv:'document', form:'document', envelope:'letter', mail:'letter', note_letter:'letter', cup:'tea_cup', tea:'tea_cup', chai:'tea_cup', coffee:'tea_cup', mug:'tea_cup', mobile:'phone', smartphone:'phone', cellphone:'phone', iphone:'phone', call:'phone', purse:'wallet', moneybag:'wallet', cash:'money', taka:'money', dollar:'money', dollars:'money', bill:'money', note:'money', notes:'money', pills:'medicine', tablet:'medicine', drug:'medicine', syrup:'medicine', plate:'food', lunch:'food', bread:'food', rice:'food', meal:'food', water:'water_bottle', bottle:'water_bottle', glass:'water_bottle', rose:'flower', bouquet:'flower', present:'gift', box:'gift', keys:'key', diamond:'ring', gold_ring:'ring', jewelry:'ring', clock:'watch', wristwatch:'watch', computer:'laptop', pencil:'pen', flashlight:'torch', lantern:'torch', briefcase:'bag', backpack:'bag', cycle:'rickshaw', bicycle:'rickshaw', van:'rickshaw', table:'desk'};
+const PROP_ALIAS = {notebook:'book', diary:'book', ledger:'book', khata:'book', paper:'document', file:'document', resume:'document', cv:'document', form:'document', envelope:'letter', mail:'letter', note_letter:'letter', cup:'tea_cup', tea:'tea_cup', chai:'tea_cup', coffee:'tea_cup', mug:'tea_cup', mobile:'phone', smartphone:'mobile_phone', cellphone:'mobile_phone', iphone:'phone', call:'phone', purse:'wallet', moneybag:'wallet', cash:'money', cash_bundle:'money_bundle', taka:'money', dollar:'money', dollars:'money', bill:'money', note:'money', notes:'money', pills:'medicine', tablet:'medicine', drug:'medicine', syrup:'medicine_bottle', plate:'plate_rice', lunch:'food', rice:'plate_rice', meal:'food', water:'water_bottle', bottle:'water_bottle', glass:'water_bottle', rose:'flower', bouquet:'flower_bouquet', flowers:'flower_bouquet', present:'gift', box:'gift', keys:'key', diamond:'ring', gold_ring:'ring', jewelry:'ring', clock:'watch', wristwatch:'watch', computer:'laptop', pencil:'pen', flashlight:'torch', briefcase:'bag', backpack:'school_bag', grocery_bag:'shopping_bag', ruti:'bread', loaf:'bread', kaste:'sickle', goru:'cow', chagol:'goat', biral:'cat', kukur:'dog', murgi:'hen', chicken:'hen', kak:'crow', maach:'fish', khat:'bed', tubewell:'tube_well', nolkol:'tube_well', hay:'haystack', kola_gach:'banana_tree', street_cart:'food_cart', cart:'food_cart', television:'tv', kolsi_stand:'water_pot_stand', cycle:'bicycle', bike:'motorbike', motorcycle:'motorbike', auto:'cng', cng_auto:'cng', nouka:'boat', kolsi:'clay_pot', pot:'clay_pot', beads:'tasbih', cuffs:'handcuffs', contract:'deed', land_deed:'deed', check:'cheque', bank_cheque:'cheque', holy_quran:'quran', koran:'quran', diploma:'certificate', sanad:'certificate', award:'trophy', prize:'trophy', cup_trophy:'trophy', open_umbrella:'umbrella_open', van:'rickshaw', table:'table', desk:'desk'};
 const WEATHER_ALIAS = {rainy:'rain', raining:'rain', drizzle:'rain', shower:'rain', heavy_rain:'storm', thunderstorm:'storm', lightning:'storm', thunder:'storm', windy:'breeze', wind:'breeze', leaves:'breeze', sunny:'sun', hot:'sun', sunshine:'sun', glow:'sparkles', magic:'sparkles', star:'sparkles', stars:'fireflies', love:'hearts', heart:'hearts', romantic:'hearts'};
 
 // Suffix-aware Bangla word matcher (handles টা/টি/টাও/ের/র/ে/তে/য়/কে/গুলো cleanly)
@@ -3900,10 +3971,18 @@ function inferSceneFromBangla(text){
   if(!t) return '';
   if(/(?:ঘরের|রুমের|কক্ষের|বাড়ির|বাড়ির)?\s*(?:এক\s*)?কোণ(?:ায়|ায়|ে)|কোণ(?:ায়|ায়|ে)\s*(?:বসে|লুকিয়ে|লুকিয়ে|একা|চুপ|কাঁদ)|\b(?:corner\s+of\s+(?:the\s+)?room|in\s+(?:a|the)\s+(?:dark\s+|quiet\s+)?corner|room\s+corner)\b/i.test(t)) return 'room_corner';
   if(hasBnWord(t, 'রান্নাঘর|হেঁশেল|চুলা') || /রান্না\s*কর|\b(?:kitchen|stove|cooking\s+at\s+home)\b/i.test(t)) return 'kitchen';
+  if(hasBnWord(t, 'রাতের\\s*ছাদ|ছাদে\\s*রাত|চাঁদনী\\s*রাত') || /\b(?:rooftop\s+at\s+night|night\s+rooftop|rooftop_night)\b/i.test(t)) return 'rooftop_night';
+  if(hasBnWord(t, 'বৃষ্টির\\s*রাস্তা|বৃষ্টিভেজা\\s*রাস্তা|বৃষ্টির\\s*দিনে') || /\b(?:rainy\s+street|rain_street|rainy_street)\b/i.test(t)) return 'rainy_street';
+  if(hasBnWord(t, 'ঈদের\\s*মেলা|বৈশাখী\\s*মেলা|মেলা|নাগরদোলা') || /\b(?:eid\s+fair|eid_fair|village\s+fair|carnival|mela)\b/i.test(t)) return 'eid_fair';
   if(hasBnWord(t, 'ধানক্ষেত|ধানখেত|ফসলের\s*মাঠ') || /ধানের\s*মাঠ|\b(?:paddy\s*field|rice\s*field|golden\s*field)\b/i.test(t)) return 'paddy_field';
   if(/(?:স্কুল|বিদ্যালয়|বিদ্যালয়ের|কলেজ)(?:ের)?\s*(?:মাঠ|প্রাঙ্গণ|বারান্দা|উঠান)|পতাকা|\b(?:school\s*yard|schoolyard|playground|assembly)\b/i.test(t)) return 'school_yard';
+  if(hasBnWord(t, 'আদালত|কোর্ট|বিচারক|মামলা|কাঠগড়া|কাঠগড়া|জজ') || /\b(?:court|courtroom|trial|hearing|verdict)\b/i.test(t)) return 'courtroom';
+  if(hasBnWord(t, 'বাসস্টপ|বাসস্ট্যান্ড|বাস\\s*স্টপ|বাস\\s*স্ট্যান্ড') || /বাসের\s*অপেক্ষা|\b(?:bus\s*stop|bus\s*stand|bus\s*shelter)\b/i.test(t)) return 'bus_stop';
+  if(hasBnWord(t, 'রেল\\s*স্টেশন|ট্রেন\\s*স্টেশন|রেলওয়ে|রেলওয়ে|প্ল্যাটফর্ম|ট্রেন') || /\b(?:train\s*station|railway\s*station|platform|rail\s*station)\b/i.test(t)) return 'train_station';
+  if(hasBnWord(t, 'নৌকা\\s*ঘাট|খেয়া\\s*ঘাট|খেয়া\\s*ঘাট|ঘাটে|ঘাট') || /\b(?:boat\s*ghat|ferry\s*ghat|river\s*ghat)\b/i.test(t)) return 'ghat_boat';
+  if(hasBnWord(t, 'এটিএম|এটিএম\\s*বুথ|বুথ') || /\b(?:atm|atm\s+booth|cash\s+machine)\b/i.test(t)) return 'bank_atm';
   if(/লাইব্রেরি|পাঠাগার|বইয়ের\s*দোকান|বইয়ের\s*দোকান|গ্রন্থাগার|বই\s*পড়|বই\s*পড়|\b(?:library|bookstore|bookshelf|reading\s+room|study\s+room)\b/i.test(t)) return 'library';
-  if(/নদী|নদীর\s*পাড়|নদীর\s*পাড়|ঘাট|নৌকা|পুকুর|লেক|সাগর|সমুদ্র|\b(?:river|riverbank|river\s+bank|lake|beach|shore|pier|boat)\b/i.test(t)) return 'river_bank';
+  if(/নদী|নদীর\s*পাড়|নদীর\s*পাড়|নৌকা|পুকুর|লেক|সাগর|সমুদ্র|\b(?:river|riverbank|river\s+bank|lake|beach|shore|pier|boat)\b/i.test(t)) return 'river_bank';
   if(/ছাদ|ছাদে|বারান্দা|ব্যালকনি|সূর্যাস্ত|\b(?:rooftop|roof|terrace|balcony|sunset\s+roof)\b/i.test(t)) return 'rooftop';
   if(/ক্যাফে|কফি|কফি\s*শপ|\b(?:cafe|café|coffee\s*shop|espresso|bakery\s*cafe)\b/i.test(t)) return 'cafe';
   if(/চায়ের|চায়ের|চা\s*খে|চায়ের\s*দোকান|চায়ের\s*দোকান|টং|\b(?:tea\s*stall|tea\s*shop)\b/i.test(t)) return 'tea_stall';
@@ -3920,8 +3999,15 @@ function inferSceneFromBangla(text){
   if(/পার্ক|বাগান|গাছের\s*নিচে|বেঞ্চ|\b(?:park|garden|bench|under\s+a\s+tree)\b/i.test(t)) return 'park';
   if(/গ্রাম|মাঠ|কৃষক|খেত|ধান|\b(?:village|countryside|farm|meadow)\b/i.test(t)) return 'village';
   if(/ঘুম|বিছানা|শোবার|স্বপ্ন|সকালে\s*ঘুম|\b(?:bedroom|woke\s+up|in\s+bed|asleep|pillow)\b/i.test(t)) return 'bedroom';
-  if(/রিকশা|রাস্তা|শহর|বাস|রাস্তায়|রাস্তায়|পথে|হাঁট|\b(?:street|road|sidewalk|downtown|city|walking\s+down|bus\s+stop|rickshaw)\b/i.test(t)) return 'street';
-  if(/বাসা|বাড়ি|বাড়ি|ঘর|পরিবার|ড্রয়িং|\b(?:home|house|living\s+room|apartment|family\s+room)\b/i.test(t)) return 'home';
+  if(/রিকশা|রাস্তা|শহর|রাস্তায়|রাস্তায়|পথে|হাঁট|\b(?:street|road|sidewalk|downtown|city|walking\s+down|rickshaw)\b/i.test(t)) return 'street';
+  if(hasBnWord(t, 'মাদ্রাসা|মাদরাসা|রেহাল|হেফজখানা') || /\b(?:madrasa|madrasha|islamic\s+school)\b/i.test(t)) return 'madrasa';
+  if(hasBnWord(t, 'কবরস্থান|কবর|গোরস্থান|মাজার') || /\b(?:graveyard|cemetery|burial|grave)\b/i.test(t)) return 'graveyard';
+  if(hasBnWord(t, 'ব্যাংক|ব্যাঙ্ক|একাউন্ট|টাকা\s*তুলতে') || /\b(?:bank|banking|teller)\b/i.test(t)) return 'bank';
+  if(hasBnWord(t, 'ফার্মেসি|ওষুধের\s*দোকান|ওষুধের') || /\b(?:pharmacy|drugstore|chemist|medicine\s+shop)\b/i.test(t)) return 'pharmacy';
+  if(hasBnWord(t, 'গ্যারেজ|মেকানিক|মিস্ত্রি|ওয়ার্কশপ|ওয়ার্কশপ') || /\b(?:garage|workshop|mechanic\s+shop)\b/i.test(t)) return 'garage';
+  if(hasBnWord(t, 'বিয়ে|বিয়ে|বিয়েবাড়ি|বিয়েবাড়ি|গায়ে\s*হলুদ|বরযাত্রী') || /\b(?:wedding|marriage|bride|groom|reception)\b/i.test(t)) return 'wedding';
+  if(hasBnWord(t, 'সম্মেলন|সেমিনার|কনফারেন্স|মঞ্চ|বক্তৃতা') || /\b(?:conference|seminar|auditorium|keynote|summit)\b/i.test(t)) return 'conference';
+  if(hasBnWord(t, 'বাসা|বাড়ি|বাড়ি|ঘর|পরিবার|ড্রয়িং') || /\b(?:home|house|living\s+room|apartment|family\s+room)\b/i.test(t)) return 'home';
   return '';
 }
 
@@ -3954,7 +4040,13 @@ function inferPropFromBangla(text, sceneName=''){
   if(hasBnWord(t, 'চাবি') || /\b(?:key|keys)\b/i.test(t)) return 'key';
   if(hasBnWord(t, 'ঘড়ি|ঘড়ি') || /\b(?:watch|wristwatch)\b/i.test(t)) return 'watch';
   if(hasBnWord(t, 'চিঠি|খাম') || /\b(?:letter|envelope|handwritten\s+note)\b/i.test(t)) return 'letter';
-  if(hasBnWord(t, 'সার্টিফিকেট|দলিল|কাগজ|ফাইল|ফর্ম|সিভি|রিপোর্ট') || /\b(?:certificate|document|resume|cv|folder|report|contract|paperwork)\b/i.test(t)) return 'document';
+  if(hasBnWord(t, 'কুরআন|কোরআন|কুরআন\\s*শরীফ|কোরআন\\s*শরিফ') || /\b(?:quran|koran|holy\s+book)\b/i.test(t)) return 'quran';
+  if(hasBnWord(t, 'চেক|ব্যাংক\\s*চেক') || /\b(?:cheque|bank\s+check)\b/i.test(t)) return 'cheque';
+  if(hasBnWord(t, 'সার্টিফিকেট|সনদ|ডিপ্লোমা') || /\b(?:certificate|diploma)\b/i.test(t)) return 'certificate';
+  if(hasBnWord(t, 'খোলা\\s*ছাতা|ছাতা\\s*খোলা|রঙিন\\s*ছাতা') || /\b(?:open\s+umbrella|umbrella_open)\b/i.test(t)) return 'umbrella_open';
+  if(hasBnWord(t, 'ভাতের\\s*থালা|থালা') || /\b(?:rice\s+plate|plate\s+of\s+rice|plate_rice)\b/i.test(t)) return 'plate_rice';
+  if(hasBnWord(t, 'হারিকেন|লণ্ঠন') || /\b(?:hurricane\s+lamp|lantern|kerosene\s+lamp)\b/i.test(t)) return 'lantern';
+  if(hasBnWord(t, 'সার্টিফিকেট|দলিল|কাগজ|ফাইল|ফর্ম|সিভি|রিপোর্ট') || /\b(?:document|resume|cv|folder|report|contract|paperwork)\b/i.test(t)) return 'document';
   if(hasBnWord(t, 'ওষুধ|মেডিসিন|ট্যাবলেট|সিরাপ') || /\b(?:medicine|pills|prescription|tablet|syrup)\b/i.test(t)) return 'medicine';
   if(hasBnWord(t, 'উপহার|গিফট|বক্স') || /\b(?:gift|present|wrapped\s+box)\b/i.test(t)) return 'gift';
   if(hasBnWord(t, 'ফুল|গোলাপ') || /\b(?:flower|flowers|rose|bouquet)\b/i.test(t)) return 'flower';
@@ -3963,10 +4055,46 @@ function inferPropFromBangla(text, sceneName=''){
   if(/চায়ের\s*কাপ|চায়ের\s*কাপ|এক\s*কাপ\s*চা|চা\s*খে|কফি|\b(?:coffee|cup\s+of\s+tea|tea\s+cup|mug|latte|espresso)\b/i.test(t)) return 'tea_cup';
   if(hasBnWord(t, 'খাতা|বই|ডায়েরি|ডায়েরি|হিসাব|নোটবুক') || /\b(?:book|notebook|diary|journal)\b/i.test(t)) return 'book';
   if(hasBnWord(t, 'কলম|পেন্সিল') || /\b(?:pen|pencil)\b/i.test(t)) return 'pen';
-  if(hasBnWord(t, 'টর্চ|হারিকেন|বাতি|প্রদীপ') || /\b(?:flashlight|torch|lantern)\b/i.test(t)) return 'torch';
+  if(hasBnWord(t, 'টর্চ|বাতি|প্রদীপ') || /\b(?:flashlight|torch)\b/i.test(t)) return 'torch';
   if(hasBnWord(t, 'ছাতা') || /\b(?:umbrella)\b/i.test(t)) return 'umbrella';
   if(hasBnWord(t, 'ল্যাপটপ') || /\b(?:laptop)\b/i.test(t)) return (sceneName === 'office' || sceneName === 'boss_room') ? 'desk' : 'laptop';
   if(hasBnWord(t, 'ব্যাগ|বস্তা|থলে') || /বাজারের\s*ব্যাগ|\b(?:bag|backpack|briefcase|grocery\s+bag)\b/i.test(t)) return 'bag';
+  if(hasBnWord(t, 'সিএনজি|অটোরিকশা|অটো') || /\b(?:cng|auto\s*rickshaw)\b/i.test(t)) return 'cng';
+  if(hasBnWord(t, 'অ্যাম্বুলেন্স|এম্বুলেন্স') || /\b(?:ambulance)\b/i.test(t)) return 'ambulance';
+  if(hasBnWord(t, 'বাস|বাসে|কোচ') || /\b(?:bus|city\s+bus)\b/i.test(t)) return 'bus';
+  if(hasBnWord(t, 'মোটরসাইকেল|বাইক|হোন্ডা') || /\b(?:motorbike|motorcycle|bike)\b/i.test(t)) return 'motorbike';
+  if(hasBnWord(t, 'সাইকেল|বাইসাইকেল') || /\b(?:bicycle|cycle)\b/i.test(t)) return 'bicycle';
+  if(hasBnWord(t, 'নৌকা|ডিঙি|সাম্পান') || /\b(?:boat|wooden\s+boat)\b/i.test(t)) return 'boat';
+  if(hasBnWord(t, 'কলসি|কলস|হাঁড়ি|হাঁড়ি') || /\b(?:clay\s+pot|water\s+pot|pitcher)\b/i.test(t)) return 'clay_pot';
+  if(hasBnWord(t, 'তসবিহ|তাসবিহ|জপমালা') || /\b(?:tasbih|prayer\s+beads|rosary)\b/i.test(t)) return 'tasbih';
+  if(hasBnWord(t, 'হাতকড়া|হাতকড়া|হ্যান্ডকাফ') || /\b(?:handcuffs|cuffs)\b/i.test(t)) return 'handcuffs';
+  if(hasBnWord(t, 'মাইক|মাইক্রোফোন') || /\b(?:microphone|mic)\b/i.test(t)) return 'microphone';
+  if(hasBnWord(t, 'দলিল|চুক্তি|চুক্তিপত্র') || /\b(?:deed|land\s+deed|contract)\b/i.test(t)) return 'deed';
+  if(hasBnWord(t, 'ট্রফি|কাপ\s*জিত|পুরস্কার') || /\b(?:trophy|champion\s+cup)\b/i.test(t)) return 'trophy';
+  if(hasBnWord(t, 'কাস্তে|ধান\\s*কাটার') || /\b(?:sickle)\b/i.test(t)) return 'sickle';
+  if(hasBnWord(t, 'স্কুল\\s*ব্যাগ|স্কুলের\\s*ব্যাগ') || /\b(?:school\s*bag|backpack)\b/i.test(t)) return 'school_bag';
+  if(hasBnWord(t, 'শপিং\\s*ব্যাগ|বাজারের\\s*ব্যাগ|সওদার\\s*ব্যাগ') || /\b(?:shopping\s*bag|grocery\s*bag)\b/i.test(t)) return 'shopping_bag';
+  if(hasBnWord(t, 'ফুলের\\s*তোড়া|ফুলের\\s*তোড়া|তোড়া|তোড়া') || /\b(?:flower\s*bouquet|bouquet)\b/i.test(t)) return 'flower_bouquet';
+  if(hasBnWord(t, 'টাকার\\s*বান্ডিল|টাকার\\s*গোছা|বান্ডিল') || /\b(?:money\s*bundle|cash\s*bundle|stack\s+of\s+cash)\b/i.test(t)) return 'money_bundle';
+  if(hasBnWord(t, 'ওষুধের\\s*বোতল|সিরাপের\\s*বোতল') || /\b(?:medicine\s*bottle|syrup\s*bottle)\b/i.test(t)) return 'medicine_bottle';
+  if(hasBnWord(t, 'পাউরুটি|রুটি|বনরুটি') || /\b(?:bread|loaf)\b/i.test(t)) return 'bread';
+  if(hasBnWord(t, 'গরু|গাভী|ষাঁড়|ষাঁড়|বাছুর') || /\b(?:cow|cattle|calf)\b/i.test(t)) return 'cow';
+  if(hasBnWord(t, 'ছাগল|পাঠা|খাসি') || /\b(?:goat)\b/i.test(t)) return 'goat';
+  if(hasBnWord(t, 'বিড়াল|বিড়াল|বেড়াল|বেড়াল') || /\b(?:cat|kitten)\b/i.test(t)) return 'cat';
+  if(hasBnWord(t, 'কুকুর|ছানা') || /\b(?:dog|puppy)\b/i.test(t)) return 'dog';
+  if(hasBnWord(t, 'মুরগি|মোরগ|হাঁস') || /\b(?:hen|rooster|chicken)\b/i.test(t)) return 'hen';
+  if(hasBnWord(t, 'কাক') || /\b(?:crow|raven)\b/i.test(t)) return 'crow';
+  if(hasBnWord(t, 'মাছ|রুই|ইলিশ') || /\b(?:fish)\b/i.test(t)) return 'fish';
+  if(hasBnWord(t, 'টিউবওয়েল|টিউবওয়েল|নলকূপ|চাপকল') || /\b(?:tube\s*well|tubewell|hand\s*pump)\b/i.test(t)) return 'tube_well';
+  if(hasBnWord(t, 'খড়ের\\s*গাদা|খড়ের\\s*গাদা|গাদা') || /\b(?:haystack)\b/i.test(t)) return 'haystack';
+  if(hasBnWord(t, 'কলাগাছ|কলা\\s*গাছ') || /\b(?:banana\s*tree)\b/i.test(t)) return 'banana_tree';
+  if(hasBnWord(t, 'খাবারের\\s*গাড়ি|খাবারের\\s*গাড়ি|ফুড\\s*কার্ট|ফুচকা\\s*গাড়ি|চটপটির\\s*গাড়ি') || /\b(?:food\s*cart|street\s*cart)\b/i.test(t)) return 'food_cart';
+  if(hasBnWord(t, 'টিভি|টেলিভিশন') || /\b(?:tv|television)\b/i.test(t)) return 'tv';
+  if(hasBnWord(t, 'কলসির\\s*স্ট্যান্ড|পানির\\s*কলসি') || /\b(?:water\s*pot\s*stand|water_pot_stand)\b/i.test(t)) return 'water_pot_stand';
+  if(hasBnWord(t, 'খাট|পালঙ্ক|চৌকি') || /\b(?:bed|cot)\b/i.test(t)) return 'bed';
+  if(hasBnWord(t, 'টেবিল') || /\b(?:table)\b/i.test(t)) return 'table';
+  if(hasBnWord(t, 'চেয়ার|চেয়ার') || /\b(?:chair)\b/i.test(t)) return 'chair';
+  if(hasBnWord(t, 'স্টেথোস্কোপ|আলা') || /\b(?:stethoscope)\b/i.test(t)) return 'stethoscope';
   if(hasBnWord(t, 'ডেস্ক|কম্পিউটার') || /\b(?:desk|computer)\b/i.test(t) || ((sceneName === 'office' || sceneName === 'boss_room') && /বসে|কাজ\s*কর|\b(?:working|sitting|typing)\b/i.test(t))) return 'desk';
   return '';
 }
@@ -4019,8 +4147,8 @@ async function makePlan(lines){
   const numbered = lines.map((l,i)=>`${i}: ${l}`).join('\n');
   const common = `Return valid JSON only. "lines" MUST be an array of EXACTLY ${N} objects (index 0 to ${N-1}), one per voiceover line.`;
   const preferredLooks = lang.isEn
-    ? 'en_man, en_woman, en_woman_blonde, en_old_man, en_old_woman, en_boy, en_girl, en_doctor, en_boss'
-    : (lang.isBn ? 'man, woman, woman_bun, hijabi, old_man, old_woman, boy, girl, doctor, boss' : LOOK_KEYS.join(', '));
+    ? 'en_man, en_woman, en_woman_blonde, en_old_man, en_old_woman, en_boy, en_girl, en_doctor, en_boss, judge, lawyer, villain, thief, delivery_rider, mechanic, child, toddler, reporter, reporter_f, businessman, teacher_f, doctor_f, student_girl'
+    : (lang.isBn ? 'man, woman, woman_bun, hijabi, old_man, old_woman, boy, girl, doctor, boss, beggar, judge, lawyer, villain, thief, rider, delivery_rider, mechanic, child, toddler, reporter, reporter_f, village_elder, farmer, fisherman, rickshaw_puller, shopkeeper, imam, police, businessman, chef, teacher_f, doctor_f, nurse, grandma, village_woman, bride, groom, student_girl' : LOOK_KEYS.join(', '));
   let prompt;
   if(S.mode==='story'){
     prompt = `You are a cinematic 2D animated Reels director (9:16 vertical) with Clear-Face v4 characters (animated crying tears, sweat drops, 5-finger hands, knees, natural walking, floor/corner sitting, chair sitting, pedaling), live weather/VFX effects, and 22 real 2D vector hand-held objects. Plan EVERY SINGLE voiceover line (0..${N-1}) so the visuals LITERALLY match EVERY action, posture, and place spoken in the voiceover — NEVER use floating emojis!
@@ -4049,8 +4177,8 @@ ALLOWED VALUES
 - expr: ${EXPRS.join(', ')}
   * CRITICAL: Whenever a character cries/weeps/has tears, ALWAYS set "expr": "crying" (this renders real animated teardrops falling down their cheeks!).
 - pos: ${POSN.join(', ')}
-- prop: "", "phone", "wallet", "money", "book", "letter", "document", "tea_cup", "water_bottle", "food", "medicine", "flower", "gift", "key", "ring", "watch", "laptop", "pen", "torch", "bag", "umbrella", "desk", "rickshaw"
-  * CRITICAL: Whenever a line mentions ANY object (phone, wallet, cash, coffee/tea cup, letter, medicine, ring, key, gift, flower, food, book, umbrella, etc.), ALWAYS attach that prop to the character holding/finding/receiving it! Keep the prop attached on follow-up lines while they still hold it!
+- prop: "", "phone", "wallet", "money", "book", "letter", "document", "tea_cup", "water_bottle", "food", "medicine", "flower", "gift", "key", "ring", "watch", "laptop", "pen", "torch", "bag", "umbrella", "desk", "rickshaw", ${[...CFX_PROP_NAMES, ...DVX_PROP_NAMES, ...DVX2_NEW_PROPS, ...DVX3_ANIMALS, ...DVX3_NEW_OBJECTS].map(p=>`"${p}"`).join(', ')}
+  * CRITICAL: Whenever a line mentions ANY object, vehicle, or animal (including cow, goat, cat, dog, hen, crow, fish, bed, table, chair, tube_well, haystack, banana_tree, food_cart, tv, water_pot_stand), ALWAYS attach it! Keep it attached on follow-up lines while relevant!
 - prop_spotlight: true/false — set true on the key line where a character finds, picks up, or holds up an important object so the camera shows a crisp 2D vector close-up callout of that object.
 - camera: wide, medium, close, zoom_in
 
@@ -4493,9 +4621,28 @@ function makeLook(c){
     const enMap = { man:'en_man', woman:'en_woman', woman_bun:'en_woman_blonde', old_man:'en_old_man', old_woman:'en_old_woman', boy:'en_boy', girl:'en_girl', doctor:'en_doctor', boss:'en_boss' };
     if(enMap[lookKey]) lookKey = enMap[lookKey];
   }
-  const base = CF.LOOKS[lookKey] || CF.LOOKS.man;
+  const isCfxLook = CFX_LOOK_NAMES.includes(lookKey) && typeof CFX !== 'undefined' && CFX.LOOKS && CFX.LOOKS[lookKey];
+  const dvxRaw = DVX_LOOK_NAMES.includes(lookKey) ? ((window.DVX && window.DVX.EXTRA_LOOKS && window.DVX.EXTRA_LOOKS[lookKey]) || DVX_LOOK_FALLBACK[lookKey]) : null;
+  const dvx3Raw = DVX3_NEW_LOOK_NAMES.includes(lookKey) ? ((window.DVX3 && window.DVX3.EXTRA_LOOKS_3 && window.DVX3.EXTRA_LOOKS_3[lookKey]) || DVX3_LOOK_FALLBACK[lookKey]) : null;
+  let base;
+  if(isCfxLook){
+    base = Object.assign({}, CF.LOOKS[CFX.LOOKS[lookKey].base] || CF.LOOKS.man, CFX.LOOKS[lookKey]);
+  } else if(dvxRaw){
+    const mappedTop = dvxRaw.top === 'suit' ? 'shirt' : (dvxRaw.top === 'kurti' ? 'kameez' : (dvxRaw.top === 'apron' ? 'shirt' : dvxRaw.top));
+    base = Object.assign({}, CF.LOOKS.man, dvxRaw, { top: mappedTop });
+    if(dvxRaw.top === 'suit') base._isSuit = true;
+    base._dvxName = lookKey;
+  } else if(dvx3Raw){
+    const mappedTop = dvx3Raw.top === 'suit' ? 'shirt' : (dvx3Raw.top === 'kurti' ? 'kameez' : (dvx3Raw.top === 'apron' ? 'shirt' : dvx3Raw.top));
+    base = Object.assign({}, dvx3Raw.female ? CF.LOOKS.woman : CF.LOOKS.man, dvx3Raw, { top: mappedTop });
+    if(dvx3Raw.top === 'suit') base._isSuit = true;
+    base._dvxName = lookKey;
+  } else {
+    base = CF.LOOKS[lookKey] || CF.LOOKS.man;
+  }
   const lk = Object.assign({}, base, {seed: c.seed || 1.37, name: c.name || ''});
-  if(c.shirt){ if(lk.hairStyle==='hijab') lk.hijab=c.shirt; else lk.shirt=c.shirt; }
+  if(CFX_LOOK_NAMES.includes(lookKey)) lk._cfxName = lookKey;
+  if(c.shirt){ if(lk.hairStyle==='hijab' && !lk._isSuit) lk.hijab=c.shirt; else lk.shirt=c.shirt; }
   if(c.skin) lk.skin = c.skin;
   if(c.hair && lk.hairStyle !== 'hijab') lk.hair = c.hair;
   if(c.pants) lk.pants = c.pants;
@@ -4868,15 +5015,21 @@ function computeActor(L, o, t, seed, prevActor){
     targetPose.bob = 4 * Math.abs(sob);
     targetPose.look = [0, 0.42];
   }
-  if(o.prop && o.prop !== 'desk' && o.prop !== 'rickshaw'){
-    if(o.prop === 'umbrella'){
+  const isCfxAct = typeof CFX !== 'undefined' && CFX.ACTIONS && CFX.ACTIONS[o.gesture];
+  if(isCfxAct){
+    Object.assign(targetPose, CFX.ACTIONS[o.gesture](t));
+  }
+  const isCfxOnlyProp = CFX_PROP_NAMES.includes(o.prop) && !DVX_HELD_PROPS.has(o.prop);
+  const isGroundOnlyProp = DVX3_GROUND_PROPS.has(o.prop);
+  if(o.prop && o.prop !== 'desk' && o.prop !== 'rickshaw' && !isCfxOnlyProp && !isGroundOnlyProp){
+    if(o.prop === 'umbrella' || o.prop === 'umbrella_open'){
       targetPose.armR = [0.64, 1.32];
       targetPose.handR = 'hold';
     } else if(o.prop === 'bag'){
       targetPose.armR = [0.34, 0.25];
       targetPose.handR = 'hold';
-    } else if(!['show_prop','pickup','wave','celebrate','walk'].includes(o.gesture)){
-      // Always hold phone/wallet/money/book/letter/ring clearly forward & raised so viewer sees it unmistakably!
+    } else if(!isCfxAct && !['show_prop','pickup','wave','celebrate','walk'].includes(o.gesture)){
+      // Always hold phone/wallet/money/book/letter/ring/DVX prop clearly forward & raised so viewer sees it unmistakably!
       targetPose.armR = [0.84 + 0.08 * Math.sin(t * 2.8 + seed), 0.82 + 0.06 * Math.cos(t * 2.4 + seed)];
       targetPose.handR = 'hold';
     }
@@ -5741,13 +5894,31 @@ const PROP_BN_LABEL = {
   phone:'মোবাইল ফোন', wallet:'মানিব্যাগ', money:'টাকা', book:'বই / খাতা', letter:'চিঠি',
   document:'কাগজপত্র', tea_cup:'চায়ের কাপ', water_bottle:'পানির বোতল', food:'খাবার',
   medicine:'ওষুধ', flower:'ফুল', gift:'উপহার', key:'চাবি', ring:'আংটি', watch:'ঘড়ি',
-  laptop:'ল্যাপটপ', pen:'কলম', torch:'টর্চ', bag:'ব্যাগ', umbrella:'ছাতা'
+  laptop:'ল্যাপটপ', pen:'কলম', torch:'টর্চ', bag:'ব্যাগ', umbrella:'ছাতা',
+  cng:'সিএনজি', bus:'বাস', ambulance:'অ্যাম্বুলেন্স', bicycle:'সাইকেল', motorbike:'মোটরসাইকেল', boat:'নৌকা',
+  rice_plate:'ভাতের থালা', plate_rice:'ভাতের থালা', clay_pot:'কলসি', hurricane:'হারিকেন', lantern:'হারিকেন', tasbih:'তসবিহ', handcuffs:'হাতকড়া',
+  mic:'মাইক্রোফোন', microphone:'মাইক্রোফোন', deed:'জমির দলিল', trophy:'ট্রফি', stethoscope:'স্টেথোস্কোপ',
+  quran:'পবিত্র কুরআন', cheque:'ব্যাংক চেক', certificate:'সার্টিফিকেট', umbrella_open:'রঙিন ছাতা',
+  mobile_phone:'মোবাইল ফোন', money_bundle:'টাকার বান্ডিল', school_bag:'স্কুল ব্যাগ', shopping_bag:'বাজারের ব্যাগ',
+  flower_bouquet:'ফুলের তোড়া', medicine_bottle:'ওষুধের বোতল', sickle:'কাস্তে', bread:'পাউরুটি',
+  cow:'গরু', goat:'ছাগল', cat:'বিড়াল', dog:'কুকুর', hen:'মুরগি', crow:'কাক', fish:'মাছ',
+  bed:'খাট', table:'টেবিল', chair:'চেয়ার', tube_well:'টিউবওয়েল', haystack:'খড়ের গাদা',
+  banana_tree:'কলাগাছ', food_cart:'খাবারের গাড়ি', tv:'টেলিভিশন', water_pot_stand:'কলসির স্ট্যান্ড'
 };
 const PROP_EN_LABEL = {
   phone:'Mobile Phone', wallet:'Wallet', money:'Cash', book:'Book', letter:'Letter',
   document:'Document', tea_cup:'Coffee Cup', water_bottle:'Water Bottle', food:'Meal',
   medicine:'Medicine', flower:'Flower', gift:'Gift Box', key:'Key', ring:'Ring', watch:'Watch',
-  laptop:'Laptop', pen:'Pen', torch:'Flashlight', bag:'Bag', umbrella:'Umbrella'
+  laptop:'Laptop', pen:'Pen', torch:'Flashlight', bag:'Bag', umbrella:'Umbrella',
+  cng:'CNG Auto', bus:'Bus', ambulance:'Ambulance', bicycle:'Bicycle', motorbike:'Motorbike', boat:'Boat',
+  rice_plate:'Rice Plate', plate_rice:'Rice Plate', clay_pot:'Clay Pot', hurricane:'Lantern', lantern:'Lantern', tasbih:'Tasbih', handcuffs:'Handcuffs',
+  mic:'Microphone', microphone:'Microphone', deed:'Land Deed', trophy:'Trophy', stethoscope:'Stethoscope',
+  quran:'Holy Quran', cheque:'Cheque', certificate:'Certificate', umbrella_open:'Open Umbrella',
+  mobile_phone:'Mobile Phone', money_bundle:'Money Bundle', school_bag:'School Bag', shopping_bag:'Shopping Bag',
+  flower_bouquet:'Flower Bouquet', medicine_bottle:'Medicine Bottle', sickle:'Sickle', bread:'Bread',
+  cow:'Cow', goat:'Goat', cat:'Cat', dog:'Dog', hen:'Hen', crow:'Crow', fish:'Fish',
+  bed:'Bed', table:'Table', chair:'Chair', tube_well:'Tube Well', haystack:'Haystack',
+  banana_tree:'Banana Tree', food_cart:'Food Cart', tv:'TV', water_pot_stand:'Water Pot Stand'
 };
 
 function drawPropSpotlight(propName, t, L, sideRight = true){
@@ -5771,7 +5942,23 @@ function drawPropSpotlight(propName, t, L, sideRight = true){
   rg.addColorStop(0, 'rgba(255, 224, 130, 0.34)');
   rg.addColorStop(1, 'rgba(255, 224, 130, 0)');
   E(0, 0, 88, 88); F(rg);
-  CF.drawHeldProp(ctx, propName, [0, 6], 1, t, 1.38);
+  const dvxAlias = { rice_plate:'plate_rice', hurricane:'lantern', mic:'microphone' };
+  const dvxName = dvxAlias[propName] || propName;
+  if(window.DVX && window.DVX.drawExtraVehicle && DVX_VEHICLE_PROPS.has(propName)){
+    window.DVX.drawExtraVehicle(ctx, propName, 0, 42, propName==='bus'?0.24:(propName==='boat'?0.25:0.32), t);
+  } else if(window.DVX && window.DVX.drawExtraHeldProp && window.DVX.drawExtraHeldProp(ctx, dvxName, {x:0, y:dvxName==='umbrella_open'?62:6}, 1, t, dvxName==='umbrella_open'?0.62:1.26)){
+    // drawn cleanly via DVX rich vector prop
+  } else if(typeof CFX !== 'undefined' && CFX.PROPS && CFX.PROPS[propName]){
+    CFX.prop(ctx, propName, 0, 56, 128);
+  } else if(DVX2_NEW_PROPS.includes(propName) && window.DVX2 && window.DVX2.drawExtraHeldProp2){
+    window.DVX2.drawExtraHeldProp2(ctx, propName, {x:0, y:6}, 1, t, 1.24);
+  } else if(DVX3_ANIMALS.includes(propName) && window.DVX3 && window.DVX3.drawExtraAnimal){
+    window.DVX3.drawExtraAnimal(ctx, propName, 0, 48, propName==='cow'?0.36:0.52, t);
+  } else if(DVX3_NEW_OBJECTS.includes(propName) && window.DVX3 && window.DVX3.drawExtraObject){
+    window.DVX3.drawExtraObject(ctx, propName, 0, 56, propName==='bed'||propName==='table'?0.32:0.42, t);
+  } else {
+    CF.drawHeldProp(ctx, propName, [0, 6], 1, t, 1.38);
+  }
   // Crisp localized object label pill under medallion
   const lbl = labelMap[propName];
   ctx.font = `700 28px ${FONT}`;
@@ -5798,9 +5985,25 @@ function renderStoryLine(i, t){
     ctx.setTransform(1,0,0,1,0,0);
     drawCustomBgOnDefault(ctx, S.customBg, (c[0]-W/2)*0.45, (c[1]-H/2)*0.45, c[2]);
     ctx.restore();
+  } else if(window.DVX && window.DVX.drawExtraScene && window.DVX.drawExtraScene(ctx, L.scene, W, H, t)){
+    // rendered rich DVX animated 9:16 scene (courtroom, bus_stop, train_station, ghat_boat, madrasa, bank_atm)
+  } else if(typeof CFX !== 'undefined' && CFX.SCENES && CFX.SCENES[L.scene]){
+    CFX.scene(ctx, L.scene, t);
+  } else if(BG[L.scene]){
+    BG[L.scene](t);
+  } else if(window.DVX2 && window.DVX2.drawExtraScene2 && window.DVX2.drawExtraScene2(ctx, L.scene, W, H, t)){
+    // rendered Pack 2 animated 9:16 scene (rice_field, rooftop_night, rainy_street, eid_fair)
   } else {
-    (BG[L.scene] || BG.home)(t);
+    BG.home(t);
   }
+
+  const drawStoryChar = (lkObj, poseObj, xPos, groundY, sc, tm, exprO, talkV) => {
+    if(lkObj && lkObj._cfxName && typeof CFX !== 'undefined' && CFX.LOOKS && CFX.LOOKS[lkObj._cfxName]){
+      CFX.draw(ctx, lkObj._cfxName, poseObj, xPos, groundY, sc, tm, exprO, talkV);
+    } else {
+      CF.drawCharacter(ctx, lkObj, poseObj, xPos, groundY, sc, tm, exprO, talkV);
+    }
+  };
 
   const actors = Object.values(L.st || {});
   const rickActor = actors.find(a => a.prop === 'rickshaw' || a.gesture === 'ride_rickshaw');
@@ -5817,7 +6020,7 @@ function renderStoryLine(i, t){
       const prevActor = prev && sameScene ? prev.st[o.id] : null;
       const r = computeActor(L, o, t, lk.seed || 1.37, prevActor);
       r.pose.sit = true; r.pose.pedal = false;
-      CF.drawCharacter(ctx, lk, r.pose, rCx - dir * 195, GROUND - 165, 0.92, t, r.exprObj, r.talk);
+      drawStoryChar(lk, r.pose, rCx - dir * 195, GROUND - 165, 0.92, t, r.exprObj, r.talk);
     }
     // Driver sitting on rickshaw saddle & pedaling
     const dlk = S.T.chars[rickActor.id];
@@ -5825,13 +6028,52 @@ function renderStoryLine(i, t){
       const prevActor = prev && sameScene ? prev.st[rickActor.id] : null;
       const r = computeActor(L, rickActor, t, dlk.seed || 1.37, prevActor);
       r.pose.sit = true; r.pose.pedal = true; r.pose.pedalPhase = t * 6.4;
-      CF.drawCharacter(ctx, dlk, r.pose, rCx + dir * 118, GROUND - 95, 0.96, t, r.exprObj, r.talk);
+      drawStoryChar(dlk, r.pose, rCx + dir * 118, GROUND - 95, 0.96, t, r.exprObj, r.talk);
     }
     drawRickshawFront(rCx, t, dir);
   } else {
     const targetScale = actorScaleForCount(actors.length);
     const prevScale = sameScene ? actorScaleForCount(Object.values(prev.st || {}).length) : targetScale;
     const scale = sameScene ? lerp(prevScale, targetScale, ramp(t, L.a, L.a + 0.35)) : targetScale;
+
+    // Draw grounded Pack 3 objects behind characters (size-matched to human height, clear of captions)
+    if(window.DVX3 && window.DVX3.drawExtraObject){
+      for(const o of actors){
+        if(o.prop && DVX3_NEW_OBJECTS.includes(o.prop)){
+          const objX = (o.x1 || 540) <= 560 ? 790 : 290;
+          const objSc = o.prop==='banana_tree'?1.05:(o.prop==='tube_well'||o.prop==='haystack'?0.92:(o.prop==='bed'||o.prop==='food_cart'?0.86:0.78));
+          window.DVX3.drawExtraObject(ctx, o.prop, objX, GROUND - 8, objSc, t);
+        }
+      }
+    }
+
+    // Draw grounded rich animated vehicles behind actors (prefer DVX vehicles, fallback to CFX bicycle)
+    for(const o of actors){
+      if(o.prop && CFX_VEHICLE_PROPS.has(o.prop)){
+        const sideX = (o.x1 || 540) <= 560 ? 810 : 270;
+        const vScale = o.prop === 'bus' ? 0.52 : (o.prop === 'boat' || o.prop === 'ambulance' ? 0.58 : (o.prop === 'motorbike' ? 0.62 : 0.68));
+        if(window.DVX && window.DVX.drawExtraVehicle && window.DVX.drawExtraVehicle(ctx, o.prop, sideX, GROUND - 8, vScale, t)){
+          // rich animated DVX vehicle drawn
+        } else if(typeof CFX !== 'undefined' && CFX.PROPS && CFX.PROPS[o.prop]){
+          CFX.prop(ctx, o.prop, sideX, GROUND - 8, 330);
+        }
+      }
+    }
+
+    // Draw Pack 3 animals beside actors (never over a face or caption; flip left when placed on right)
+    if(window.DVX3 && window.DVX3.drawExtraAnimal){
+      for(const o of actors){
+        if(o.prop && DVX3_ANIMALS.includes(o.prop)){
+          const onRight = (o.x1 || 540) <= 560;
+          const anX = onRight ? 820 : 260;
+          const anSc = o.prop==='cow'?0.76:(o.prop==='goat'||o.prop==='cat'||o.prop==='crow'?0.72:0.75);
+          ctx.save();
+          if(onRight){ ctx.translate(anX, GROUND - 8); ctx.scale(-1, 1); window.DVX3.drawExtraAnimal(ctx, o.prop, 0, 0, anSc, t); }
+          else { window.DVX3.drawExtraAnimal(ctx, o.prop, anX, GROUND - 8, anSc, t); }
+          ctx.restore();
+        }
+      }
+    }
 
     for(const o of actors){
       const lk = S.T.chars[o.id];
@@ -5841,14 +6083,70 @@ function renderStoryLine(i, t){
       if((o.gesture === 'sit' || o.gesture === 'sit_talk') && !r.pose.sitFloor) sittingProp(L.scene, r.x);
       const wantChador = (o.id === L.focus || actors.length === 1) && inferChadorFromText(L.text);
       const drawLk = wantChador ? Object.assign({}, lk, { chador: true }) : lk;
-      CF.drawCharacter(ctx, drawLk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
+      drawStoryChar(drawLk, r.pose, r.x, GROUND, scale, t, r.exprObj, r.talk);
       if(o.prop === 'desk') drawDesk(r.x);
+      // Draw non-vehicle, non-hand CFX-only props (like deed) safely beside character feet
+      if(o.prop && CFX_PROP_NAMES.includes(o.prop) && !CFX_VEHICLE_PROPS.has(o.prop) && !DVX_HELD_PROPS.has(o.prop) && typeof CFX !== 'undefined' && CFX.PROPS && CFX.PROPS[o.prop]){
+        const px = r.x <= 560 ? r.x + 215 : r.x - 215;
+        CFX.prop(ctx, o.prop, clamp(px, 140, 940), GROUND - 6, 170);
+      }
     }
   }
   ctx.restore();
 
   // Live weather & atmospheric VFX synced with voiceover (rain, storm+lightning, sun rays, breeze, sparkles, hearts!)
   if(L.weather) drawWeatherAndFx(L.weather, t);
+
+  // Subtle animated DVX FX overlays anchored safely clear of face & captions
+  if(window.DVX && window.DVX.drawExtraFxOverlay){
+    if(L.scene === 'ghat_boat' || L.scene === 'river_bank' || L.scene === 'paddy_field'){
+      window.DVX.drawExtraFxOverlay(ctx, 'birds_flock', 540, 290, t, 0.9);
+    }
+    if(L.weather === 'storm'){
+      window.DVX.drawExtraFxOverlay(ctx, 'lightning', 540, 260, t, 1.0);
+    }
+    const focusActor = actors.find(a => a.id === L.focus) || actors[0];
+    if(focusActor){
+      const flk = S.T.chars[focusActor.id];
+      const fScale = actorScaleForCount(actors.length);
+      const fr = computeActor(L, focusActor, t, flk?.seed || 1.37, prev && sameScene ? prev.st[focusActor.id] : null);
+      const headWorldX = fr.x;
+      const headWorldY = GROUND - (flk?.kid ? 520 : 720) * fScale;
+      const headScreenX = clamp((headWorldX - c[0]) * c[2] + W/2, 130, 920);
+      const headScreenY = clamp((headWorldY - c[1]) * c[2] + H/2, 230, 960);
+      if(focusActor.expr === 'angry') window.DVX.drawExtraFxOverlay(ctx, 'anger', headScreenX, headScreenY, t, 0.85);
+      else if(focusActor.expr === 'worried') window.DVX.drawExtraFxOverlay(ctx, 'sweat', headScreenX, headScreenY, t, 0.95);
+      else if(focusActor.expr === 'thinking') window.DVX.drawExtraFxOverlay(ctx, 'thought_bubble', Math.min(headScreenX + 18, 790), headScreenY - 8, t, 0.68);
+      if(L.weather === 'hearts') window.DVX.drawExtraFxOverlay(ctx, 'heart_pop', headScreenX, headScreenY - 24, t, 0.88);
+      if(L.weather === 'sparkles') window.DVX.drawExtraFxOverlay(ctx, 'sparkle', headScreenX, headScreenY - 20, t, 0.88);
+      if(focusActor.prop === 'tea_cup') window.DVX.drawExtraFxOverlay(ctx, 'steam_up', headScreenX + 135, headScreenY + 250, t, 0.72);
+    }
+  }
+
+  // Pack 2 (DVX2) live FX overlays anchored cleanly around focus head / full frame
+  if(window.DVX2 && window.DVX2.drawExtraFxOverlay2){
+    const txtLine = String(L.text || '');
+    const focusActor2 = actors.find(a => a.id === L.focus) || actors[0];
+    if(focusActor2){
+      const flk2 = S.T.chars[focusActor2.id];
+      const fScale2 = actorScaleForCount(actors.length);
+      const fr2 = computeActor(L, focusActor2, t, flk2?.seed || 1.37, prev && sameScene ? prev.st[focusActor2.id] : null);
+      const hx = clamp((fr2.x - c[0]) * c[2] + W/2, 130, 920);
+      const hy = clamp((GROUND - (flk2?.kid ? 520 : 720) * fScale2 - c[1]) * c[2] + H/2, 230, 960);
+      const hasDvxHeadFx = focusActor2.expr === 'angry' || focusActor2.expr === 'worried' || focusActor2.expr === 'thinking';
+      if(/বুদ্ধি|উপায়|উপায়|সমাধান|আইডিয়া|আইডিয়া|\b(?:idea|solution|clever\s+plan)\b/i.test(txtLine)){
+        window.DVX2.drawExtraFxOverlay2(ctx, 'idea_bulb', hx, hy - 10, t, 0.85);
+      } else if(!hasDvxHeadFx && (/\?|কেন|কীভাবে|কিভাবে|কী\s*হলো|কি\s*হলো|\b(?:why\?|how\?|what\s+happened)\b/i.test(txtLine))){
+        window.DVX2.drawExtraFxOverlay2(ctx, 'question_mark', hx, hy, t, 0.88);
+      }
+      if(/ঘুমাচ্ছে|ঘুমিয়ে|ঘুমিয়ে|ঘুমে|\b(?:sleeping|asleep|snoring|fell\s+asleep)\b/i.test(txtLine)){
+        window.DVX2.drawExtraFxOverlay2(ctx, 'zzz', hx, hy - 10, t, 0.92);
+      }
+      if(focusActor2.gesture === 'celebrate' || /ঈদ|উৎসব|জিতেছে|অভিনন্দন|\b(?:confetti|congrats|celebration|won\s+the)\b/i.test(txtLine)){
+        window.DVX2.drawExtraFxOverlay2(ctx, 'confetti', 540, 420, t, 1.05);
+      }
+    }
+  }
 
   // Clean 2D vector object spotlight callout when a key object (e.g. found mobile phone, wallet, ring) is highlighted
   if(L.prop_spotlight){
@@ -6964,6 +7262,7 @@ function applyAnimStyleUI(){
   }
   const activeStyle = S.T ? (S.generatedStyle || S.animStyle) : S.animStyle;
   if($('optBgMusicWrap')) $('optBgMusicWrap').style.display = activeStyle === 'default' ? 'none' : '';
+  if($('btnCfxGallery')) $('btnCfxGallery').style.display = S.animStyle === 'default' ? '' : 'none';
   if(!S.T) renderFrame(0);
 }
 async function selectAnimStyle(styleId){
@@ -7418,13 +7717,269 @@ window.RMS_BRIDGE = {
 };
 switchStudio(activeStudio);
 </script>
-<script src="./mp4-muxer.js?v=20261231h"></script>
-<script src="./tasbih_reels_engine.js?v=20261231h"></script>
-<script src="./topic_vector_reels_engine.js?v=20261231h"></script>
-<script src="./quran_dua_reels_engine.js?v=20261231h"></script>
-<script src="./bangla_2d_anim_lib.js?v=20261231h"></script>
-<script src="./studio2d.js?v=20261231h"></script>
-<script src="./story_extra_props.js?v=20261231h"></script>
-<script type="module" src="./magical_story_engine.js?v=20261231h"></script>
+<script src="./clearface-extra.js?v=20261231n"></script>
+<script type="module">
+  import { drawExtraScene } from './default_vector_extra_scenes.js?v=20261231n';
+  import { EXTRA_LOOKS, drawExtraVehicle } from './default_vector_extra_cast.js?v=20261231n';
+  import { drawExtraHeldProp, drawExtraFxOverlay } from './default_vector_extra_props_fx.js?v=20261231n';
+  import { drawExtraScene2, drawExtraHeldProp2, drawExtraFxOverlay2 } from './default_vector_extra_pack2.js?v=20261231n';
+  import { EXTRA_LOOKS_3, drawExtraAnimal, drawExtraObject } from './default_vector_extra_pack3.js?v=20261231n';
+  window.DVX = { drawExtraScene, EXTRA_LOOKS, drawExtraVehicle, drawExtraHeldProp, drawExtraFxOverlay };
+  window.DVX2 = { drawExtraScene2, drawExtraHeldProp2, drawExtraFxOverlay2 };
+  window.DVX3 = { EXTRA_LOOKS_3, drawExtraAnimal, drawExtraObject };
+</script>
+<script src="./mp4-muxer.js?v=20261231n"></script>
+<script src="./tasbih_reels_engine.js?v=20261231n"></script>
+<script src="./topic_vector_reels_engine.js?v=20261231n"></script>
+<script src="./quran_dua_reels_engine.js?v=20261231n"></script>
+<script src="./bangla_2d_anim_lib.js?v=20261231n"></script>
+<script src="./studio2d.js?v=20261231n"></script>
+<script src="./story_extra_props.js?v=20261231n"></script>
+<script type="module" src="./magical_story_engine.js?v=20261231n"></script>
+<script>
+// Live in-page CFX + DVX + DVX2 + DVX3 Asset Test Screen (4 tabs)
+(function(){
+  const btn = document.getElementById('btnCfxGallery');
+  if(!btn) return;
+  let modal = null, raf = null, activeTab = 'dvx3';
+  function close(){
+    if(raf){ cancelAnimationFrame(raf); raf = null; }
+    if(modal){ modal.style.display = 'none'; }
+  }
+  function setTab(tab){
+    activeTab = tab;
+    const map = { cfx:'cfxTabBtn', dvx:'dvxTabBtn', dvx2:'dvx2TabBtn', dvx3:'dvx3TabBtn' };
+    Object.keys(map).forEach(k => {
+      const el = document.getElementById(map[k]);
+      if(el){
+        el.style.background = tab===k ? '#1f6f5c' : '#ede4ce';
+        el.style.color = tab===k ? '#fff' : '#2a1b17';
+      }
+    });
+    const cv = document.getElementById('cfxTestCanvas');
+    if(cv) cv.height = tab === 'dvx' ? 1160 : (tab === 'dvx2' ? 860 : (tab === 'dvx3' ? 1040 : 1060));
+  }
+  function open(){
+    if(typeof CFX === 'undefined') return;
+    if(!modal){
+      modal = document.createElement('div');
+      modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(10,16,32,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+      modal.innerHTML = '<div style="background:#fffaf0;color:#2a1b17;border-radius:16px;max-width:980px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)">'
+        + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid #e5dcc5;font-weight:800;font-size:15px">'
+        + '<span>Default Vector — এসেট লাইভ টেস্ট গ্যালারি</span>'
+        + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">'
+        + '<button id="cfxTabBtn" type="button" style="border:0;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer">প্যাক ১ · CFX</button>'
+        + '<button id="dvxTabBtn" type="button" style="border:0;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer">প্যাক ২ · DVX</button>'
+        + '<button id="dvx2TabBtn" type="button" style="border:0;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer">প্যাক ৩ · Extra 2</button>'
+        + '<button id="dvx3TabBtn" type="button" style="border:0;padding:6px 10px;border-radius:8px;font-weight:700;cursor:pointer">প্যাক ৪ · Cast & Animals (নতুন)</button>'
+        + '<button id="cfxCloseBtn" type="button" style="border:0;background:#e63946;color:#fff;padding:6px 14px;border-radius:8px;font-weight:700;cursor:pointer">বন্ধ</button></div></div>'
+        + '<div style="overflow:auto;padding:14px"><canvas id="cfxTestCanvas" width="940" height="1040" style="width:100%;height:auto;display:block;border-radius:10px;background:#fff6e5"></canvas></div></div>';
+      document.body.appendChild(modal);
+      modal.onclick = e => { if(e.target === modal) close(); };
+      document.getElementById('cfxCloseBtn').onclick = close;
+      document.getElementById('cfxTabBtn').onclick = () => setTab('cfx');
+      document.getElementById('dvxTabBtn').onclick = () => setTab('dvx');
+      document.getElementById('dvx2TabBtn').onclick = () => setTab('dvx2');
+      document.getElementById('dvx3TabBtn').onclick = () => setTab('dvx3');
+    }
+    setTab(activeTab);
+    modal.style.display = 'flex';
+    const cv = document.getElementById('cfxTestCanvas');
+    const c = cv.getContext('2d');
+    const looks = Object.keys(CFX.LOOKS);
+    const scenes = Object.keys(CFX.SCENES);
+    const props = Object.keys(CFX.PROPS);
+    const acts = Object.keys(CFX.ACTIONS);
+    const dvxScenes = DVX_ALL_SCENE_NAMES;
+    const dvxVehicles = ['cng','boat','bus','ambulance','motorbike'];
+    const dvxLooks = DVX_LOOK_NAMES;
+    const dvxProps = ['plate_rice','clay_pot','lantern','tasbih','quran','handcuffs','microphone','cheque','trophy','stethoscope','umbrella_open','certificate'];
+    const dvxFx = DVX_FX_NAMES;
+    const t0 = performance.now();
+    function tick(now){
+      const t = (now - t0) / 1000;
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.fillStyle = '#fff6e5'; c.fillRect(0, 0, cv.width, cv.height);
+      if(activeTab === 'dvx3' && window.DVX3){
+        // 1. Pack 3 Characters (16: 8 new + 8 kept existing)
+        c.fillStyle = '#2a1b17'; c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('১. ক্যারেক্টার (' + DVX3_ALL_LOOK_NAMES.length + ' · ৮টি নতুন ও ৮টি আগেরটি অক্ষুণ্ণ)', 20, 26);
+        DVX3_ALL_LOOK_NAMES.forEach((n, i) => {
+          const col = i % 8, row = Math.floor(i / 8);
+          const lx = 68 + col * 114, ly = 196 + row * 204;
+          const lk = makeLook({ look: n, name: n });
+          CF.drawCharacter(c, lk, {}, lx, ly, 0.145, t, 'happy', 0);
+          c.fillStyle = DVX3_NEW_LOOK_NAMES.includes(n) ? '#1f6f5c' : '#2a1b17';
+          c.font = '700 11px monospace'; c.textAlign = 'center';
+          c.fillText(DVX3_NEW_LOOK_NAMES.includes(n) ? n + ' *' : n, lx, ly + 18);
+        });
+        // 2. Pack 3 Animated Animals (7)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('২. অ্যানিমেটেড প্রাণী (' + DVX3_ANIMALS.length + ')', 20, 466);
+        DVX3_ANIMALS.forEach((n, i) => {
+          const ax = 80 + i * 128, ay = 588;
+          const sc = n==='cow'?0.26:(n==='goat'||n==='dog'?0.34:0.42);
+          window.DVX3.drawExtraAnimal(c, n, ax, ay, sc, t);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, ax, ay + 20);
+        });
+        // 3. Pack 3 Ground Objects (10)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('৩. গ্রাউন্ড অবজেক্ট (' + DVX3_ALL_OBJECTS.length + ' · rickshaw আগেরটি চালু থাকবে)', 20, 650);
+        DVX3_ALL_OBJECTS.forEach((n, i) => {
+          const col = i % 5, row = Math.floor(i / 5);
+          const ox = 108 + col * 182, oy = 796 + row * 184;
+          const sc = n==='rickshaw'?0.27:(n==='bed'||n==='table'?0.28:(n==='banana_tree'||n==='haystack'?0.33:0.36));
+          window.DVX3.drawExtraObject(c, n, ox, oy, sc, t);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n === 'rickshaw' ? 'rickshaw (preview)' : n, ox, oy + 20);
+        });
+      } else if(activeTab === 'dvx2' && window.DVX2){
+        // 1. Pack 2 Scenes (5)
+        c.fillStyle = '#2a1b17'; c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('১. ৯:১৬ দৃশ্য (' + DVX2_ALL_SCENES.length + ' · tea_stall আগেরটি চালু থাকবে)', 20, 26);
+        DVX2_ALL_SCENES.forEach((n, i) => {
+          const sx = 20 + i * 182;
+          c.save(); c.beginPath(); c.roundRect(sx, 38, 168, 298, 8); c.clip();
+          c.translate(sx, 38); c.scale(168/1080, 298/1920);
+          window.DVX2.drawExtraScene2(c, n, 1080, 1920, t);
+          c.restore();
+          c.strokeStyle = '#cbbca0'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(sx, 38, 168, 298, 8); c.stroke();
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n === 'tea_stall' ? 'tea_stall (preview)' : n, sx + 84, 354);
+        });
+        // 2. Pack 2 Held Props (10)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('২. হ্যান্ডহেল্ড প্রপস (' + DVX2_ALL_PROPS.length + ' · letter ও key আগেরটি চালু থাকবে)', 20, 392);
+        DVX2_ALL_PROPS.forEach((n, i) => {
+          const col = i % 5, row = Math.floor(i / 5);
+          const px = 108 + col * 182, py = 456 + row * 102;
+          window.DVX2.drawExtraHeldProp2(c, n, { x: px, y: py }, 1, t, 0.62);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, px, py + 52);
+        });
+        // 3. Pack 2 FX Overlays (6)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('৩. লাইভ FX ওভারলে (' + DVX2_FX_NAMES.length + ')', 20, 668);
+        DVX2_FX_NAMES.forEach((n, i) => {
+          const fxX = 94 + i * 150, fxY = 758;
+          c.save(); c.beginPath(); c.roundRect(fxX - 64, fxY - 68, 128, 134, 10); c.fillStyle = n==='rain'||n==='confetti' ? '#24304a' : '#fffdf8'; c.fill(); c.strokeStyle = '#cbbca0'; c.lineWidth = 1.5; c.stroke(); c.clip();
+          const sc = n==='rain'||n==='confetti' ? 0.24 : 0.44;
+          const ox = n==='question_mark' ? fxX - 36 : (n==='zzz' ? fxX - 42 : fxX);
+          const oy = n==='idea_bulb' ? fxY + 62 : (n==='zzz' ? fxY + 38 : (n==='question_mark' ? fxY + 36 : fxY - 6));
+          window.DVX2.drawExtraFxOverlay2(c, n, ox, oy, t, sc);
+          c.restore();
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, fxX, 842);
+        });
+      } else if(activeTab === 'dvx' && window.DVX){
+        // 1. DVX Scenes (6)
+        c.fillStyle = '#2a1b17'; c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('১. আপগ্রেডেড ৯:১৬ দৃশ্য (' + dvxScenes.length + ')', 20, 26);
+        dvxScenes.forEach((n, i) => {
+          const sx = 20 + i * 152;
+          c.save(); c.beginPath(); c.roundRect(sx, 38, 138, 245, 8); c.clip();
+          c.translate(sx, 38); c.scale(138/1080, 245/1920);
+          window.DVX.drawExtraScene(c, n, 1080, 1920, t);
+          c.restore();
+          c.strokeStyle = '#cbbca0'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(sx, 38, 138, 245, 8); c.stroke();
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, sx + 69, 300);
+        });
+        // 2. DVX Vehicles (5)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('২. অ্যানিমেটেড যানবাহন (' + dvxVehicles.length + ')', 20, 336);
+        dvxVehicles.forEach((n, i) => {
+          const vx = 108 + i * 182;
+          window.DVX.drawExtraVehicle(c, n, vx, 434, n==='bus'?0.22:(n==='boat'?0.21:0.27), t);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, vx, 456);
+        });
+        // 3. DVX New Cast Looks (5)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('৩. নতুন ক্যারেক্টার (' + dvxLooks.length + ')', 20, 492);
+        dvxLooks.forEach((n, i) => {
+          const lx = 108 + i * 182;
+          const lk = makeLook({ look: n, name: n });
+          CF.drawCharacter(c, lk, {}, lx, 672, 0.165, t, 'happy', 0);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, lx, 692);
+        });
+        // 4. DVX Held Props (12)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('৪. হ্যান্ডহেল্ড প্রপস (' + dvxProps.length + ')', 20, 728);
+        dvxProps.forEach((n, i) => {
+          const col = i % 6, row = Math.floor(i / 6);
+          const px = 92 + col * 151, py = 788 + row * 98;
+          const sc = n === 'umbrella_open' ? 0.34 : 0.62;
+          window.DVX.drawExtraHeldProp(c, n, { x: px, y: n === 'umbrella_open' ? py + 32 : py }, 1, t, sc);
+          c.fillStyle = '#2a1b17'; c.font = '700 11px monospace'; c.textAlign = 'center';
+          c.fillText(n, px, py + 44);
+        });
+        // 5. DVX Live FX Overlays (8)
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('৫. লাইভ FX ওভারলে (' + dvxFx.length + ')', 20, 968);
+        dvxFx.forEach((n, i) => {
+          const fxX = 72 + i * 114, fxY = 1068;
+          c.save(); c.beginPath(); c.roundRect(fxX - 50, fxY - 62, 100, 120, 10); c.fillStyle = n==='lightning'||n==='steam_up'||n==='sparkle' ? '#24304a' : '#fffdf8'; c.fill(); c.strokeStyle = '#cbbca0'; c.lineWidth = 1.5; c.stroke(); c.clip();
+          const sc = n==='birds_flock' ? 0.24 : (n==='thought_bubble' ? 0.32 : (n==='lightning' ? 0.28 : 0.42));
+          const ox = n==='thought_bubble' ? fxX - 38 : (n==='anger'||n==='sweat' ? fxX - 28 : fxX);
+          const oy = n==='heart_pop' ? fxY + 34 : (n==='steam_up' ? fxY + 32 : (n==='thought_bubble' ? fxY + 38 : fxY + 8));
+          window.DVX.drawExtraFxOverlay(c, n, ox, oy, t, sc);
+          c.restore();
+          c.fillStyle = '#2a1b17'; c.font = '700 11px monospace'; c.textAlign = 'center';
+          c.fillText(n, fxX, 1144);
+        });
+      } else {
+        c.fillStyle = '#2a1b17'; c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        // 1. Characters
+        c.fillText('১. নতুন ক্যারেক্টার (' + looks.length + ')', 20, 26);
+        looks.forEach((n, i) => {
+          const cx = 68 + i * 114;
+          CFX.draw(c, n, {}, cx, 210, 0.165, t, 'happy', 0);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, cx, 230);
+        });
+        // 2. Scenes
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('২. নতুন দৃশ্য / ব্যাকগ্রাউন্ড (' + scenes.length + ')', 20, 264);
+        scenes.forEach((n, i) => {
+          const sx = 20 + i * 113;
+          c.save(); c.beginPath(); c.roundRect(sx, 276, 104, 184, 8); c.clip();
+          c.translate(sx, 276); c.scale(104/1080, 184/1920);
+          CFX.scene(c, n, t);
+          c.restore();
+          c.strokeStyle = '#cbbca0'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(sx, 276, 104, 184, 8); c.stroke();
+          c.fillStyle = '#2a1b17'; c.font = '700 11px monospace'; c.textAlign = 'center';
+          c.fillText(n, sx + 52, 476);
+        });
+        // 3. Props & Vehicles
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('৩. নতুন প্রপস ও যানবাহন (' + props.length + ')', 20, 512);
+        props.forEach((n, i) => {
+          const col = i % 5, row = Math.floor(i / 5);
+          const px = 105 + col * 182, py = 602 + row * 94;
+          CFX.prop(c, n, px, py, 68);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, px, py + 18);
+        });
+        // 4. Actions
+        c.font = '800 16px "Hind Siliguri",sans-serif'; c.textAlign = 'left';
+        c.fillText('৪. নতুন অ্যাকশন (' + acts.length + ' — লাইভ অ্যানিমেটেড)', 20, 824);
+        acts.forEach((n, i) => {
+          const ax = 76 + i * 130;
+          const p = CFX.ACTIONS[n](t);
+          CF.drawCharacter(c, CF.LOOKS.man, p, ax, 1018, 0.165, t, 'happy', 0);
+          c.fillStyle = '#2a1b17'; c.font = '700 12px monospace'; c.textAlign = 'center';
+          c.fillText(n, ax, 1038);
+        });
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  btn.onclick = open;
+})();
+</script>
 </body>
 </html>
