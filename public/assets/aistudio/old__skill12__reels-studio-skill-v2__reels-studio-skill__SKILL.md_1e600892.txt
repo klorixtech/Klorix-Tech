@@ -1,0 +1,30 @@
+---
+name: reels-studio
+description: Build and run a web studio that turns a topic or script into a 9:16 reel (max 60s) with generated cartoon-realistic SVG objects, Gemini voice-over, a live generation dashboard and MP4 export. Use for any reel, short, explainer video, animated gadget explanation, or for building/fixing this studio app.
+---
+
+# Reels Studio
+
+Input: a topic OR a ready script. Output: a 1080x1920 reel, 30-60s, voice-over + animated SVG art + captions.
+"Vector" means SVG drawings written by a text model. No image model, video model or embeddings are needed (all free-tier friendly).
+
+## Build the app (first time)
+1. Web app (React or plain TS). Copy `assets/engine.js` and `assets/gemini.js` as they are; do not rewrite the renderer. Build only the UI around them.
+2. Load `prompts/director.md`, `prompts/artist.md`, `references/visual-style.md`, `references/object-library.md`, `references/script-guide.md` as text and pass them to the models as described in `references/pipeline.md`.
+3. Verify with `assets/example-battery.json` first (no API call): it must animate before you wire any model.
+4. API key: use the platform's secret / server proxy. Never hardcode it in client code.
+5. Load the Hind Siliguri font (Google Fonts) and `npm i mp4-muxer`. The reference look is `assets/reference-style.png`.
+
+## Make a video (every time)
+1. Director: topic -> JSON storyboard (`references/scene-schema.md`).
+2. In parallel: Artist draws the SVG assets; TTS speaks the narration.
+   Then transcribe the voice and call `alignWords` so each spoken word is highlighted (`references/pipeline.md`).
+3. Validate, preview immediately, then export MP4 on a button press.
+
+## Quality bar
+- Works for any topic; never fall back to battery or phone art for unrelated topics.
+- The spoken word is always highlighted in the captions.
+- Each scene shows the exact thing being said, with its real parts labelled. No generic icons, no text-only scenes.
+- Something moves in every scene; a visual change every 3-5 seconds.
+- Facts must be true. If unsure of a number, leave the number out.
+- A user script is spoken verbatim: split it into scenes, never rewrite it.

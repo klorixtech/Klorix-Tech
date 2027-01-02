@@ -1,0 +1,18 @@
+# Storyboard-to-Code Conversion Prompt
+
+Use this prompt to convert any Bengali or English story into a production-ready HTML/CSS/JS animated video:
+
+```text
+Act as my Studio 2D Animation Director using the `studio-2d-animation-skill` standards.
+
+Story Script:
+"[PASTE YOUR STORY SCRIPT HERE]"
+
+Target Format: 9:16 Vertical (1080x1920 logical resolution, responsive preview)
+Art Style: 2.5D Hybrid Storytelling (expressive 2D capsule-stickman characters + atmospheric perspective environments + volumetric lighting + realistic water/surfaces)
+Caption Language: [Bengali / English]
+
+Deliverables:
+1. First, design a scene-by-scene JSON timeline matching `schemas/scene-timeline.schema.json` (each scene 3-5 seconds, specifying environment, perspective, lighting/god-rays, water reflection settings, character pose/expression, custom vector props, camera move, and word-by-word captions).
+2. Next, generate a single, complete, self-contained HTML5/CSS3/JS file that renders all scenes smoothly at 60 FPS on HTML5 Canvas + SVG layers, with zero external image dependencies, procedural Web Audio subtle SFX, and a working one-click WebM video exporter.
+```

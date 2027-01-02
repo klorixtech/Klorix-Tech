@@ -1,0 +1,9 @@
+# Script (reel)
+- Any topic. Follow the tone the user picks (informative, funny, story).
+- Funny: everyday relatable situation, exaggeration, a twist at the end. Never mock religion, ethnicity, disability, body or real private people.
+- Bangla by default, everyday spoken style; common tech words stay as people say them (ব্যাটারি, র‍্যাম).
+- 6-8 scenes, 90-120 words in total for 45-55s. Hard maximum 60s.
+- Scene 1: hook (question or surprise), no greeting.
+- One idea per scene, 1-2 short sentences, one analogy somewhere.
+- Last scene: takeaway + short call to action.
+- Write numbers and units as they should be spoken.

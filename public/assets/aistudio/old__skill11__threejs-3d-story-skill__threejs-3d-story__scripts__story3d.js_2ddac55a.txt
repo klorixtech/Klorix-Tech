@@ -1,0 +1,276 @@
+/**
+ * Three.js 3D Stylized Fairy-Tale Storytelling Engine (v1.0)
+ * Requires Three.js r128+ (loaded via CDN in examples/story.html)
+ */
+const Story3D = (() => {
+  let renderer, scene, camera, waterMesh, fireflies, dirLight;
+  const W = 720, H = 1280;
+
+  function init(canvas, mood = 'moonlit_magic') {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(W, H, false);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    scene = new THREE.Scene();
+    const isSunset = mood === 'golden_sunset';
+    const bgHex = isSunset ? 0x2b1938 : 0x0d152b;
+    scene.background = new THREE.Color(bgHex);
+    scene.fog = new THREE.FogExp2(bgHex, 0.022);
+
+    camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 120);
+    camera.position.set(0, 6.5, 16);
+
+    // Lighting
+    const hemi = new THREE.HemisphereLight(isSunset ? 0xffc88a : 0x7ba4e8, 0x1a1428, 0.75);
+    scene.add(hemi);
+
+    dirLight = new THREE.DirectionalLight(isSunset ? 0xffb36b : 0xd8e8ff, 1.35);
+    dirLight.position.set(10, 18, 8);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 50;
+    dirLight.shadow.camera.left = -15;
+    dirLight.shadow.camera.right = 15;
+    dirLight.shadow.camera.top = 15;
+    dirLight.shadow.camera.bottom = -15;
+    scene.add(dirLight);
+
+    // Giant Glowing 3D Moon / Sun
+    const moon = new THREE.Mesh(
+      new THREE.SphereGeometry(2.6, 24, 24),
+      new THREE.MeshBasicMaterial({ color: isSunset ? 0xffcf75 : 0xfff4cc })
+    );
+    moon.position.set(0, 11.5, -24);
+    scene.add(moon);
+
+    // Ground Terrain (Left & Right Banks)
+    const groundMat = new THREE.MeshStandardMaterial({ color: isSunset ? 0x3b6e52 : 0x254a42, roughness: 0.85, flatShading: true });
+    const island = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 8.2, 2.2, 16), groundMat);
+    island.position.set(0, -1.1, 1.5);
+    island.receiveShadow = true;
+    scene.add(island);
+
+    // Shimmering 3D River Plane
+    const waterGeo = new THREE.PlaneGeometry(50, 50, 28, 28);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: isSunset ? 0x2d5e7a : 0x163859,
+      roughness: 0.18,
+      metalness: 0.45,
+      flatShading: true
+    });
+    waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.y = -0.35;
+    waterMesh.receiveShadow = true;
+    scene.add(waterMesh);
+
+    // Cobblestone Path
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8f8a82, roughness: 0.9, flatShading: true });
+    for (let i = 0; i < 8; i++) {
+      const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.16, 7), stoneMat);
+      stone.position.set(Math.sin(i * 0.7) * 0.8, 0.02, 5.2 - i * 1.15);
+      stone.receiveShadow = true;
+      scene.add(stone);
+    }
+
+    // Enchanted 3D Fairy-Tale Castle on Back Ridge
+    buildCastle(0, 0, -5.8);
+
+    // Stylized Low-Poly Trees around Island
+    [[-5.2, -2.5, 1.15], [-6.0, 2.2, 0.95], [5.4, -2.8, 1.2], [6.2, 1.8, 0.9], [-3.8, -5.4, 0.85], [4.2, -5.2, 0.9]].forEach(([tx, tz, sc]) => {
+      buildTree(tx, 0, tz, sc);
+    });
+
+    // Floating 3D Fireflies
+    fireflies = [];
+    const fGeo = new THREE.SphereGeometry(0.08, 8, 8);
+    const fMat = new THREE.MeshBasicMaterial({ color: 0xffe97d });
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Mesh(fGeo, fMat);
+      m.userData = {
+        bx: (Math.random() - 0.5) * 12,
+        by: 0.8 + Math.random() * 5.2,
+        bz: (Math.random() - 0.5) * 10,
+        sp: 0.8 + Math.random() * 1.4,
+        ph: Math.random() * Math.PI * 2
+      };
+      scene.add(m);
+      fireflies.push(m);
+    }
+    return { scene, camera, renderer };
+  }
+
+  function buildCastle(x, y, z) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9d2e9, roughness: 0.75, flatShading: true });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x4d327a, roughness: 0.6, flatShading: true });
+    const winMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
+
+    const keep = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 2.6), wallMat);
+    keep.position.y = 1.6; keep.castShadow = true; keep.receiveShadow = true;
+    g.add(keep);
+
+    [[-1.8, 4.0, 0.75], [0, 5.2, 0.95], [1.8, 3.8, 0.75]].forEach(([tx, th, tr]) => {
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(tr, tr * 1.06, th, 8), wallMat);
+      tower.position.set(tx, th / 2, 0); tower.castShadow = true;
+      g.add(tower);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(tr * 1.35, 1.9, 8), roofMat);
+      roof.position.set(tx, th + 0.95, 0); roof.castShadow = true;
+      g.add(roof);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 0.12), winMat);
+      win.position.set(tx, th - 0.8, tr * 0.98);
+      g.add(win);
+    });
+
+    const castleGlow = new THREE.PointLight(0xffd275, 1.6, 12);
+    castleGlow.position.set(0, 3.2, 2.2);
+    g.add(castleGlow);
+    scene.add(g);
+  }
+
+  function buildTree(x, y, z, s = 1) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z); g.scale.setScalar(s);
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.34, 1.4, 6),
+      new THREE.MeshStandardMaterial({ color: 0x5c3c2e, roughness: 0.9, flatShading: true })
+    );
+    trunk.position.y = 0.7; trunk.castShadow = true; g.add(trunk);
+
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x266352, roughness: 0.8, flatShading: true });
+    [[1.6, 1.3, 1.8], [2.5, 1.0, 1.5], [3.3, 0.7, 1.2]].forEach(([cy, r, h]) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), leafMat);
+      cone.position.y = cy; cone.castShadow = true; g.add(cone);
+    });
+    scene.add(g);
+  }
+
+  function createCharacter(opts = {}) {
+    const {
+      outfit = 0xd9534f, skin = 0xe8b490, hat = 'crown',
+      lantern = false, x = 0, z = 2.5
+    } = opts;
+    const root = new THREE.Group();
+    root.position.set(x, 0, z);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.65 });
+    const clothMat = new THREE.MeshStandardMaterial({ color: outfit, roughness: 0.7, flatShading: true });
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x28263b, roughness: 0.8 });
+
+    // Legs
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.95, 8), legMat);
+    legL.position.set(-0.22, 0.48, 0); legL.castShadow = true; root.add(legL);
+    const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.95, 8), legMat);
+    legR.position.set(0.22, 0.48, 0); legR.castShadow = true; root.add(legR);
+
+    // Body (stylized cone/capsule tunic)
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.62, 1.25, 10), clothMat);
+    body.position.y = 1.42; body.castShadow = true; root.add(body);
+
+    // Arms
+    const armL = new THREE.Group(); armL.position.set(-0.48, 1.85, 0);
+    const armLMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.82, 8), clothMat);
+    armLMesh.position.y = -0.36; armLMesh.castShadow = true; armL.add(armLMesh);
+    root.add(armL);
+
+    const armR = new THREE.Group(); armR.position.set(0.48, 1.85, 0);
+    const armRMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.82, 8), clothMat);
+    armRMesh.position.y = -0.36; armRMesh.castShadow = true; armR.add(armRMesh);
+    root.add(armR);
+
+    // Glowing Handheld 3D Lantern
+    let lanternLight = null;
+    if (lantern) {
+      const lan = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.26), new THREE.MeshBasicMaterial({ color: 0xffe885 }));
+      lan.position.set(0, -0.88, 0.18);
+      armR.add(lan);
+      lanternLight = new THREE.PointLight(0xffcf6e, 2.2, 8);
+      lanternLight.position.set(0, -0.88, 0.25);
+      armR.add(lanternLight);
+    }
+
+    // Head + Eyes + Hat
+    const head = new THREE.Group(); head.position.y = 2.45;
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 16), skinMat);
+    headMesh.castShadow = true; head.add(headMesh);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1a1520 });
+    [-0.18, 0.18].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat);
+      eye.position.set(ex, 0.04, 0.46); head.add(eye);
+    });
+
+    if (hat === 'crown') {
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0xf4c430, metalness: 0.5, roughness: 0.3 }));
+      crown.position.y = 0.56; head.add(crown);
+    } else if (hat === 'wizard') {
+      const wiz = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.05, 8), new THREE.MeshStandardMaterial({ color: 0x3b2d7a, roughness: 0.7, flatShading: true }));
+      wiz.position.y = 0.85; head.add(wiz);
+    }
+    root.add(head);
+    scene.add(root);
+
+    return {
+      root,
+      update(t, st = {}) {
+        if (st.x !== undefined) root.position.x = st.x;
+        if (st.z !== undefined) root.position.z = st.z;
+        if (st.rotY !== undefined) root.rotation.y = st.rotY;
+        const walk = !!st.walk;
+        root.position.y = walk ? Math.abs(Math.sin(t * 7)) * 0.14 : Math.sin(t * 2.2) * 0.04;
+        legL.rotation.x = walk ? Math.sin(t * 7) * 0.55 : 0;
+        legR.rotation.x = walk ? -Math.sin(t * 7) * 0.55 : 0;
+        armL.rotation.x = walk ? -Math.sin(t * 7) * 0.45 : Math.sin(t * 2) * 0.08;
+        armR.rotation.x = lantern ? -0.95 : (st.wave ? -2.6 + Math.sin(t * 8) * 0.35 : (walk ? Math.sin(t * 7) * 0.45 : 0));
+        head.rotation.y = Math.sin(t * 1.5) * 0.12;
+        if (lanternLight) lanternLight.intensity = 2.0 + Math.sin(t * 9) * 0.35;
+      }
+    };
+  }
+
+  function setCamera(pos, lookAt) {
+    camera.position.set(pos[0], pos[1], pos[2]);
+    camera.lookAt(lookAt[0], lookAt[1], lookAt[2]);
+  }
+
+  function render(t) {
+    // Animate 3D Water Waves
+    const pos = waterMesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i);
+      pos.setZ(i, Math.sin(vx * 0.45 + t * 2.4) * 0.14 + Math.cos(vy * 0.45 + t * 1.9) * 0.12);
+    }
+    pos.needsUpdate = true;
+    waterMesh.geometry.computeVertexNormals();
+
+    // Animate 3D Fireflies
+    fireflies.forEach(f => {
+      const d = f.userData;
+      f.position.set(d.bx + Math.sin(t * d.sp + d.ph) * 0.9, d.by + Math.cos(t * d.sp * 0.8 + d.ph) * 0.45, d.bz);
+    });
+
+    renderer.render(scene, camera);
+  }
+
+  function compositeCaption(outCtx, webglCanvas, text) {
+    outCtx.drawImage(webglCanvas, 0, 0, W, H);
+    if (!text) return;
+    outCtx.save();
+    outCtx.font = '800 42px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+    outCtx.textAlign = 'center';
+    outCtx.textBaseline = 'middle';
+    outCtx.lineJoin = 'round';
+    outCtx.lineWidth = 10;
+    outCtx.strokeStyle = 'rgba(10, 14, 30, 0.92)';
+    outCtx.strokeText(text, W / 2, H * 0.84);
+    outCtx.fillStyle = '#fff6d6';
+    outCtx.fillText(text, W / 2, H * 0.84);
+    outCtx.restore();
+  }
+
+  return { init, createCharacter, setCamera, render, compositeCaption, W, H };
+})();

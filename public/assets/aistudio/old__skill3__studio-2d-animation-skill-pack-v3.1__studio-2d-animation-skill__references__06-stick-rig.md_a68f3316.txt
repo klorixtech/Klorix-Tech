@@ -1,0 +1,8 @@
+# Reference 06: Posable stick rig (templates/stick-rig.js)
+Use this for the capsule-stickman style. It replaces drawCapsuleCharacter in engine-core.js.
+- `StickRig.draw(ctx,{x,y,scale,flip,pose,emotion,mouth,outfit,hair,hat,prop},t)`
+- Poses: stand, point, hold, sit, bend. Change poses with `StickRig.blend(POSES.a, POSES.b, k)` over 0.25 to 0.4 s.
+- Emotions: neutral, smug, angry, sad, shocked. Mouths: rest, MBP, A, E, O, U (drive from timed JSON).
+- `prop(ctx, handPoint, t)` draws an object in the front hand.
+- Backgrounds: draw a user-supplied image (cover fit) behind the character, then a contact shadow and captions.
+- Make original characters. Do not copy a specific channel's character design.

@@ -1,0 +1,24 @@
+# Object facts to draw correctly
+Topics are unlimited. The sections below are only examples. For any other topic: list what a viewer must recognise (parts, shape, colours, expression) in the asset brief, then draw that.
+
+## Phone battery
+- Old removable: thick flat box, gold contacts on one short edge, usually +, -, and a third contact T (temperature sensor) or ID. Some have 4.
+- Modern sealed: thin silver or black pouch (Li-ion / Li-polymer), small protection board, flat flex cable ending in a multi-pin connector (not just 3 pins), pull tabs.
+- Old phone: plastic back clips off by hand. Modern: glued; most open from the glass back, some (iPhones) from the screen side.
+
+## RAM
+- Phone RAM is a soldered LPDDR chip, often stacked on the processor (PoP). It is NOT a removable stick.
+- PC/laptop RAM is a stick: green/black PCB, several black chips, gold edge fingers, one off-centre notch.
+- Never show a desktop stick as phone RAM. Analogy: work desk (RAM) vs cupboard (storage). RAM clears when power goes off.
+
+## Processor
+Square package on a motherboard; die with CPU cores, GPU, NPU blocks; solder balls underneath.
+
+## Camera
+Stacked lens elements, sensor behind, ribbon cable. More megapixels alone does not mean better photos.
+
+## Display
+Layers: cover glass, touch, panel (LCD needs a backlight; OLED pixels emit their own light), frame.
+
+## Charger
+Adapter, cable, port; arrows for current. Fast charging is negotiated between charger and phone.

@@ -1,0 +1,440 @@
+/**
+ * Watercolor & Ink Storybook Animation Engine (v1.0)
+ * Deterministic 2D Canvas engine for hand-painted watercolor + fountain-pen ink videos.
+ */
+const Watercolor = (() => {
+  const W = 720, H = 1280, TAU = Math.PI * 2;
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const jit = (i, a = 3) => (hash(i) - 0.5) * 2 * a;
+
+  // Offscreen cold-press paper grain cached once for fast 60fps rendering
+  let grainCanvas = null;
+  function getGrain() {
+    if (grainCanvas) return grainCanvas;
+    grainCanvas = document.createElement('canvas');
+    grainCanvas.width = W; grainCanvas.height = H;
+    const g = grainCanvas.getContext('2d');
+    for (let i = 0; i < 6500; i++) {
+      const x = hash(i * 1.3) * W, y = hash(i * 2.7 + 9) * H;
+      g.fillStyle = i % 3 === 0 ? 'rgba(255,250,240,0.14)' : 'rgba(82,62,48,0.065)';
+      g.fillRect(x, y, i % 5 === 0 ? 3 : 2, 2);
+    }
+    // Subtle watercolor paper vignette
+    const vig = g.createRadialGradient(W / 2, H / 2, W * 0.32, W / 2, H / 2, H * 0.7);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(42,30,22,0.22)');
+    g.fillStyle = vig; g.fillRect(0, 0, W, H);
+    return grainCanvas;
+  }
+
+  // Organic multi-layer watercolor wash with wet pigment edge bleed
+  function wash(c, pts, col, alpha = 0.75, seed = 1) {
+    if (!pts || pts.length < 3) return;
+    c.save();
+    for (let layer = 0; layer < 2; layer++) {
+      c.globalAlpha = layer === 0 ? alpha * 0.75 : alpha * 0.45;
+      c.beginPath();
+      pts.forEach((p, i) => {
+        const q = pts[(i + 1) % pts.length];
+        const amp = layer === 0 ? 2.5 : 5.5;
+        const steps = 4;
+        for (let k = 0; k < steps; k++) {
+          const r = k / steps;
+          const x = p[0] + (q[0] - p[0]) * r + jit(seed * 31 + i * 11 + k + layer * 97, amp);
+          const y = p[1] + (q[1] - p[1]) * r + jit(seed * 53 + i * 17 + k + layer * 41, amp);
+          i + k === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+        }
+      });
+      c.closePath();
+      c.fillStyle = col;
+      c.fill();
+      if (layer === 0) {
+        c.globalAlpha = alpha * 0.28;
+        c.strokeStyle = col;
+        c.lineWidth = 3.5;
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+
+  // Soft circular/oval watercolor bloom
+  function blob(c, x, y, rx, ry, col, alpha = 0.7, seed = 7) {
+    const pts = Array.from({ length: 14 }, (_, i) => {
+      const a = (i / 14) * TAU;
+      const rVar = 1 + jit(seed * 19 + i, 0.09);
+      return [x + Math.cos(a) * rx * rVar, y + Math.sin(a) * ry * rVar];
+    });
+    wash(c, pts, col, alpha, seed);
+  }
+
+  // Hand-drawn fountain-pen ink stroke with natural slight wobble
+  function ink(c, pts, width = 2.6, col = '#2a211c', closed = false, seed = 3) {
+    if (!pts || pts.length < 2) return;
+    c.save();
+    c.strokeStyle = col;
+    c.lineWidth = width;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    const count = closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < count; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      const mx = (p[0] + q[0]) / 2 + jit(seed * 23 + i * 7, 1.4);
+      const my = (p[1] + q[1]) / 2 + jit(seed * 29 + i * 13, 1.4);
+      if (i === 0) c.moveTo(p[0], p[1]);
+      c.quadraticCurveTo(mx, my, q[0], q[1]);
+    }
+    if (closed) c.closePath();
+    c.stroke();
+    c.restore();
+  }
+
+  // Realistic hand-painted watercolor river/pond with reflections, wave distortion & ripples
+  function water(c, yTop, h, t, opts = {}) {
+    const {
+      topCol = '#5c8ea8', deepCol = '#203c56',
+      glowCol = '#ffd699', lightX = W * 0.54,
+      rain = false
+    } = opts;
+
+    c.save();
+    const wg = c.createLinearGradient(0, yTop, 0, yTop + h);
+    wg.addColorStop(0, topCol);
+    wg.addColorStop(0.5, '#35607d');
+    wg.addColorStop(1, deepCol);
+    c.fillStyle = wg;
+    c.fillRect(0, yTop, W, h);
+
+    // Inverted painted reflections of shoreline & sky glow
+    for (let i = 0; i < 24; i++) {
+      const ry = yTop + 10 + i * (h / 24);
+      const depth = i / 24;
+      const wave = Math.sin(t * 2.6 + i * 0.7) * (8 + depth * 22);
+      // Shimmer column from moon/sun/lantern
+      const sw = 48 + depth * 110 + Math.sin(t * 4 + i * 1.9) * 20;
+      c.fillStyle = glowCol;
+      c.globalAlpha = (0.34 - depth * 0.22) * (0.75 + 0.25 * Math.sin(t * 5 + i));
+      c.beginPath();
+      c.ellipse(lightX + wave, ry, sw / 2, 3.5 + depth * 3, 0, 0, TAU);
+      c.fill();
+
+      // Subtle dark horizontal watercolor ripple strokes
+      c.fillStyle = '#132638';
+      c.globalAlpha = 0.14;
+      const rx = ((i * 193 + t * (14 + i % 4 * 5)) % (W + 160)) - 80;
+      c.fillRect(rx, ry + 4, 70 + (i % 3) * 35, 2.5);
+    }
+
+    // Concentric expanding ripples (from rain or river breeze)
+    const rCount = rain ? 7 : 3;
+    for (let i = 0; i < rCount; i++) {
+      const prog = (t * (rain ? 0.85 : 0.35) + hash(i * 17)) % 1;
+      const rx = 80 + hash(i * 43 + 5) * (W - 160);
+      const ry = yTop + 28 + hash(i * 71 + 2) * (h - 60);
+      c.globalAlpha = (1 - prog) * 0.5;
+      c.strokeStyle = '#fff5e0';
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.ellipse(rx, ry, 8 + prog * 54, (8 + prog * 54) * 0.25, 0, 0, TAU);
+      c.stroke();
+    }
+
+    // Shoreline soft ink & foam edge
+    c.globalAlpha = 0.5;
+    ink(c, [[0, yTop + 2], [W * 0.33, yTop + Math.sin(t * 2) * 3], [W * 0.66, yTop - Math.sin(t * 2) * 3], [W, yTop + 2]], 2.2, '#e8f1f5', false, 19);
+    c.restore();
+  }
+
+  // Built-in Storybook Props
+  function prop(c, type, x, y, s = 1, t = 0) {
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    if (type === 'ghat') {
+      // Weathered stone/concrete river ghat steps with mossy damp waterline
+      for (let i = 0; i < 4; i++) {
+        const sy = i * 32, sw = 320 - i * 24;
+        const pts = [[0, sy], [sw, sy + 4], [sw - 6, sy + 30], [0, sy + 30]];
+        wash(c, pts, i % 2 === 0 ? '#a89f91' : '#8d8477', 0.9, 10 + i);
+        if (i >= 2) wash(c, [[0, sy + 18], [sw - 4, sy + 20], [sw - 6, sy + 30], [0, sy + 30]], '#486b51', 0.45, 30 + i);
+        ink(c, pts, 2.2, '#3a302a', true, 40 + i);
+      }
+    } else if (type === 'boat') {
+      const bob = Math.sin(t * 2.2) * 4;
+      c.translate(0, bob);
+      // Sail
+      const sail = [[12, -105], [72, -16], [-18, -22]];
+      wash(c, sail, '#f7eedb', 0.9, 51);
+      ink(c, sail, 2.2, '#3a2d28', true, 52);
+      // Wooden hull
+      const hull = [[-75, -18], [95, -18], [64, 18], [-46, 18]];
+      wash(c, hull, '#7a4b38', 0.95, 53);
+      ink(c, hull, 2.6, '#2a1d18', true, 54);
+      // Water reflection beneath boat
+      c.globalAlpha = 0.25;
+      blob(c, 10, 26, 75, 10, '#2a1d18', 0.5, 55);
+    } else if (type === 'hut') {
+      const wall = [[-60, -85], [60, -85], [56, 0], [-56, 0]];
+      const roof = [[-82, -78], [0, -142], [82, -78]];
+      const door = [[-16, -48], [16, -48], [16, 0], [-16, 0]];
+      wash(c, wall, '#d8a679', 0.92, 61);
+      wash(c, roof, '#8c4a3e', 0.92, 62);
+      wash(c, door, '#4a3228', 0.9, 63);
+      // Warm glowing window
+      blob(c, 34, -52, 16, 16, '#ffd27d', 0.65, 64);
+      ink(c, wall, 2.2, '#33251f', true, 65);
+      ink(c, roof, 2.6, '#33251f', true, 66);
+    } else if (type === 'tree') {
+      const sway = Math.sin(t * 1.6 + x * 0.01) * 7;
+      const trunk = [[-12, 0], [-8, -150], [8, -150], [14, 0]];
+      wash(c, trunk, '#6e4e3b', 0.92, 71);
+      ink(c, trunk, 2.4, '#2d2019', false, 72);
+      [[-45, -175, 58, 44, '#3d6e53'], [38, -168, 54, 42, '#4d825e'], [0, -210, 66, 48, '#2f5944'], [12, -190, 44, 34, '#6aa16d']].forEach(([cx, cy, rx, ry, col], idx) => {
+        blob(c, cx + sway, cy, rx, ry, col, 0.78, 75 + idx);
+      });
+    } else if (type === 'streetlamp') {
+      ink(c, [[0, 0], [0, -240], [34, -240], [34, -222]], 4.5, '#2b2826', false, 81);
+      // Warm watercolor halo bloom
+      const g = c.createRadialGradient(34, -212, 4, 34, -212, 78);
+      g.addColorStop(0, 'rgba(255,236,170,0.85)');
+      g.addColorStop(0.45, 'rgba(255,195,105,0.28)');
+      g.addColorStop(1, 'rgba(255,180,90,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(34, -212, 78, 0, TAU); c.fill();
+      blob(c, 34, -212, 11, 14, '#fff7d6', 0.95, 82);
+    } else if (type === 'lantern') {
+      const swing = Math.sin(t * 3.2) * 0.14;
+      c.rotate(swing);
+      const glow = c.createRadialGradient(0, 18, 4, 0, 18, 68);
+      glow.addColorStop(0, 'rgba(255,232,150,0.85)');
+      glow.addColorStop(0.5, 'rgba(255,175,85,0.28)');
+      glow.addColorStop(1, 'rgba(255,150,60,0)');
+      c.fillStyle = glow; c.beginPath(); c.arc(0, 18, 68, 0, TAU); c.fill();
+      const body = [[-11, 4], [11, 4], [14, 30], [-14, 30]];
+      wash(c, body, '#ffd97d', 0.95, 91);
+      ink(c, body, 2.2, '#2a211c', true, 92);
+      ink(c, [[-14, 4], [0, -6], [14, 4]], 2.2, '#2a211c', false, 93);
+    } else if (type === 'umbrella') {
+      const canopy = [[-82, 0], [-48, -42], [0, -56], [48, -42], [82, 0], [32, -8], [0, -4], [-32, -8]];
+      wash(c, canopy, '#c94a4a', 0.9, 95);
+      ink(c, canopy, 2.6, '#2a211c', true, 96);
+      ink(c, [[0, -56], [0, 72], [12, 80]], 3, '#3b2d26', false, 97);
+    } else if (type === 'fireflies') {
+      for (let i = 0; i < 18; i++) {
+        const fx = hash(i * 19 + 3) * W + Math.sin(t * 1.1 + i * 2) * 35;
+        const fy = 420 + hash(i * 37 + 7) * 680 + Math.cos(t * 0.9 + i) * 28;
+        const pulse = 0.25 + 0.75 * Math.abs(Math.sin(t * 2.5 + i * 1.7));
+        c.fillStyle = `rgba(255,242,140,${pulse * 0.35})`;
+        c.beginPath(); c.arc(fx, fy, 11 * pulse, 0, TAU); c.fill();
+        c.fillStyle = `rgba(255,252,210,${pulse})`;
+        c.beginPath(); c.arc(fx, fy, 2.8, 0, TAU); c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  // Expressive Storybook Character Rig
+  function person(c, o, t) {
+    const {
+      x, y, s = 1, facing = 1,
+      cloth = '#c85a48', skin = '#d9a47e', hair = '#261c24', scarf = '#f2c14e',
+      walk = false, wave = false, talk = false,
+      umbrella = false, lantern = false, emotion = 'happy'
+    } = o;
+
+    const bob = walk ? -Math.abs(Math.sin(t * 6.5)) * 8 : Math.sin(t * 2.2) * 2.5;
+    const step = walk ? Math.sin(t * 6.5) * 24 : 0;
+    const wind = Math.sin(t * 2.6) * 14;
+
+    c.save();
+    c.translate(x, y + bob);
+    c.scale(s * facing, s);
+
+    // Grounded watercolor contact shadow
+    blob(c, 0, 4 - bob, 44, 11, '#261c24', 0.28, 101);
+
+    // Legs
+    ink(c, [[-12, -92], [-12 - step * 0.4, -46], [-12 - step, -2], [-2 - step, -2]], 7, '#343045', false, 102);
+    ink(c, [[12, -92], [12 + step * 0.4, -46], [12 + step, -2], [22 + step, -2]], 7, '#343045', false, 103);
+
+    // Back Arm
+    const backHandX = umbrella ? 28 : lantern ? 46 : -36 - step * 0.5;
+    const backHandY = umbrella ? -198 : lantern ? -138 : -118;
+    ink(c, [[-24, -182], [-34, -148], [backHandX, backHandY]], 6.5, cloth, false, 104);
+    blob(c, backHandX, backHandY, 8, 8, skin, 0.95, 105);
+
+    // Flowing Storybook Coat / Panjabi / Frock
+    const torso = [[-32, -196], [32, -196], [52, -84], [-52, -84]];
+    wash(c, torso, cloth, 0.92, 106);
+    ink(c, torso, 2.8, '#2a211c', true, 107);
+
+    // Flowing Scarf / Dupatta reacting to wind
+    const scarfTail = [[-16, -190], [-52 - wind * 0.5, -172], [-86 - wind, -158 + Math.cos(t * 3) * 8], [-76 - wind, -142 + Math.cos(t * 3) * 8], [-12, -174]];
+    wash(c, scarfTail, scarf, 0.88, 108);
+    ink(c, scarfTail, 2.0, '#2a211c', true, 109);
+
+    // Front Arm
+    let frontHandX = 36 + step * 0.5, frontHandY = -118;
+    if (wave) { frontHandX = 56 + Math.sin(t * 8) * 14; frontHandY = -238 + Math.cos(t * 8) * 8; }
+    else if (lantern) { frontHandX = 58; frontHandY = -152; }
+    else if (umbrella) { frontHandX = 24; frontHandY = -196; }
+    ink(c, [[24, -182], [38, -148], [frontHandX, frontHandY]], 6.5, cloth, false, 110);
+    blob(c, frontHandX, frontHandY, 8, 8, skin, 0.95, 111);
+
+    // Held Props (anchored directly to hand!)
+    if (umbrella) prop(c, 'umbrella', frontHandX + 4, frontHandY - 68, 1.05, t);
+    if (lantern) prop(c, 'lantern', frontHandX + 2, frontHandY + 4, 0.92, t);
+
+    // Head + Expressive Face
+    c.save();
+    c.translate(0, -248);
+    c.rotate(Math.sin(t * 1.8) * 0.035);
+
+    // Back Hair
+    blob(c, -4, -6, 58, 56, hair, 0.95, 112);
+    // Face
+    blob(c, 4, 4, 46, 49, skin, 0.96, 113);
+    ink(c, Array.from({ length: 14 }, (_, i) => [4 + Math.cos(i / 14 * TAU) * 46, 4 + Math.sin(i / 14 * TAU) * 49]), 2.6, '#2a211c', true, 114);
+    // Hair Fringe
+    const fringe = [[-44, -14], [-30, -48], [10, -56], [46, -38], [50, -10], [20, -28], [-12, -22]];
+    wash(c, fringe, hair, 0.96, 115);
+
+    // Rosy watercolor cheeks
+    blob(c, -22, 18, 11, 7, '#e27373', 0.45, 116);
+    blob(c, 30, 18, 11, 7, '#e27373', 0.45, 117);
+
+    // Eyes with natural blinking
+    const blink = t % 3.9 > 3.74;
+    for (const ex of [-10, 20]) {
+      if (blink) {
+        ink(c, [[ex - 7, 2], [ex + 7, 2]], 2.6, '#261c24', false, 118);
+      } else {
+        c.fillStyle = '#261c24';
+        c.beginPath(); c.ellipse(ex, 2, 5.2, 7.2, 0, 0, TAU); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(ex - 1.8, -0.5, 2, 0, TAU); c.fill();
+      }
+      // Eyebrows
+      const browY = emotion === 'wonder' ? -15 : -11;
+      ink(c, [[ex - 8, browY], [ex + 8, browY - (emotion === 'sad' ? -3 : 2)]], 2.2, '#261c24', false, 119);
+    }
+
+    // Delicate ink nose
+    ink(c, [[6, 5], [10, 15], [5, 17]], 1.8, '#8a573e', false, 120);
+
+    // Mouth / Lip-Sync
+    if (talk && Math.sin(t * 15) > 0.15) {
+      blob(c, 6, 30, 9, 6 + Math.abs(Math.sin(t * 15)) * 5, '#7a2b3b', 0.9, 121);
+    } else if (emotion === 'wonder') {
+      blob(c, 6, 30, 6, 7, '#7a2b3b', 0.85, 122);
+    } else {
+      ink(c, [[-6, 27], [6, 34], [19, 27]], 2.4, '#6e2836', false, 123);
+    }
+
+    c.restore();
+    c.restore();
+  }
+
+  // Full Multi-Layer Storybook Scene Presets
+  function scene(c, t, mood = 'rainy_ghat') {
+    const isNight = mood === 'firefly_night';
+    const isRain = mood === 'rainy_ghat';
+
+    // 1. Watercolor Sky Wash
+    const sky = c.createLinearGradient(0, 0, 0, 740);
+    if (isNight) {
+      sky.addColorStop(0, '#141d38'); sky.addColorStop(0.55, '#2b3e63'); sky.addColorStop(1, '#586985');
+    } else if (isRain) {
+      sky.addColorStop(0, '#5a728a'); sky.addColorStop(0.55, '#9ab0bf'); sky.addColorStop(1, '#dfd6c7');
+    } else {
+      sky.addColorStop(0, '#e89566'); sky.addColorStop(0.55, '#f6c88a'); sky.addColorStop(1, '#fbf0d4');
+    }
+    c.fillStyle = sky; c.fillRect(0, 0, W, 760);
+
+    // Sun / Moon bloom
+    const celX = W * 0.56, celY = 300;
+    if (isNight) {
+      blob(c, celX, celY, 95, 95, '#fff6cc', 0.16, 201);
+      blob(c, celX, celY, 48, 48, '#fffbe6', 0.92, 202);
+    } else if (!isRain) {
+      blob(c, celX, celY, 150, 150, '#ffe3a3', 0.35, 203);
+      blob(c, celX, celY, 74, 74, '#eb6b40', 0.88, 204);
+    }
+
+    // Drifting Watercolor Clouds
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 260 + t * (12 + i * 3)) % (W + 240)) - 120;
+      const cy = 120 + i * 72;
+      const col = isNight ? '#445878' : isRain ? '#798fa3' : '#fff8eb';
+      blob(c, cx, cy, 88, 34, col, 0.55, 210 + i);
+      blob(c, cx + 52, cy - 12, 62, 28, col, 0.5, 220 + i);
+    }
+
+    // Far Distant Mist Horizon
+    const hillPts = [[-20, 740]];
+    for (let x = -20; x <= W + 40; x += 60) {
+      hillPts.push([x, 650 + Math.sin(x * 0.012 + 1) * 26 + Math.cos(x * 0.025) * 14]);
+    }
+    hillPts.push([W + 40, 740]);
+    wash(c, hillPts, isNight ? '#24344d' : isRain ? '#69828f' : '#7b8a7d', 0.72, 230);
+
+    // Midground Village Bank, Hut & Trees
+    wash(c, [[-20, 750], [W + 20, 750], [W + 20, 695], [-20, 702]], isNight ? '#1f3636' : '#4a7059', 0.88, 235);
+    prop(c, 'hut', 148, 712, 0.95, t);
+    prop(c, 'tree', 610, 725, 1.05, t);
+    if (isNight || isRain) prop(c, 'streetlamp', 285, 725, 0.85, t);
+
+    // Realistic Watercolor River with Reflections & Ripples
+    water(c, 730, 320, t, {
+      topCol: isNight ? '#283d5e' : isRain ? '#678496' : '#d99b6c',
+      deepCol: isNight ? '#111b2e' : '#24455c',
+      glowCol: isNight ? '#ffe9a8' : isRain ? '#e6eef2' : '#ffdfa3',
+      lightX: isRain ? 310 : celX,
+      rain: isRain
+    });
+
+    // Drifting Wooden Boat
+    const boatX = ((t * 22 + 460) % (W + 240)) - 120;
+    prop(c, 'boat', boatX, 828, 0.82, t);
+
+    // Foreground Riverbank & Weathered Ghat Steps
+    wash(c, [[-20, 1020], [W + 20, 1005], [W + 20, H + 20], [-20, H + 20]], isNight ? '#2c3835' : '#9c8c6e', 0.95, 240);
+    prop(c, 'ghat', 0, 950, 1.0, t);
+
+    // Weather VFX: Angled Watercolor Rain or Glowing Fireflies
+    if (isRain) {
+      c.save();
+      c.strokeStyle = 'rgba(235, 245, 255, 0.42)';
+      c.lineWidth = 1.6;
+      for (let i = 0; i < 65; i++) {
+        const rx = (hash(i * 19) * (W + 180) - (t * 140) % (W + 180) + W + 180) % (W + 180) - 60;
+        const ry = (hash(i * 41) * H + t * (560 + (i % 4) * 80)) % H;
+        c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx - 12, ry + 34); c.stroke();
+      }
+      c.restore();
+    }
+    if (isNight) prop(c, 'fireflies', 0, 0, 1, t);
+  }
+
+  function paperTexture(c) {
+    c.drawImage(getGrain(), 0, 0);
+  }
+
+  // Hand-painted Watercolor Parchment Caption Banner (Bangla & English ready)
+  function caption(c, text, y = 116) {
+    if (!text) return;
+    c.save();
+    c.font = '700 38px "Hind Siliguri", "Noto Sans Bengali", Georgia, serif';
+    const w = Math.min(W - 64, c.measureText(text).width + 72);
+    const pts = [[W / 2 - w / 2, y - 36], [W / 2 + w / 2, y - 32], [W / 2 + w / 2 - 6, y + 36], [W / 2 - w / 2 + 6, y + 34]];
+    wash(c, pts, '#fcf6e8', 0.92, 301);
+    ink(c, pts, 2.0, '#5c4738', true, 302);
+    c.fillStyle = '#2a211c';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, W / 2, y + 2);
+    c.restore();
+  }
+
+  return { wash, blob, ink, water, prop, person, scene, paperTexture, caption, W, H };
+})();

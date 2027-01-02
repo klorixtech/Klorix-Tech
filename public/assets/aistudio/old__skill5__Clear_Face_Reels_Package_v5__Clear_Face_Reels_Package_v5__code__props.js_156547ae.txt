@@ -1,0 +1,64 @@
+/* v5: words in a script line -> object appears (held, worn, placed, or popup). */
+const PROPS = (() => {
+  const INK = '#2a1b17';
+  const S = (c, fill, path, w = 5) => { c.beginPath(); path(); c.fillStyle = fill; c.fill(); c.lineWidth = w; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); };
+  const box = (c, col, x, y, w, h, r = 8) => S(c, col, () => c.roundRect(x, y, w, h, r));
+  // icons are drawn around (0,0), about 160px
+  const ART = {
+    phone: c => { box(c,'#222c3d',-36,-70,72,140,14); box(c,'#8fd3ff',-28,-54,56,100,6); },
+    umbrella: c => { c.fillStyle = INK; c.fillRect(-4,-30,8,100); S(c,'#27477d',() => { c.arc(0,-25,85,Math.PI,0); c.closePath(); }); },
+    book: c => { box(c,'#c0392b',-58,-70,116,140); box(c,'#fdf6e3',-44,-58,90,116,3); box(c,'#c0392b',-58,-70,26,140,6); },
+    bag: c => { S(c,'rgba(0,0,0,0)',() => c.arc(0,-28,30,Math.PI,0),9); box(c,'#8a5634',-65,-30,130,95,16); box(c,'#f4c542',-12,0,24,20,4); },
+    money: c => { for (const d of [18,0,-18]) box(c,'#5fae6b',-70+d/2,-35+d,140,70,8); S(c,'#d8f0d0',() => c.arc(-9,-18,22,0,7),4); },
+    tea: c => { box(c,'#fff',-45,-25,90,80,14); S(c,'rgba(0,0,0,0)',() => c.arc(48,12,20,-1.5,1.5),8); box(c,'#a86432',-36,-18,72,14,5); for (const x of [-18,14]) S(c,'rgba(0,0,0,0)',() => { c.moveTo(x,-35); c.bezierCurveTo(x+22,-52,x-18,-62,x+5,-82); },5); },
+    house: c => { box(c,'#f1d9a7',-70,-10,140,90,4); S(c,'#b5483a',() => { c.moveTo(-90,-8); c.lineTo(0,-82); c.lineTo(90,-8); c.closePath(); }); box(c,'#7a4a2b',-18,25,36,55,4); box(c,'#8fd3ff',28,12,28,26,3); },
+    chador: c => S(c,'#8e3b46',() => { c.moveTo(-70,-55); c.lineTo(70,-55); c.lineTo(48,65); c.lineTo(-48,65); c.closePath(); })
+  };
+  const emo = e => c => { c.font = "130px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji'"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.fillText(e,0,5); };
+  // [id, Bangla words, place]
+  const LIST = [
+    ['chador','চাদর|শাল','wear'], ['phone','মোবাইল|ফোন','hand'], ['umbrella','ছাতা','hand'], ['book','বই|খাতা','hand'],
+    ['bag','ব্যাগ|থলে','hand'], ['money','টাকা|বেতন','hand'], ['tea','চা','hand'], ['house','ঘর|বাড়ি|বাসা','place'],
+    ['🚲','সাইকেল','place'], ['🛺','রিকশা','place'], ['🚗','গাড়ি','place'], ['⛵','নৌকা','place'], ['🌳','গাছ','place'],
+    ['🌹','ফুল','popup'], ['🍚','ভাত|খাবার','popup'], ['✉️','চিঠি','popup'], ['⏰','ঘড়ি|সময়','popup'], ['💊','ওষুধ','popup'], ['🌧️','বৃষ্টি','popup']
+  ].map(([id, words, place]) => ({ id, place, art: ART[id] || emo(id),
+    re: new RegExp(`(?<![\\u0980-\\u09FF])(${words})(টা|টি|টাই|টাও|ের|র|ে|তে|য়|কে|গুলো)?(?![\\u0980-\\u09FF])`, 'u') }));
+  const detect = text => LIST.filter(p => p.re.test((text || '').normalize('NFC')));
+  const pop = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7*(k-1)**3 + 1.7*(k-1)**2;
+  const at = (c, p, x, y, s) => { c.save(); c.translate(x,y); c.scale(s,s); p.art(c); c.restore(); };
+
+  // attach to the speaking/focus actor for this line
+  function dress(look, items) {
+    const o = Object.assign({}, look);
+    o.holdItem = items.find(p => p.place === 'hand'); o.hand = null;
+    if (items.some(p => p.id === 'chador')) o.wear = (c, y) => {
+      for (const s of [-1,1]) S(c,'#8e3b46',() => { c.moveTo(s*30,y-8); c.quadraticCurveTo(s*125,y+5,s*118,y+95); c.lineTo(s*70,y+290); c.lineTo(s*12,y+270); c.closePath(); });
+    };
+    return o;
+  }
+  function held(c, look) {
+    if (!look.holdItem || !look.hand) return;
+    const m = look.hand, q = m.transformPoint(new DOMPoint(0,30)), s = Math.hypot(m.a,m.b);
+    c.save(); c.setTransform(1,0,0,1,q.x,q.y); c.scale(s*.8,s*.8); look.holdItem.art(c); c.restore();
+  }
+  function placed(c, items, age, ground) {
+    items.filter(p => p.place === 'place').slice(0,2).forEach((p,i) => at(c, p, i ? 920 : 160, ground-190, 1.8*pop(age/.35 - i*.3)));
+  }
+  function popups(c, items, age) {
+    items.slice(0,3).forEach((p,i) => { const k = pop(age/.35 - i*.35); if (!k) return;
+      c.save(); c.translate(150 + i*190, 430 + Math.sin(age*3+i)*8); c.scale(k,k);
+      S(c,'#fff',() => c.arc(0,0,82,0,7),7); at(c,p,0,0,.7); c.restore(); });
+  }
+  function front(c, t) { // foreground layer
+    for (let i = 0; i < 14; i++) { const x = (i*97 + t*(25+i%4*9)) % 1180 - 50, y = (i*211 + t*40) % 1200 + 200;
+      c.save(); c.translate(x,y); c.rotate(t+i); c.fillStyle = i%2 ? 'rgba(111,160,80,.7)' : 'rgba(226,166,60,.7)'; c.beginPath(); c.ellipse(0,0,12,5,0,0,7); c.fill(); c.restore(); }
+  }
+  const BASE = CF.LOOKS;
+  Object.assign(BASE, {
+    farmer:     Object.assign({}, BASE.man,     {shirt:'#e9e2cf', pants:'#3f7d6b', top:'tshirt', skin:'#c98a62'}),
+    shopkeeper: Object.assign({}, BASE.old_man, {hair:'#2b1b14', shirt:'#7a5c8e', glasses:false}),
+    teacher:    Object.assign({}, BASE.hijabi,  {hijab:'#8e3b46', shirt:'#d8a657', pants:'#4a3b52', glasses:true}),
+    grandma:    Object.assign({}, BASE.woman_bun, {hair:'#dedbd5', shirt:'#e8e1d0', pants:'#e8e1d0', dupatta:'#8a9bb0', glasses:true})
+  });
+  return { detect, dress, held, placed, popups, front, LIST };
+})();

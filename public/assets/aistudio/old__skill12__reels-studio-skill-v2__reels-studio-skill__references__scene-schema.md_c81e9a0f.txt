@@ -1,0 +1,29 @@
+# Storyboard JSON
+```json
+{
+ "title": "string",
+ "lang": "bn",
+ "voice": "Kore",
+ "voiceStyle": "energetic, clear Bangla explainer",
+ "palette": {"bg1":"#101b3d","bg2":"#1f3b73","accent":"#ffd23f","text":"#ffffff"},
+ "assets": [{"id":"battery_modern","brief":"what to draw, which parts must be visible"}],
+ "scenes": [{
+   "narration": "spoken text",
+   "heading": "max 4 words",
+   "layers": [{
+     "asset":"battery_modern",
+     "x":540,"y":900,"w":700,
+     "enter":"pop","idle":"float","delay":0.0
+   }],
+   "labels": [{"text":"+ পজিটিভ","x":300,"y":1250,"tx":430,"ty":1100,"delay":0.8}]
+ }]
+}
+```
+- Canvas 1080x1920. x,y = centre of the layer; w = width (height follows the viewBox).
+- enter: pop | slideL | slideR | slideUp | fade | draw-in (same as fade)
+- idle: float | pulse | shake | spin | none
+- Optional per layer: "toX","toY","toRot" move it there during the scene (opening a back cover, inserting a battery).
+- Keep art within y 330-1420. Heading sits above, captions below.
+- Layers and labels may set "onWord": "a word from that narration" to appear exactly when it is spoken (preferred over delay).
+- "tone": informative | funny | story
+- labels: x,y = the text position, tx,ty = the point on the object.

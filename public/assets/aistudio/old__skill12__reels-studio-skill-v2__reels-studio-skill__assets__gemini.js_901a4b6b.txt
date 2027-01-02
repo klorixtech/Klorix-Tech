@@ -1,0 +1,67 @@
+// Gemini REST calls with model fallback. Pass the key from a secret/proxy, never hardcode it.
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+export const CHAINS = {
+  director: ['gemini-3.5-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'],
+  artist: ['gemini-3.8-flash','gemini-3.6-flash','gemini-3.7-flash','gemini-3.5-flash'],
+  voice: ['gemini-3.8-flash-lite-tts','gemini-3.8-flash-tts'],
+};
+async function call(chain, body, key, onStatus = () => {}) {
+  let last;
+  for (const model of chain) {
+    onStatus({ model, state: 'running' });
+    try {
+      const r = await fetch(`${BASE}${model}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(90000) });
+      if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
+      const j = await r.json();
+      const parts = j.candidates?.[0]?.content?.parts;
+      if (!parts) throw new Error('empty response');
+      onStatus({ model, state: 'done' });
+      return parts;
+    } catch (e) { last = e; onStatus({ model, state: 'failed', error: String(e) }); }
+  }
+  throw last;
+}
+export async function askJSON(chain, system, user, key, onStatus) {
+  const parts = await call(chain, {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: 'user', parts: [{ text: user }] }],
+    generationConfig: { responseMimeType: 'application/json' } }, key, onStatus);
+  const t = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+  return JSON.parse(t.replace(/^```(json)?|```$/gm, '').trim());
+}
+// Returns an ArrayBuffer of WAV audio.
+export async function speak(story, key, onStatus) {
+  const text = story.scenes.map(s => s.narration).join(' <long pause> ');
+  const parts = await call(CHAINS.voice, {
+    contents: [{ role: 'user', parts: [{ text, speech_metadata: { style: story.voiceStyle || 'clear and lively' } }] }],
+    generationConfig: { responseModalities: ['AUDIO'],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: story.voice || 'Kore' } } } } }, key, onStatus);
+  const d = parts.find(p => p.inlineData)?.inlineData;
+  if (!d) throw new Error('no audio returned');
+  const raw = Uint8Array.from(atob(d.data), c => c.charCodeAt(0));
+  return /wav/i.test(d.mimeType) ? raw.buffer : pcmToWav(raw);
+}
+function pcmToWav(pcm, rate = 24000) {
+  const out = new Uint8Array(44 + pcm.length), v = new DataView(out.buffer);
+  const s = (o, t) => [...t].forEach((c, i) => out[o + i] = c.charCodeAt(0));
+  s(0,'RIFF'); v.setUint32(4, 36 + pcm.length, true); s(8,'WAVEfmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  s(36,'data'); v.setUint32(40, pcm.length, true); out.set(pcm, 44);
+  return out.buffer;
+}
+
+// Word timings from the generated voice. Returns [] on any failure: engine.js then estimates.
+export async function transcribeWords(wav, lang, key, onStatus) {
+  try {
+    const b = new Uint8Array(wav); let bin = '';
+    for (let i = 0; i < b.length; i += 32768) bin += String.fromCharCode(...b.subarray(i, i + 32768));
+    const parts = await call(['gemini-3.5-transcribe'], {
+      contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: btoa(bin) } }] }],
+      generationConfig: { audioTranscriptionConfig: {
+        wordTimestamp: true, languageCodes: [lang === 'en' ? 'en-US' : 'bn-BD'] } } }, key, onStatus);
+    return parts.flatMap(p => p.audioTranscription?.words || []);
+  } catch { return []; }
+}

@@ -1,0 +1,26 @@
+---
+name: threejs-3d-story
+description: Make code-based 3D stylized fairy-tale and storytelling animations in the browser using Three.js (WebGL) + HTML5 Canvas caption compositing and WebM video export. Features stylized low-poly / toy-diorama 3D characters, enchanted castles, glowing lanterns, reflective animated 3D water, pine forests, dynamic shadows, volumetric fog, cinematic 3D camera moves (orbit, dolly, crane), and Bangla/English captions.
+---
+# Three.js 3D Fairy-Tale Story Engine
+
+## Style rules
+- **3D Aesthetic:** Stylized low-poly / soft toy-diorama fairy-tale look (`MeshStandardMaterial` with soft roughness `0.65–0.85`, warm rim light, cool twilight ambient light, exponential distance fog).
+- **Real-Time Lighting & Shadows:** Combine a cool moon/sun `DirectionalLight` (casting soft PCF shadows), a `HemisphereLight` for sky-ground bounce, and warm `PointLight` emitters inside lanterns, castle windows, and magic crystals.
+- **3D Characters:** Articulated hierarchical `THREE.Group` rigs (torso, head, eyes, crown/hat, swinging arms & legs, handheld glowing lantern) supporting `walk`, `wave`, `idle` breathing, and smooth world-space path movement.
+- **3D Environments:** Procedural enchanted island/village terrain, animated shimmering 3D river plane, multi-tiered stylized pine trees, glowing castle spires, cobblestone path, and floating 3D fireflies.
+- **Cinematic 3D Camera:** Smooth keyframed `camera.position` and `camera.lookAt` transitions (orbit, dolly push-in, crane pan).
+- **Export Pipeline:** Composites the Three.js WebGL canvas + 2D Bangla/English caption overlay onto a single export canvas for clean 30 fps `MediaRecorder` WebM downloads.
+
+## Workflow
+1. Split the story into 3–5 second 3D camera shots with camera start/end coordinates, character positions/actions, lighting mood (`moonlit_magic`, `golden_sunset`), and Bangla/English captions.
+2. Start from `examples/story.html`; it loads Three.js CDN + `scripts/story3d.js`.
+3. Keep `update(t)` deterministic based on elapsed time `t` so replays and WebM exports match frame-for-frame.
+4. Customize characters with `outfit`, `skin`, `hat` (`crown`, `wizard`, `none`), `lantern`, `walk`, `wave`.
+
+## API
+- `Story3D.init(webglCanvas, mood)` — sets up renderer, shadows, fog, lights, enchanted 3D terrain, river, castle, trees & fireflies
+- `Story3D.createCharacter(opts)` — builds an articulated 3D character rig with `update(t, state)`
+- `Story3D.setCamera(pos, lookAt)` — positions the 3D perspective camera smoothly
+- `Story3D.render(t)` — advances water ripples, fireflies, lantern flicker, and renders WebGL frame
+- `Story3D.compositeCaption(exportCtx, webglCanvas, captionText)` — merges WebGL + Bangla/English subtitle onto export canvas

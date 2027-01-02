@@ -1,0 +1,52 @@
+---
+name: studio-2d-animation-engine
+description: Build studio-grade, code-based 2D and 2.5D hybrid storytelling animated videos using pure HTML5, CSS3, SVG, and HTML5 Canvas/JavaScript. Specializes in viral 9:16 Shorts/Reels and 16:9 explainers featuring expressive 2D vector characters (capsule-body stickman or semi-realistic rigs) composited into atmospheric perspective environments (streets, river ghats, interiors, vehicles, caves) with volumetric god rays, realistic procedural water reflections, detailed vector props, 12 Principles of Animation, viral bold-outline captions, and browser-based WebM video export.
+version: 3.0.0
+tags:
+  - 2d-animation
+  - html5-video
+  - svg-rigging
+  - storytelling
+  - motion-graphics
+  - procedural-vfx
+---
+
+# Studio 2D & 2.5D Storytelling Animation Skill
+
+## Purpose
+Use this skill whenever the user wants to generate a **code-based animated video** (HTML/CSS/JS/SVG/Canvas) or build a **2D animation generator tool**. Every generated animation must achieve high-production storytelling polish: rich atmospheric depth, expressive non-robotic character motion, realistic lighting/water/streets, custom procedural vector props, and synchronized bold captions.
+
+## Visual Style DNA (2.5D Hybrid Storytelling)
+Unless the user specifies a different art direction, default to the **2.5D Hybrid Storytelling** aesthetic:
+1. **Characters (2D Vector Hero Layer):**
+   - Crisp thick ink outlines (`#18181b`, stroke-width `5px–7px`, `stroke-linecap: round`, `stroke-linejoin: round`).
+   - Expressive spherical/oval head with subtle 3D inner rim shading, layered eyes (blinking + eye darts), dynamic eyebrows, modular lip-sync mouths (visemes), and custom hats/hair.
+   - Pill/capsule torso (or articulated semi-realistic torso) with rich outfit textures, glossy highlights, belts, badges, and directional cel-shading matching scene lighting.
+   - Flexible quadratic/cubic Bézier limbs with rounded joints that smoothly reach, grip props, bend, walk, and gesture along natural curved arcs.
+2. **Environments (Rich 2.5D Perspective Backdrop):**
+   - True 1-point or 2-point perspective architecture (brick walls, castle masonry, roads/highways, river ghats, car interiors, mine shafts).
+   - Multi-layer parallax stack (Sky -> Far Horizon Haze -> Midground Stage -> Action Plane -> Foreground Framing).
+   - Procedural realism for **water** (inverted reflections, horizontal sine-wave distortion, specular shimmer, concentric ripples) and **surfaces** (asphalt grain, mossy steps, wet puddles, swaying layered foliage).
+3. **Props & Objects (Zero Broken External Images):**
+   - Never rely on external image URLs that may break or mismatch the style.
+   - Generate **every required object** (paint rollers, tools, steering wheels, dashboards, smartphones, boats, lamps, vehicles, furniture) as clean, multi-layered inline SVG or Canvas procedural vectors with base gradients, inner shadows, specular rim highlights, and grounded contact shadows.
+4. **Lighting & Atmosphere:**
+   - Volumetric god rays / overhead spotlight cones with `mix-blend-mode: screen` and drifting animated dust motes.
+   - Unified light direction across background, props, and character rim-lighting.
+   - Grounded contact shadows + perspective cast shadows under feet and objects.
+5. **Viral Subtitles & Pacing:**
+   - Centered lower-third word-by-word captions: bold geometric sans-serif (`Montserrat ExtraBold` / `Impact` / `Hind Siliguri Bold` for Bangla), pure white fill (`#FFFFFF`), heavy black stroke (`paint-order: stroke fill`), drop shadow, and subtle spring pop-in animation (`scale(0.85) -> scale(1.05) -> scale(1)`).
+
+## Mandatory Execution Workflow
+When asked to create an animated video or animation tool, follow this 5-step pipeline:
+1. **Script & Scene Breakdown:** Split the story into timed scenes (2–5 seconds per shot) with camera framing (`wide`, `medium`, `close-up`, `dolly-in`, `pan`), lighting mood, and word-level caption timings.
+2. **Load Reference Standards:**
+   - Read `references/01-character-rigging.md` for anatomical rigging, visemes, and easing rules.
+   - Read `references/02-environments-and-water.md` for perspective streets, river ghats, and water reflections.
+   - Read `references/03-lighting-vfx-camera.md` for god rays, spotlights, particles, and virtual camera moves.
+   - Read `references/04-procedural-props-guide.md` for generating any custom vector object/prop.
+   - Read `references/05-viral-captions-audio.md` for caption styling and procedural Web Audio SFX.
+   - For capsule-stickman characters, read `references/06-stick-rig.md` and use `templates/stick-rig.js`.
+3. **Generate Clean Modular Code:** Output a single self-contained HTML file (or modular HTML/CSS/JS files matching `templates/engine-core.js` and `templates/demo-story-video.html`) running smoothly at 60 FPS via `requestAnimationFrame`.
+4. **Apply 12 Principles of Animation:** Never use linear CSS transitions for character motion. Use cubic-bezier easing, breathing idle loops, natural blinking (3–5s intervals), anticipation before actions, and follow-through settle frames.
+5. **Include Video Export Controls:** Always provide a clean floating studio HUD (hidden during recording) with Play/Pause, Restart, Scene Selector, Aspect Ratio toggle (`9:16` Shorts / `16:9` YouTube), and one-click **Record & Download WebM** using `canvas.captureStream(60)` + `MediaRecorder`.

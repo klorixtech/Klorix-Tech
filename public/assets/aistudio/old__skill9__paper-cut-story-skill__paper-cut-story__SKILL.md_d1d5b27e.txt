@@ -1,0 +1,24 @@
+---
+name: paper-cut-story
+description: Make storytelling animations in a layered paper-cut collage style (HTML Canvas), with original characters, rural Bangladeshi river scenes, Bangla captions and WebM export. Use when the user asks for a paper-craft, cut-out, collage or folk-art animation or story video.
+---
+# Paper-cut story
+
+## Style rules
+- Flat coloured paper with grain, uneven hand-cut edges and offset drop shadows. No black outlines.
+- Characters: bean-shaped head, big round glasses or dot eyes, trapezoid clothes, separate paper-strip limbs joined by brass pins.
+- Depth comes from stacked layers that move at different speeds.
+- Motion is stepped at 12 fps for a stop-motion feel; the video exports at 30 fps.
+
+## Workflow
+1. Split the story into shots of 2 to 5 seconds, each with characters, action and caption.
+2. Start from `examples/story.html`; it uses `scripts/paper.js`.
+3. Keep `render(t)` deterministic. Put captions in the `CAPS` list as [start, end, text].
+4. For a new character, change skin, cloth, hair and accessory colours. Keep designs original.
+5. Screenshot several times in the timeline and fix overlaps before delivering.
+
+## API
+`Paper.cut(ctx, points, color)`, `Paper.disc(ctx, x, y, rx, ry, color)`, `Paper.person(ctx, {x,y,s,cloth,skin,hair,wave,walk,talk,glasses}, t)`, `Paper.scene(ctx, t)`
+
+## Limits
+Side and three-quarter views and audio-driven lip sync are not included.

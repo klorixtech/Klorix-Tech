@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio 2D/2.5D Storytelling Animation Demo (9:16)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0f19;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      gap: 14px;
+    }
+    .stage-wrap {
+      position: relative;
+      height: min(82vh, 820px);
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.1);
+      background: #000;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      background: #141c2f;
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+      transition: transform 0.1s, background 0.2s;
+    }
+    button:hover { background: #1d4ed8; }
+    button:active { transform: scale(0.96); }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
+    button.record { background: #e11d48; }
+    button.record:hover { background: #be123c; }
+    .status { font-size: 12px; color: #94a3b8; min-width: 110px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap">
+    <canvas id="stage" width="720" height="1280"></canvas>
+  </div>
+
+  <div class="hud">
+    <button id="btnPlay">Pause</button>
+    <button id="btnRestart" class="secondary">Restart</button>
+    <button id="btnScene1" class="secondary">Scene 1: Volumetric Room</button>
+    <button id="btnScene2" class="secondary">Scene 2: River Ghat & Water</button>
+    <button id="btnExport" class="record">Export Video (WebM)</button>
+    <span class="status" id="statusText">0.0s / 10.0s</span>
+  </div>
+
+  <script src="engine-core.js"></script>
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // Offscreen reflection canvas for realistic water shader
+    const reflCanvas = document.createElement('canvas');
+    reflCanvas.width = W;
+    reflCanvas.height = 420;
+    const rctx = reflCanvas.getContext('2d');
+
+    // Pre-generate dust motes & rain/ripple particles
+    const dustMotes = Array.from({ length: 38 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.65,
+      r: 1.2 + Math.random() * 2.4,
+      speedY: -8 - Math.random() * 14,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    const ripples = [
+      { x: 240, y: 980, t: 0.1 },
+      { x: 510, y: 1050, t: 0.55 },
+      { x: 370, y: 920, t: 0.82 }
+    ];
+
+    const grassBlades = Array.from({ length: 65 }, (_, i) => ({
+      x: (i / 65) * W + (Math.random() * 14 - 7),
+      h: 45 + Math.random() * 55,
+      lean: (Math.random() - 0.5) * 18,
+      phase: Math.random() * Math.PI * 2,
+      color: i % 3 === 0 ? '#15803d' : i % 3 === 1 ? '#22c55e' : '#4ade80'
+    }));
+
+    const TOTAL_DURATION = 10.0;
+    const CAPTIONS = [
+      { start: 0.2, end: 1.5, text: 'Every detail', highlight: false },
+      { start: 1.5, end: 2.9, text: 'from light beams', highlight: true },
+      { start: 2.9, end: 4.8, text: 'to character motion', highlight: false },
+      { start: 5.2, end: 6.7, text: 'realistic water', highlight: true },
+      { start: 6.7, end: 8.3, text: 'and reflections', highlight: false },
+      { start: 8.3, end: 9.8, text: '100% pure code!', highlight: true }
+    ];
+
+    let elapsed = 0;
+    let playing = true;
+    let lastTs = performance.now();
+
+    // ---------------- SCENE 1: VOLUMETRIC PRISON / INTERIOR ROOM ----------------
+    function renderScene1(t) {
+      const camZoom = StudioEngine.lerp(1.0, 1.06, StudioEngine.Ease.inOutCubic(t / 5));
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-W / 2, -H / 2);
+
+      // 1. 2-Point Perspective Walls
+      const leftWallGrad = ctx.createLinearGradient(0, 150, 500, 950);
+      leftWallGrad.addColorStop(0, '#2a6f8f');
+      leftWallGrad.addColorStop(1, '#183d52');
+      ctx.fillStyle = leftWallGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 140); ctx.lineTo(490, 310); ctx.lineTo(490, 960); ctx.lineTo(0, 1140);
+      ctx.closePath(); ctx.fill();
+
+      // Right Wall
+      const rightWallGrad = ctx.createLinearGradient(490, 310, W, 900);
+      rightWallGrad.addColorStop(0, '#1e4b63');
+      rightWallGrad.addColorStop(1, '#2f6c88');
+      ctx.fillStyle = rightWallGrad;
+      ctx.beginPath();
+      ctx.moveTo(490, 310); ctx.lineTo(W, 210); ctx.lineTo(W, 1080); ctx.lineTo(490, 960);
+      ctx.closePath(); ctx.fill();
+
+      // Ceiling & Floor
+      ctx.fillStyle = '#1b3544';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 210); ctx.lineTo(490, 310); ctx.lineTo(0, 140);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = '#254a5c';
+      ctx.beginPath();
+      ctx.moveTo(0, 1140); ctx.lineTo(490, 960); ctx.lineTo(W, 1080); ctx.lineTo(W, H); ctx.lineTo(0, H);
+      ctx.closePath(); ctx.fill();
+
+      // Perspective Brick Lines (Left Wall)
+      ctx.strokeStyle = 'rgba(10, 25, 36, 0.42)';
+      ctx.lineWidth = 2.2;
+      for (let i = 1; i < 12; i++) {
+        const ly = 140 + i * 84;
+        const ry = 310 + i * 54;
+        ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(490, ry); ctx.stroke();
+      }
+
+      // Drop cloth on floor
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(0, 1130); ctx.lineTo(460, 950); ctx.lineTo(590, 1030); ctx.lineTo(150, 1280); ctx.lineTo(0, 1280);
+      ctx.closePath(); ctx.fill();
+
+      // Animated Pink Paint Stripe on Wall
+      const paintProgress = StudioEngine.Ease.inOutCubic(StudioEngine.Ease.clamp((t - 0.3) / 3.8));
+      const stripeTop = StudioEngine.lerp(760, 340, paintProgress);
+      ctx.fillStyle = '#db2777';
+      ctx.beginPath();
+      ctx.roundRect(225, stripeTop, 64, 960 - stripeTop, 10);
+      ctx.fill();
+
+      // Window on Right Wall
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(645, 305); ctx.lineTo(W, 275); ctx.lineTo(W, 435); ctx.lineTo(645, 455);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 5;
+      ctx.stroke();
+      // Window Bars
+      ctx.beginPath();
+      ctx.moveTo(682, 290); ctx.lineTo(682, 446);
+      ctx.moveTo(645, 380); ctx.lineTo(W, 355);
+      ctx.stroke();
+
+      // Projected Light Patch on Left Wall
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 252, 240, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(220, 520); ctx.lineTo(355, 465); ctx.lineTo(355, 575); ctx.lineTo(220, 645);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Volumetric God Ray Cone
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const rayGrad = ctx.createLinearGradient(680, 360, 220, 580);
+      rayGrad.addColorStop(0, 'rgba(255, 248, 220, 0.45)');
+      rayGrad.addColorStop(1, 'rgba(255, 248, 220, 0.03)');
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(645, 305); ctx.lineTo(W, 275); ctx.lineTo(355, 575); ctx.lineTo(220, 645);
+      ctx.closePath(); ctx.fill();
+
+      // Dust Motes inside Light Beam
+      dustMotes.forEach(m => {
+        const mx = (m.x + Math.sin(t + m.phase) * 18) % W;
+        const my = ((m.y + t * m.speedY) % 620 + 620) % 620 + 250;
+        if (mx > 210 && mx < 700 && my > 290 && my < 630) {
+          ctx.fillStyle = `rgba(255, 250, 225, ${0.3 + 0.4 * Math.sin(t * 3 + m.phase)})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      ctx.restore();
+
+      // Procedural Paint Roller Prop (Held by Character)
+      const rollerY = stripeTop + 20 + Math.sin(t * 6) * 8;
+      ctx.save();
+      // Handle pole
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(522, 650); ctx.lineTo(505, rollerY + 45); ctx.stroke();
+      // Wooden grip
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.ellipse(512, rollerY + 95, 7, 26, -0.05, 0, Math.PI * 2); ctx.fill();
+      // Roller Cylinder
+      ctx.fillStyle = '#ec4899'; ctx.strokeStyle = '#831843'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(485, rollerY, 54, 18, 8); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // 2.5D Capsule-Stickman Police Character
+      StudioEngine.drawCapsuleCharacter(ctx, {
+        x: 565, y: 785, scale: 1.48,
+        outfitColor: '#264375', outfitAccent: '#facc15',
+        hatType: 'police', emotion: 'smug', mustache: true,
+        talking: true,
+        leftHandTarget: { x: -38, y: -15 + Math.sin(t * 6) * 6 }
+      }, t);
+
+      ctx.restore();
+    }
+
+    // ---------------- SCENE 2: GOLDEN HOUR RIVER GHAT & REALISTIC WATER ----------------
+    function renderScene2(t) {
+      const localT = t - 5.0;
+      const waterTop = 760;
+
+      // Helper to draw Sky + Sun + Distant Trees (reused for water reflection!)
+      function drawUpperWorld(targetCtx, offsetY = 0) {
+        const sky = targetCtx.createLinearGradient(0, 0, 0, waterTop);
+        sky.addColorStop(0, '#1e2952');
+        sky.addColorStop(0.45, '#c25964');
+        sky.addColorStop(0.85, '#f59e56');
+        sky.addColorStop(1, '#fde68a');
+        targetCtx.fillStyle = sky;
+        targetCtx.fillRect(0, offsetY, W, waterTop);
+
+        // Glowing Golden Sun
+        const sunGrad = targetCtx.createRadialGradient(W * 0.52, 540, 10, W * 0.52, 540, 170);
+        sunGrad.addColorStop(0, 'rgba(255, 250, 220, 1)');
+        sunGrad.addColorStop(0.3, 'rgba(255, 200, 110, 0.7)');
+        sunGrad.addColorStop(1, 'rgba(255, 160, 80, 0)');
+        targetCtx.fillStyle = sunGrad;
+        targetCtx.beginPath(); targetCtx.arc(W * 0.52, 540, 170, 0, Math.PI * 2); targetCtx.fill();
+
+        // Far Hazy Horizon Silhouette (Atmospheric Perspective)
+        targetCtx.fillStyle = '#5c4b66';
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, waterTop);
+        for (let x = 0; x <= W; x += 60) {
+          const hillH = 40 + Math.sin(x * 0.012) * 26 + Math.cos(x * 0.03) * 14;
+          targetCtx.lineTo(x, waterTop - hillH);
+        }
+        targetCtx.lineTo(W, waterTop); targetCtx.closePath(); targetCtx.fill();
+      }
+
+      // Draw Upper World on Main Canvas
+      drawUpperWorld(ctx);
+
+      // Draw Inverted Reflection onto Offscreen Buffer
+      rctx.clearRect(0, 0, W, reflCanvas.height);
+      rctx.save();
+      rctx.translate(0, 420);
+      rctx.scale(1, -0.56);
+      rctx.translate(0, -(waterTop - 420));
+      drawUpperWorld(rctx);
+      rctx.restore();
+
+      // Base Water Depth Gradient
+      const waterGrad = ctx.createLinearGradient(0, waterTop, 0, H);
+      waterGrad.addColorStop(0, '#c27c63');
+      waterGrad.addColorStop(0.45, '#3b4d6b');
+      waterGrad.addColorStop(1, '#121d33');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, waterTop, W, H - waterTop);
+
+      // Animated Horizontal Sine-Wave Reflection Strips
+      ctx.save();
+      ctx.globalAlpha = 0.68;
+      for (let y = 0; y < reflCanvas.height; y += 3) {
+        const depth = y / reflCanvas.height;
+        const shift = Math.sin(y * 0.16 - localT * 4.2) * (2.5 + depth * 11);
+        ctx.drawImage(reflCanvas, 0, y, W, 3, shift, waterTop + y * 1.25, W, 4);
+      }
+      ctx.restore();
+
+      // Specular Sun Shimmer Sparkles across Waves
+      ctx.save();
+      for (let i = 0; i < 36; i++) {
+        const sy = waterTop + 14 + i * 13;
+        const spread = 24 + i * 4.2;
+        const sx = W * 0.52 + Math.sin(localT * 3 + i * 1.7) * spread;
+        const sw = 18 + Math.sin(localT * 5 + i) * 14 + i * 0.8;
+        ctx.fillStyle = `rgba(255, 245, 200, ${0.55 - i * 0.012})`;
+        ctx.fillRect(sx - sw / 2, sy, sw, 3);
+      }
+      ctx.restore();
+
+      // Expanding Water Ripples
+      ripples.forEach(rp => {
+        const prog = (localT * 0.45 + rp.t) % 1;
+        ctx.strokeStyle = `rgba(255, 240, 210, ${(1 - prog) * 0.55})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y, 12 + prog * 75, (12 + prog * 75) * 0.24, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Perspective Weathered Concrete River Ghat Steps (Left Bank)
+      for (let s = 0; s < 5; s++) {
+        const sy = 800 + s * 36;
+        const sw = 320 - s * 22;
+        ctx.fillStyle = s % 2 === 0 ? '#64748b' : '#475569';
+        ctx.fillRect(0, sy, sw, 34);
+        // Damp mossy waterline edge on lowest step
+        if (s === 4) {
+          ctx.fillStyle = 'rgba(34, 84, 61, 0.55)';
+          ctx.fillRect(0, sy + 20, sw, 14);
+        }
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+        ctx.strokeRect(0, sy, sw, 34);
+      }
+
+      // 2.5D Capsule-Stickman Character standing on Ghat waving
+      StudioEngine.drawCapsuleCharacter(ctx, {
+        x: 195, y: 745, scale: 1.32,
+        outfitColor: '#0d9488', outfitAccent: '#fde047',
+        hatType: 'cap', emotion: 'happy', talking: true,
+        rightHandTarget: { x: 46 + Math.sin(localT * 8) * 10, y: -62 + Math.cos(localT * 8) * 8 }
+      }, localT);
+
+      // Foreground Swaying Grass Blades (Parallax Layer 5)
+      grassBlades.forEach(b => {
+        const sway = Math.sin(localT * 2.4 + b.phase) * 12;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x, H);
+        ctx.quadraticCurveTo(b.x + b.lean * 0.5, H - b.h * 0.6, b.x + b.lean + sway, H - b.h);
+        ctx.stroke();
+      });
+    }
+
+    // ---------------- MAIN 60 FPS RENDER LOOP ----------------
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (playing) {
+        elapsed += dt;
+        if (elapsed >= TOTAL_DURATION) elapsed = 0;
+      }
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (elapsed < 5.0) {
+        renderScene1(elapsed);
+      } else {
+        renderScene2(elapsed);
+      }
+
+      // Render Active Viral Caption
+      const cap = CAPTIONS.find(c => elapsed >= c.start && elapsed < c.end);
+      if (cap) {
+        StudioEngine.drawViralCaption(ctx, cap.text, elapsed - cap.start, W, H, cap.highlight);
+      }
+
+      document.getElementById('statusText').textContent = `${elapsed.toFixed(1)}s / ${TOTAL_DURATION.toFixed(1)}s`;
+      requestAnimationFrame(render);
+    }
+
+    // Controls
+    document.getElementById('btnPlay').onclick = e => {
+      playing = !playing;
+      e.target.textContent = playing ? 'Pause' : 'Play';
+    };
+    document.getElementById('btnRestart').onclick = () => { elapsed = 0; playing = true; };
+    document.getElementById('btnScene1').onclick = () => { elapsed = 0.1; playing = true; };
+    document.getElementById('btnScene2').onclick = () => { elapsed = 5.1; playing = true; };
+
+    // Built-in WebM Video Exporter
+    document.getElementById('btnExport').onclick = () => {
+      const btn = document.getElementById('btnExport');
+      const stream = canvas.captureStream(60);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'studio-2d-story-video.webm';
+        a.click();
+        btn.textContent = 'Export Video (WebM)';
+        btn.disabled = false;
+      };
+      elapsed = 0;
+      playing = true;
+      btn.textContent = 'Recording 10s...';
+      btn.disabled = true;
+      recorder.start();
+      setTimeout(() => recorder.stop(), TOTAL_DURATION * 1000);
+    };
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

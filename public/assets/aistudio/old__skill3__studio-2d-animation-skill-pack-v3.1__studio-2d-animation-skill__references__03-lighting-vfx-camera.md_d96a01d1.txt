@@ -1,0 +1,28 @@
+# Reference 03: Volumetric Lighting, Atmospheric VFX & Virtual Camera
+
+## 1. Volumetric God Rays & Overhead Spotlights
+Inspired by cinematic 2.5D storytelling (prison window sunbeams, mine shaft spotlights, evening streetlamps):
+- Use `ctx.globalCompositeOperation = 'screen'` or `'lighter'`.
+- Build a trapezoidal light cone polygon from the light source (window/lamp) expanding downward across the scene.
+- Fill with a linear gradient from `rgba(255, 244, 214, 0.42)` near the source to `rgba(255, 244, 214, 0.0)` at the floor.
+- For barred windows, project a skewed bright window-grid patch directly onto the opposite wall where the beam lands.
+- **Floating Dust Motes:** Spawn 25–45 tiny glowing specks (`r = 1–2.8px`) clipped strictly inside the light beam polygon, drifting slowly upward/sideways with soft alpha pulsing.
+
+## 2. Dual Shadow System
+- **Contact Shadow:** Tight, soft dark ellipse directly under every foot, chair leg, bucket, or prop (`rgba(0, 0, 0, 0.45)`).
+- **Cast Shadow:** Directional skewed silhouette projected along the floor/ground opposite the primary light source.
+
+## 3. Atmospheric Perspective & Color Grading
+- **Depth Haze:** Overlay a soft horizon mist gradient between Far Background and Midground so distant hills/buildings naturally lose contrast.
+- **Time-of-Day Presets:**
+  - `prison_moody`: Cool steel-blue walls (`#264653`), warm white sunbeam (`#fff6dc`), magenta/accent prop pop.
+  - `golden_ghat`: Warm apricot-gold sky (`#f4a261 -> #2a3d66`), shimmering amber water reflections, long warm cast shadows.
+  - `neon_rain_night`: Deep indigo sky (`#0b1026`), glowing amber/cyan streetlamp blooms, wet asphalt puddle reflections, angled rain streaks.
+  - `daylight_countryside`: Crisp azure sky (`#2b7de9 -> #a6d8ff`), vibrant sunlit greens, bright white clouds.
+
+## 4. Virtual Camera Controller
+Wrap the scene rendering inside a camera transform matrix supporting:
+- `zoom` (`1.0` wide -> `1.25` emotional push-in)
+- `panX`, `panY` (smooth eased tracking)
+- `shake` (decaying random micro-offset on impacts, car brakes, or bangs)
+- **5-Layer Parallax Multipliers:** Sky (`0.1x`), Far BG (`0.3x`), Midground (`0.7x`), Action Plane (`1.0x`), Foreground (`1.35x`).

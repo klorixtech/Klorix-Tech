@@ -1,0 +1,236 @@
+// Renderer: every frame is a pure function of time, so preview and export match.
+export const W = 1080, H = 1920;
+const FONT = '"Hind Siliguri","Noto Sans Bengali",sans-serif';
+
+export async function loadAssets(svgs) {
+  const out = {};
+  await Promise.all(Object.entries(svgs).map(async ([id, svg]) => {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const img = new Image(); img.src = url;
+    try { await img.decode(); out[id] = img; }
+    catch { console.warn('bad svg, redraw:', id); }
+    finally { URL.revokeObjectURL(url); }
+  }));
+  return out;
+}
+
+const norm = w => w.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+const sec = x => typeof x === 'number' ? x : parseFloat(x);
+
+// Attach a start/end time to every script word. `heard` = output of transcribeWords (optional).
+// The script text is what gets shown; the transcription only supplies timing.
+export function alignWords(story, audio, heard = []) {
+  const words = story.scenes.flatMap((s, scene) =>
+    s.narration.split(/\s+/).filter(w => norm(w)).map(text => ({ text, scene })));
+  const h = heard.map(x => ({ k: norm(x.word || ''), s: sec(x.startOffset), e: sec(x.endOffset) }))
+    .filter(x => x.k && x.s >= 0 && x.e > x.s && x.s < audio.duration);
+  // longest common subsequence: matched words take the heard times
+  const n = words.length, m = h.length;
+  const D = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    D[i][j] = norm(words[i].text) === h[j].k ? D[i+1][j+1] + 1 : Math.max(D[i+1][j], D[i][j+1]);
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (norm(words[i].text) === h[j].k) { words[i].start = h[j].s; words[i].end = h[j].e; i++; j++; }
+    else if (D[i+1][j] >= D[i][j+1]) i++; else j++;
+  }
+  // unmatched runs: share the voiced (non-silent) time between neighbours by word length
+  const a = audio.getChannelData(0), hop = Math.floor(audio.sampleRate * 0.02), voiced = [];
+  for (let i = 0; i < a.length; i += hop) {
+    let peak = 0;
+    for (let j = i; j < i + hop && j < a.length; j++) peak = Math.max(peak, Math.abs(a[j]));
+    if (peak >= 0.02) voiced.push(i / audio.sampleRate);
+  }
+  for (let i = 0; i < n;) {
+    if (words[i].start != null) { i++; continue; }
+    let j = i; while (j < n && words[j].start == null) j++;
+    const from = i ? words[i-1].end : 0, to = j < n ? words[j].start : audio.duration;
+    let v = voiced.filter(t => t >= from && t < to);
+    if (!v.length) v = [from, Math.max(from, to - 0.02)];
+    const total = words.slice(i, j).reduce((s, w) => s + [...w.text].length + 1, 0);
+    for (let k = i, acc = 0; k < j; k++) {
+      words[k].start = v[Math.floor(acc / total * v.length)];
+      acc += [...words[k].text].length + 1;
+      words[k].end = v[Math.max(0, Math.ceil(acc / total * v.length) - 1)] + 0.02;
+    }
+    i = j;
+  }
+  story.words = words;
+  story.matched = n ? Math.min(1, D[0][0] / n) : 0;
+  return words;
+}
+
+// Scene start times from pauses in the voice; falls back to text length.
+export function timeline(story, audio) {
+  if (!story.words) alignWords(story, audio);
+  if (story.matched > 0.6) {
+    const t = [0];
+    for (let i = 1; i < story.scenes.length; i++) {
+      const w = story.words.find(x => x.scene === i);
+      t.push(Math.max(t[i-1] + 0.5, w ? w.start - 0.15 : t[i-1] + 1));
+    }
+    return [...t, audio.duration];
+  }
+  const n = story.scenes.length, d = audio.duration, a = audio.getChannelData(0);
+  const hop = Math.floor(audio.sampleRate * 0.02), gaps = [];
+  let from = -1;
+  for (let i = 0, k = 0; i < a.length; i += hop, k++) {
+    let peak = 0;
+    for (let j = i; j < i + hop && j < a.length; j++) peak = Math.max(peak, Math.abs(a[j]));
+    if (peak < 0.02) { if (from < 0) from = k; }
+    else { if (from > 0 && (k - from) * 0.02 > 0.3) gaps.push({ len: k - from, end: k * 0.02 }); from = -1; }
+  }
+  const total = story.scenes.reduce((s, x) => s + x.narration.length, 0);
+  let acc = 0;
+  const guess = story.scenes.map(s => { const t = acc / total * d; acc += s.narration.length; return t; });
+  const picked = [0];
+  for (let i = 1; i < n; i++) {
+    const near = gaps.filter(g => g.end > picked[i-1] + 1)
+      .sort((p, q) => Math.abs(p.end - guess[i]) - Math.abs(q.end - guess[i]))[0];
+    picked.push(near && Math.abs(near.end - guess[i]) < 4 ? near.end - 0.15 : Math.max(guess[i], picked[i-1] + 1));
+  }
+  return [...picked, d];
+}
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => 1 - (1 - x) ** 3;
+const back = x => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
+
+export function drawFrame(ctx, story, imgs, times, t) {
+  let i = times.findIndex((s, k) => t >= s && t < times[k+1]);
+  if (i < 0) i = story.scenes.length - 1;
+  const sc = story.scenes[i], st = t - times[i], len = times[i+1] - times[i], p = story.palette;
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, p.bg1); bg.addColorStop(1, p.bg2);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let k = 0; k < 24; k++) {
+    ctx.beginPath(); ctx.arc((k * 397) % W, (k * 631 + t * 30) % H, 4 + k % 5 * 3, 0, 7); ctx.fill();
+  }
+  const mine = (story.words || []).filter(w => w.scene === i);
+  const when = (L, def) => {
+    const w = L.onWord && mine.find(x => norm(x.text).startsWith(norm(L.onWord)));
+    return w ? w.start - times[i] : (L.delay ?? def);
+  };
+  for (const L of sc.layers || []) {
+    const img = imgs[L.asset]; if (!img) continue;
+    const q = clamp((st - when(L, 0)) / 0.55); if (!q) continue;
+    let x = L.x, y = L.y, s = 1, r = 0;
+    const m = ease(clamp((st - len * 0.4) / (len * 0.4)));
+    if (L.toX != null) x += (L.toX - L.x) * m;
+    if (L.toY != null) y += (L.toY - L.y) * m;
+    if (L.toRot) r += L.toRot * Math.PI / 180 * m;
+    if (L.enter === 'pop') s = back(q);
+    if (L.enter === 'slideL') x -= (1 - ease(q)) * W;
+    if (L.enter === 'slideR') x += (1 - ease(q)) * W;
+    if (L.enter === 'slideUp') y += (1 - ease(q)) * 900;
+    if (L.idle === 'float') y += Math.sin(t * 2) * 14;
+    if (L.idle === 'pulse') s *= 1 + Math.sin(t * 4) * 0.025;
+    if (L.idle === 'shake') x += Math.sin(t * 30) * 6;
+    if (L.idle === 'spin') r += t;
+    const w = L.w * s, h = w * img.naturalHeight / img.naturalWidth;
+    ctx.save(); ctx.globalAlpha = ease(q); ctx.translate(x, y); ctx.rotate(r);
+    ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+  }
+  for (const L of sc.labels || []) {
+    const q = ease(clamp((st - when(L, 0.6)) / 0.4)); if (!q) continue;
+    ctx.save(); ctx.globalAlpha = q;
+    ctx.strokeStyle = p.accent; ctx.lineWidth = 6; ctx.beginPath();
+    ctx.moveTo(L.x, L.y); ctx.lineTo(L.x + (L.tx - L.x) * q, L.y + (L.ty - L.y) * q); ctx.stroke();
+    ctx.font = `700 46px ${FONT}`;
+    pill(ctx, L.text, L.x, L.y, p.accent, '#14213d');
+    ctx.restore();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 82px ${FONT}`; ctx.fillStyle = p.accent;
+  ctx.fillText(sc.heading || '', W / 2, 210, W - 100);
+  captions(ctx, mine, t, p);
+}
+
+// Karaoke captions: up to 4 words per page, the word being spoken gets a box and grows.
+function captions(ctx, mine, t, p) {
+  if (!mine.length) return;
+  let cur = 0;
+  mine.forEach((w, k) => { if (t >= w.start) cur = k; });
+  const from = Math.floor(cur / 4) * 4, page = mine.slice(from, from + 4);
+  ctx.font = `700 64px ${FONT}`;
+  const gap = 28, widths = page.map(w => ctx.measureText(w.text).width);
+  const lines = [[]]; let used = 0;
+  page.forEach((w, k) => {
+    if (used + widths[k] > W - 140 && lines.at(-1).length) { lines.push([]); used = 0; }
+    lines.at(-1).push(k); used += widths[k] + gap;
+  });
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  lines.forEach((line, row) => {
+    let x = (W - line.reduce((s, k) => s + widths[k], 0) - gap * (line.length - 1)) / 2;
+    const y = 1550 + row * 104;
+    for (const k of line) {
+      const on = from + k === cur, pop = on ? 1 + 0.1 * clamp((t - page[k].start) / 0.12) : 1;
+      ctx.save(); ctx.translate(x + widths[k] / 2, y); ctx.scale(pop, pop);
+      if (on) {
+        ctx.fillStyle = p.accent; ctx.beginPath();
+        ctx.roundRect(-widths[k] / 2 - 14, -48, widths[k] + 28, 96, 22); ctx.fill();
+      } else {
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 12; ctx.strokeText(page[k].text, 0, 0);
+      }
+      ctx.fillStyle = on ? '#14213d' : p.text; ctx.fillText(page[k].text, 0, 0);
+      ctx.restore();
+      x += widths[k] + gap;
+    }
+  });
+}
+
+function pill(ctx, text, x, y, fill, color) {
+  const w = Math.min(ctx.measureText(text).width + 56, W - 60);
+  x = Math.max(w / 2 + 20, Math.min(W - w / 2 - 20, x));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 48, w, 96, 30); ctx.fill();
+  ctx.fillStyle = color; ctx.fillText(text, x, y, w - 30);
+}
+
+export function preview(canvas, story, imgs, audio, ac) {
+  const ctx = canvas.getContext('2d'), times = timeline(story, audio);
+  const src = ac.createBufferSource(); src.buffer = audio; src.connect(ac.destination);
+  const t0 = ac.currentTime; src.start();
+  const loop = () => {
+    const t = ac.currentTime - t0;
+    drawFrame(ctx, story, imgs, times, Math.min(t, audio.duration - 0.01));
+    if (t < audio.duration) requestAnimationFrame(loop);
+  };
+  loop();
+  return () => src.stop();
+}
+
+// MP4 export (Chrome/Edge). Needs: npm i mp4-muxer
+export async function exportMP4(story, imgs, audio, onProgress = () => {}) {
+  const { Muxer, ArrayBufferTarget } = await import('mp4-muxer');
+  await document.fonts.load(`700 50px ${FONT}`, 'বাংলা');
+  const fps = 30, times = timeline(story, audio), rate = audio.sampleRate;
+  const aac = (await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: rate, numberOfChannels: 1 })).supported;
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), fastStart: 'in-memory',
+    video: { codec: 'avc', width: W, height: H },
+    audio: { codec: aac ? 'aac' : 'opus', sampleRate: rate, numberOfChannels: 1 } });
+  let err;
+  const v = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => err = e });
+  v.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 6e6, framerate: fps });
+  const a = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => err = e });
+  a.configure({ codec: aac ? 'mp4a.40.2' : 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: 128000 });
+  const data = audio.getChannelData(0);
+  for (let i = 0; i < data.length; i += 4096) {
+    const chunk = data.slice(i, i + 4096);
+    const ad = new AudioData({ format: 'f32', sampleRate: rate, numberOfFrames: chunk.length,
+      numberOfChannels: 1, timestamp: Math.round(i / rate * 1e6), data: chunk });
+    a.encode(ad); ad.close();
+  }
+  const canvas = new OffscreenCanvas(W, H), ctx = canvas.getContext('2d');
+  const n = Math.ceil(audio.duration * fps);
+  for (let f = 0; f < n; f++) {
+    if (err) throw err;
+    drawFrame(ctx, story, imgs, times, f / fps);
+    const frame = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / fps) });
+    v.encode(frame, { keyFrame: f % 60 === 0 }); frame.close();
+    while (v.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 2));
+    if (f % 15 === 0) onProgress(f / n);
+  }
+  await v.flush(); await a.flush(); muxer.finalize(); onProgress(1);
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}

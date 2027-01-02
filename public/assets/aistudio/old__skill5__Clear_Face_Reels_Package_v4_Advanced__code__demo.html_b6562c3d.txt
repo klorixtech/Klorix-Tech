@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clear-Face Reels — Reference Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Hind Siliguri',system-ui,sans-serif;background:#0d1117;color:#e8edf3}
+main{display:grid;grid-template-columns:minmax(340px,480px) 1fr;gap:20px;padding:20px;max-width:1400px;margin:auto}@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#151b24;border:1px solid #2a3442;border-radius:14px;padding:16px;margin-bottom:14px}h2{font-size:16px;margin-bottom:10px}
+label{display:block;font-size:13px;color:#8b98a9;margin:8px 0 4px}input,select,textarea{width:100%;background:#1c2430;border:1px solid #2a3442;color:#e8edf3;border-radius:9px;padding:9px;font-family:inherit;font-size:14px}
+textarea{min-height:140px;line-height:1.7}.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+button{background:#1c2430;color:#e8edf3;border:1px solid #2a3442;border-radius:9px;padding:9px 12px;font-family:inherit;font-weight:600;cursor:pointer}button.p{background:#ffd54a;color:#111;border-color:#ffd54a}
+#stage{width:min(380px,calc((100vh - 200px)*.5625));aspect-ratio:9/16;border-radius:18px;background:#000;display:block;margin:auto}
+.log{font-size:13px;color:#8b98a9;margin-top:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <div class="card"><h2>1 · Gemini API</h2>
+    <div class="row"><input id="key" type="password" placeholder="AIza..."><button id="connect" style="flex:none">Connect</button></div>
+    <select id="model" style="margin-top:8px"><option value="">Connect first</option></select></div>
+  <div class="card"><h2>2 · Script</h2>
+    <div class="row"><select id="mode"><option value="story">গল্প (Story)</option><option value="compare">তফাৎ (Comparison)</option></select><input id="page" value="তফাৎ জোন"></div>
+    <label>Topic (empty = AI chooses)</label><input id="topic">
+    <div class="row"><button id="genScript">Write voiceover</button><button id="sampleStory">Sample story</button><button id="sampleCmp">Sample তফাৎ</button></div>
+    <label>Script (one sentence per line)</label><textarea id="script"></textarea></div>
+  <div class="card"><h2>3 · Voiceover audio</h2><input type="file" id="audio" accept="audio/*"><div class="log" id="ainfo"></div></div>
+  <div class="card"><h2>4 · Make video</h2>
+    <label><input type="checkbox" id="faceless" style="width:auto"> Faceless presenter (no eyes/mouth)</label>
+    <div class="row"><button class="p" id="make">Generate video</button></div><div class="log" id="log"></div></div>
+</section>
+<section>
+  <canvas id="stage" width="1080" height="1920"></canvas>
+  <div class="row" style="max-width:420px;margin:12px auto"><button id="play">▶ Play</button><button id="export" class="p">⬇ Export</button></div>
+  <div class="log" id="xinfo" style="text-align:center"></div>
+</section>
+</main>
+<script src="character.js"></script>
+<script src="scenes.js"></script>
+<script src="captions.js"></script>
+<script src="audio_sync.js"></script>
+<script src="planner.js"></script>
+<script src="engine.js"></script>
+<script src="export.js"></script>
+<script>
+const $=id=>document.getElementById(id), cv=$('stage'), ctx=cv.getContext('2d');
+const S={key:'',model:'',buf:null,an:null,T:null,plan:null,meta:{},playing:false,ac:null,src:null,t0:0,off:0};
+const log=m=>{$('log').textContent+=m+'\n';};
+const SAMPLE_STORY={lines:["সকাল আটটা। আজ রাফির চাকরির ইন্টারভিউ।","রাস্তায় হঠাৎ দেখলো, একজন বৃদ্ধ লোক পড়ে গেছেন।","রাফি থামলো, তাকে তুলে পানি খাওয়ালো।","অফিসে পৌঁছাতে বিশ মিনিট দেরি।","দরজা খুলতেই রাফি থমকে গেল।","\"আমার ঠিক এমন একজন মানুষই দরকার ছিল।\"","ভালো কাজের জন্য একটু দেরি হলেও, সেটাই সবচেয়ে বড় জয়।"],
+ plan:{mode:'story',title:'দেরি',characters:[{id:'r',name:'রাফি',look:'man',shirt:'#3d7be0'},{id:'o',look:'old_man'}],lines:[
+  {scene:'bedroom',camera:'wide',label:'সকাল ৮টা',emoji:'⏰',actors:[{id:'r',pos:'center',gesture:'talk',expr:'happy'}]},
+  {scene:'street',camera:'wide',actors:[{id:'r',pos:'left',gesture:'walk_in',expr:'surprised',turn:0.3},{id:'o',pos:'right',gesture:'shock',expr:'worried',turn:-0.3}]},
+  {scene:'street',camera:'medium',focus:'r',emoji:'💧',actors:[{id:'r',pos:'left',gesture:'talk',expr:'confident',turn:0.3},{id:'o',pos:'right',gesture:'namaste',expr:'happy',turn:-0.3}]},
+  {scene:'office',camera:'wide',sign:'২০ মিনিট দেরি',actors:[{id:'r',pos:'center',gesture:'shock',expr:'worried'}]},
+  {scene:'boss_room',camera:'close',focus:'r',actors:[{id:'r',pos:'center',gesture:'shock',expr:'surprised'}]},
+  {scene:'boss_room',camera:'medium',focus:'o',actors:[{id:'r',pos:'left',gesture:'stand',expr:'happy',turn:0.3},{id:'o',pos:'right',gesture:'point',expr:'happy',speaking:true,turn:-0.3,prop:'desk'}]},
+  {scene:'endcard',emoji:'🏆',actors:[]}]}};
+const SAMPLE_CMP={meta:{title:'ভাইরাস বনাম ব্যাকটেরিয়া',left:'ভাইরাস',right:'ব্যাকটেরিয়া'},lines:["জ্বর হলেই কি অ্যান্টিবায়োটিক খাওয়া ঠিক?","আগে জানুন ভাইরাস আর ব্যাকটেরিয়ার তফাৎ।","ব্যাকটেরিয়া এককোষী জীব, নিজেই বংশবৃদ্ধি করে।","ভাইরাস একা বাঁচতে পারে না, কোষে ঢুকতে হয়।","অ্যান্টিবায়োটিক কাজ করে শুধু ব্যাকটেরিয়ার বিরুদ্ধে।","এমন আরও তফাৎ জানতে ফলো করুন তফাৎ জোন।"],
+ plan:{mode:'compare',title:'ভাইরাস বনাম ব্যাকটেরিয়া',compare:{left:{name:'ভাইরাস',emoji:'🦠',color:'#e63946'},right:{name:'ব্যাকটেরিয়া',emoji:'🧫',color:'#2a9d8f'}},characters:[{id:'p',look:'man',shirt:'#e76f51'}],lines:[
+  {side:'intro',actors:[{id:'p',gesture:'think',expr:'thinking'}]},{side:'intro',actors:[{id:'p',gesture:'talk',expr:'happy'}]},
+  {side:'right',right_point:'এককোষী জীব',actors:[{id:'p',gesture:'point',expr:'confident'}]},{side:'left',left_point:'কোষ ছাড়া বাঁচে না',actors:[{id:'p',gesture:'point',expr:'confident'}]},
+  {side:'right',right_point:'অ্যান্টিবায়োটিকে মরে',left_point:'অ্যান্টিবায়োটিক কাজ করে না',actors:[{id:'p',gesture:'talk',expr:'worried'}]},{side:'none',actors:[{id:'p',gesture:'wave',expr:'happy'}]}]}};
+function getLines(){ return $('script').value.split('\n').map(s=>s.trim()).filter(Boolean); }
+function build(plan){
+  const lines=getLines(); const mode=$('mode').value; S.plan=PLN.sanitize(plan,lines,mode);
+  if($('faceless').checked) S.plan.characters.forEach(c=>c.faceless=true);
+  const times=S.an?AS.fitLines(lines,S.an):AS.fakeTiming(lines);
+  S.T=ENG.build(S.plan,lines,times); if($('faceless').checked) Object.values(S.T.looks).forEach(l=>l.faceless=true);
+  S.dur=S.buf?S.buf.duration:ENG.duration(S.T); S.off=0; draw(0);
+}
+function draw(t){ if(S.T) ENG.render(ctx,S.T,t,{analysis:S.an,page:$('mode').value==='compare'?$('page').value:''}); }
+$('connect').onclick=async()=>{ S.key=$('key').value.trim(); const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',{headers:{'x-goog-api-key':S.key}}); const d=await r.json();
+  if(!r.ok) return alert(d.error?.message||'Failed'); const ms=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)&&!/(tts|image|embedding|live)/.test(m.name));
+  $('model').innerHTML=ms.map(m=>`<option value="${m.name}">${m.name.replace('models/','')}</option>`).join(''); const f=ms.find(m=>/flash/.test(m.name)&&!/lite/.test(m.name)); if(f) $('model').value=f.name; };
+$('genScript').onclick=async()=>{ try{ const r=await PLN.gemini(S.key,$('model').value,[{text:PLN.scriptPrompt({mode:$('mode').value,topic:$('topic').value,seconds:40,page:$('page').value})}]); S.meta=r; $('script').value=r.lines.join('\n'); }catch(e){ alert(e.message); } };
+$('sampleStory').onclick=()=>{ $('mode').value='story'; $('script').value=SAMPLE_STORY.lines.join('\n'); build(SAMPLE_STORY.plan); };
+$('sampleCmp').onclick=()=>{ $('mode').value='compare'; S.meta=SAMPLE_CMP.meta; $('script').value=SAMPLE_CMP.lines.join('\n'); build(SAMPLE_CMP.plan); };
+$('audio').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const ac=new AudioContext(); S.buf=await ac.decodeAudioData(await f.arrayBuffer()); ac.close(); S.an=AS.analyze(S.buf); $('ainfo').textContent=`${S.buf.duration.toFixed(1)} s · ${S.an.pauses.length} pauses`; };
+$('make').onclick=async()=>{ $('log').textContent=''; const lines=getLines(); if(!lines.length) return alert('Script is empty');
+  let plan=null; if(S.key&&$('model').value){ try{ log('Planning scenes with Gemini...'); plan=await PLN.gemini(S.key,$('model').value,[{text:PLN.planPrompt({mode:$('mode').value,lines,meta:S.meta})}]); log('✓ plan ready'); }catch(e){ log('AI plan failed: '+e.message); } }
+  build(plan||PLN.autoPlan(lines,$('mode').value,S.meta)); log('✓ video ready — press Play'); };
+$('play').onclick=()=>{ if(!S.T) return; if(S.playing){ S.playing=false; S.off=S.ac.currentTime-S.t0; if(S.src) S.src.stop(); $('play').textContent='▶ Play'; return; }
+  S.ac=S.ac||new AudioContext(); S.ac.resume(); if(S.off>=S.dur) S.off=0; if(S.buf){ S.src=S.ac.createBufferSource(); S.src.buffer=S.buf; S.src.connect(S.ac.destination); S.src.start(0,S.off); }
+  S.t0=S.ac.currentTime-S.off; S.playing=true; $('play').textContent='❚❚ Pause';
+  const loop=()=>{ if(!S.playing) return; const t=S.ac.currentTime-S.t0; draw(t); if(t>=S.dur){ S.playing=false; S.off=0; $('play').textContent='▶ Play'; return; } requestAnimationFrame(loop); }; loop(); };
+$('export').onclick=async()=>{ if(!S.T) return; $('xinfo').textContent='Recording... keep this tab open';
+  try{ const r=await EXP.record({canvas:cv,audioBuffer:S.buf,duration:S.dur,renderAt:draw,onProgress:p=>$('xinfo').textContent=`Recording ${Math.round(p*100)}%`}); EXP.download(r.blob,'reel.'+r.ext); $('xinfo').textContent=`✓ Saved ${r.ext.toUpperCase()}${r.h264?' (H.264)':''}`; }catch(e){ $('xinfo').textContent=e.message; } };
+document.fonts.load("700 64px 'Hind Siliguri'").finally(()=>{ $('sampleStory').click(); });
+</script>
+</body>
+</html>

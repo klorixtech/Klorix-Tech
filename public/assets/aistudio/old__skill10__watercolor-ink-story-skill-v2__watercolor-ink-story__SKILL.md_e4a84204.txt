@@ -1,0 +1,34 @@
+---
+name: watercolor-ink-story
+description: Make storytelling animations in a hand-painted watercolor and fountain-pen ink storybook style (HTML Canvas), with expressive illustrated characters, realistic watercolor river reflections, Bangladeshi village/ghat/street scenes, glowing lanterns/rain/fireflies, Bangla captions and WebM export. Use when the user asks for a watercolor, storybook, hand-painted, Ghibli-like, poetic, or ink-wash animated video.
+---
+# Watercolor & Ink Story
+
+## Style rules
+- Warm cold-press watercolor paper base (`#f5efe2`) with fine paper-fiber grain and soft vignette.
+- Translucent multi-layered pigment washes (`Watercolor.wash`, `Watercolor.blob`) with wet-on-wet colour bleeds and subtle darker dried pigment rims.
+- Hand-drawn sepia/charcoal fountain-pen ink outlines (`#2a211c`) with subtle organic wobble—never stiff geometric vectors.
+- Realistic painted water (`Watercolor.water`) with inverted reflection washes, horizontal sine-wave brushstroke distortion, light shimmer, and expanding concentric rain/water rings.
+- Characters: expressive illustrated storybook proportions, almond eyes with white catchlights, rosy watercolor cheeks, flowing scarf/hair reacting to wind, articulated limbs, and prop-holding poses (umbrella, lantern).
+- Motion runs at a cinematic 24 fps hand-drawn cadence (`Math.floor(t * 24) / 24`) and exports smoothly at 30 fps WebM.
+
+## Workflow
+1. Break the story into 3–5 second shots with mood (`golden_village`, `rainy_ghat`, `firefly_night`), character actions, props, and Bangla/English captions.
+2. Start from `examples/story.html`; it loads `scripts/watercolor.js`.
+3. Keep `render(t)` 100% deterministic for clean video export. Store captions in `CAPS` as `[startSec, endSec, text]`.
+4. Customize characters via `cloth`, `skin`, `hair`, `scarf`, `emotion` (`happy`, `calm`, `wonder`, `sad`), `facing` (`1` or `-1`), `umbrella`, `lantern`, `walk`, `wave`, and `talk`.
+5. Add custom objects using `Watercolor.wash` + `Watercolor.ink`, or use built-in `Watercolor.prop(ctx, type, x, y, s, t)` (`boat`, `ghat`, `hut`, `tree`, `streetlamp`, `lantern`, `umbrella`, `fireflies`).
+
+## API
+- `Watercolor.wash(ctx, pts, color, alpha, seed)` — organic translucent pigment wash
+- `Watercolor.blob(ctx, x, y, rx, ry, color, alpha, seed)` — soft round watercolor bloom
+- `Watercolor.ink(ctx, pts, width, color, closed, seed)` — hand-sketched fountain-pen line
+- `Watercolor.water(ctx, yTop, h, t, opts)` — reflective watercolor river/pond with ripples & shimmer
+- `Watercolor.prop(ctx, type, x, y, s, t)` — ready-made props (`boat`, `ghat`, `hut`, `tree`, `streetlamp`, `lantern`, `umbrella`, `fireflies`)
+- `Watercolor.person(ctx, opts, t)` — expressive storybook character rig
+- `Watercolor.scene(ctx, t, mood)` — full parallax backdrop (`golden_village` | `rainy_ghat` | `firefly_night`)
+- `Watercolor.paperTexture(ctx)` — cold-press paper grain & soft frame vignette
+- `Watercolor.caption(ctx, text, y)` — watercolor-wash Bangla/English subtitle banner
+
+## Limits
+Designed for 2D front and three-quarter storybook staging; automatic audio-driven lip sync is not included (uses rhythmic `talk` viseme cycling).

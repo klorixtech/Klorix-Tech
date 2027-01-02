@@ -1,0 +1,31 @@
+---
+name: clear-face-reels-pro
+description: Make professional 9:16 2D animated Bangla story and comparison Reels with clear-faced characters, rich scenes, cinematic camera, lighting, weather, lip-sync and video export. Use for any 2D animation, cartoon story, explainer or তফাৎ Reel request.
+---
+# Clear-Face Reels Pro (v6)
+
+## Run
+Open `code/demo.html`. Script order: character, scenes, captions, audio_sync, props, pro, planner, engine, export. Reuse this engine; do not redraw the rig.
+
+## Workflow
+1. Script: one sentence per line, strong hook, at most 60 seconds.
+2. Voiceover audio, then scene plan (JSON, one entry per line), preview, export.
+
+## Values added in v6 (older values are in planner.js)
+- look: farmer, shopkeeper, teacher, grandma, engineer, chef, nurse, student, student_girl, businessman, freelancer, delivery, rickshaw, mother, imam, cook_woman
+- scene: tea_stall, market, river_ghat, paddy_field, rooftop_night, night_village, computer_lab, cafe, library, bank, bus_stop, hill
+- gesture (two characters): handshake, hug, head_pat, shoulder, high_five
+- gesture (one character): head_hold, facepalm, phone, shrug, clap, cross_arms, raise_hand, bow, run
+- expr: proud, shy, scared, tired, smirk, crying
+- camera: pan, zoom_out, shake
+- light: day, golden, night, cool, sad
+- weather: "", rain, leaves, fireflies
+- transition: fade, wipe, circle
+
+## Directing rules
+- Change camera every 1 to 2 lines; use `close` for emotion and `shake` only for shock, once per video.
+- Keep light and weather consistent inside one location.
+- At most two characters per line; keep each character's look and colour unchanged.
+
+## Quality check
+Faces readable on a phone, captions inside the safe area, no hand covering a face, audio and captions in sync.

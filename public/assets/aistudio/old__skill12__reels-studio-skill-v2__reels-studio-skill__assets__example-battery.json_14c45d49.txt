@@ -1,0 +1,83 @@
+{
+ "story": {
+  "title": "ফোনের ব্যাটারি",
+  "lang": "bn",
+  "voice": "Kore",
+  "voiceStyle": "energetic, clear Bangla explainer",
+  "palette": {
+   "bg1": "#101b3d",
+   "bg2": "#1f3b73",
+   "accent": "#ffd23f",
+   "text": "#ffffff"
+  },
+  "assets": [],
+  "scenes": [
+   {
+    "narration": "পুরোনো ব্যাটারিতে তিনটা পিন কেন থাকত?",
+    "heading": "তিনটা পিন কেন?",
+    "layers": [
+     {
+      "asset": "old",
+      "x": 540,
+      "y": 900,
+      "w": 760,
+      "enter": "pop",
+      "idle": "float"
+     }
+    ],
+    "labels": [
+     {
+      "text": "প্লাস",
+      "x": 220,
+      "y": 500,
+      "tx": 335,
+      "ty": 680
+     },
+     {
+      "text": "সেন্সর",
+      "x": 540,
+      "y": 430,
+      "tx": 540,
+      "ty": 680,
+      "delay": 1
+     },
+     {
+      "text": "মাইনাস",
+      "x": 860,
+      "y": 500,
+      "tx": 745,
+      "ty": 680,
+      "delay": 1.4
+     }
+    ]
+   },
+   {
+    "narration": "এখনকার ব্যাটারি পাতলা, আর ফোনের ভেতরে আঠা দিয়ে লাগানো।",
+    "heading": "নতুন ব্যাটারি",
+    "layers": [
+     {
+      "asset": "new",
+      "x": 540,
+      "y": 880,
+      "w": 600,
+      "enter": "slideUp",
+      "idle": "float"
+     }
+    ],
+    "labels": [
+     {
+      "text": "কানেক্টর",
+      "x": 800,
+      "y": 400,
+      "tx": 780,
+      "ty": 500
+     }
+    ]
+   }
+  ]
+ },
+ "svgs": {
+  "old": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 700 520\" width=\"700\" height=\"520\"><defs><linearGradient id=\"o1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#5b6478\"/><stop offset=\"1\" stop-color=\"#252b3a\"/></linearGradient></defs>\n<rect x=\"30\" y=\"40\" width=\"640\" height=\"440\" rx=\"36\" fill=\"url(#o1)\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n<rect x=\"70\" y=\"190\" width=\"560\" height=\"220\" rx=\"20\" fill=\"#e8ecf4\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n<path d=\"M230 270h200v80H230zM430 292h24v36h-24z\" fill=\"#52d17c\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n<g fill=\"#ffcc33\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"><rect x=\"150\" y=\"40\" width=\"90\" height=\"90\" rx=\"10\"/><rect x=\"305\" y=\"40\" width=\"90\" height=\"90\" rx=\"10\"/><rect x=\"460\" y=\"40\" width=\"90\" height=\"90\" rx=\"10\"/></g>\n<g stroke=\"#14213d\" stroke-width=\"12\"><path d=\"M172 85h46M195 62v46\"/><path d=\"M482 85h46\"/></g>\n<text x=\"350\" y=\"108\" font-size=\"62\" font-family=\"sans-serif\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#14213d\">T</text></svg>",
+  "new": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 520 760\" width=\"520\" height=\"760\"><defs><linearGradient id=\"n1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#3a3f4b\"/><stop offset=\".5\" stop-color=\"#666e80\"/><stop offset=\"1\" stop-color=\"#2b2f3a\"/></linearGradient></defs>\n<path d=\"M300 130V55H390\" fill=\"none\" stroke=\"#e59a2f\" stroke-width=\"44\"/>\n<rect x=\"355\" y=\"25\" width=\"120\" height=\"66\" rx=\"10\" fill=\"#ffcc33\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n<g fill=\"#14213d\"><path d=\"M372 40h10v36h-10zM394 40h10v36h-10zM416 40h10v36h-10zM438 40h10v36h-10z\"/></g>\n<rect x=\"30\" y=\"120\" width=\"460\" height=\"610\" rx=\"34\" fill=\"url(#n1)\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n<rect x=\"55\" y=\"135\" width=\"410\" height=\"80\" rx=\"14\" fill=\"#2f7d52\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n<path d=\"M75 250v440\" stroke=\"#fff\" stroke-opacity=\".25\" stroke-width=\"22\" stroke-linecap=\"round\"/>\n<path d=\"M170 420h180v90H170zM350 444h22v42h-22z\" fill=\"#52d17c\" stroke=\"#14213d\" stroke-width=\"8\" stroke-linejoin=\"round\"/></svg>"
+ }
+}

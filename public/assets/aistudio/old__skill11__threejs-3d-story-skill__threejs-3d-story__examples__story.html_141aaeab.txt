@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Three.js 3D Fairy-Tale Story — ডেমো</title>
+  <style>
+    body { margin: 0; background: #090d1a; color: #f8fafc; text-align: center; font: 14px system-ui, sans-serif; padding: 12px; }
+    canvas#out { height: 84vh; max-width: 100%; object-fit: contain; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.75); }
+    canvas#gl { display: none; }
+    .hud { margin-top: 10px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    button { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button.primary { background: #e11d48; border-color: #fb7185; }
+  </style>
+</head>
+<body>
+  <canvas id="gl" width="720" height="1280"></canvas>
+  <canvas id="out" width="720" height="1280"></canvas>
+  <div class="hud">
+    <button id="re">Restart</button>
+    <button id="ex" class="primary">Export 3D Video (WebM)</button>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../scripts/story3d.js"></script>
+  <script>
+    const glCv = document.getElementById('gl'), outCv = document.getElementById('out');
+    const outCtx = outCv.getContext('2d'), DUR = 12;
+    const CAPS = [
+      [0, 4, 'জাদুর দ্বীপে এক থ্রিডি রূপকথা'],
+      [4, 8, 'লণ্ঠন হাতে প্রাসাদের পথে রাজকুমার'],
+      [8, 12, '১০০% কোড দিয়ে তৈরি থ্রিডি অ্যানিমেশন']
+    ];
+
+    Story3D.init(glCv, 'moonlit_magic');
+    const prince = Story3D.createCharacter({ outfit: 0xd94848, hat: 'crown', lantern: true, x: -1.4, z: 4.5 });
+    const wizard = Story3D.createCharacter({ outfit: 0x3b499c, hat: 'wizard', lantern: false, x: 1.8, z: 1.6 });
+
+    function frame(t) {
+      // Smooth 3D Cinematic Camera Orbit + Dolly Push-in
+      const ang = -0.35 + (t / DUR) * 0.7;
+      const dist = 15.5 - (t / DUR) * 3.5;
+      Story3D.setCamera([Math.sin(ang) * dist, 5.8 - (t / DUR) * 1.2, Math.cos(ang) * dist], [0, 1.8, -1.0]);
+
+      const walkK = Math.min(1, Math.max(0, (t - 1.5) / 6.5));
+      prince.update(t, { x: -1.4 + walkK * 1.5, z: 4.8 - walkK * 3.4, rotY: 0.35, walk: walkK > 0 && walkK < 1 });
+      wizard.update(t, { rotY: -0.5, wave: t >= 4 && t < 9 });
+
+      Story3D.render(t);
+      const cap = CAPS.find(a => t >= a[0] && t < a[1]);
+      Story3D.compositeCaption(outCtx, glCv, cap ? cap[2] : '');
+    }
+
+    let start = performance.now(), rec = null;
+    function loop(now) {
+      let t = (now - start) / 1000;
+      if (t >= DUR) { if (rec) { rec.stop(); rec = null; } start = now; t = 0; }
+      frame(Math.max(0, t));
+      requestAnimationFrame(loop);
+    }
+    document.getElementById('re').onclick = () => start = performance.now();
+    document.getElementById('ex').onclick = () => {
+      const parts = [];
+      rec = new MediaRecorder(outCv.captureStream(30), { mimeType: 'video/webm' });
+      rec.ondataavailable = e => parts.push(e.data);
+      rec.onstop = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(parts, { type: 'video/webm' }));
+        a.download = 'threejs-3d-story.webm';
+        a.click();
+      };
+      start = performance.now(); rec.start();
+    };
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# Reference 01: Character Design, Anatomical Rigging & 12 Principles
+
+## 1. Visual Archetypes Supported
+This engine supports two core character rigs:
+- **Archetype A — Viral 2.5D Capsule-Stickman (Default for Shorts/Reels):**
+  - **Head:** Large clean circle/oval (`r = 46–54px`), off-white fill (`#fcfcfc`) with radial inner crescent shadow on the side opposite the light source (`rgba(160, 175, 195, 0.35)`), thick `#18181b` stroke (`5.5px`).
+  - **Torso:** Rounded pill/capsule (`rx = 26–32px`, height `85–105px`), detailed outfit patterns (uniforms, plaid shirts, overalls, quilted tunics, belts, badges, buttons), vertical glossy rim highlight on the lit edge, soft shadow on the opposite edge, `#18181b` outline (`5px`).
+  - **Limbs:** Flexible quadratic Bézier curves (`stroke: #18181b`, `stroke-width: 7–8px`, `lineCap: round`, `lineJoin: round`) with animated elbow/knee control points so arms/legs bend naturally without sharp kinks. Simple angled L-feet and circular/expressive gripping hands.
+- **Archetype B — Semi-Realistic Articulated 2D Character:**
+  - Head-to-body ratio `1:5.5` to `1:6`.
+  - Hierarchical bone tree: `Pelvis -> Torso -> Neck -> Head`, `Shoulder -> UpperArm -> Forearm -> Hand`, `Hip -> Thigh -> Shin -> Foot`.
+  - Circular joint caps at elbows, knees, and wrists to preserve silhouette continuity during rotation.
+
+## 2. Facial Rigging & Emotion Matrix
+| Emotion | Left Brow | Right Brow | Eyes | Mouth Viseme |
+| :--- | :--- | :--- | :--- | :--- |
+| `neutral` | Flat (`0deg`) | Flat (`0deg`) | Open circles | Soft curve |
+| `happy` | Raised (`-8deg`) | Raised (`8deg`) | Slight bottom squint | Wide toothy smile / `Smile` |
+| `smug` | High arched (`-12deg`) | Low flat (`5deg`) | Half-lidded top | Asymmetrical smirk |
+| `angry` | Slanted in (`18deg`) | Slanted in (`-18deg`) | Narrowed | Tight frown / gritted teeth |
+| `shocked` | High (`-16deg`) | High (`16deg`) | Wide + small pupils | Open oval (`O`) |
+| `focused` | Slightly furrowed (`8deg`) | Slightly furrowed (`-8deg`) | Directed toward prop | Small side mouth / tongue hint |
+
+## 3. Lip-Sync Viseme Set
+Cycle smoothly between visemes during dialogue frames:
+- `M_B_P`: Closed flat line
+- `A_I`: Wide open vertical oval with subtle dark interior + tongue curve
+- `E`: Wide horizontal toothy grin
+- `O`: Medium circular opening
+- `U`: Small tight circle
+- `F_V`: Upper teeth resting on lower lip
+
+## 4. Mandatory Motion Curves (12 Principles)
+Never interpolate linearly (`t`). Always use eased interpolation:
+```javascript
+const Ease = {
+  inOutCubic: t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2,
+  outBack: t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  outElastic: t => t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1
+};
+```
+- **Living Idle:** `breathY = Math.sin(time * 2.4) * 2.5;` applied to torso & head.
+- **Natural Blink:** Every `3.2–4.8s`, close eyelids for `120ms` (scaleY `1 -> 0.08 -> 1`).
+- **Anticipation:** Before raising an arm or stepping, dip `3–5px` in the opposite direction for `120ms`.
+- **Follow-Through:** Offset hat/hair/scarf rotation by `80–120ms` behind head movement.

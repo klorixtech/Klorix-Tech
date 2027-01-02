@@ -1,0 +1,91 @@
+/* StickRig: posable capsule-stickman. draw(ctx, opts, t). Origin = ground point between feet. */
+const StickRig = (() => {
+  const INK = '#1b1420', TAU = Math.PI * 2;
+  // hip[x,y], lean(rad), feet [x,y], hands [x,y] relative to shoulder centre
+  const POSES = {
+    stand: { hip:[0,-105], lean:0,   feet:[[-22,0],[22,0]], hands:[[-62,62],[62,62]] },
+    point: { hip:[0,-105], lean:.04, feet:[[-22,0],[24,0]], hands:[[-52,66],[125,-8]] },
+    hold:  { hip:[0,-102], lean:.12, feet:[[-26,0],[26,0]], hands:[[62,34],[96,26]] },
+    sit:   { hip:[-10,-62], lean:-.08, feet:[[58,0],[80,0]], hands:[[88,30],[104,18]] },
+    bend:  { hip:[-28,-84], lean:.95, feet:[[-8,0],[28,0]], hands:[[18,88],[44,82]] }
+  };
+  const mix = (a, b, k) => Array.isArray(a) ? a.map((v, i) => mix(v, b[i], k)) : a + (b - a) * k;
+  const blend = (a, b, k) => { const e = k*k*(3-2*k), o = {}; for (const n in POSES.stand) o[n] = mix(a[n], b[n], e); return o; };
+
+  // Two-bone IK: returns [joint, end]
+  function ik(s, t, l1, l2, dir) {
+    const dx = t[0]-s[0], dy = t[1]-s[1];
+    const d = Math.max(Math.abs(l1-l2)+.1, Math.min(Math.hypot(dx,dy), l1+l2-.1));
+    const a = Math.atan2(dy,dx), b = Math.acos((l1*l1+d*d-l2*l2)/(2*l1*d));
+    return [[s[0]+Math.cos(a+dir*b)*l1, s[1]+Math.sin(a+dir*b)*l1], [s[0]+Math.cos(a)*d, s[1]+Math.sin(a)*d]];
+  }
+  function limb(c, s, j, e, w) {
+    c.strokeStyle = INK; c.lineWidth = w; c.lineCap = c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(...s); c.quadraticCurveTo(2*j[0]-(s[0]+e[0])/2, 2*j[1]-(s[1]+e[1])/2, ...e); c.stroke();
+  }
+  function shape(c, fill, path, w = 5) { c.beginPath(); path(); c.fillStyle = fill; c.fill(); c.lineWidth = w; c.strokeStyle = INK; c.stroke(); }
+  function hand(c, p) {
+    shape(c, '#4a2c22', () => c.arc(p[0], p[1], 10, 0, TAU), 4);
+    shape(c, '#4a2c22', () => c.ellipse(p[0]+4, p[1]-9, 4, 6, .6, 0, TAU), 3);
+  }
+  const MOUTH = {
+    rest: c => { c.beginPath(); c.moveTo(-9,22); c.quadraticCurveTo(2,27,13,19); c.stroke(); },
+    MBP:  c => { c.beginPath(); c.moveTo(-10,23); c.lineTo(12,23); c.stroke(); },
+    A:    c => shape(c, '#4a1624', () => c.ellipse(2,24,11,13,0,0,TAU), 4),
+    E:    c => shape(c, '#fff', () => c.roundRect(-14,17,32,13,6), 4),
+    O:    c => shape(c, '#4a1624', () => c.ellipse(2,23,8,9,0,0,TAU), 4),
+    U:    c => shape(c, '#4a1624', () => c.arc(2,23,5,0,TAU), 4)
+  };
+  // brow slope (+ = angry), lid cover 0..1
+  const FACE = { neutral:[0,0], smug:[3,.45], angry:[7,.3], sad:[-6,.2], shocked:[0,-1] };
+
+  function head(c, o, t) {
+    const g = c.createRadialGradient(-18,-20,6,0,0,60); g.addColorStop(0,'#fff'); g.addColorStop(.7,'#f7f3f2'); g.addColorStop(1,'#cfc3d2');
+    shape(c, g, () => c.arc(0,0,56,0,TAU), 7);
+    shape(c, o.hair || '#6b4430', () => { c.arc(0,0,53,Math.PI*1.08,Math.PI*1.92); c.quadraticCurveTo(0,-28,-51,-13); }, 3);
+    const [slope, lid] = FACE[o.emotion] || FACE.neutral, shut = (t % 3.7) > 3.56;
+    for (const s of [-1,1]) {
+      const x = s*17+4;
+      c.strokeStyle = c.fillStyle = INK; c.lineWidth = 4.5;
+      if (shut) { c.beginPath(); c.moveTo(x-7,-2); c.lineTo(x+7,-2); c.stroke(); }
+      else {
+        c.beginPath(); c.ellipse(x,-2,6,lid<0?11:8,0,0,TAU); c.fill();
+        if (lid > 0) { c.fillStyle = '#f7f3f2'; c.fillRect(x-8,-12,16,18*lid); c.beginPath(); c.moveTo(x-8,-12+18*lid); c.lineTo(x+8,-12+18*lid); c.stroke(); }
+      }
+      c.beginPath(); c.moveTo(x+s*10,-19-slope/2); c.lineTo(x-s*8,-19+slope); c.stroke();
+    }
+    c.strokeStyle = INK; c.lineWidth = 4; (MOUTH[o.mouth] || MOUTH.rest)(c);
+    if (o.hat) {
+      shape(c, o.hat, () => { c.arc(0,-36,42,Math.PI,0); c.closePath(); });
+      shape(c, o.hat, () => c.ellipse(14,-36,50,8,0,0,TAU));
+    }
+  }
+
+  function draw(c, o, t = 0) {
+    const p = typeof o.pose === 'object' ? o.pose : POSES[o.pose] || POSES.stand;
+    const breath = Math.sin(t*2.4)*2;
+    c.save(); c.translate(o.x, o.y); c.scale((o.scale||1)*(o.flip||1), o.scale||1);
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(p.hip[0]/2+8,3,62,12,0,0,TAU); c.fill();
+    const hip = [p.hip[0], p.hip[1]+breath*.4];
+    const up = d => [hip[0]+Math.sin(p.lean)*d, hip[1]-Math.cos(p.lean)*d];
+    const sh = up(70), hd = up(146);
+    const arms = p.hands.map((h, i) => { const s = [sh[0]+(i?22:-22), sh[1]]; return [s, ...ik(s, [sh[0]+h[0], sh[1]+h[1]+breath], 58, 58, i && p === POSES.stand ? -1 : 1)]; });
+    p.feet.forEach((f, i) => {
+      const s = [hip[0]+(i?13:-13), hip[1]-4], [j, e] = ik(s, f, 53, 53, -1);
+      limb(c, s, j, e, 9); limb(c, e, [e[0]+9,e[1]+1], [e[0]+19,e[1]], 9);
+    });
+    limb(c, ...arms[0], 9); hand(c, arms[0][2]);
+    c.save(); c.translate(...up(36)); c.rotate(p.lean);
+    const col = o.outfit || '#d9463b', g = c.createLinearGradient(-36,0,36,0);
+    g.addColorStop(0,'#fff'); g.addColorStop(.18,col); g.addColorStop(.75,col); g.addColorStop(1,'#2a1c30');
+    shape(c, g, () => c.roundRect(-36,-52,72,100,32), 6);
+    c.fillStyle = INK; c.fillRect(-35,16,70,11); shape(c, '#f4c542', () => c.roundRect(-8,13,16,17,3), 3);
+    c.restore();
+    c.save(); c.translate(...hd); c.rotate(p.lean*.25); head(c, o, t); c.restore();
+    limb(c, ...arms[1], 9);
+    if (o.prop) o.prop(c, arms[1][2], t);
+    hand(c, arms[1][2]);
+    c.restore();
+  }
+  return { draw, blend, POSES, MOUTH };
+})();

@@ -1,0 +1,15 @@
+# Reference 05: Viral Captions & Procedural Audio Sync
+
+## 1. Viral Word-by-Word Caption Styling
+Replicate the high-retention Shorts/Reels subtitle style:
+- **Typography:** Bold geometric sans-serif (`Montserrat`, `Poppins`, `Arial Black`, or `Hind Siliguri` / `Noto Sans Bengali` for Bengali scripts), font-weight `900`, font-size `58–68px` (on 1080x1920 logical canvas).
+- **Stroke & Shadow:** Pure white fill (`#FFFFFF`), heavy outer stroke (`#000000`, `14px`, `lineJoin: 'round'`), drawn *before* the fill, plus soft drop shadow (`rgba(0,0,0,0.65)`, blur `10px`, offsetY `5px`).
+- **Placement:** Centered horizontally at `y = 66%–72%` of frame height (above bottom mobile UI safe zone).
+- **Pop-In Motion:** On each new word/phrase chunk (1–3 words max), animate scale with `Ease.outBack` from `0.82 -> 1.0` over `110ms`. Highlight key punchline words in vibrant yellow (`#FFE600`) or coral (`#FF4D6D`).
+
+## 2. Zero-Dependency Procedural SFX (Web Audio API)
+When external audio files are not supplied, synthesize clean subtle foley sounds using Web Audio API:
+- **Caption Pop:** Short filtered sine blip (`320Hz -> 540Hz`, `45ms`, gain `0.06`).
+- **Water Ambience / Splash:** Bandpass-filtered white noise modulated by slow LFO.
+- **Whoosh (Scene Cut / Camera Pan):** Sweeping lowpass noise burst (`200Hz -> 1400Hz -> 300Hz`, `220ms`).
+- **Custom Voiceover Hook:** Always include an optional `<input type="file" accept="audio/*">` or audio timeline sync hook so the user can drop in their recorded Bengali/English voiceover and auto-sync playback + WebM export.

@@ -1,0 +1,28 @@
+# Reference 02: Realistic Streets, River Ghats & Procedural Water Reflections
+
+## 1. Perspective Geometry Rules
+- **1-Point Perspective (Highways, Mine Shafts, Alleyways, Riverbanks):** Place vanishing point `(vx, vy)` near the horizon (`y = 38%–45%` of frame height). All road edges, railway tracks, fences, electric poles, and lane dashes converge cleanly toward `(vx, vy)`.
+- **2-Point Perspective (Rooms, Prison Cells, Street Corners, Building Facades):** Define left and right vanishing points outside the frame; align brick courses, window frames, floor tiles, and roof lines along converging perspective rays.
+
+## 2. Surface Weathering & Realism Details
+- **Streets & Highways:** Base asphalt gradient + subtle procedural noise grain + dashed perspective center lines + edge curbs + hairline cracks + roadside electric poles with parabolic sagging cables (`quadraticCurveTo`).
+- **River Ghats (নদীর ঘাট):** Stepped concrete/brick tiers descending into water; darker damp/mossy strip (`rgba(35, 65, 45, 0.55)`) right above the waterline; subtle horizontal weathering cracks; wooden boat or mooring post with rope.
+- **Organic Grass & Foliage:** Render foreground grass as multi-layered clusters (back dark blades, mid green blades, front sunlit yellow-green blades) swaying via staggered sine waves:
+  ```javascript
+  const sway = Math.sin(time * 1.8 + blade.x * 0.03 + blade.phase) * windStrength;
+  ```
+
+## 3. Procedural Realistic 2D Water Shader (Canvas Algorithm)
+To make water (rivers, ponds, rain puddles) look genuinely reflective and alive in pure HTML5 Canvas:
+1. **Base Depth Gradient:** Paint the water polygon from translucent shallow shore color to deep water tone (e.g., `#2a586b -> #0d2233` or golden-hour `#d98a54 -> #2b3a55`).
+2. **Offscreen Reflection Buffer:** Render sky, sun/moon, clouds, shoreline trees, buildings, streetlamps, and nearby characters upside-down (`ctx.scale(1, -0.75)`) into an offscreen buffer or clipped water region.
+3. **Animated Sine-Wave Slice Distortion:** Draw horizontal 2–4px strips of the inverted reflection with animated horizontal offset:
+   ```javascript
+   for (let y = waterTop; y < waterBottom; y += 3) {
+     const depthRatio = (y - waterTop) / (waterBottom - waterTop);
+     const waveShift = Math.sin(y * 0.14 - time * 3.5) * (2.5 + depthRatio * 9);
+     ctx.drawImage(reflectionCanvas, 0, y - waterTop, width, 3, waveShift, y, width, 3);
+   }
+   ```
+4. **Specular Shimmer:** Draw thin, bright horizontal light streaks (`rgba(255, 245, 210, 0.65)`) concentrated along the vertical reflection axis of the sun, moon, or streetlamps, pulsing with `Math.sin(time * 4 + seed)`.
+5. **Interactive Ripples & Shoreline Foam:** Expanding flattened ellipses (`scaleY = 0.25`) with fading alpha where raindrops, boats, or feet touch the water, plus a soft oscillating foam line along ghat steps.

@@ -1,0 +1,6 @@
+# v5: script-driven objects (code/props.js)
+- Include `props.js` after `character.js` and before `planner.js` and `engine.js`.
+- `PROPS.detect(line)` matches Bangla words. A match shows a popup icon; `hand` items are also held by the focus character, `wear` items are worn, `place` items appear in the scene.
+- Add an object: one row in `LIST` (id, words separated by `|`, place) and, if not an emoji, a draw function in `ART`.
+- New looks: farmer, shopkeeper, teacher, grandma.
+- Story mode only; comparison mode is unchanged.

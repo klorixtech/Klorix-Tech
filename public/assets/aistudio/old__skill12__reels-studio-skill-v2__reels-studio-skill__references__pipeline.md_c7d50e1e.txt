@@ -1,0 +1,34 @@
+# Pipeline, models, speed
+
+## Model chains (try in order; on 404/429/503 move to the next, no long retries)
+| Job | Chain |
+|---|---|
+| Director (storyboard) | gemini-3.5-flash, gemini-3.6-flash, gemini-3.5-flash-lite, gemini-3.1-flash-lite |
+| Artist (SVG) | gemini-3.8-flash, gemini-3.6-flash, gemini-3.7-flash, gemini-3.5-flash |
+| Voice | gemini-3.8-flash-lite-tts, gemini-3.8-flash-tts |
+
+gemini-3.8-flash may be missing from some accounts; the chain handles that.
+Do not use text-embedding-004: it is retired and was never able to draw anything.
+
+## Word sync
+After TTS: `const heard = await transcribeWords(wav, story.lang, key)` then `alignWords(story, audioBuffer, heard)`, then preview. Voice model: gemini-3.5-transcribe (word timestamps). Show "sync: exact" if story.matched > 0.6, else "sync: estimated". Re-run alignWords whenever narration or voice changes.
+
+## Quota: 4 calls per video
+1 director + 1 artist (all assets in one call) + 1 TTS + 1 transcribe. Free daily limits can be very small for the big Flash models, so never call once per scene. Cache every result by topic; "redraw this object" is the only extra call, and only on click.
+
+## Timing without word timestamps
+TTS gets the whole narration with `<long pause>` between scenes. `engine.js` finds the pauses in the audio to set scene start times; if the count does not match, it splits by text length.
+
+## Speed
+- Director first (small output), then Artist and TTS in parallel.
+- Show each scene in the dashboard as soon as its art arrives.
+- Target about 1 minute to preview. It is a target: free-tier overload can make it slower.
+- Export uses WebCodecs (offline, usually faster than real time) in Chrome/Edge.
+
+## Live dashboard (required)
+Show, updating live:
+- Steps: Script -> Art -> Voice -> Preview -> Export, each waiting / running / done / failed, with seconds.
+- Model used for each step and any fallback ("3.8 busy, using 3.6").
+- Storyboard cards: narration, assets needed, thumbnail when drawn.
+- Counter: "4/7 objects drawn", and API calls used.
+- Buttons per asset: redraw; per project: edit narration, pick voice, export.

@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paper-cut story</title>
+<style>body{margin:0;background:#1c1424;text-align:center;font:15px system-ui}canvas{height:88vh;max-width:100%;object-fit:contain}button{margin:8px;padding:9px 18px}</style></head><body>
+<canvas id="c" width="720" height="1280"></canvas><br><button id="re">Restart</button><button id="ex">Export WebM</button>
+<script src="../scripts/paper.js"></script><script>
+const cv=document.getElementById('c'),c=cv.getContext('2d'),DUR=12;
+const CAPS=[[0,4,'নদীর ধারে এক বিকেল'],[4,8,'মিতু হাত নেড়ে ডাকল'],[8,12,'রাফি হাসতে হাসতে এল']];
+function render(t){
+ const s=Math.floor(t*12)/12;
+ Paper.scene(c,s);
+ Paper.person(c,{x:205,y:1110,s:1.15,cloth:'#d9523f',wave:t>=4&&t<8,talk:t>=4&&t<8},s);
+ const k=Math.min(1,Math.max(0,(s-6)/4));
+ Paper.person(c,{x:840-320*k,y:1130,s:1.15,cloth:'#3d5a9e',skin:'#a86e4c',glasses:true,walk:k>0&&k<1,talk:t>=10},s);
+ Paper.grain(c);
+ const cap=CAPS.find(a=>t>=a[0]&&t<a[1]);
+ if(cap){c.font='700 40px "Hind Siliguri","Noto Sans Bengali",sans-serif';const w=c.measureText(cap[2]).width+60;
+  Paper.cut(c,[[360-w/2,60],[360+w/2,66],[360+w/2-8,138],[360-w/2+6,132]],'#fff6e3');
+  c.fillStyle='#2b1d33';c.textAlign='center';c.textBaseline='middle';c.fillText(cap[2],360,100);}
+}
+let start=performance.now(),rec=null;
+function loop(now){let t=(now-start)/1000;if(t>=DUR){if(rec){rec.stop();rec=null;}start=now;t=0;}render(Math.max(0,t));requestAnimationFrame(loop);}
+document.getElementById('re').onclick=()=>start=performance.now();
+document.getElementById('ex').onclick=()=>{const parts=[];rec=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
+ rec.ondataavailable=e=>parts.push(e.data);rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'video/webm'}));a.download='paper-story.webm';a.click();};
+ start=performance.now();rec.start();};
+requestAnimationFrame(loop);
+</script></body></html>

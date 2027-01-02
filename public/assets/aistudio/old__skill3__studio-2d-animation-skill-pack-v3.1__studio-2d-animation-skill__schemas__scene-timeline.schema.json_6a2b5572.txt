@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Studio2DAnimationProject",
+  "type": "object",
+  "required": [
+    "projectTitle",
+    "resolution",
+    "fps",
+    "scenes"
+  ],
+  "properties": {
+    "projectTitle": {
+      "type": "string"
+    },
+    "resolution": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "default": 1080
+        },
+        "height": {
+          "type": "integer",
+          "default": 1920
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ]
+    },
+    "fps": {
+      "type": "integer",
+      "default": 60
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "durationSec",
+          "environment",
+          "lighting",
+          "characters",
+          "captions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "durationSec": {
+            "type": "number"
+          },
+          "environment": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "interior_brick",
+                  "river_ghat",
+                  "highway_rural",
+                  "car_interior",
+                  "mine_shaft",
+                  "amusement_park",
+                  "custom"
+                ]
+              },
+              "perspective": {
+                "type": "string",
+                "enum": [
+                  "1-point",
+                  "2-point"
+                ]
+              },
+              "hasWater": {
+                "type": "boolean"
+              },
+              "weather": {
+                "type": "string",
+                "enum": [
+                  "clear",
+                  "rain",
+                  "mist",
+                  "dust_motes"
+                ]
+              }
+            }
+          },
+          "lighting": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "prison_moody",
+                  "golden_ghat",
+                  "neon_rain_night",
+                  "daylight_countryside",
+                  "spotlight_dark"
+                ]
+              },
+              "godRays": {
+                "type": "boolean"
+              },
+              "lightAngleDeg": {
+                "type": "number"
+              }
+            }
+          },
+          "camera": {
+            "type": "object",
+            "properties": {
+              "startZoom": {
+                "type": "number",
+                "default": 1.0
+              },
+              "endZoom": {
+                "type": "number",
+                "default": 1.06
+              },
+              "panX": {
+                "type": "number",
+                "default": 0
+              },
+              "panY": {
+                "type": "number",
+                "default": 0
+              }
+            }
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "archetype": {
+                  "type": "string",
+                  "enum": [
+                    "capsule_stickman",
+                    "semi_realistic"
+                  ]
+                },
+                "outfit": {
+                  "type": "string"
+                },
+                "emotion": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "scale": {
+                  "type": "number"
+                },
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "scale": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "captions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "number"
+                },
+                "end": {
+                  "type": "number"
+                },
+                "highlight": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "text",
+                "start",
+                "end"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

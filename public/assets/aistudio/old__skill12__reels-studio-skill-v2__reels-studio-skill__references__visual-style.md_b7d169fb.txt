@@ -1,0 +1,18 @@
+# Visual style: cartoon-realistic
+The viewer must recognise the real object instantly, drawn as a clean cartoon.
+
+## SVG rules (every asset)
+- One `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H" width="W" height="H">`, W and H between 400 and 1000, transparent background.
+- Real proportions first (a phone battery is a thin flat slab, not an AA cell).
+- Outline stroke #14213d, 8px, rounded joins. Body: linearGradient, plus one highlight and one soft shadow shape.
+- Show the identifying details: contacts, screws, flex cable, notch, chips, pins.
+- Gradient ids must be unique: prefix with the asset id.
+- No external images, fonts, scripts, CSS animation or `<foreignObject>`. Avoid `<text>` except short engraved marks like + and -; labels are added by the engine.
+- Under 6 KB each. No real brand logos.
+- Moving parts (cover, battery, chip) are separate assets so they can move.
+
+## Characters and scenes (non-gadget topics)
+People, animals, food, places: big head, clear silhouette, large expressive eyes and mouth. Draw each expression as its own asset (happy, shocked, angry, crying) and keep the same face, hair and clothes across them. Swap or move them on the funny word with onWord. Simple backgrounds may be one extra asset drawn first.
+
+## Composition
+One hero object per scene, 60-80% of width. Accent colour only on the part being discussed. Alternate enter directions between scenes.

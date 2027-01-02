@@ -1,0 +1,14 @@
+# Reference 04: Procedural Vector Object & Prop Generation
+
+## Golden Rule
+**Never leave a prop as a crude flat rectangle or broken external `<img>` link.** Every object in the scene must be drawn procedurally using multi-pass Canvas/SVG geometry so it matches the 2.5D hybrid art direction.
+
+## The 4-Pass Studio Prop Formula
+Whenever you generate ANY object (paint roller, car steering wheel, glowing speedometer, smartphone, wooden boat, lantern, bench, tool, coffee cup, laptop), construct it in 4 passes:
+1. **Base Silhouette & Volume Gradient:** Draw the accurate perspective shape filled with a directional gradient (never flat solid color).
+2. **Material Texture & Functional Details:** Add seams, wood grain lines, metallic rivets, glowing screen UI, painted stripes, or fabric folds.
+3. **Specular Rim Highlight & Core Shadow:** Paint a thin bright highlight (`rgba(255,255,255,0.45)`) on the edge facing the light source and a deeper shadow (`rgba(0,0,0,0.3)`) on the underside.
+4. **Crisp Integration Outline & Contact Shadow:** Apply a subtle dark outline (`1.5–3px`) to bridge the 2D character and 2.5D environment, plus a grounded contact shadow where it touches a surface or hand.
+
+## Hand-to-Prop Anchor System
+Every interactive prop defines a local `gripPoint = { x, y, angle }`. During animation, calculate the character's hand position from the prop's world-space `gripPoint` (Inverse Kinematics / 2-bone elbow bend) so the stickman's hand stays locked tightly to steering wheels, paint rollers, levers, or tools without floating or detaching.

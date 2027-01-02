@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Character sheet</title>
+<style>body{margin:0;background:#222;color:#eee;font:14px system-ui;text-align:center}canvas{width:100%;max-width:1200px}p{margin:8px}</style></head><body>
+<canvas id="c" width="1200" height="760"></canvas><p>Background image: <input type="file" id="bg" accept="image/*"></p>
+<script src="stick-rig.js"></script><script>
+const c=document.getElementById('c').getContext('2d');let bg=null;
+document.getElementById('bg').onchange=e=>{const i=new Image();i.onload=()=>bg=i;i.src=URL.createObjectURL(e.target.files[0]);};
+const cast=[['stand','neutral','rest','#d9463b','#c0392b'],['point','smug','E','#e5a51d'],['hold','angry','O','#2f5f9e','#263859'],['sit','shocked','A','#178f86'],['bend','sad','MBP','#8a4fbf','#d35400']];
+function frame(ms){const t=ms/1000;
+ if(bg){const k=Math.max(1200/bg.width,760/bg.height);c.drawImage(bg,(1200-bg.width*k)/2,(760-bg.height*k)/2,bg.width*k,bg.height*k);}
+ else{const g=c.createLinearGradient(0,0,0,760);g.addColorStop(0,'#8ec5ee');g.addColorStop(.7,'#dceefa');g.addColorStop(.7,'#7dae58');g.addColorStop(1,'#4f7f38');c.fillStyle=g;c.fillRect(0,0,1200,760);}
+ cast.forEach(([pose,emotion,mouth,outfit,hat],i)=>{const x=200+(i%3)*380+(i>2?190:0),y=i<3?330:710;
+  StickRig.draw(c,{x,y,pose,emotion,mouth,outfit,hat},t+i);
+  c.fillStyle='#111';c.font='600 22px system-ui';c.textAlign='center';c.fillText(pose+' / '+emotion,x,y+36);});
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script></body></html>
