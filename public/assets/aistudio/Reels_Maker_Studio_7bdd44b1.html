@@ -6263,6 +6263,10 @@ function renderStoryLine(i, t){
   if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawAtmosphericHaze){
     window.CINEMATIC_FX.drawAtmosphericHaze(ctx, { W, H, sceneName: L.scene, isNight: isAmbNight, isRain: isAmbRain, groundY: GROUND, styleId: 'default' });
   }
+  // Subtle Pro v6 mood tint STRICTLY BEHIND actors so skin, clothes & eyes stay bright and crisp
+  if(window.PRO_V6 && window.PRO_V6.drawLightTint && L.light && L.light !== 'day'){
+    window.PRO_V6.drawLightTint(ctx, L.light);
+  }
   const actors = Object.values(L.st || {});
   // Render Volumetric Sunbeams, Night Bloom & Rim Halo STRICTLY BEHIND actors so faces & eyes stay 100% crisp!
   if(window.CINEMATIC_FX && window.CINEMATIC_FX.drawVolumetricLighting){
@@ -6384,8 +6388,8 @@ function renderStoryLine(i, t){
     });
   }
   ctx.restore();
-  if(window.PRO_V6 && window.PRO_V6.drawLightAndWeather && (L.light && L.light !== 'day' || L.weather === 'leaves')){
-    window.PRO_V6.drawLightAndWeather(ctx, t, L.light || 'day', L.weather || '');
+  if(window.PRO_V6 && window.PRO_V6.drawLightAndWeather && L.weather === 'leaves'){
+    window.PRO_V6.drawLightAndWeather(ctx, t, 'day', 'leaves');
   }
 
   // Outdoor ambient foreground layer (sun_rays by day, fireflies at night, gentle leaves/butterflies & bottom front_grass)
@@ -6713,7 +6717,7 @@ function renderFrame(t){
     }
   }
   // Subtle edge vignette
-  const g=ctx.createRadialGradient(540,900,520,540,960,1260); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.22)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(540,900,660,540,960,1320); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.13)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   // Optional extra props & custom JSON objects (only rendered if user adds them)
   if(window.STORY_EXTRA_PROPS && typeof window.STORY_EXTRA_PROPS.drawOverlays === 'function'){
     window.STORY_EXTRA_PROPS.drawOverlays(ctx, t, W, H);
@@ -8119,9 +8123,9 @@ switchStudio(activeStudio);
 <script src="./bangla_2d_anim_lib.js?v=20261231o"></script>
 <script src="./studio2d.js?v=20261231o"></script>
 <script src="./story_extra_props.js?v=20261231o"></script>
-<script src="./pro_v6.js?v=20270102a"></script>
-<script src="./cinematic_fx.js?v=20270102a"></script>
-<script type="module" src="./magical_story_engine.js?v=20270102a"></script>
+<script src="./pro_v6.js?v=20270102b"></script>
+<script src="./cinematic_fx.js?v=20270102b"></script>
+<script type="module" src="./magical_story_engine.js?v=20270102b"></script>
 <script>
 // Shared Default-Vector intelligence for ALL 6 other styles (scenes, roles, multi-props, vehicles, animals, FX & ambient life!)
 const SHARED_RICH_SCENES = new Set(['village_rich','courtroom','bus_stop','train_station','ghat_boat','madrasa','bank_atm','rice_field','rooftop_night','rainy_street','eid_fair']);

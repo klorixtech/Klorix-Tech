@@ -546,39 +546,43 @@
   /* ---------- Gentle, Face-Safe Lighting Moods & Weather (zero ctx.filter) ---------- */
   const LIGHT = {
     day: null,
-    golden: ['rgba(255,155,48,0.12)', 'soft-light'],
-    night: ['rgba(28,46,115,0.22)', 'multiply'],
-    cool: ['rgba(45,140,200,0.11)', 'soft-light'],
-    sad: ['rgba(85,98,122,0.18)', 'saturation'],
+    golden: ['rgba(255,190,95,0.08)', 'source-over'],
+    night: ['rgba(18,34,78,0.14)', 'source-over'],
+    cool: ['rgba(70,155,215,0.07)', 'source-over'],
+    sad: ['rgba(95,112,140,0.08)', 'source-over'],
   };
   const LIGHT_NAMES = Object.keys(LIGHT);
   const WEATHER_NAMES = ['', 'rain', 'leaves', 'fireflies'];
   const TRANSITION_NAMES = ['fade', 'wipe', 'circle'];
   const CAM_NAMES = ['pan', 'zoom_out', 'shake'];
 
-  function drawLightAndWeather(c, t, light, weather) {
+  function drawLightTint(c, light) {
+    const L = LIGHT[light || 'day'];
+    if (!L) return;
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    const L = LIGHT[light || 'day'];
-    if (L) {
-      c.globalCompositeOperation = L[1];
-      rect(c, 0, 0, 1080, 1920, L[0]);
-      c.globalCompositeOperation = 'source-over';
-    }
-    if (weather === 'leaves') {
-      for (let i = 0; i < 28; i++) {
-        const x = hash(i) * 1180 - 50;
-        const v = 90 + hash(i + 1) * 80;
-        const y = (hash(i + 2) * 1920 + t * v) % 1920;
-        c.save();
-        c.translate(x + 60 * Math.sin(t + i), y);
-        c.rotate(t * 2 + i);
-        c.beginPath();
-        c.ellipse(0, 0, 16, 7, 0, 0, TAU);
-        c.fillStyle = i % 2 ? '#e9a23b' : '#6a994e';
-        c.fill();
-        c.restore();
-      }
+    c.globalCompositeOperation = L[1];
+    rect(c, 0, 0, 1080, 1920, L[0]);
+    c.restore();
+  }
+
+  function drawLightAndWeather(c, t, light, weather) {
+    if (light && light !== 'day') drawLightTint(c, light);
+    if (weather !== 'leaves') return;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < 28; i++) {
+      const x = hash(i) * 1180 - 50;
+      const v = 90 + hash(i + 1) * 80;
+      const y = (hash(i + 2) * 1920 + t * v) % 1920;
+      c.save();
+      c.translate(x + 60 * Math.sin(t + i), y);
+      c.rotate(t * 2 + i);
+      c.beginPath();
+      c.ellipse(0, 0, 16, 7, 0, 0, TAU);
+      c.fillStyle = i % 2 ? '#e9a23b' : '#6a994e';
+      c.fill();
+      c.restore();
     }
     c.restore();
   }
@@ -635,6 +639,7 @@
     WEATHER: WEATHER_NAMES,
     TRANSITIONS: TRANSITION_NAMES,
     CAMS: CAM_NAMES,
+    drawLightTint,
     drawLightAndWeather,
     drawTransition,
   };
